@@ -192,6 +192,10 @@ public class M3ScheduledProgress {
                     if (!release.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
                         throw new AssertionError("worker release timeout");
                     }
+                    // cancel(true) can interrupt this thread after await() has
+                    // started but before it parks. await() then returns normally
+                    // once release is counted down, with the interrupt status set.
+                    interrupted.set(Thread.currentThread().isInterrupted());
                 } catch (InterruptedException cancelled) {
                     interrupted.set(true);
                     Thread.currentThread().interrupt();
