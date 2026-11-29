@@ -1,6 +1,8 @@
 #
 # Copyright (c) 2011, 2023, Oracle and/or its affiliates. All rights reserved.
 # DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+# Modifications Copyright (c) 2026 Hitesh Soliwal and contributors.
+# Modified 2026: pass the native Windows Python for bundled Skia GN scripts.
 #
 # This code is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 2 only, as
@@ -844,6 +846,7 @@ SKIA_ENABLED:=@SKIA_ENABLED@
 SKIA_GN:=@SKIA_GN@
 SKIA_NINJA:=@SKIA_NINJA@
 SKIA_PYTHON:=@SKIA_PYTHON@
+SKIA_GN_SCRIPT_PYTHON:=@SKIA_GN_SCRIPT_PYTHON@
 SKIA_NDK:=@SKIA_NDK@
 SKIA_TARGET_OS:=@SKIA_TARGET_OS@
 SKIA_TARGET_CPU:=@SKIA_TARGET_CPU@

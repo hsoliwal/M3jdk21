@@ -24,11 +24,11 @@ TARGET_LABELS = ["//:skia", "//modules/skottie:skottie", "//modules/sksg:sksg",
                  "//third_party/harfbuzz:harfbuzz"]
 
 
-def run(command, cwd, capture=False):
+def run(command, cwd, capture=False, env=None):
     prefix = shlex.split(command[0])
     if not prefix:
         raise ValueError("empty configured tool command")
-    return subprocess.run(prefix + command[1:], cwd=cwd, check=True, text=True,
+    return subprocess.run(prefix + command[1:], cwd=cwd, check=True, text=True, env=env,
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
@@ -153,11 +153,37 @@ def native_options(options, args, source):
     return options
 
 
-def write_link_args(args, source, output):
+def script_python(args, parser, source, output):
+    # GN and the toolchain it generates run Skia's Python build scripts. On a
+    # Windows build host GN and Ninja are native programs that pass native
+    # script paths, which the POSIX python driving this build cannot open;
+    # upstream Skia runs these scripts there with a native Windows Python. Use
+    # the one JDK configure verified, never another: GN takes it as its script
+    # executable (exec_script and actions), and the MSVC toolchain's literal
+    # "python3" commands (its copy tool) resolve to it through a launcher
+    # placed first on PATH. Returns the GN switches and subprocess environment.
+    if not args.gn_script_python:
+        if args.fixpath_base:
+            parser.error("GN on a Windows build host requires the configured native Windows python3 (--gn-script-python)")
+        return [], None
+    switches = ["--script-executable=" + args.gn_script_python]
+    if not args.fixpath_base:
+        return switches, None
+    native = run([args.fixpath_base, "-m", "print", args.gn_script_python], source, capture=True).strip()
+    launcher = output / "script-python"
+    launcher.mkdir(parents=True, exist_ok=True)
+    write_changed(launcher / "python3.bat", '@"' + native.replace("/", "\\") + '" %*\n')
+    environment = dict(os.environ)
+    environment["PATH"] = str(launcher) + os.pathsep + environment.get("PATH", "")
+    return switches, environment
+
+
+def write_link_args(args, source, output, gn_switches=(), env=None):
     # The original GN graph owns both transitive static archives and inherited
     # system libraries. Release packages may merge archives; source builds keep
     # dependencies such as the JSON reader separate, so use the actual graph.
-    graph = json.loads(run([args.gn, "desc", str(output), "*", "--format=json"], source, capture=True))
+    graph = json.loads(run([args.gn, *gn_switches, "desc", str(output), "*", "--format=json"],
+                           source, capture=True, env=env))
     values = {key: [] for key in ("lib_dirs", "framework_dirs", "libs", "frameworks", "weak_frameworks")}
 
     def link_dependencies(label):
@@ -271,6 +297,7 @@ def main():
     parser.add_argument("--gn", required=True)
     parser.add_argument("--ninja", required=True)
     parser.add_argument("--fixpath-base", default="")
+    parser.add_argument("--gn-script-python", default="")
     parser.add_argument("--cc", required=True)
     parser.add_argument("--cxx", required=True)
     parser.add_argument("--ar")
@@ -385,13 +412,14 @@ def main():
         options["ios_min_target"] = f"{version // 10000}.{version // 100 % 100}.{version % 100}"
 
     output.mkdir(parents=True, exist_ok=True)
+    gn_switches, env = script_python(args, parser, source, output)
     options = native_options(options, args, source)
     gn_args = "".join(key + " = " + json.dumps(value) + "\n" for key, value in options.items())
     write_changed(output / "args.gn", gn_args)
-    run([args.gn, "gen", str(output)], source)
+    run([args.gn, *gn_switches, "gen", str(output)], source, env=env)
     # The same compiler definitions that built Skia also govern its consumer headers.
     # This is the definition extraction used by the pinned SkiaBuild distribution.
-    commands = run([args.ninja, "-C", str(output), "-t", "commands", *TARGETS], source, capture=True)
+    commands = run([args.ninja, "-C", str(output), "-t", "commands", *TARGETS], source, capture=True, env=env)
     defines = {}
     for match in re.finditer(r"(?:^|\s)-D(\w+)(?:=(\S+))?", commands):
         name, value = match.groups()
@@ -403,9 +431,9 @@ def main():
     config += "".join("#ifndef " + key + "\n#define " + key + " " + value + "\n#endif\n"
                       for key, value in sorted(defines.items()))
     write_changed(output / "skia-build-config.h", config)
-    archives = write_link_args(args, source, output)
+    archives = write_link_args(args, source, output, gn_switches, env)
     if not args.prepare_only:
-        run([args.ninja, "-C", str(output), "-j", str(args.jobs), *TARGETS], source)
+        run([args.ninja, "-C", str(output), "-j", str(args.jobs), *TARGETS], source, env=env)
         write_archive_state(output, archives)
     elif all(path.is_file() for path in archives):
         write_archive_state(output, archives)

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Hitesh Soliwal and contributors
 
-"""Unit tests of BuildSkia: the MSVC toolset and Windows SDK chosen by JDK configure, and GN link paths."""
+"""Unit tests of BuildSkia: the configured MSVC toolset, Windows SDK and GN script python, and GN link paths."""
 
 import argparse
 import importlib.util
@@ -187,7 +187,8 @@ class SelectedMsvcTest(unittest.TestCase):
 class WriteLinkArgsTest(unittest.TestCase):
     """GN on Windows spells this build's outputs as "/" + the native output directory."""
 
-    def link(self, gn_output, fixpath_base="fixpath", native_output="D:/a/m3jdk21/build/skia"):
+    def link(self, gn_output, fixpath_base="fixpath", native_output="D:/a/m3jdk21/build/skia",
+             gn_switches=(), env=None):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory).resolve()
             prefix = gn_output if gn_output is not None else str(output)
@@ -197,16 +198,18 @@ class WriteLinkArgsTest(unittest.TestCase):
             graph["//:skia"]["lib_dirs"] = ["c:/progra~2/wi3cf2~1/10/Lib/10.0.26100.0/um/x64/"]
             graph["//:skia"]["libs"] = ["user32.lib"]
 
-            def run(command, cwd, capture=False):
+            def run(command, cwd, capture=False, env=None):
                 if command[:3] == ["fixpath", "-m", "print"]:
                     self.assertEqual(command[3:], [str(output)])
                     return native_output + "\n"
-                self.assertEqual(command[:2], ["gn", "desc"])
+                self.assertEqual(command[:len(gn_switches) + 2], ["gn", *gn_switches, "desc"])
+                self.assertIs(env, expected_env)
                 return json.dumps(graph)
 
+            expected_env = env
             args = argparse.Namespace(gn="gn", fixpath_base=fixpath_base, os="win")
             with mock.patch.object(BuildSkia, "run", run):
-                archives = BuildSkia.write_link_args(args, Path(directory) / "skia", output)
+                archives = BuildSkia.write_link_args(args, Path(directory) / "skia", output, gn_switches, env)
             return ([archive.relative_to(output).as_posix() for archive in archives],
                     (output / "skia-system-libs.rsp").read_text())
 
@@ -225,6 +228,51 @@ class WriteLinkArgsTest(unittest.TestCase):
     def test_hosts_without_fixpath_keep_gn_paths(self):
         archives, _ = self.link(None, fixpath_base="")
         self.assertEqual(sorted(archives), self.expected_archives())
+
+    def test_gn_desc_runs_with_the_configured_script_python(self):
+        switches = ["--script-executable=/c/hostedtoolcache/windows/python/3.11.9/x64/python.exe"]
+        archives, _ = self.link("/d:/a/m3jdk21/build/skia", gn_switches=switches, env={"PATH": "launcher"})
+        self.assertEqual(sorted(archives), self.expected_archives())
+
+
+class ScriptPythonTest(unittest.TestCase):
+    """GN and Ninja on a Windows host run Skia's scripts with the configured native python3."""
+
+    NATIVE = "/c/hostedtoolcache/windows/python/3.11.9/x64/python.exe"
+
+    def script_python(self, gn_script_python, fixpath_base):
+        calls = []
+
+        def run(command, cwd, capture=False, env=None):
+            calls.append(command)
+            self.assertEqual(command, ["fixpath", "-m", "print", self.NATIVE])
+            return "c:/hostedtoolcache/windows/python/3.11.9/x64/python.exe\n"
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory).resolve()
+            args = argparse.Namespace(gn_script_python=gn_script_python, fixpath_base=fixpath_base)
+            with mock.patch.object(BuildSkia, "run", run):
+                switches, env = BuildSkia.script_python(args, Parser(), Path(directory) / "skia", output)
+            launcher = output / "script-python" / "python3.bat"
+            content = launcher.read_text() if launcher.exists() else None
+            return switches, env, content, str(launcher.parent), calls
+
+    def test_windows_host_uses_the_configured_native_python(self):
+        switches, env, launcher, directory, calls = self.script_python(self.NATIVE, "fixpath")
+        # fixpath converts the "--script-executable=" operand like any other option path.
+        self.assertEqual(switches, ["--script-executable=" + self.NATIVE])
+        # The MSVC toolchain's literal "cmd.exe /c python3 cp.py" resolves to the launcher.
+        self.assertEqual(launcher, '@"c:\\hostedtoolcache\\windows\\python\\3.11.9\\x64\\python.exe" %*\n')
+        self.assertEqual(env["PATH"].split(os.pathsep)[0], directory)
+        self.assertEqual(len(calls), 1)
+
+    def test_windows_host_without_native_python_is_refused(self):
+        with self.assertRaisesRegex(Refused, "native Windows python3"):
+            self.script_python("", "fixpath")
+
+    def test_other_hosts_are_unchanged(self):
+        switches, env, launcher, _, calls = self.script_python("", "")
+        self.assertEqual((switches, env, launcher, calls), ([], None, None, []))
 
 
 if __name__ == "__main__":

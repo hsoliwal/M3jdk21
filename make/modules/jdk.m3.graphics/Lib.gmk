@@ -19,6 +19,7 @@ ifeq ($(SKIA_ENABLED), true)
       --source $(SKIA_SOURCE_DIR) --output $(SKIA_OUTPUT_DIR) \
       --gn "$(SKIA_GN)" --ninja "$(SKIA_NINJA)" \
       --fixpath-base="$(FIXPATH_BASE)" \
+      $(if $(SKIA_GN_SCRIPT_PYTHON), --gn-script-python="$(SKIA_GN_SCRIPT_PYTHON)") \
       --cc "$(CC)" --cxx "$(CXX)" --ar "$(AR)" --toolchain $(TOOLCHAIN_TYPE) \
       --os $(SKIA_TARGET_OS) --cpu $(SKIA_TARGET_CPU) --jobs $(JOBS) \
       --sysroot="$(SYSROOT)" --sysroot-cflags="$(SYSROOT_CFLAGS)" \

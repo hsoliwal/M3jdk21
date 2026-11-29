@@ -4,6 +4,7 @@
 # Modifications Copyright (c) 2026 Hitesh Soliwal and contributors.
 # Modified 2026: repair desktop runner, toolchain, and action runtime selection.
 # Modified 2026: provision pinned GN and Ninja for the bundled Skia build.
+# Modified 2026: provide a native Windows Python for bundled Skia build scripts.
 #
 # This code is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 2 only, as
@@ -165,6 +166,18 @@ jobs:
           printf 'gn=%s\n' "$gn" >> "$GITHUB_OUTPUT"
           printf 'ninja=%s\n' "$ninja" >> "$GITHUB_OUTPUT"
 
+      # GN and Ninja run Skia's build scripts with native Windows paths, which
+      # the MSYS2 python3 driving the JDK build cannot open. Provide the native
+      # Windows python3 Skia expects for them explicitly; configure verifies it.
+      # PATH stays unchanged for the rest of the job.
+      - name: 'Get native Python for bundled Skia build scripts'
+        id: skia-python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+          update-environment: false
+
       - name: 'Configure'
         run: >
           bash configure
@@ -178,6 +191,7 @@ jobs:
           --with-skia=bundled
           --with-gn=${{ steps.skia-tools.outputs.gn }}
           --with-ninja=${{ steps.skia-tools.outputs.ninja }}
+          --with-skia-script-python='${{ steps.skia-python.outputs.python-path }}'
           --with-jmod-compress=zip-1
           ${{ inputs.extra-conf-options }} ${{ inputs.configure-arguments }} || (
           echo "Dumping config.log:" &&
