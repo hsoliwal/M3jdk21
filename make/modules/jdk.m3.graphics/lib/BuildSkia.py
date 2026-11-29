@@ -185,8 +185,20 @@ def write_link_args(args, source, output):
                     items.append(item)
         pending.extend(link_dependencies(label))
 
+    # GN spells a path outside its source root as system-absolute: on Windows,
+    # "/" followed by the native path it was given, as "/d:/a/out/skia.lib".
+    # Map this graph's own outputs back through the JDK path owner that gave
+    # GN the output directory; other paths keep GN's spelling.
+    gn_output = ""
+    if args.fixpath_base:
+        gn_output = "/" + run([args.fixpath_base, "-m", "print", str(output)], source, capture=True).strip() + "/"
+
     def native_path(value):
-        return str(source / value[2:]) if value.startswith("//") else value
+        if value.startswith("//"):
+            return str(source / value[2:])
+        if gn_output and value[:len(gn_output)].lower() == gn_output.lower():
+            return str(output / value[len(gn_output):])
+        return value
 
     archive_targets = []
     ordered = set()

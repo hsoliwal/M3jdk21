@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Hitesh Soliwal and contributors
 
-"""Unit tests of BuildSkia.selected_msvc: the MSVC toolset and Windows SDK chosen by JDK configure."""
+"""Unit tests of BuildSkia: the MSVC toolset and Windows SDK chosen by JDK configure, and GN link paths."""
 
 import argparse
 import importlib.util
+import json
 import os
 import posixpath
 import stat
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -180,6 +182,49 @@ class SelectedMsvcTest(unittest.TestCase):
     def test_missing_sdk_is_refused(self):
         with runner_volume().mounted(), self.assertRaisesRegex(Refused, "one unambiguous Windows SDK.*found none"):
             select(MSVC_CFLAGS, MSVC_LDFLAGS)
+
+
+class WriteLinkArgsTest(unittest.TestCase):
+    """GN on Windows spells this build's outputs as "/" + the native output directory."""
+
+    def link(self, gn_output, fixpath_base="fixpath", native_output="D:/a/m3jdk21/build/skia"):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory).resolve()
+            prefix = gn_output if gn_output is not None else str(output)
+            graph = {label: {"type": "static_library", "deps": [],
+                             "outputs": [prefix + "/obj/" + label.rsplit(":", 1)[1] + ".lib"]}
+                     for label in BuildSkia.TARGET_LABELS}
+            graph["//:skia"]["lib_dirs"] = ["c:/progra~2/wi3cf2~1/10/Lib/10.0.26100.0/um/x64/"]
+            graph["//:skia"]["libs"] = ["user32.lib"]
+
+            def run(command, cwd, capture=False):
+                if command[:3] == ["fixpath", "-m", "print"]:
+                    self.assertEqual(command[3:], [str(output)])
+                    return native_output + "\n"
+                self.assertEqual(command[:2], ["gn", "desc"])
+                return json.dumps(graph)
+
+            args = argparse.Namespace(gn="gn", fixpath_base=fixpath_base, os="win")
+            with mock.patch.object(BuildSkia, "run", run):
+                archives = BuildSkia.write_link_args(args, Path(directory) / "skia", output)
+            return ([archive.relative_to(output).as_posix() for archive in archives],
+                    (output / "skia-system-libs.rsp").read_text())
+
+    def expected_archives(self):
+        return sorted("obj/" + label.rsplit(":", 1)[1] + ".lib" for label in BuildSkia.TARGET_LABELS)
+
+    def test_windows_gn_outputs_map_to_the_build_output(self):
+        archives, system = self.link("/d:/a/m3jdk21/build/skia")
+        self.assertEqual(sorted(archives), self.expected_archives())
+        self.assertEqual(system, '"/LIBPATH:c:/progra~2/wi3cf2~1/10/Lib/10.0.26100.0/um/x64/"\n"user32.lib"\n')
+
+    def test_outputs_outside_the_build_output_are_refused(self):
+        with self.assertRaises(ValueError):
+            self.link("/d:/a/m3jdk21/build/elsewhere")
+
+    def test_hosts_without_fixpath_keep_gn_paths(self):
+        archives, _ = self.link(None, fixpath_base="")
+        self.assertEqual(sorted(archives), self.expected_archives())
 
 
 if __name__ == "__main__":
