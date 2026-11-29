@@ -7,7 +7,9 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import posixpath
 import re
 import shlex
 import subprocess
@@ -22,11 +24,11 @@ TARGET_LABELS = ["//:skia", "//modules/skottie:skottie", "//modules/sksg:sksg",
                  "//third_party/harfbuzz:harfbuzz"]
 
 
-def run(command, cwd, capture=False):
+def run(command, cwd, capture=False, env=None):
     prefix = shlex.split(command[0])
     if not prefix:
         raise ValueError("empty configured tool command")
-    return subprocess.run(prefix + command[1:], cwd=cwd, check=True, text=True,
+    return subprocess.run(prefix + command[1:], cwd=cwd, check=True, text=True, env=env,
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
@@ -35,6 +37,25 @@ def write_changed(path, content):
         temporary = path.with_suffix(path.suffix + ".tmp")
         temporary.write_text(content)
         temporary.replace(path)
+
+
+def configured_long_name(parent, name):
+    # An NTFS directory listing yields long names only, while an 8.3 alias
+    # opens the same entry. Name exactly the configured entry by its file
+    # identity; never choose a sibling. An unresolved name is returned as is.
+    try:
+        identity = os.lstat(posixpath.join(parent, name))
+        entries = os.listdir(parent)
+    except OSError:
+        return name
+    matches = []
+    for entry in entries:
+        try:
+            if os.path.samestat(identity, os.lstat(posixpath.join(parent, entry))):
+                matches.append(entry)
+        except OSError:
+            continue
+    return matches[0] if len(matches) == 1 else name
 
 
 def selected_msvc(args, parser):
@@ -54,16 +75,40 @@ def selected_msvc(args, parser):
     root, version, host, cpu = selections[0]
     if host.lower() != "hostx64" or cpu.lower() != args.cpu:
         parser.error("the owned Skia MSVC graph requires the configured HostX64 toolset for " + args.cpu)
-    sdk_pattern = re.compile(r"^(.*)/(?:Include|Lib)/(\d+\.\d+\.\d+\.\d+)/(?:ucrt|shared|um|winrt)(?:/.*)?$", re.I)
-    sdks = set()
+    # The JDK composes its sysroot flags from INCLUDE and LIB of the Visual
+    # Studio environment it selected. Its fixpath owner imports a Windows path
+    # containing spaces as the lower-case 8.3 short form, so the SDK version
+    # directory 10.0.26100.0 may appear only as 100261~1.0. Short names are
+    # assigned per directory: Include and Lib may alias one version
+    # differently, and different versions may share an alias. Compare the SDK
+    # root by file identity and the version by the long name of the configured
+    # version directory itself. Every SDK path must agree.
+    sdk_pattern = re.compile(r"^(.*)/(Include|Lib)/([^/]+)/(?:ucrt|shared|um|winrt)(?:/.*)?$", re.I)
+    version_pattern = re.compile(r"\d+\.\d+\.\d+\.\d+")
+    sdks = {}
     for token in shlex.split(args.sysroot_cflags + " " + args.ldflags):
         path = re.sub(r"^(?:-I|/I|-libpath:|/LIBPATH:)", "", token, flags=re.I).replace("\\", "/")
         match = sdk_pattern.fullmatch(path)
-        if match:
-            sdks.add(match.groups())
+        if not match:
+            continue
+        sdk, kind, sdk_version = match.groups()
+        sdk = posixpath.normpath(sdk)
+        if not version_pattern.fullmatch(sdk_version):
+            sdk_version = configured_long_name(posixpath.join(sdk, kind), sdk_version)
+            if not version_pattern.fullmatch(sdk_version):
+                parser.error("Skia cannot identify the Windows SDK version of the configured JDK sysroot path " + path)
+        try:
+            status = os.stat(sdk)
+            identity = ("file", status.st_dev, status.st_ino)
+        except OSError:
+            identity = ("path", sdk.casefold())
+        sdks.setdefault((identity, sdk_version), sdk)
     if len(sdks) != 1:
-        parser.error("Skia requires one unambiguous Windows SDK in the configured JDK sysroot flags")
-    sdk, sdk_version = sdks.pop()
+        found = ", ".join(found_root + " " + found_version
+                          for (_, found_version), found_root in sdks.items())
+        parser.error("Skia requires one unambiguous Windows SDK in the configured JDK sysroot flags; found "
+                     + (found or "none"))
+    (_, sdk_version), sdk = next(iter(sdks.items()))
     return {"win_vc": root, "win_toolchain_version": version,
             "win_sdk": sdk, "win_sdk_version": sdk_version}
 
@@ -108,11 +153,37 @@ def native_options(options, args, source):
     return options
 
 
-def write_link_args(args, source, output):
+def script_python(args, parser, source, output):
+    # GN and the toolchain it generates run Skia's Python build scripts. On a
+    # Windows build host GN and Ninja are native programs that pass native
+    # script paths, which the POSIX python driving this build cannot open;
+    # upstream Skia runs these scripts there with a native Windows Python. Use
+    # the one JDK configure verified, never another: GN takes it as its script
+    # executable (exec_script and actions), and the MSVC toolchain's literal
+    # "python3" commands (its copy tool) resolve to it through a launcher
+    # placed first on PATH. Returns the GN switches and subprocess environment.
+    if not args.gn_script_python:
+        if args.fixpath_base:
+            parser.error("GN on a Windows build host requires the configured native Windows python3 (--gn-script-python)")
+        return [], None
+    switches = ["--script-executable=" + args.gn_script_python]
+    if not args.fixpath_base:
+        return switches, None
+    native = run([args.fixpath_base, "-m", "print", args.gn_script_python], source, capture=True).strip()
+    launcher = output / "script-python"
+    launcher.mkdir(parents=True, exist_ok=True)
+    write_changed(launcher / "python3.bat", '@"' + native.replace("/", "\\") + '" %*\n')
+    environment = dict(os.environ)
+    environment["PATH"] = str(launcher) + os.pathsep + environment.get("PATH", "")
+    return switches, environment
+
+
+def write_link_args(args, source, output, gn_switches=(), env=None):
     # The original GN graph owns both transitive static archives and inherited
     # system libraries. Release packages may merge archives; source builds keep
     # dependencies such as the JSON reader separate, so use the actual graph.
-    graph = json.loads(run([args.gn, "desc", str(output), "*", "--format=json"], source, capture=True))
+    graph = json.loads(run([args.gn, *gn_switches, "desc", str(output), "*", "--format=json"],
+                           source, capture=True, env=env))
     values = {key: [] for key in ("lib_dirs", "framework_dirs", "libs", "frameworks", "weak_frameworks")}
 
     def link_dependencies(label):
@@ -140,8 +211,20 @@ def write_link_args(args, source, output):
                     items.append(item)
         pending.extend(link_dependencies(label))
 
+    # GN spells a path outside its source root as system-absolute: on Windows,
+    # "/" followed by the native path it was given, as "/d:/a/out/skia.lib".
+    # Map this graph's own outputs back through the JDK path owner that gave
+    # GN the output directory; other paths keep GN's spelling.
+    gn_output = ""
+    if args.fixpath_base:
+        gn_output = "/" + run([args.fixpath_base, "-m", "print", str(output)], source, capture=True).strip() + "/"
+
     def native_path(value):
-        return str(source / value[2:]) if value.startswith("//") else value
+        if value.startswith("//"):
+            return str(source / value[2:])
+        if gn_output and value[:len(gn_output)].lower() == gn_output.lower():
+            return str(output / value[len(gn_output):])
+        return value
 
     archive_targets = []
     ordered = set()
@@ -214,6 +297,7 @@ def main():
     parser.add_argument("--gn", required=True)
     parser.add_argument("--ninja", required=True)
     parser.add_argument("--fixpath-base", default="")
+    parser.add_argument("--gn-script-python", default="")
     parser.add_argument("--cc", required=True)
     parser.add_argument("--cxx", required=True)
     parser.add_argument("--ar")
@@ -328,13 +412,14 @@ def main():
         options["ios_min_target"] = f"{version // 10000}.{version // 100 % 100}.{version % 100}"
 
     output.mkdir(parents=True, exist_ok=True)
+    gn_switches, env = script_python(args, parser, source, output)
     options = native_options(options, args, source)
     gn_args = "".join(key + " = " + json.dumps(value) + "\n" for key, value in options.items())
     write_changed(output / "args.gn", gn_args)
-    run([args.gn, "gen", str(output)], source)
+    run([args.gn, *gn_switches, "gen", str(output)], source, env=env)
     # The same compiler definitions that built Skia also govern its consumer headers.
     # This is the definition extraction used by the pinned SkiaBuild distribution.
-    commands = run([args.ninja, "-C", str(output), "-t", "commands", *TARGETS], source, capture=True)
+    commands = run([args.ninja, "-C", str(output), "-t", "commands", *TARGETS], source, capture=True, env=env)
     defines = {}
     for match in re.finditer(r"(?:^|\s)-D(\w+)(?:=(\S+))?", commands):
         name, value = match.groups()
@@ -346,9 +431,9 @@ def main():
     config += "".join("#ifndef " + key + "\n#define " + key + " " + value + "\n#endif\n"
                       for key, value in sorted(defines.items()))
     write_changed(output / "skia-build-config.h", config)
-    archives = write_link_args(args, source, output)
+    archives = write_link_args(args, source, output, gn_switches, env)
     if not args.prepare_only:
-        run([args.ninja, "-C", str(output), "-j", str(args.jobs), *TARGETS], source)
+        run([args.ninja, "-C", str(output), "-j", str(args.jobs), *TARGETS], source, env=env)
         write_archive_state(output, archives)
     elif all(path.is_file() for path in archives):
         write_archive_state(output, archives)

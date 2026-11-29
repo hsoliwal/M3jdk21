@@ -11,6 +11,8 @@ AC_DEFUN_ONCE([LIB_SETUP_SKIA],
       [path to Ninja used to build the owned Skia sources])])
   AC_ARG_WITH([skia-ndk], [AS_HELP_STRING([--with-skia-ndk],
       [Android NDK used for the owned Skia native engine])])
+  AC_ARG_WITH([skia-script-python], [AS_HELP_STRING([--with-skia-script-python],
+      [native Windows python3 that GN uses for the owned Skia build scripts on Windows build hosts @<:@python on PATH@:>@])])
 
   SKIA_ENABLED=false
   SKIA_GN=""
@@ -72,6 +74,28 @@ AC_DEFUN_ONCE([LIB_SETUP_SKIA],
       if test "x$SKIA_PYTHON_OS" != xposix; then
         AC_MSG_ERROR([Skia source builds use the JDK POSIX path wrapper; select a POSIX python3 with SKIA_PYTHON])
       fi
+      # GN and Ninja are native Windows programs. They run the owned Skia
+      # build scripts (exec_script, actions and the MSVC toolchain's copy tool)
+      # with native Windows paths, which the POSIX python3 above cannot open;
+      # Skia expects a native Windows python3 there. Select it explicitly.
+      if test "x$with_skia_script_python" != x; then
+        SKIA_GN_SCRIPT_PYTHON="$with_skia_script_python"
+        UTIL_FIXUP_EXECUTABLE(SKIA_GN_SCRIPT_PYTHON, , NOFIXPATH)
+      else
+        UTIL_LOOKUP_PROGS(SKIA_GN_SCRIPT_PYTHON, python, , NOFIXPATH)
+      fi
+      AC_MSG_CHECKING([if the Skia GN script python is a native Windows python3])
+      if test "x$SKIA_GN_SCRIPT_PYTHON" != x; then
+        SKIA_GN_SCRIPT_PYTHON_KIND=`$SKIA_GN_SCRIPT_PYTHON -c 'import os, sys; sys.stdout.write(os.name + " " + str(sys.version_info.major))' 2>&1`
+      else
+        SKIA_GN_SCRIPT_PYTHON_KIND="not found"
+      fi
+      if test "x$SKIA_GN_SCRIPT_PYTHON_KIND" = "xnt 3"; then
+        AC_MSG_RESULT([yes])
+      else
+        AC_MSG_RESULT([no: $SKIA_GN_SCRIPT_PYTHON_KIND])
+        AC_MSG_ERROR([GN runs the owned Skia build scripts with native Windows paths; select a native Windows python3 with --with-skia-script-python])
+      fi
     fi
     SKIA_GN_VERSION=`$SKIA_GN --version`
     case "$SKIA_GN_VERSION" in
@@ -88,11 +112,16 @@ AC_DEFUN_ONCE([LIB_SETUP_SKIA],
   elif test "x$with_skia" != xnone; then
     AC_MSG_ERROR([--with-skia must be auto, bundled or none; external Skija runtime artifacts are not supported])
   fi
+  # Only a Windows build host runs GN's scripts through a separate native python.
+  if test "x$SKIA_ENABLED" != xtrue || test "x$OPENJDK_BUILD_OS" != xwindows; then
+    SKIA_GN_SCRIPT_PYTHON=""
+  fi
 
   AC_SUBST(SKIA_ENABLED)
   AC_SUBST(SKIA_GN)
   AC_SUBST(SKIA_NINJA)
   AC_SUBST(SKIA_PYTHON)
+  AC_SUBST(SKIA_GN_SCRIPT_PYTHON)
   AC_SUBST(SKIA_NDK)
   AC_SUBST(SKIA_TARGET_OS)
   AC_SUBST(SKIA_TARGET_CPU)
