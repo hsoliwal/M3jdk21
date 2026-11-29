@@ -9,6 +9,7 @@ on:
     paths:
       - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java'
       - 'test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java'
+      - 'test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
       - 'm3/collections/qualification/range-preflight-20261116/INSTALLED_M3JDK_JTREG.md'
       - '.github/workflows/m3-collectionviews-installed-jtreg-20261129.yml'
   workflow_dispatch:
@@ -34,15 +35,20 @@ jobs:
           set -euo pipefail
           owner='src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java'
           test_file='test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java'
+          randomized_file='test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
           [[ "$(git hash-object "$owner")" == 'f51f4e8f1f020b37fc75533eca4be1788f43111e' ]]
           [[ "$(git hash-object "$test_file")" == '91ec27cbbdd8386f53f7c4596c3771cf45be710b' ]]
+          [[ "$(git hash-object "$randomized_file")" == '901783a2e532e7454548a34ec4b233af50918c56' ]]
           [[ "$(git hash-object src/java.base/share/classes/java/util/List.java)" == '095823d6067cf45de03fd68911f46f0ad6624461' ]]
           [[ "$(git hash-object src/java.base/share/classes/java/util/AbstractList.java)" == '64dd471076610aa68df70be3545ba8ab626208d3' ]]
           grep -Fq '* @test' "$test_file"
           grep -Fq '* @modules jdk.m3.collections' "$test_file"
           grep -Fq '* @run main/othervm CollectionViewsRangeCompatibilityTest' "$test_file"
+          grep -Fq '* @test' "$randomized_file"
+          grep -Fq '* @modules jdk.m3.collections' "$randomized_file"
+          grep -Fq '* @run main/othervm CollectionViewsRangeRandomizedTest' "$randomized_file"
           grep -Fq 'M3_STATIC_RANGE_COMPAT_PASS checks=' "$test_file"
-          echo 'M3_RANGE_INSTALLED_SOURCE_SEALS_PASS owners=4'
+          echo 'M3_RANGE_INSTALLED_SOURCE_SEALS_PASS owners=5'
 
   prepare-jtreg:
     needs: exact-source-custody
@@ -168,6 +174,82 @@ jobs:
                   "generalReleaseQualification": "NOT_PROVEN",
               }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           print("M3_RANGE_INSTALLED_JTREG_PASS modes=2 assertions=92")
+          PY
+      - name: Execute source-sealed randomized range jtreg on installed M3JDK21
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_owner='test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
+          test "$(git hash-object "$test_owner")" = '901783a2e532e7454548a34ec4b233af50918c56'
+          evidence="$RUNNER_TEMP/m3-collectionviews-installed-jtreg"
+          test -d "$evidence"
+          jdk_image='${{ steps.bundles.outputs.jdk-path }}'
+          symbols_image='${{ steps.bundles.outputs.symbols-path }}'
+          test_image='${{ steps.bundles.outputs.tests-path }}'
+          boot_jdk='${{ steps.bootjdk.outputs.path }}'
+          jt_home='${{ steps.jtreg.outputs.path }}'
+          test -x "$jdk_image/bin/java"
+          for mode in normal interpreter; do
+            case "$mode" in
+              normal) opts='JAVA_OPTIONS=-XX:-CreateCoredumpOnCrash;VERBOSE=fail,error,time;KEYWORDS=!headful' ;;
+              interpreter) opts='JAVA_OPTIONS=-Xint -XX:-CreateCoredumpOnCrash;VERBOSE=fail,error,time;KEYWORDS=!headful' ;;
+            esac
+            set +e
+            make test-prebuilt \
+              TEST="$test_owner" \
+              BOOT_JDK="$boot_jdk" \
+              JT_HOME="$jt_home" \
+              JDK_IMAGE_DIR="$jdk_image" \
+              SYMBOLS_IMAGE_DIR="$symbols_image" \
+              TEST_IMAGE_DIR="$test_image" \
+              JTREG="$opts" > "$evidence/$mode-randomized-build.log" 2>&1
+            rc=$?
+            set -e
+            if (( rc != 0 )); then
+              cat "$evidence/$mode-randomized-build.log"
+              echo "M3_RANGE_RANDOMIZED_NATIVE_ERROR: $mode failed rc=$rc" >&2
+              exit 1
+            fi
+            mapfile -d '' reports < <(find build/run-test-prebuilt/test-support \
+              -type f -name CollectionViewsRangeRandomizedTest.jtr -print0)
+            if (( ${#reports[@]} != 1 )); then
+              echo "M3_RANGE_RANDOMIZED_NATIVE_ERROR: $mode expected one .jtr" >&2
+              exit 1
+            fi
+            cp -- "${reports[0]}" "$evidence/$mode-CollectionViewsRangeRandomizedTest.jtr"
+          done
+          python3 - "$evidence" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          results = {}
+          for mode in ("normal", "interpreter"):
+              path = root / f"{mode}-CollectionViewsRangeRandomizedTest.jtr"
+              content = path.read_text(encoding="utf-8", errors="replace")
+              if "M3_RANGE_RANDOMIZED_PASS seed=5562880405172340018 assertions=129024" not in content:
+                  raise SystemExit(f"M3_RANGE_RANDOMIZED_NATIVE_ERROR: source test output missing: {mode}")
+              if not content.rstrip().endswith("test result: Passed. Execution successful"):
+                  raise SystemExit(f"M3_RANGE_RANDOMIZED_NATIVE_ERROR: jtreg not passed: {mode}")
+              results[mode] = {
+                  "assertions": 129024,
+                  "status": "PASSED",
+                  "jtr_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              }
+          if len(results) != 2:
+              raise SystemExit("M3_RANGE_RANDOMIZED_NATIVE_ERROR: incomplete native coverage")
+          receipt = {
+              "status": "PASS_ACTUAL_INSTALLED_M3JDK_RANGE_RANDOMIZED_JTREG",
+              "source_git_blob": "901783a2e532e7454548a34ec4b233af50918c56",
+              "product_git_blob": "f51f4e8f1f020b37fc75533eca4be1788f43111e",
+              "results": results,
+              "totalAssertions": 258048,
+              "generalReleaseQualification": "NOT_PROVEN",
+          }
+          (root / "M3_RANGE_RANDOMIZED_INSTALLED_JTREG_PROOF.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print("M3_RANGE_RANDOMIZED_INSTALLED_JTREG_PASS modes=2 assertions=258048")
           PY
       - name: Preserve native JTR/build logs/proof even on failure
         if: always()
