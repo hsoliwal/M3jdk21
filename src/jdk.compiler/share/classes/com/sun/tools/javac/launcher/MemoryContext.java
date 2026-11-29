@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2023, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-11-29 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * name a Java 21 unnamed class by its simple name.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -143,7 +145,10 @@ final class MemoryContext {
                         && kind != ElementKind.INTERFACE
                         && kind != ElementKind.RECORD)
                     return;
-                var name = element.getQualifiedName().toString();
+                // Java 21: an unnamed class (JEP 445, preview) has an empty
+                // qualified name; use its simple name, as JDK 21's Main does.
+                var name = (element.isUnnamed() ? element.getSimpleName()
+                                                : element.getQualifiedName()).toString();
                 names.add(name);
             }
         });

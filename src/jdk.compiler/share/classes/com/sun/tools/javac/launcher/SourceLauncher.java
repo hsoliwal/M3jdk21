@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2023, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-11-29 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * keep the Java 21 public static and void checks for the selected main method.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -42,6 +44,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import jdk.internal.misc.MainMethodFinder;
+import jdk.internal.misc.PreviewFeatures;
 import jdk.internal.misc.VM;
 
 /**
@@ -240,7 +243,20 @@ public final class SourceLauncher {
         Class<?> mainClass = mainMethod.getDeclaringClass();
         String mainClassName = mainClass.getName();
 
-        var isStatic = Modifier.isStatic(mainMethod.getModifiers());
+        int mods = mainMethod.getModifiers();
+        var isStatic = Modifier.isStatic(mods);
+
+        // Java 21: JDK 21's MainMethodFinder returns any public main(String[])
+        // when preview features are disabled, so apply the checks of the JDK 21
+        // launcher (Main.execute) here: an instance or non-public main needs
+        // --enable-preview, and main must return void.
+        if (!PreviewFeatures.isEnabled() && (!isStatic || !Modifier.isPublic(mods))) {
+            throw new Fault(Errors.MainNotPublicStatic);
+        }
+
+        if (!mainMethod.getReturnType().equals(void.class)) {
+            throw new Fault(Errors.MainNotVoid);
+        }
 
         Object instance = null;
 
