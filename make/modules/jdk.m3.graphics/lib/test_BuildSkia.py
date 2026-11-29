@@ -10,6 +10,7 @@ import json
 import os
 import posixpath
 import stat
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -183,12 +184,24 @@ class SelectedMsvcTest(unittest.TestCase):
         with runner_volume().mounted(), self.assertRaisesRegex(Refused, "one unambiguous Windows SDK.*found none"):
             select(MSVC_CFLAGS, MSVC_LDFLAGS)
 
+    def test_alias_matching_two_entries_is_refused_not_guessed(self):
+        # Only a single identity match names the configured entry. If two
+        # listed entries share its identity, neither is chosen.
+        sibling = SDK + "/Include/10.0.26120.0"
+        volume = runner_volume(siblings={sibling: "100261~2.0"})
+        volume.inodes[sibling] = volume.inodes[SDK + "/Include/10.0.26100.0"]
+        with volume.mounted():
+            self.assertEqual(BuildSkia.configured_long_name("/c/progra~2/wi3cf2~1/10/include", "100261~1.0"),
+                             "100261~1.0")
+            with self.assertRaisesRegex(Refused, "cannot identify the Windows SDK version"):
+                select()
+
 
 class WriteLinkArgsTest(unittest.TestCase):
     """GN on Windows spells this build's outputs as "/" + the native output directory."""
 
     def link(self, gn_output, fixpath_base="fixpath", native_output="D:/a/m3jdk21/build/skia",
-             gn_switches=(), env=None):
+             gn_switches=(), env=None, refused=False):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory).resolve()
             prefix = gn_output if gn_output is not None else str(output)
@@ -209,6 +222,12 @@ class WriteLinkArgsTest(unittest.TestCase):
             expected_env = env
             args = argparse.Namespace(gn="gn", fixpath_base=fixpath_base, os="win")
             with mock.patch.object(BuildSkia, "run", run):
+                if refused:
+                    # BuildSkia itself must refuse, before writing any link arguments.
+                    with self.assertRaises(ValueError):
+                        BuildSkia.write_link_args(args, Path(directory) / "skia", output, gn_switches, env)
+                    self.assertFalse((output / "skia-native-libs.rsp").exists())
+                    return None
                 archives = BuildSkia.write_link_args(args, Path(directory) / "skia", output, gn_switches, env)
             return ([archive.relative_to(output).as_posix() for archive in archives],
                     (output / "skia-system-libs.rsp").read_text())
@@ -222,8 +241,7 @@ class WriteLinkArgsTest(unittest.TestCase):
         self.assertEqual(system, '"/LIBPATH:c:/progra~2/wi3cf2~1/10/Lib/10.0.26100.0/um/x64/"\n"user32.lib"\n')
 
     def test_outputs_outside_the_build_output_are_refused(self):
-        with self.assertRaises(ValueError):
-            self.link("/d:/a/m3jdk21/build/elsewhere")
+        self.link("/d:/a/m3jdk21/build/elsewhere", refused=True)
 
     def test_hosts_without_fixpath_keep_gn_paths(self):
         archives, _ = self.link(None, fixpath_base="")
@@ -273,6 +291,74 @@ class ScriptPythonTest(unittest.TestCase):
     def test_other_hosts_are_unchanged(self):
         switches, env, launcher, _, calls = self.script_python("", "")
         self.assertEqual((switches, env, launcher, calls), ([], None, None, []))
+
+
+class MainTest(unittest.TestCase):
+    """main() runs every GN and Ninja step of a Windows host with the configured script python."""
+
+    PYTHON = "/c/hostedtoolcache/windows/python/3.11.9/x64/python.exe"
+    REQUIRED = (".gn", "BUILD.gn", "DEPS", "include/core/SkCanvas.h",
+                "third_party/externals/icu/source/common/unicode/utypes.h",
+                "third_party/externals/brotli/c/include/brotli/decode.h")
+
+    def test_windows_gn_and_ninja_steps_use_the_script_python(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "skia"
+            for required in self.REQUIRED:
+                (source / required).parent.mkdir(parents=True, exist_ok=True)
+                (source / required).write_text("")
+            output = (Path(directory) / "out").resolve()
+
+            def native(path):
+                return path.replace("\\", "/")
+
+            graph = {label: {"type": "static_library", "deps": [],
+                             "outputs": ["/" + native(str(output)) + "/obj/" + label.rsplit(":", 1)[1] + ".lib"]}
+                     for label in BuildSkia.TARGET_LABELS}
+            calls = []
+
+            def run(command, cwd, capture=False, env=None):
+                calls.append((command, env))
+                if command[:3] == ["fixpath", "-m", "print"]:
+                    return native(command[3]) + "\n"
+                if command == ["gn", "--version"]:
+                    return "2175 (b2afae122eeb)\n"
+                if command[0] == "gn" and "desc" in command:
+                    return json.dumps(graph)
+                if command[0] == "ninja" and "-t" in command:
+                    return "cl -DSK_GANESH -DSK_SHAPER_HARFBUZZ_AVAILABLE -c a.cpp\n"
+                if command[0] == "ninja":
+                    for label in BuildSkia.TARGET_LABELS:
+                        archive = output / "obj" / (label.rsplit(":", 1)[1] + ".lib")
+                        archive.parent.mkdir(parents=True, exist_ok=True)
+                        archive.write_bytes(b"archive")
+                return None
+
+            cl = "fixpath exec C:/vs/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+            argv = ["BuildSkia.py", "--source", str(source), "--output", str(output),
+                    "--gn", "gn", "--ninja", "ninja", "--fixpath-base", "fixpath",
+                    "--gn-script-python", self.PYTHON, "--cc", cl, "--cxx", cl,
+                    "--toolchain", "microsoft", "--os", "win", "--cpu", "x64",
+                    "--sysroot-cflags=-IC:/kits/10/Include/10.0.26100.0/ucrt",
+                    "--ldflags=-libpath:C:/kits/10/Lib/10.0.26100.0/um/x64"]
+            with mock.patch.object(BuildSkia, "run", run), mock.patch.object(sys, "argv", argv):
+                BuildSkia.main()
+
+            switch = "--script-executable=" + self.PYTHON
+            launcher = str(output / "script-python")
+            steps = {"gn gen": [c for c in calls if c[0][0] == "gn" and "gen" in c[0]],
+                     "gn desc": [c for c in calls if c[0][0] == "gn" and "desc" in c[0]],
+                     "ninja commands": [c for c in calls if c[0][0] == "ninja" and "-t" in c[0]],
+                     "ninja build": [c for c in calls if c[0][0] == "ninja" and "-j" in c[0]]}
+            for name, matched in steps.items():
+                with self.subTest(step=name):
+                    self.assertEqual(len(matched), 1)
+                    command, env = matched[0]
+                    if command[0] == "gn":
+                        self.assertEqual(command[:2], ["gn", switch])
+                    self.assertIsNotNone(env)
+                    self.assertEqual(env["PATH"].split(os.pathsep)[0], launcher)
+            self.assertTrue((output / "skia-archives.stamp").is_file())
 
 
 if __name__ == "__main__":
