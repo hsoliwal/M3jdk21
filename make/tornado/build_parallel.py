@@ -18,7 +18,8 @@
 
 Inputs are the source-locked fork, this product tree, and an installed JDK 21
 image that already contains the internal bulk API. No source is transformed,
-downloaded, or patched into java.base. OpenCL uses the host loader and ICD.
+downloaded, or patched into java.base. Selected drivers use the host's native
+libraries; installing a driver module does not qualify accelerator hardware.
 """
 
 import argparse
@@ -36,13 +37,19 @@ import zipfile
 PRODUCT_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_LOCK = Path(__file__).with_name("source-lock.json")
 SCHEMA = "m3jdk21-tornado-parallel-source-lock/1"
-FORK_MODULES = frozenset({
+COMMON_FORK_MODULES = frozenset({
     "tornado.api", "tornado.runtime", "tornado.drivers.common",
-    "tornado.drivers.opencl", "tornado.tc.check", "tornado.tc.codegen",
+    "tornado.tc.check", "tornado.tc.codegen",
     "tornado.tc.debug", "tornado.tc.frontend", "tornado.tc.ir",
     "tornado.tc.lower", "tornado.tc.opt", "tornado.tc.runtime",
     "tornado.tc.selftest", "tornado.tc.tornado",
 })
+BACKEND_MODULES = {
+    "opencl": "tornado.drivers.opencl",
+    "cuda": "tornado.drivers.cuda",
+    "metal": "tornado.drivers.metal",
+}
+FORK_MODULES = COMMON_FORK_MODULES | frozenset(BACKEND_MODULES.values())
 PRODUCT_SOURCE_ROOTS = {
     "m3.parallel": (
         "src/m3.parallel/share/classes",
@@ -56,19 +63,71 @@ PRODUCT_SOURCE_ROOTS = {
     ),
 }
 LEGAL_FILES = ("LICENSE_APACHE2", "THIRD_PARTY_NOTICES")
-JAVA_FLAGS = (
-    "--enable-preview",
-    "--add-modules=jdk.m3.tornado,tornado.runtime,tornado.drivers.opencl",
-    "--enable-native-access=jdk.m3.tornado,tornado.api,tornado.runtime,"
-    "tornado.drivers.common,tornado.drivers.opencl",
-    "--add-exports=java.base/jdk.internal.vm.parallel=jdk.m3.tornado,m3.parallel.bulk.provider",
-    "-Dtornado.recover.bailout=false",
-    "-Dtornado.virtual.device=false",
-)
-
-
 class BuildError(Exception):
     """An input or build step cannot satisfy this image's requirements."""
+
+
+def parse_backends(value):
+    """Admit one nonempty driver subset in a stable, input-order-independent order."""
+    if not isinstance(value, str):
+        raise BuildError("backends must be a comma-separated string")
+    names = [name.strip() for name in value.split(",")]
+    if any(name not in BACKEND_MODULES for name in names):
+        raise BuildError("backends must be a nonempty subset of opencl,cuda,metal")
+    if len(names) != len(set(names)):
+        raise BuildError("duplicate backend in selection: " + value)
+    return tuple(name for name in BACKEND_MODULES if name in names)
+
+
+def selected_fork_modules(backends):
+    """Compose the existing common compiler/API/runtime with admitted drivers."""
+    return COMMON_FORK_MODULES | frozenset(BACKEND_MODULES[name] for name in backends)
+
+
+def select_fork_files(verified, selected_modules):
+    """Project already verified inputs without changing source or resource bytes."""
+    return {path: value for path, value in verified.items()
+            if value[0]["kind"] == "legal" or value[0]["module"] in selected_modules}
+
+
+def verify_base_backend_selection(jdk, selected_modules):
+    """Refuse extra base drivers that ALL-MODULE-PATH would otherwise inherit."""
+    unexpected = []
+    for module in sorted(set(BACKEND_MODULES.values()) - set(selected_modules)):
+        path = jdk / "jmods" / (module + ".jmod")
+        if path.exists() or path.is_symlink():
+            unexpected.append(module)
+    if unexpected:
+        raise BuildError("base JDK contains unselected driver JMODs: " + ", ".join(unexpected))
+
+
+def verify_installed_backends(installed_names, selected_modules):
+    """Check descriptor identities too, after jlink has resolved all base inputs."""
+    drivers = frozenset(BACKEND_MODULES.values())
+    expected = drivers & set(selected_modules)
+    actual = drivers & set(installed_names)
+    if actual != expected:
+        raise BuildError("linked image backend selection differs: expected "
+                         + ",".join(sorted(expected)) + "; installed "
+                         + ",".join(sorted(actual)))
+
+
+def launcher_flags(backends):
+    """Resolve only installed drivers and retain explicit caller-option precedence."""
+    drivers = ",".join(BACKEND_MODULES[name] for name in backends)
+    return (
+        "--enable-preview",
+        "--add-modules=jdk.m3.tornado,tornado.runtime," + drivers,
+        "--enable-native-access=jdk.m3.tornado,tornado.api,tornado.runtime,"
+        "tornado.drivers.common," + drivers,
+        "--add-exports=java.base/jdk.internal.vm.parallel=jdk.m3.tornado,m3.parallel.bulk.provider",
+        "-Dtornado.recover.bailout=false",
+        "-Dtornado.virtual.device=false",
+        "-Dtornado.enabled.backends=" + ",".join(backends),
+    )
+
+
+JAVA_FLAGS = launcher_flags(("opencl",))
 
 
 def sha256(data):
@@ -375,27 +434,32 @@ def vm_images(jdk):
     return result
 
 
-def create_launcher(image):
+def create_launcher(image, backends=("opencl",)):
+    flags = launcher_flags(backends)
     if os.name == "nt":
-        command = "@echo off\r\n\"%~dp0java.exe\" " + " ".join(JAVA_FLAGS) + " %*\r\n"
+        command = "@echo off\r\n\"%~dp0java.exe\" " + " ".join(flags) + " %*\r\n"
         (image / "bin/m3-parallel.cmd").write_text(command, encoding="utf-8", newline="")
     else:
         command = ("#!/bin/sh\nset -eu\n"
                    "M3_PARALLEL_BIN=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\n"
                    "exec \"$M3_PARALLEL_BIN/java\" "
-                   + " ".join(JAVA_FLAGS) + " \"$@\"\n")
+                   + " ".join(flags) + " \"$@\"\n")
         launcher = image / "bin/m3-parallel"
         launcher.write_text(command, encoding="utf-8")
         launcher.chmod(0o755)
 
 
-def build(source, jdk, out, product=PRODUCT_ROOT, verify_only=False):
+def build(source, jdk, out, product=PRODUCT_ROOT, verify_only=False, backends="opencl"):
+    backend_names = parse_backends(backends)
+    selected_modules = selected_fork_modules(backend_names)
     source = absolute_directory(source, "TornadoVM source", reject_symlinks=True)
     jdk = absolute_directory(jdk, "base JDK")
     product = absolute_directory(product, "M3JDK21 product source", reject_symlinks=True)
     out = output_path(out, source, jdk, product)
     lock_path = checked_path(product, "make/tornado/source-lock.json")
     lock, fork_files = verify_source_lock(source, lock_path)
+    fork_files = select_fork_files(fork_files, selected_modules)
+    verify_base_backend_selection(jdk, selected_modules)
     own_sources = product_sources(product)
     own_notices = product_notices(product)
     product_license = checked_path(product, "LICENSE").read_bytes()
@@ -419,7 +483,7 @@ def build(source, jdk, out, product=PRODUCT_ROOT, verify_only=False):
             continue
         for relative, data in files.items():
             write_bytes(sources / module / relative, data)
-    modules = sorted((FORK_MODULES | set(own_sources)) - reused_modules)
+    modules = sorted((selected_modules | set(own_sources)) - reused_modules)
     if reused_modules:
         print("Reusing source-verified base JMODs: " + ", ".join(sorted(reused_modules)), flush=True)
     print("Compiling " + str(len(modules)) + " modules from pinned sources.", flush=True)
@@ -454,7 +518,7 @@ def build(source, jdk, out, product=PRODUCT_ROOT, verify_only=False):
             environment, out / "jlink.log")
     if vm_images(image) != original_vm:
         raise BuildError("linked image JVM library differs from the supplied M3JDK21 image")
-    create_launcher(image)
+    create_launcher(image, backend_names)
     installed = execute([image / "bin" / tools["java"].name, "--list-modules"],
                         environment, out / "installed-modules.log")
     # java --list-modules appends "open" to open modules without a version.
@@ -463,8 +527,10 @@ def build(source, jdk, out, product=PRODUCT_ROOT, verify_only=False):
                        for line in installed.splitlines() if line.strip()}
     if not (set(modules) | reused_modules).issubset(installed_names):
         raise BuildError("linked image omits required parallel modules")
+    verify_installed_backends(installed_names, selected_modules)
     print("Built " + str(image) + " from TornadoVM " + lock["commit"])
-    print("Preserved every supplied JVM library byte-for-byte; OpenCL uses the host loader and ICD.")
+    print("Preserved every supplied JVM library byte-for-byte; selected backends: "
+          + ",".join(backend_names) + ". Native driver libraries are supplied by the host.")
 
 
 def main(argv=None):
@@ -472,11 +538,14 @@ def main(argv=None):
     parser.add_argument("--tornado-source", "--source", dest="source", type=Path, required=True)
     parser.add_argument("--jdk-home", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--backends", default="opencl",
+                        help="comma-separated installed drivers: opencl,cuda,metal (default: opencl)")
     parser.add_argument("--verify-only", action="store_true",
                         help="validate inputs and installed bulk API without producing output")
     options = parser.parse_args(argv)
     try:
-        build(options.source, options.jdk_home, options.out, verify_only=options.verify_only)
+        build(options.source, options.jdk_home, options.out,
+              verify_only=options.verify_only, backends=options.backends)
     except (BuildError, OSError) as error:
         parser.exit(1, "TornadoVM parallel image: " + str(error) + "\n")
 
