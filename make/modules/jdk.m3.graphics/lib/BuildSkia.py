@@ -7,7 +7,9 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import posixpath
 import re
 import shlex
 import subprocess
@@ -37,6 +39,25 @@ def write_changed(path, content):
         temporary.replace(path)
 
 
+def configured_long_name(parent, name):
+    # An NTFS directory listing yields long names only, while an 8.3 alias
+    # opens the same entry. Name exactly the configured entry by its file
+    # identity; never choose a sibling. An unresolved name is returned as is.
+    try:
+        identity = os.lstat(posixpath.join(parent, name))
+        entries = os.listdir(parent)
+    except OSError:
+        return name
+    matches = []
+    for entry in entries:
+        try:
+            if os.path.samestat(identity, os.lstat(posixpath.join(parent, entry))):
+                matches.append(entry)
+        except OSError:
+            continue
+    return matches[0] if len(matches) == 1 else name
+
+
 def selected_msvc(args, parser):
     # GN otherwise searches independently for a Visual Studio installation and
     # selects its newest toolset. Use the compiler and SDK already chosen by JDK.
@@ -54,16 +75,40 @@ def selected_msvc(args, parser):
     root, version, host, cpu = selections[0]
     if host.lower() != "hostx64" or cpu.lower() != args.cpu:
         parser.error("the owned Skia MSVC graph requires the configured HostX64 toolset for " + args.cpu)
-    sdk_pattern = re.compile(r"^(.*)/(?:Include|Lib)/(\d+\.\d+\.\d+\.\d+)/(?:ucrt|shared|um|winrt)(?:/.*)?$", re.I)
-    sdks = set()
+    # The JDK composes its sysroot flags from INCLUDE and LIB of the Visual
+    # Studio environment it selected. Its fixpath owner imports a Windows path
+    # containing spaces as the lower-case 8.3 short form, so the SDK version
+    # directory 10.0.26100.0 may appear only as 100261~1.0. Short names are
+    # assigned per directory: Include and Lib may alias one version
+    # differently, and different versions may share an alias. Compare the SDK
+    # root by file identity and the version by the long name of the configured
+    # version directory itself. Every SDK path must agree.
+    sdk_pattern = re.compile(r"^(.*)/(Include|Lib)/([^/]+)/(?:ucrt|shared|um|winrt)(?:/.*)?$", re.I)
+    version_pattern = re.compile(r"\d+\.\d+\.\d+\.\d+")
+    sdks = {}
     for token in shlex.split(args.sysroot_cflags + " " + args.ldflags):
         path = re.sub(r"^(?:-I|/I|-libpath:|/LIBPATH:)", "", token, flags=re.I).replace("\\", "/")
         match = sdk_pattern.fullmatch(path)
-        if match:
-            sdks.add(match.groups())
+        if not match:
+            continue
+        sdk, kind, sdk_version = match.groups()
+        sdk = posixpath.normpath(sdk)
+        if not version_pattern.fullmatch(sdk_version):
+            sdk_version = configured_long_name(posixpath.join(sdk, kind), sdk_version)
+            if not version_pattern.fullmatch(sdk_version):
+                parser.error("Skia cannot identify the Windows SDK version of the configured JDK sysroot path " + path)
+        try:
+            status = os.stat(sdk)
+            identity = ("file", status.st_dev, status.st_ino)
+        except OSError:
+            identity = ("path", sdk.casefold())
+        sdks.setdefault((identity, sdk_version), sdk)
     if len(sdks) != 1:
-        parser.error("Skia requires one unambiguous Windows SDK in the configured JDK sysroot flags")
-    sdk, sdk_version = sdks.pop()
+        found = ", ".join(found_root + " " + found_version
+                          for (_, found_version), found_root in sdks.items())
+        parser.error("Skia requires one unambiguous Windows SDK in the configured JDK sysroot flags; found "
+                     + (found or "none"))
+    (_, sdk_version), sdk = next(iter(sdks.items()))
     return {"win_vc": root, "win_toolchain_version": version,
             "win_sdk": sdk, "win_sdk_version": sdk_version}
 

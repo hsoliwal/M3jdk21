@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Hitesh Soliwal and contributors
+
+"""Unit tests of BuildSkia.selected_msvc: the MSVC toolset and Windows SDK chosen by JDK configure."""
+
+import argparse
+import importlib.util
+import os
+import posixpath
+import stat
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("BuildSkia", HERE / "BuildSkia.py")
+BuildSkia = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BuildSkia)
+
+# The values JDK configure composed on a windows-x64 GitHub Actions runner
+# (Visual Studio 2022 Enterprise, MSVC 14.44.35207, Windows SDK 10.0.26100.0).
+# fixpath imports every Windows path containing spaces as its lower-case 8.3
+# short form, so the SDK version directory appears only as an alias.
+CL = ("/d/a/m3jdk21/m3jdk21/build/windows-x64/fixpath exec "
+      "/c/progra~1/micros~2/2022/enterp~1/vc/tools/msvc/1444~1.352/bin/hostx64/x64/cl.exe")
+MSVC_CFLAGS = ("-I/c/progra~1/micros~2/2022/enterp~1/vc/tools/msvc/1444~1.352/include "
+               "-I/c/progra~1/micros~2/2022/enterp~1/vc/tools/msvc/1444~1.352/atlmfc/include "
+               "-I/c/progra~1/micros~2/2022/enterp~1/vc/auxili~1/vs/include")
+MSVC_LDFLAGS = ("-libpath:/c/progra~1/micros~2/2022/enterp~1/vc/tools/msvc/1444~1.352/atlmfc/lib/x64 "
+                "-libpath:/c/progra~1/micros~2/2022/enterp~1/vc/tools/msvc/1444~1.352/lib/x64 "
+                "-libpath:/c/progra~2/wi3cf2~1/netfxsdk/4.8/lib/um/x64")
+SYSROOT_CFLAGS = (MSVC_CFLAGS + " "
+                  "-I/c/progra~2/wi3cf2~1/10/include/100261~1.0/ucrt "
+                  "-I/c/progra~2/wi3cf2~1/10/include/100261~1.0/um "
+                  "-I/c/progra~2/wi3cf2~1/10/include/100261~1.0/shared "
+                  "-I/c/progra~2/wi3cf2~1/10/include/100261~1.0/winrt "
+                  "-I/c/progra~2/wi3cf2~1/10/include/100261~1.0/cppwinrt "
+                  "-I/c/progra~2/wi3cf2~1/netfxsdk/4.8/include/um")
+LDFLAGS = (MSVC_LDFLAGS + " "
+           "-libpath:/c/progra~2/wi3cf2~1/10/lib/100261~1.0/ucrt/x64 "
+           "-libpath:/c/progra~2/wi3cf2~1/10/lib/100261~1.0/um/x64 ")
+
+VS = "/c/Program Files/Microsoft Visual Studio/2022/Enterprise"
+MSVC = VS + "/VC/Tools/MSVC/14.44.35207"
+KITS = "/c/Program Files (x86)/Windows Kits"
+SDK = KITS + "/10"
+
+
+class Refused(Exception):
+    pass
+
+
+class Parser:
+    def error(self, message):
+        raise Refused(message)
+
+
+class Volume:
+    """Case-insensitive NTFS-like directories with 8.3 aliases.
+
+    A listing yields long names only; an alias opens the same entry."""
+
+    def __init__(self, directories, aliases=None):
+        self.children = {"/": []}
+        self.aliases = {path: alias.casefold() for path, alias in (aliases or {}).items()}
+        for directory in directories:
+            parent = "/"
+            for name in directory.strip("/").split("/"):
+                path = posixpath.join(parent, name)
+                if path not in self.children:
+                    self.children[parent].append(name)
+                    self.children[path] = []
+                parent = path
+        self.inodes = {path: number for number, path in enumerate(self.children, 1)}
+
+    def lookup(self, path):
+        current = "/"
+        for name in path.split("/"):
+            if not name:
+                continue
+            for child in self.children.get(current, ()):
+                candidate = posixpath.join(current, child)
+                if name.casefold() in (child.casefold(), self.aliases.get(candidate)):
+                    current = candidate
+                    break
+            else:
+                raise FileNotFoundError(path)
+        return current
+
+    def listdir(self, path):
+        return list(self.children[self.lookup(path)])
+
+    def stat(self, path):
+        return os.stat_result((stat.S_IFDIR | 0o755, self.inodes[self.lookup(path)], 1, 1, 0, 0, 0, 0, 0, 0))
+
+    def mounted(self):
+        return mock.patch.multiple(os, listdir=self.listdir, stat=self.stat, lstat=self.stat)
+
+
+def runner_volume(lib_version="10.0.26100.0", include_alias="100261~1.0", lib_alias="100261~1.0",
+                  siblings=None):
+    include = SDK + "/Include/10.0.26100.0"
+    lib = SDK + "/Lib/" + lib_version
+    directories = [MSVC + "/include", MSVC + "/atlmfc/include", MSVC + "/atlmfc/lib/x64",
+                   MSVC + "/lib/x64", MSVC + "/bin/Hostx64/x64", VS + "/VC/Auxiliary/VS/include",
+                   KITS + "/NETFXSDK/4.8/Include/um", KITS + "/NETFXSDK/4.8/Lib/um/x64"]
+    directories += [include + "/" + name for name in ("ucrt", "um", "shared", "winrt", "cppwinrt")]
+    directories += [lib + "/ucrt/x64", lib + "/um/x64"]
+    aliases = {"/c/Program Files": "PROGRA~1", "/c/Program Files (x86)": "PROGRA~2",
+               "/c/Program Files/Microsoft Visual Studio": "MICROS~2", VS: "ENTERP~1",
+               MSVC: "1444~1.352", VS + "/VC/Auxiliary": "AUXILI~1", KITS: "WI3CF2~1",
+               include: include_alias, lib: lib_alias}
+    for path, alias in (siblings or {}).items():
+        directories.append(path + "/ucrt")
+        aliases[path] = alias
+    return Volume(directories, aliases)
+
+
+def select(sysroot_cflags=SYSROOT_CFLAGS, ldflags=LDFLAGS):
+    args = argparse.Namespace(cc=CL, cxx=CL, cpu="x64", sysroot_cflags=sysroot_cflags, ldflags=ldflags)
+    return BuildSkia.selected_msvc(args, Parser())
+
+
+class SelectedMsvcTest(unittest.TestCase):
+
+    def test_runner_flags_select_the_configured_toolset_and_sdk(self):
+        with runner_volume().mounted():
+            selected = select()
+        self.assertEqual(selected, {
+            "win_vc": "/c/progra~1/micros~2/2022/enterp~1/vc",
+            "win_toolchain_version": "1444~1.352",
+            "win_sdk": "/c/progra~2/wi3cf2~1/10",
+            "win_sdk_version": "10.0.26100.0",
+        })
+
+    def test_unresolvable_alias_is_refused_not_guessed(self):
+        with Volume([]).mounted(), self.assertRaisesRegex(Refused, "cannot identify the Windows SDK version"):
+            select()
+
+    def test_include_and_lib_aliases_of_one_version_may_differ(self):
+        ldflags = LDFLAGS.replace("/lib/100261~1.0/", "/lib/100261~2.0/")
+        with runner_volume(lib_alias="100261~2.0").mounted():
+            selected = select(ldflags=ldflags)
+        self.assertEqual((selected["win_sdk"], selected["win_sdk_version"]),
+                         ("/c/progra~2/wi3cf2~1/10", "10.0.26100.0"))
+
+    def test_one_alias_naming_two_versions_is_refused(self):
+        # NTFS assigns 8.3 names per directory: Include/10.0.26100.0 and
+        # Lib/10.0.26120.0 can both be 100261~1.0. Text alone cannot tell.
+        with runner_volume(lib_version="10.0.26120.0").mounted():
+            with self.assertRaisesRegex(Refused, "one unambiguous Windows SDK.*10.0.26100.0.*10.0.26120.0"):
+                select()
+
+    def test_sibling_sdk_versions_are_never_selected(self):
+        siblings = {SDK + "/Include/10.0.22621.0": "100226~1.0",
+                    SDK + "/Include/10.0.26300.0": "100263~1.0",
+                    SDK + "/Include/10.0.26120.0": "100261~2.0"}
+        with runner_volume(siblings=siblings).mounted():
+            self.assertEqual(select()["win_sdk_version"], "10.0.26100.0")
+
+    def test_one_root_in_different_spellings_is_one_sdk(self):
+        ldflags = (MSVC_LDFLAGS + ' "-libpath:/C/Program Files (x86)/Windows Kits/10/Lib/10.0.26100.0/um/x64"'
+                   " -libpath:/c/progra~2/wi3cf2~1/10//lib/100261~1.0/ucrt/x64")
+        with runner_volume().mounted():
+            selected = select(ldflags=ldflags)
+        self.assertEqual((selected["win_sdk"], selected["win_sdk_version"]),
+                         ("/c/progra~2/wi3cf2~1/10", "10.0.26100.0"))
+
+    def test_two_sdk_versions_are_refused(self):
+        with Volume([]).mounted(), self.assertRaisesRegex(Refused, "one unambiguous Windows SDK"):
+            select(MSVC_CFLAGS + " -I/c/kits/10/Include/10.0.22621.0/ucrt",
+                   MSVC_LDFLAGS + " -libpath:/c/kits/10/Lib/10.0.26100.0/um/x64")
+
+    def test_two_sdk_roots_are_refused(self):
+        with Volume([]).mounted(), self.assertRaisesRegex(Refused, "one unambiguous Windows SDK"):
+            select(MSVC_CFLAGS + " -I/c/kits-a/10/Include/10.0.26100.0/ucrt",
+                   MSVC_LDFLAGS + " -libpath:/c/kits-b/10/Lib/10.0.26100.0/um/x64")
+
+    def test_missing_sdk_is_refused(self):
+        with runner_volume().mounted(), self.assertRaisesRegex(Refused, "one unambiguous Windows SDK.*found none"):
+            select(MSVC_CFLAGS, MSVC_LDFLAGS)
+
+
+if __name__ == "__main__":
+    unittest.main()
