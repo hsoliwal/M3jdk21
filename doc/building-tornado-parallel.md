@@ -19,18 +19,20 @@ remain unchanged for module-path compatibility.
 ## Source and toolchain
 
 The build consumes a checkout of the fork at the exact revision in
-`make/tornado/source-lock.json`. That lock seals the compiler, runtime, OpenCL
-backend, resources, and notices actually used by this build. A source mismatch
+`make/tornado/source-lock.json`. That lock seals the compiler, runtime, OpenCL, CUDA and Metal
+backends, resources, and notices used by this build. The complete 16-module fork
+source inventory is verified for every build. By default, compilation and linking
+select the original 14-module OpenCL closure. A source mismatch
 is an error. Build-tool execution does not rewrite the fork's source.
 
 Use a built M3JDK21 image containing
 `java.base/jdk.internal.vm.parallel.BulkTask`. A stock JDK without the M3 bulk
 contract is not an acceptable image input. Java 21 preview support is needed by
 the fork's Foreign Function and Memory API implementation. Device execution
-additionally requires an OpenCL loader and a usable vendor implementation on
-the execution host; neither a service-provider
-count nor the presence of a loader establishes a device. Host graphs do not need
-an OpenCL installation.
+additionally requires the selected backend's native driver libraries and usable
+hardware or vendor implementation. A service-provider count or the presence of
+a native loader does not establish a device. Host graphs do not need a device
+runtime.
 
 From a configured M3JDK21 checkout:
 
@@ -56,13 +58,62 @@ python3 make/tornado/build_parallel.py \
   --out /absolute/path/to/new-tornado-parallel-output
 ```
 
-Adding `--verify-only` validates the sealed source inputs and installed M3 bulk
-API without creating the output directory.
+Adding `--verify-only` validates the sealed source inputs, selected backend set
+and installed M3 bulk API without creating the output directory. The supplied
+base SDK must not carry JMODs for a supported driver omitted from the selection;
+otherwise the linker could inherit that unselected backend. The builder refuses
+that input and checks the final installed backend identities as well.
 
-The installed image includes `bin/m3-parallel`, which enables the required
-modules and native access and disables Tornado's Java bailout and virtual-device
-modes. Run applications using the device backend through this launcher.
-Host graphs and ordinary Java programs use the image's `bin/java`.
+## Select the installed backends
+
+The default remains `--backends opencl`. The existing make target uses that
+default. Use the direct build command to select any nonempty combination:
+
+```sh
+python3 make/tornado/build_parallel.py \
+  --tornado-source /absolute/path/to/synexia-tornadovm \
+  --jdk-home /absolute/path/to/m3jdk21-image \
+  --out /absolute/path/to/new-tornado-parallel-output \
+  --backends opencl,cuda,metal
+```
+
+`--backends cuda` produces a CUDA-only driver image; `--backends metal` produces
+a Metal-only driver image. Each uses the same thirteen common API, runtime and
+compiler modules and the existing M3 product modules. Unselected driver sources,
+service resources and modules are omitted from the resulting image. Selections
+use the stable OpenCL, CUDA, Metal order; unknown names, duplicate names and
+empty members are errors. All locked source inputs must still be present and
+match their seals, including those for unselected backends.
+
+| Backend | Existing native execution prerequisites |
+| --- | --- |
+| `opencl` | Host OpenCL loader and a usable vendor ICD/device. |
+| `cuda` | NVIDIA CUDA driver and toolkit NVRTC libraries required by the fork. Native libraries are not bundled. |
+| `metal` | macOS Metal, Foundation and Objective-C libraries. The fork's current Objective-C bindings target ARM64 and document x86-64 ABI limitations; native execution needs separate platform qualification. |
+
+Java compilation, service registration and image installation do not establish
+native execution on these platforms. CPU OpenCL results are CPU device evidence;
+physical GPU, CUDA and Metal execution require their own runs.
+
+
+The installed image includes `bin/m3-parallel`, which resolves the selected
+driver modules, grants their native access, and sets the existing
+`tornado.enabled.backends` filter to that same selection. Java bailout and
+virtual-device modes remain disabled. Run applications using the device backend
+through this launcher. Host graphs and ordinary Java programs use the image's
+`bin/java`.
+
+Explicit JVM options supplied after the launcher retain their existing
+precedence. In an image containing all three drivers, for example:
+
+```sh
+/path/to/image/bin/m3-parallel -Dtornado.enabled.backends=cuda -cp classes Main
+```
+
+This selects CUDA from the installed providers. An explicit empty property
+retains the fork's existing meaning of all installed backends. Driver selection
+does not install missing native libraries, change device-index rules or enable
+fallback after a device failure.
 
 ## Ordinary host task graphs
 
@@ -172,6 +223,36 @@ identity in the installed image. Run hardware tests with bailout recovery and
 virtual-device modes disabled. A CPU OpenCL result is CPU-device evidence; GPU,
 CUDA, Metal, and other operating systems require their own execution checks.
 
+`test/make/tornado/test_build_parallel.py` checks selection, exact driver module
+sets, inherited-driver refusal and generated launcher argument transport:
+
+```sh
+python3 -B test/make/tornado/test_build_parallel.py -v
+```
+
+`test/jdk/jdk/m3/parallel/TornadoBackendModulesTest.java` checks real installed
+`jrt:` module/class identities, original descriptor and service-resource
+registrations, and the runtime's lazy backend filter. It does not request a
+device or invoke a native backend factory. For an image built with all drivers:
+
+```sh
+IMAGE=/absolute/path/to/tornado-parallel/image
+"$IMAGE/bin/javac" -source 21 -target 21 --enable-preview --add-modules tornado.runtime \
+  -d /absolute/path/to/backend-test-classes \
+  test/jdk/jdk/m3/parallel/TornadoBackendModulesTest.java
+"$IMAGE/bin/m3-parallel" -cp /absolute/path/to/backend-test-classes \
+  TornadoBackendModulesTest opencl,cuda,metal opencl,cuda,metal
+"$IMAGE/bin/m3-parallel" -Dtornado.enabled.backends=cuda \
+  -cp /absolute/path/to/backend-test-classes \
+  TornadoBackendModulesTest opencl,cuda,metal cuda
+```
+
+Pass the actual installed selection as the first argument and expected effective
+filter as the second. Use a fresh VM for every filter because runtime options
+are cached at initialization. An explicit empty filter uses `all` as the second
+test argument. This acceptance establishes installation and registration only;
+the existing host and actual-device tests remain separate requirements.
+
 Canonical source transformations, exact preimages and postimages, recipe replay,
 fixed-point and refusal checks, licensing records, and test logs for the original
 14-module build and integer-operation backend remain in the paired `com.synexia`
@@ -182,3 +263,8 @@ documentation update are owned by
 `synexia-openrewrite-recipes/crates/m3-tornado-parallel-api-20261115`.
 The integration adds no Synexia runtime dependency and makes no comparative
 performance or complete TornadoVM API coverage claim.
+
+The selectable-backend extension is owned by the forward revision
+`synexia-openrewrite-recipes/crates/m3jdk21-tornado-parallel-20261115/revisions/20261129-backends`.
+It preserves all 559 earlier input entries and adds 156 exact CUDA/Metal source
+and resource entries at fork commit `7062f826967b7cd7d3af4b628f8d8154a0dfbc30`.

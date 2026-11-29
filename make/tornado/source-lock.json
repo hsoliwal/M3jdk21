@@ -1,7 +1,7 @@
 {
   "schema": "m3jdk21-tornado-parallel-source-lock/1",
   "repository": "hsoliwal/synexia-tornadovm",
-  "commit": "97adc5e43fb69099f2b850575e739f4d1f621f8a",
+  "commit": "7062f826967b7cd7d3af4b628f8d8154a0dfbc30",
   "modules": [
     {
       "name": "tornado.api",
@@ -12,6 +12,16 @@
       "name": "tornado.drivers.common",
       "java_root": "tornado-drivers/drivers-common/src/main/java",
       "resources_root": "tornado-drivers/drivers-common/src/main/resources"
+    },
+    {
+      "name": "tornado.drivers.cuda",
+      "java_root": "tornado-drivers/cuda/src/main/java",
+      "resources_root": "tornado-drivers/cuda/src/main/resources"
+    },
+    {
+      "name": "tornado.drivers.metal",
+      "java_root": "tornado-drivers/metal/src/main/java",
+      "resources_root": "tornado-drivers/metal/src/main/resources"
     },
     {
       "name": "tornado.drivers.opencl",
@@ -2589,6 +2599,622 @@
       "sha256": "fb449a1a2d77389173fbdb8b37c1ef8d71078799fc1229750a3026de60649198"
     },
     {
+      "path": "tornado-drivers/cuda/src/main/java/module-info.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "module-info.java",
+      "sha256": "eedf6aea21f7d19f1e03ddc54823c9da9e56d9fe904eb5b285e5e0a816123fb9"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDABackendImpl.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDABackendImpl.java",
+      "sha256": "7fc4b2485af1d1458a4320b199777598067277be6ab154ca0f031d126a9eaf4a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDABlocking.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDABlocking.java",
+      "sha256": "c2406351bb476208b5dc7a1a1a3e9d509abc28c6df364e40dc8e4e27f5567f8c"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDACodeCache.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDACodeCache.java",
+      "sha256": "d44aa14d1e98608eea942c051c40e71419ea44fe70fcc9d85b9a37c853ec7e61"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDACommandQueue.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDACommandQueue.java",
+      "sha256": "d84f2589c99246a499a1fb906d64d3a33482d5bf79504f955d9af73f8007fd05"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDACommandQueueTable.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDACommandQueueTable.java",
+      "sha256": "4c6b01233ef6ead0b7747ab3e6c26367e428a82a34a9cb61bfb040d119f942f5"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAContext.java",
+      "sha256": "33571ae98748baab79a9109f65a0af267a32b9d971557e8e9717a9154e82cd8d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAContextInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAContextInterface.java",
+      "sha256": "52e5c934296b39c33acb07e9ff7f2384ccf1a940a42edad44e7616f3ecf18d90"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDADevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDADevice.java",
+      "sha256": "a2487d098094779ae621f131885acc8b13b2da9ae3f6d73e14c87c1823d78e70"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDADeviceBackend.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDADeviceBackend.java",
+      "sha256": "d29951f6bdaeea2111165d60452f7f4326589a23cb67b2cdccb93ad0299c9170"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDADeviceContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDADeviceContext.java",
+      "sha256": "aebf6d398ad9ce2aba6ba28b24d06d5d62fd71fe57ce01d5d444d672e5017ab1"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDADeviceContextInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDADeviceContextInterface.java",
+      "sha256": "e43f78698a6bca6d3e1c039295311e680f36ff5a40bc119732053db36d398567"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDADriver.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDADriver.java",
+      "sha256": "55d80b25aa2c01a78788d61205ca404dfd6bb05cd0611bffab10cc1a69472d52"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAErrorCode.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAErrorCode.java",
+      "sha256": "1faafe62712a487dc8d297474b6541f00f649d2038acaafb7cdeebe8d852abc4"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAEvent.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAEvent.java",
+      "sha256": "6e78513bdef3b0ccae47ad68429a908e1c6b0f0ae7307c755e9b9db16c30fb6a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAEventPool.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAEventPool.java",
+      "sha256": "8c60bef8afff9a5563b08b0a11bee65c04f43fd458a7bffafdbb46cb33a777c4"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAGridInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAGridInfo.java",
+      "sha256": "d5785dc1362979a889f4768ab71ca6aa94f3a3621cdd82934acebf7cb099fbd5"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAInstalledCode.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAInstalledCode.java",
+      "sha256": "858a0cad11f2adfbf63cce4e0d4b5bb11e774bf0808d6c823b2d8b21903edc8c"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAKernel.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAKernel.java",
+      "sha256": "630fc32b62c3c58ba81ffaa68e0b281dad3dce9bb0fed1ece40d7bb49463deed"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAPlatform.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAPlatform.java",
+      "sha256": "552026afb78a1668105e68e263b596771dda3a7598e242e1e1bb1a32cfb640a5"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAProgram.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAProgram.java",
+      "sha256": "ec050e8e4f04ec0a08c294208593d15387e3e1c22f8d839ef588dab7229608ce"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDAStreamType.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDAStreamType.java",
+      "sha256": "27b523472c2177c63bccf944595a101dc4eb09f2155f5c7b61f8c7c88c409bc7"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDATargetDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDATargetDevice.java",
+      "sha256": "b6b0dcc103f69eae7563be959c7752393eb47d7b55b4171ac4bd4e89e7a6d316"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDATileCompiler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDATileCompiler.java",
+      "sha256": "4da06c1748e78151dc41868c7ba484c8137db91401debdda7d7d7ef4c2444044"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/CUDATornadoDriverProvider.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/CUDATornadoDriverProvider.java",
+      "sha256": "3530f12f8a27cb1573cf7a58e0befff5393357bf96486b9962b32cdccbce826b"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/TornadoPlatformInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/TornadoPlatformInterface.java",
+      "sha256": "ee9015c710b1a86b5e640b7de24efd351716301bf2756687445322aa17c30a99"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDABufferCreateType.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDABufferCreateType.java",
+      "sha256": "3779b9dec4a45776ac0b5385818fc4c24c2d3c41ef31ac0c18c29e34e0cc1965"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDABuildStatus.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDABuildStatus.java",
+      "sha256": "d6fed70533faab23bc52b4e0ae7df23441e19b9fab598479282aaca56a2f60dc"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandExecutionStatus.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandExecutionStatus.java",
+      "sha256": "7f9e39fc0c77404591a682aeccf5798e58559ebea86b27064461c1e5fd88253f"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandQueueInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandQueueInfo.java",
+      "sha256": "16f2c39310f3c49b9be5610b016a478619718e0c350e68b7a52f2306e527e930"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandQueueProperties.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDACommandQueueProperties.java",
+      "sha256": "3634fa95ed30db7a547bb580d0292e0552e49ca4a70507fdc143fb1c27d94434"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAContextInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAContextInfo.java",
+      "sha256": "0d5d7ab5f6eafd987a6860b23fb2b05526658e3e48c96d5880c7fefa1df08bd7"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDADeviceInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDADeviceInfo.java",
+      "sha256": "f4d7e41cddf98d2ea6d6c70cf2e64767ed8b62bfb601f4a02468c1edf787a29b"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDADeviceType.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDADeviceType.java",
+      "sha256": "900455feb25172108969cd0aaa38e971f40997d5ba442184bbeaed44647dbe4a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAEventInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAEventInfo.java",
+      "sha256": "cd7c8f073c3a3347269f9b055aebb4117d0b843c723f90f5b4ae1aac1cfdc2e7"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAKernelInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAKernelInfo.java",
+      "sha256": "922892cd5273ffc99eecdb6be93e23cddec518fd1f98b1b5e3efd321fdd2020e"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDALocalMemType.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDALocalMemType.java",
+      "sha256": "5be7c77765ff6923a7e77b07290892ae74cb91add2231417d41a38cfb782989a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAMemFlags.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAMemFlags.java",
+      "sha256": "6c7ed40b01c7abdd32dcf261dcff9990fa2a251e16571295afa24d4c822b233f"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAPlatformInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAPlatformInfo.java",
+      "sha256": "e93fed78dc1132ab265dd340ac68396004e4e00489d47eec41f09f4260810152"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProfilingInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProfilingInfo.java",
+      "sha256": "84be4f425cb9eade53534aad113e96d57f5fa25663b204e8cf99fd919de884d9"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProgramBuildInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProgramBuildInfo.java",
+      "sha256": "7cc62276ff48c6b873dbc6d280374e08aaab3726be07ed8c38d40435340258bb"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProgramInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/enums/CUDAProgramInfo.java",
+      "sha256": "e56e15378e62c6164a537190fcf41740efd7e8cdcf18b88ecf7a60442d33f120"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/exceptions/CUDAException.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/exceptions/CUDAException.java",
+      "sha256": "0f9a634a13ddf72114460eba8699891f12939b9b0308bf777004d6aaf642ac8d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/ffm/CUDACompiler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/ffm/CUDACompiler.java",
+      "sha256": "ac223f9ddee196c1dd3731a991fec920ae7986c1e9e0e2cc44ea14be4e3b826a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/ffm/CUDADriverAPI.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/ffm/CUDADriverAPI.java",
+      "sha256": "d130a982afb353ca475a93033963459e8128ee22c67da3e5c54446e4c1fe1669"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/ffm/CUDAHandles.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/ffm/CUDAHandles.java",
+      "sha256": "a9c26ae97673a8ed09933e051d0b3ea16748541e21c21fcaaaa620cdacbe1bdb"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/ffm/NVRTCAPI.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/ffm/NVRTCAPI.java",
+      "sha256": "66dc3f5591ddc8072f9edf241283c91d853ebacd04d70fda8bf3e23125f9eef1"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/ffm/NVTXAPI.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/ffm/NVTXAPI.java",
+      "sha256": "aa98532baa0feec7a4e10445316d81c0a14890d6845691be9017c6466b8db92d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAArrayWrapper.java",
+      "sha256": "e3944a8e9887e3c9352caddca67bf2ba4d902071923c9fb6e8c112fdf85080da"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAAtomicsBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAAtomicsBuffer.java",
+      "sha256": "8829b814aa34814fc0ca0625a9edc13a3a6d79097b9a0b1bdd8abd97f5fd8e5f"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAByteArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAByteArrayWrapper.java",
+      "sha256": "c7745a28050028d0b888fd4125f5a8831ea76a9cf0cc675375668fce430806b0"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAByteBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAByteBuffer.java",
+      "sha256": "9bf545f87ed25a76411fbf9f041ae2d25880b75d838f046e6d5a8634cd73a511"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDACharArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDACharArrayWrapper.java",
+      "sha256": "511d8bc3f860f91c7a4894ba95f1c2484434c10ee8001bbc5f241d1b43eecc33"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDADoubleArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDADoubleArrayWrapper.java",
+      "sha256": "03c6f2698b512b5b252259bd8d4ee1bb31eb569fddc2f3b9f480c66e49f2457e"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAExternalDeviceBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAExternalDeviceBuffer.java",
+      "sha256": "8f8c9ef225633fa0c15035b55a29d28eee1f6c4bf880175c69d5561615e6e233"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAFieldBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAFieldBuffer.java",
+      "sha256": "81684e76cd800b01ff11c3c86c3f4e3a2b9cc3c1a9d47623120d53a0334ae596"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAFloatArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAFloatArrayWrapper.java",
+      "sha256": "04fe26a97b3d4c1fe494f0703d1279d6f7a7c33496b746663ada3849c45f7305"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAIntArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAIntArrayWrapper.java",
+      "sha256": "fd5e4a9c369074c361929eebd99bac402f88e6b53286956b423b8d5c7a3e0ede"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAKernelStackFrame.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAKernelStackFrame.java",
+      "sha256": "ab93bcac81593169be34621dfe5dff5273a7f6a84f0bbd1bf3f4f8dc923b812f"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDALongArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDALongArrayWrapper.java",
+      "sha256": "a17d3664bce07b8e0f576214fd39e0a2fffca638c6e42d7785f5c29935d6cd51"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMemoryManager.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMemoryManager.java",
+      "sha256": "ebf9f6a15252d05815f3c498eb66a72824e0c42a0d47db743071c6362b7b4c07"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMemorySegmentWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMemorySegmentWrapper.java",
+      "sha256": "1ae78a3959a0f065d53baf190250164e4e994dd1d74693a4fb6e17055d4cd85a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMultiDimArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAMultiDimArrayWrapper.java",
+      "sha256": "233ccd0d46594163c0c53fee523e877a2f010dd5c5fb7a32d20d5ab8ea50ef19"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAPinnedMemoryRegistry.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAPinnedMemoryRegistry.java",
+      "sha256": "4f67658980e0d9c89b6576777c10b29591f1c114f2ec17b06afa087bec8c9c1d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAShortArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAShortArrayWrapper.java",
+      "sha256": "ff6944d6bf01b11f56cda13cd99387ea65190eee473b739123d0e6fa7b3eb3cf"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/CUDAVectorWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/CUDAVectorWrapper.java",
+      "sha256": "2ef2099e96b32c8da0bf12efc3ed4a2bb72d0879e2b2529242ec9823677bab97"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/mm/FieldBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/mm/FieldBuffer.java",
+      "sha256": "f753bf7cfbf861a42bf7b9d7239f0c942c47af3f1ea483e4f3309aff6f4f30c1"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/natives/NativeCommandQueue.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/natives/NativeCommandQueue.java",
+      "sha256": "af0eb5a4c3a390cea8585ed4c80e76149a152d31306447614a3f8a6101841ad4"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/power/CUDAEmptyPowerMetricHandler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/power/CUDAEmptyPowerMetricHandler.java",
+      "sha256": "71b21ae5646b4fd591d8ec2bcbd65867f3f842f154ea28d201e62f3da3c09a59"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/power/CUDANvidiaPowerMetricHandler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/power/CUDANvidiaPowerMetricHandler.java",
+      "sha256": "1bbb055f52a6225f51ae8f7a6e8206548d1e652fe1f7fff953639a9d998fcf4a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/runtime/CUDABufferProvider.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/runtime/CUDABufferProvider.java",
+      "sha256": "e9dfefab53b9194352af24556fb3098b4046eacd868fcd8c530cb92099ee2753"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/runtime/CUDAMemoryRegions.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/runtime/CUDAMemoryRegions.java",
+      "sha256": "0d7ad7d0dcb9251c76b8634a147bbb4fe2861faa5aba4047e4c69380e91ff587"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/runtime/CUDATornadoDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/runtime/CUDATornadoDevice.java",
+      "sha256": "844a930bf8688fafffb3ab1861bb1879f75a9db5bdbe11344199c01005e7bcfe"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAAMDScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAAMDScheduler.java",
+      "sha256": "19a5bee14a3bcc4e0a27d9804e73c31c38371a2f6ee50a47f6d3e07344f242a9"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDACPUScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDACPUScheduler.java",
+      "sha256": "03ed5014224add5be359dd7c3e86ef3792fd47aecabe2d44e4e697b1b29fa116"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAGenericGPUScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAGenericGPUScheduler.java",
+      "sha256": "3b11bcc600123aee3397da81c9853d5cde48cef05a6c3b18cb557ba36744291d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAKernelScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAKernelScheduler.java",
+      "sha256": "b255cd7b213c15dcf747c90b700bdeb9bb583d5b0f0363247b46610d68c3fa1a"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDANVIDIAGPUScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDANVIDIAGPUScheduler.java",
+      "sha256": "b852008919cdeac3f613fc678ba83d4ece3226efbb4c2a07ee1847a96343b8cd"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDAScheduler.java",
+      "sha256": "5e41ca91f0aa3a40b47719a8b101a3fa6ebd50571f1a31b1871b35d96ee886fc"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDATileScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/scheduler/CUDATileScheduler.java",
+      "sha256": "c02783944f781ddb99cff1315d92ebb0db8895723eeb8e3f897d6ca211051594"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDAContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDAContext.java",
+      "sha256": "6870effb588bcfc085784d4b6ed6ecacb1870ad9e547a06c545e1e52293b6f9c"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDADevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDADevice.java",
+      "sha256": "fd180b3e9289be4ee4a2e959bb7ad0d496f38e143119135124ba369cf2fec91e"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDADeviceContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDADeviceContext.java",
+      "sha256": "8bbafd61643ff779fcc523797979ec906d2d4b6724bb20ff78ef4fef5f19ae5d"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDAPlatform.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDAPlatform.java",
+      "sha256": "cffb4aa2f9f3db2ec50d59021e82c3ec7e48809806cefa15fb0ad6a728268403"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDATornadoDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualCUDATornadoDevice.java",
+      "sha256": "d105b44e5eee1024752068b96b629ffb9c8d5062fc289b153b1f230db77f3e20"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualDeviceDescriptor.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualDeviceDescriptor.java",
+      "sha256": "55dfde2e5d1769f415803bc18f22026cbf583b889d351d6d0cf166f7900977ce"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/java/uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualJSONParser.java",
+      "kind": "java",
+      "module": "tornado.drivers.cuda",
+      "relative": "uk/ac/manchester/tornado/drivers/cuda/virtual/VirtualJSONParser.java",
+      "sha256": "285d31492530fedc48afb0597c657c7eefa29d6590eb897508f8b9e8b41d9c84"
+    },
+    {
+      "path": "tornado-drivers/cuda/src/main/resources/META-INF/services/uk.ac.manchester.tornado.runtime.TornadoBackendProvider",
+      "kind": "resource",
+      "module": "tornado.drivers.cuda",
+      "relative": "META-INF/services/uk.ac.manchester.tornado.runtime.TornadoBackendProvider",
+      "sha256": "412c9e5bf5bd26e8c8e09dd20179265784fe59efa7795876210355e0bd190404"
+    },
+    {
       "path": "tornado-drivers/drivers-common/src/main/java/module-info.java",
       "kind": "java",
       "module": "tornado.drivers.common",
@@ -2713,6 +3339,482 @@
       "module": "tornado.drivers.common",
       "relative": "META-INF/services/uk.ac.manchester.tornado.runtime.common.KernelAccess$Provider",
       "sha256": "6d7c2e66bc858c7cf12efe1b4bec08f9330b53c8b0d5cf4e9a4d940c8c39e448"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/module-info.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "module-info.java",
+      "sha256": "cb2bf60d6cf93541a448487966d25d380d271f5ccb0ee9eb7c5e5987569f87c2"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/Metal.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/Metal.java",
+      "sha256": "83a74d0fb93250d622f842b51c3f894294acb3668b7fbfe6e34751a90e258f05"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalBackendImpl.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalBackendImpl.java",
+      "sha256": "49fc15d70cee0b154ab5502ae5ae3c9dadd171feb3e3a9721429123b25141bed"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalBlocking.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalBlocking.java",
+      "sha256": "a5dbc1f7de9bbfc43d1555f5a30ff2f0a310344d643504db2f35be5ce0a9ab06"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalCodeCache.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalCodeCache.java",
+      "sha256": "29c67db43d6f6bd3a5b7bcf2bf5c4697034b0d973ac7c0f9901728e61359d999"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalCommandQueue.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalCommandQueue.java",
+      "sha256": "8a4f72846ae0aebedf1501f54f4a0ed9b664819f5e72165a4e4344b56b03c2d6"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalCommandQueueTable.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalCommandQueueTable.java",
+      "sha256": "01b189be737028137f85e170261e1480102f70a9abc02e04ec3b0cce04811b9e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalContext.java",
+      "sha256": "ec8f3309eeb3ad3d541ebfd8956140731b47a0b969c60074a50350211d23130c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalContextInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalContextInterface.java",
+      "sha256": "208f607225a3d800801daa7efda239bb10dc98e56451309e94b956557bed30c2"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalDevice.java",
+      "sha256": "3ce75887ebcec0d963421ddc32e46e69a6da08d0271e3803c490afc62cc1a8c3"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalDeviceBackend.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalDeviceBackend.java",
+      "sha256": "6c4f7b2069a26f7adba1f0a1217f709a4a0316aa669fdfc279409fd45aa8bae6"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalDeviceContext.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalDeviceContext.java",
+      "sha256": "256c67ad4730dc140676eb2cb1fbf929ae49792ea9e1f6b6ccba4f733b4c3c21"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalDeviceContextInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalDeviceContextInterface.java",
+      "sha256": "acabbf179424e2241cbe32c7d401315ffa4ba75b6f91ba5a219ad6d6ff989c48"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalEvent.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalEvent.java",
+      "sha256": "7d43a733e7c1a3a5868a08442c00ddde264877e437912f442794e6dcbb8dc8ad"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalEventPool.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalEventPool.java",
+      "sha256": "5ee55a59958ae0011eba4e9a27c856444f6cee77100fadfbac8920abdb5f24e2"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalGridInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalGridInfo.java",
+      "sha256": "e1c13a55e06632fea2a5fb872e8cdfd8ea72f0ce10f0b2cac4c4213fd7ba1398"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalInstalledCode.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalInstalledCode.java",
+      "sha256": "3ba174bbde202d99f4450623a67e4382fb4457402138ff8c8019e591dbad1a71"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalKernel.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalKernel.java",
+      "sha256": "fa64412ee908ac7cca818b9ffc59d965666c97a99b9f0de03e0250c6751afba2"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalPlatform.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalPlatform.java",
+      "sha256": "a93711f95b5928b0b1440ac9532fa58d4dbe641adeb142e5e5eb63e58f2f9472"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalProgram.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalProgram.java",
+      "sha256": "b6f8f332f27ab34136d816020a21488d4d0a0a7be6d46c7a7d2ea6a144bb6ad2"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalTargetDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalTargetDevice.java",
+      "sha256": "e83f6b0549eb9667aeb39c605796cdca4300db63bbb35d935f5ad4789e124c41"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/MetalTornadoDriverProvider.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/MetalTornadoDriverProvider.java",
+      "sha256": "2c9275a1f74d968a7c543a0a5853757bb3738cae5e61230b592feb3dfdb1e139"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/TornadoPlatformInterface.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/TornadoPlatformInterface.java",
+      "sha256": "a3d015950a48019d6c1547806c5a0a1390c5d99f2d2d0c501b335fb6a86a78b3"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalBuildStatus.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalBuildStatus.java",
+      "sha256": "aef6e7fb365510dbe405f654adda7248115088d00829e3583ec941fe84fcf717"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandExecutionStatus.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandExecutionStatus.java",
+      "sha256": "99c72cd03f2c045cf1f8ce4bf202e781193cb23365cdd7af20e6e8110e6214eb"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandQueueInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandQueueInfo.java",
+      "sha256": "648eafd350d8f580193d7642fdb2d39430fd9e38433e1ef6ce14b70b66dee615"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandQueueProperties.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalCommandQueueProperties.java",
+      "sha256": "b90578233472067be4ccc70c59a7ec368dfe0976295a8953d1e1dfea407e4961"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalContextInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalContextInfo.java",
+      "sha256": "e9d52798a49ae83c88155ada14e306391e67f0b6607dc7cfba1d39337375b7d6"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalDeviceType.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalDeviceType.java",
+      "sha256": "6958208da751a07df337a9be4a9dbdb42a219b77434598b7b7c9ee39263e850e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalEventInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalEventInfo.java",
+      "sha256": "995728bd4bf4e7260ff57c7500730218cb7ad3284e71d208186020c033c2fc63"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalKernelInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalKernelInfo.java",
+      "sha256": "a193e97b58939ae0e19d4bf2758f54914ed90f7489213936e74c4852b21dc8e5"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalLocalMemType.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalLocalMemType.java",
+      "sha256": "cf0f44e778a64a57a4eaebb7e73a88d78ef7b065383f09af595fb6dafb3cc391"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalMemFlags.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalMemFlags.java",
+      "sha256": "c776011263af503fe7bd8c1d73e919aa19d086d691e1e11f624e811e21f0667c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalPlatformInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalPlatformInfo.java",
+      "sha256": "11876196f0e7778a633222d526c81a4fb1dfdb6da63edf8fa6014486ad764616"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalProfilingInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalProfilingInfo.java",
+      "sha256": "fce3bf8fc23f77deed91c627150d4f4218e1d5d6b0d0881a90b6d95b884f092b"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalProgramBuildInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalProgramBuildInfo.java",
+      "sha256": "40f7d2aa9ce9fc00a661c9928b8c806ad12675c565b888000bbca73b7abb0e42"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/enums/MetalProgramInfo.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/enums/MetalProgramInfo.java",
+      "sha256": "ee59a3ffe7d8d3db97878acf92d3a8d35e97f4f66b6a5bc0796a32d5c3f1bf8e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/exceptions/MetalException.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/exceptions/MetalException.java",
+      "sha256": "336c9437e5df9e4d02a96d36990ed232e81f1d81ecdc27d60268782488ebc110"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/ffm/MetalAPI.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/ffm/MetalAPI.java",
+      "sha256": "dbe694884fba004d4a7a018bcd21e9a7d3c99e3e885b54fcd5ba8e02a8b6bf6b"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/ffm/MetalObjects.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/ffm/MetalObjects.java",
+      "sha256": "32f6a9909ff7e5ca038d3bf96d0f69920fde3c78a26152c523726c5239b36334"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/ffm/ObjCRuntime.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/ffm/ObjCRuntime.java",
+      "sha256": "7613a27ab31db343b42acd861b68f61d52813957965e447b65dcb5c6d85c69b8"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/FieldBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/FieldBuffer.java",
+      "sha256": "5f247585c1d76131bff54c08ec352615560be82a2f6fd572b07bbebfb30477ee"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalArrayWrapper.java",
+      "sha256": "d6e8c92c5812ab8b135dc9c1a09207effab4aba3c9c97964d98f3235a10ea66c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalAtomicsBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalAtomicsBuffer.java",
+      "sha256": "b721b14544eebdec53920ffc4a3b1ad3cca720f2caeaa43d88332571d66eafc5"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalByteArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalByteArrayWrapper.java",
+      "sha256": "12035935c5a86ba264062916cbdda6c9dd0f66e15d8a77ddad6b687a663b0b8e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalByteBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalByteBuffer.java",
+      "sha256": "768d11a4c0e3c4d8853b8a9c5e54c0d9e726180c1b83648d88c5ecadab7a7a56"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalCharArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalCharArrayWrapper.java",
+      "sha256": "8f5bca6b72983b16eb7d5dcd922f53ebf52799e54f4cf16fe78127962ab23d17"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalDoubleArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalDoubleArrayWrapper.java",
+      "sha256": "ce4a7275a4e74f7615eacd3a1a5101b4f676e7664f879a596053e0ef88683a0e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalFieldBuffer.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalFieldBuffer.java",
+      "sha256": "25622fdf4b72e6bc65ff8d8bdb80537e5daafc82744439a2b0c1e4ea86cecebe"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalFloatArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalFloatArrayWrapper.java",
+      "sha256": "6cfb9b5e4aa3c9c1393cd5eec4215f625a27dca3999cc28a7aa05bde9bd5a49f"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalIntArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalIntArrayWrapper.java",
+      "sha256": "04d7d923b01cbcb4bf90168375de7cc10e40621baef7cbf3e68cf23a62b05dd1"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalKernelStackFrame.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalKernelStackFrame.java",
+      "sha256": "3c1ee4879d1b8b15fd374720a0e56c9da6a20be726fcc09e83345fa6e233cf8d"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalLongArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalLongArrayWrapper.java",
+      "sha256": "d70c792783061fd0a3678d14fc94d1cd7c9b537259cf3be06e894ebdd7879f6c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalMemoryManager.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalMemoryManager.java",
+      "sha256": "6201f5f5f907ecc6db780b24f66f0b66fda2441baae5dc67436c9421139e81f3"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalMemorySegmentWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalMemorySegmentWrapper.java",
+      "sha256": "507a386e00105a9d5ebb3aa51773c4ceaaeae2f39f42cefce70a265b704ec27c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalMultiDimArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalMultiDimArrayWrapper.java",
+      "sha256": "c73bc7c7837948d01c050e30c74057dcf1ca118231fe85867b07b94032367e33"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalShortArrayWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalShortArrayWrapper.java",
+      "sha256": "88595e0f8d62182a53c8a19fcf2ed82da6bca8dd4f0ca5458df7be6884490ee5"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/mm/MetalVectorWrapper.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/mm/MetalVectorWrapper.java",
+      "sha256": "60733b0224a64745abd47e45d85e35757c314eb31666794446203ee6469b859c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/natives/NativeCommandQueue.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/natives/NativeCommandQueue.java",
+      "sha256": "36a17f08a7860b4cf94fe9ca305c9d86216d69fddcca75e374faa5412857bd9e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/power/MetalEmptyPowerMetricHandler.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/power/MetalEmptyPowerMetricHandler.java",
+      "sha256": "466a7c7cf93a883b8c26180d302c02e54a105a02c8d38f7cd2e96b5630fb0c3e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/runtime/MetalBufferProvider.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/runtime/MetalBufferProvider.java",
+      "sha256": "12cc042412cd62cfc4d1e6c92605847a6e7e3398147b591be6c0cc6e31e94bb0"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/runtime/MetalMemoryRegions.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/runtime/MetalMemoryRegions.java",
+      "sha256": "ad5b39d23068b44a42e1cf6d1d09343494a0f29fc88728f34e61d1210261d7d5"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/runtime/MetalTornadoDevice.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/runtime/MetalTornadoDevice.java",
+      "sha256": "0141c77978718815851c5d088463406c030c4eb9acff3a4dc4e09b05535d6cbf"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/scheduler/MetalAppleGPUScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/scheduler/MetalAppleGPUScheduler.java",
+      "sha256": "d3c479c8f400ce0ee302473c81240a7f77dd35cb6d9c4f5e4a88b1e7f207c782"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/scheduler/MetalCPUScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/scheduler/MetalCPUScheduler.java",
+      "sha256": "3e6a6f0ddad752494365aabe129c7e09db600ef44ffb555f908bac8fad6c4c0c"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/scheduler/MetalKernelScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/scheduler/MetalKernelScheduler.java",
+      "sha256": "3adda948cbf6ae7fa0a7c76808ddec153add43314257597443ba704e20c68c56"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/java/uk/ac/manchester/tornado/drivers/metal/scheduler/MetalScheduler.java",
+      "kind": "java",
+      "module": "tornado.drivers.metal",
+      "relative": "uk/ac/manchester/tornado/drivers/metal/scheduler/MetalScheduler.java",
+      "sha256": "3a15c6c66aebad2475400748c218ad3a30fe33aeb82f89495678ffa814a4da4e"
+    },
+    {
+      "path": "tornado-drivers/metal/src/main/resources/META-INF/services/uk.ac.manchester.tornado.runtime.TornadoBackendProvider",
+      "kind": "resource",
+      "module": "tornado.drivers.metal",
+      "relative": "META-INF/services/uk.ac.manchester.tornado.runtime.TornadoBackendProvider",
+      "sha256": "7c36e314cf83081c838bf7257543f49946a639ce57381d2b084e09d9ce68db3c"
     },
     {
       "path": "tornado-drivers/opencl/src/main/java/module-info.java",
