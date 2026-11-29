@@ -52,7 +52,6 @@ PRODUCT_SOURCE_ROOTS = {
     ),
     "jdk.m3.tornado": (
         "src/jdk.m3.tornado/share/classes",
-        "m3/ports/tornadovm-bulk/src/main/java",
     ),
 }
 LEGAL_FILES = ("LICENSE_APACHE2", "THIRD_PARTY_NOTICES")
@@ -230,7 +229,8 @@ def output_path(value, source, jdk, product):
     path = path.resolve()
     if path.exists():
         raise BuildError("output must be a fresh directory: " + str(path))
-    protected = [source, jdk, product / "make/tornado"]
+    protected = [source, jdk, product / "make/tornado",
+                 product / "m3/ports/tornadovm-bulk/src/main/java"]
     protected.extend(product / relative for roots in PRODUCT_SOURCE_ROOTS.values()
                      for relative in roots)
     if product == path or path in product.parents:

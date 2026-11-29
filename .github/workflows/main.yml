@@ -3,6 +3,7 @@
 # DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 # Modifications Copyright (c) 2026 Hitesh Soliwal and contributors.
 # Modified 2026: repair desktop runner, toolchain, and action runtime selection.
+# Modified 2026: allow an on-demand linked Tornado image test.
 #
 # This code is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 2 only, as
@@ -44,6 +45,11 @@ on:
       make-arguments:
         description: 'Additional make arguments'
         required: false
+      tornado-parallel-image:
+        description: 'Build and test the optional Tornado image in the Linux x64 release job'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -146,6 +152,7 @@ jobs:
       gcc-major-version: '10'
       configure-arguments: ${{ github.event.inputs.configure-arguments }}
       make-arguments: ${{ github.event.inputs.make-arguments }}
+      tornado-parallel-image: ${{ inputs.tornado-parallel-image == true }}
     if: needs.prepare.outputs.linux-x64 == 'true'
 
   build-linux-x86-hs:
