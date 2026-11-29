@@ -3,6 +3,7 @@
 # DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 # Modifications Copyright (c) 2026 Hitesh Soliwal and contributors.
 # Modified 2026: update CI action runtimes and MSYS2 installation selection.
+# Modified 2026: qualify the on-demand linked Tornado image on Linux.
 #
 # This code is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 2 only, as
@@ -63,6 +64,10 @@ on:
       make-arguments:
         required: false
         type: string
+      tornado-parallel-image:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-linux:
@@ -162,6 +167,97 @@ jobs:
           make-target: '${{ inputs.make-target }} ${{ inputs.make-arguments }}'
           platform: ${{ inputs.platform }}
           debug-suffix: '${{ matrix.suffix }}'
+
+      - name: 'Build and test the linked Tornado image'
+        if: ${{ inputs.tornado-parallel-image && inputs.platform == 'linux-x64' && matrix.debug-level == 'release' }}
+        timeout-minutes: 20
+        shell: bash
+        env:
+          BUILD_CONF: ${{ inputs.platform }}
+          JTREG_HOME: ${{ steps.jtreg.outputs.path }}
+          POCL_MAX_PTHREAD_COUNT: '4'
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          export M3_TORNADO_EVIDENCE="$RUNNER_TEMP/m3-tornado-image-proof"
+          mkdir "$M3_TORNADO_EVIDENCE"
+          bash -euo pipefail <<'TORNADO_IMAGE' 2>&1 | tee "$M3_TORNADO_EVIDENCE/execution.log"
+          evidence="$M3_TORNADO_EVIDENCE"
+          stage=source-lock
+          trap 'status=$?; printf "stage=%s\nexit_status=%d\n" "$stage" "$status" > "$evidence/status.txt"; exit "$status"' EXIT
+          lock=make/tornado/source-lock.json
+          fork_ref="$(python3 - "$lock" <<'PY'
+          import json
+          import re
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              refs = json.load(source)
+          if refs["repository"] != "hsoliwal/synexia-tornadovm" or not re.fullmatch(r"[0-9a-f]{40}", refs["commit"]):
+              sys.exit("Invalid Tornado source-lock identity")
+          print(refs["commit"])
+          PY
+          )"
+          stage=fork-fetch
+          fork="$RUNNER_TEMP/m3-tornado-fork"
+          git init --quiet "$fork"
+          git -C "$fork" fetch --no-tags --depth=1 https://github.com/hsoliwal/synexia-tornadovm.git "$fork_ref"
+          git -C "$fork" -c advice.detachedHead=false checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$fork" rev-parse HEAD)" = "$fork_ref"
+          git -C "$fork" rev-parse HEAD > "$evidence/fork-commit.txt"
+          git rev-parse HEAD > "$evidence/product-commit.txt"
+          sha256sum "$lock" > "$evidence/source-lock.sha256"
+
+          stage=opencl-setup
+          sudo apt-get install -y --no-install-recommends pocl-opencl-icd ocl-icd-opencl-dev clinfo
+          dpkg-query -W pocl-opencl-icd ocl-icd-opencl-dev clinfo > "$evidence/opencl-packages.txt"
+          mkdir "$evidence/icd"
+          cp /etc/OpenCL/vendors/pocl.icd "$evidence/icd/"
+          export OCL_ICD_VENDORS="$evidence/icd"
+          export POCL_CACHE_DIR="$RUNNER_TEMP/m3-tornado-pocl-cache"
+          clinfo -l | tee "$evidence/opencl-platforms.txt"
+          grep -F 'Portable Computing Language' "$evidence/opencl-platforms.txt"
+
+          stage=link
+          make "CONF=$BUILD_CONF" tornado-parallel-image "TORNADO_SOURCE=$fork" 2>&1 | tee "$evidence/link.log"
+          stage=image-custody
+          base="$GITHUB_WORKSPACE/build/$BUILD_CONF/images/jdk"
+          optional="$GITHUB_WORKSPACE/build/$BUILD_CONF/tornado-parallel"
+          image="$optional/image"
+          cmp "$base/lib/server/libjvm.so" "$image/lib/server/libjvm.so"
+          sha256sum "$base/lib/server/libjvm.so" "$image/lib/server/libjvm.so" > "$evidence/vm.sha256"
+          "$image/bin/java" --list-modules > "$evidence/installed-modules.txt"
+          sha256sum "$optional"/jmods/*.jmod > "$evidence/optional-jmods.sha256"
+
+          stage=compile-device-test
+          tests="$RUNNER_TEMP/m3-tornado-image-tests"
+          mkdir "$tests"
+          "$image/bin/javac" --enable-preview -source 21 -target 21 \
+            --add-modules jdk.m3.tornado,tornado.runtime \
+            --add-exports java.base/jdk.internal.vm.parallel=jdk.m3.tornado,m3.parallel.bulk.provider,ALL-UNNAMED \
+            -d "$tests" test/jdk/jdk/m3/parallel/TornadoParallelTest.java
+          stage=device-test
+          "$image/bin/m3-parallel" --add-exports=java.base/jdk.internal.vm.parallel=ALL-UNNAMED \
+            -cp "$tests" TornadoParallelTest image cpu | tee "$evidence/device.log"
+          grep -Fx 'PASS TornadoParallelTest mode=image checks=3332' "$evidence/device.log"
+
+          stage=host-jtreg
+          "$image/bin/java" -jar "$JTREG_HOME/lib/jtreg.jar" "-jdk:$image" \
+            "-w:$evidence/jtreg-work" "-r:$evidence/jtreg-report" \
+            test/jdk/tornado/api/HostTaskGraphTest.java | tee "$evidence/host-jtreg.log"
+          host="$evidence/jtreg-work/tornado/api/HostTaskGraphTest.jtr"
+          grep -Fx 'PASS: 100 assertions; API-only host graphs' "$host"
+          grep -Fx 'test result: Passed. Execution successful' "$host"
+          stage=complete
+          TORNADO_IMAGE
+
+      - name: 'Upload linked Tornado image evidence'
+        if: ${{ always() && inputs.tornado-parallel-image && inputs.platform == 'linux-x64' && matrix.debug-level == 'release' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: tornado-parallel-image-proof-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m3-tornado-image-proof/
+          if-no-files-found: warn
 
       - name: 'Upload bundles'
         uses: ./.github/actions/upload-bundles
