@@ -96,6 +96,35 @@ jobs:
           done
           echo "M3_REAL_MODULE_RANGE_TEST_PASS configurations=3 checks=138"
 
+      - name: Execute source-sealed randomized range test on real M3 module
+        shell: bash
+        run: |
+          set -euo pipefail
+          module_dir="$RUNNER_TEMP/m3-arrays/module"
+          test -s "$module_dir/module-info.class"
+          test -s "$module_dir/jdk/m3/collections/CollectionViews.class"
+          test -s "$module_dir/jdk/m3/collections/DefaultProgressMonitor.class"
+          source_file='test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
+          test "$(git hash-object "$source_file")" = '901783a2e532e7454548a34ec4b233af50918c56'
+          test_dir="$RUNNER_TEMP/m3-range-randomized"
+          mkdir -p "$test_dir"
+          javac --release 21 -proc:none -Xlint:all,-module -Werror \
+            --module-path "$module_dir" --add-modules jdk.m3.collections \
+            -d "$test_dir" "$source_file"
+          for mode in default interpreter tier1; do
+            options=()
+            case "$mode" in
+              interpreter) options=(-Xint) ;;
+              tier1) options=(-XX:TieredStopAtLevel=1) ;;
+            esac
+            output="$(java "${options[@]}" \
+              --module-path "$module_dir" --add-modules jdk.m3.collections \
+              -cp "$test_dir" CollectionViewsRangeRandomizedTest)"
+            printf '%s\n' "$output"
+            test "$output" = 'M3_RANGE_RANDOMIZED_PASS seed=5562880405172340018 assertions=129024'
+          done
+          echo 'M3_REAL_MODULE_RANGE_RANDOMIZED_PASS configurations=3 assertions=387072'
+
       - name: Verify functional equivalence on the complete owning module
         shell: bash
         run: bash make/m3/collections/test-equivalence.sh "$RUNNER_TEMP/m3-equivalence"
