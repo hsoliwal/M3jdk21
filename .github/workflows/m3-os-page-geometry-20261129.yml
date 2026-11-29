@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3JDK21 additive OS page geometry Java21/JNI proof
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/jdk.m3.io/share/classes/jdk/m3/os/PageGeometry.java'
+      - 'test/jdk/jdk/m3/os/PageGeometryTest.java'
+      - 'test/jdk/jdk/m3/os/SOURCE_PAGE_GEOMETRY_SHA256.txt'
+      - 'test/jdk/jdk/m3/os/validate-page-geometry-java21-linux.sh'
+      - '.github/workflows/m3-os-page-geometry-20261129.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page-geometry-java21-linux-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Actual JDK-module Java21 + C17/JNI native regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -version
+          bash -n test/jdk/jdk/m3/os/validate-page-geometry-java21-linux.sh
+          bash test/jdk/jdk/m3/os/validate-page-geometry-java21-linux.sh
+          git diff --check
+          git diff --exit-code
+      - name: Do not confuse Java source smoke with JDK image qualification
+        shell: bash
+        run: |
+          echo 'M3_OS_PAGE_GEOMETRY_SOURCE_ONLY_PASS'
+          echo 'FULL_JDK_IMAGE_JTREG_JCK_ANDROID_WINDOWS_APPLE_BSD=NOT_RUN'
