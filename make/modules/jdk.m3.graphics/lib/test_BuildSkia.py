@@ -309,18 +309,22 @@ class MainTest(unittest.TestCase):
                 (source / required).write_text("")
             output = (Path(directory) / "out").resolve()
 
+            # fixpath's native spelling of the output directory, and GN's
+            # "/" + that spelling for outputs, independent of the test host.
+            native_output = "D:/a/out"
+
             def native(path):
                 return path.replace("\\", "/")
 
             graph = {label: {"type": "static_library", "deps": [],
-                             "outputs": ["/" + native(str(output)) + "/obj/" + label.rsplit(":", 1)[1] + ".lib"]}
+                             "outputs": ["/" + native_output + "/obj/" + label.rsplit(":", 1)[1] + ".lib"]}
                      for label in BuildSkia.TARGET_LABELS}
             calls = []
 
             def run(command, cwd, capture=False, env=None):
                 calls.append((command, env))
                 if command[:3] == ["fixpath", "-m", "print"]:
-                    return native(command[3]) + "\n"
+                    return (native_output if command[3:] == [str(output)] else native(command[3])) + "\n"
                 if command == ["gn", "--version"]:
                     return "2175 (b2afae122eeb)\n"
                 if command[0] == "gn" and "desc" in command:
