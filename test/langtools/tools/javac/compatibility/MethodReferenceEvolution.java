@@ -302,7 +302,116 @@ public class MethodReferenceEvolution {
                 """), classPath(distinct, recompiled));
         equal("read:0:3;write:0:3;", invoke("p.NewIoClient", distinct, recompiled, newClient),
                 "distinct concrete methods delegate once with original array and monitor identity");
+        checkPublishedOverloadBoundaries(provider, client, baseline, overloaded, legacy, expected);
         equal(legacyDigest, digest(legacy), "the original concrete provider/client binaries stay unchanged");
+    }
+
+    /**
+     * Once short overloads are published, aliases cannot repair old selector
+     * source and withdrawing overloads breaks already compiled new clients.
+     * An explicit older compilation view can link both generations against the
+     * current API; that is a build-policy control, not same-view compatibility.
+     */
+    private void checkPublishedOverloadBoundaries(String provider, String legacySource,
+            Path baseline, Path overloaded, Path legacy, String legacyExpected) throws Exception {
+        String publishedSource = """
+                package p;
+                import java.lang.invoke.MethodHandles;
+                import java.lang.invoke.MethodType;
+                public final class PublishedIoClient {
+                    interface Read { int run(byte[] bytes, Object monitor); }
+                    interface Write { void run(byte[] bytes, Object monitor); }
+                    public static String run() throws Throwable {
+                        IoProvider provider = new IoProvider();
+                        IoBase io = provider;
+                        byte[] bytes = IoProvider.BYTES;
+                        Object monitor = IoProvider.MONITOR;
+                        if (io.read(bytes, monitor) != 3) throw new AssertionError("direct read");
+                        io.write(bytes, monitor);
+                        Read read = io::read;
+                        Write write = io::write;
+                        if (read.run(bytes, monitor) != 3) throw new AssertionError("bound read");
+                        write.run(bytes, monitor);
+                        if (!Integer.valueOf(3).equals(IoBase.class
+                                .getMethod("read", byte[].class, Object.class).invoke(io, bytes, monitor)))
+                            throw new AssertionError("reflective read");
+                        IoBase.class.getMethod("write", byte[].class, Object.class).invoke(io, bytes, monitor);
+                        var lookup = MethodHandles.publicLookup();
+                        var readHandle = lookup.findVirtual(IoBase.class, "read",
+                                MethodType.methodType(int.class, byte[].class, Object.class));
+                        var writeHandle = lookup.findVirtual(IoBase.class, "write",
+                                MethodType.methodType(void.class, byte[].class, Object.class));
+                        if ((int) readHandle.invokeExact(io, bytes, monitor) != 3)
+                            throw new AssertionError("method-handle read");
+                        writeHandle.invokeExact(io, bytes, monitor);
+                        return provider.trace();
+                    }
+                }
+                """;
+        Path published = compile("published-short-client", Map.of("p.PublishedIoClient", publishedSource),
+                classPath(overloaded, legacy));
+        String publishedDigest = digest(published);
+        String publishedExpected = "read:0:3;write:0:3;".repeat(4);
+        equal(publishedExpected, invoke("p.PublishedIoClient", overloaded, legacy, published),
+                "published short overloads retain direct/reference/reflection/MethodHandle dispatch");
+
+        try {
+            invoke("p.PublishedIoClient", baseline, legacy, published);
+            throw new AssertionError("withdrawing short overloads must not pass binary compatibility");
+        } catch (java.lang.reflect.InvocationTargetException failure) {
+            check(failure.getCause() instanceof NoSuchMethodError,
+                    "the unchanged published client must fail specifically with NoSuchMethodError: "
+                            + failure.getCause());
+        }
+
+        Path aliases = compile("retained-overloads-plus-aliases", concreteApi("""
+                public int read(byte[] bytes, Object monitor) {
+                    return read(bytes, 0, bytes.length, monitor);
+                }
+                public void write(byte[] bytes, Object monitor) {
+                    write(bytes, 0, bytes.length, monitor);
+                }
+                public int readWhole(byte[] bytes, Object monitor) { return read(bytes, monitor); }
+                public void writeWhole(byte[] bytes, Object monitor) { write(bytes, monitor); }
+                """), null);
+        Compilation aliasRefusal = compileInto(root.resolve("alias-unchanged-client"),
+                Map.of("p.IoProvider", provider, "p.IoClient", legacySource), classPath(aliases));
+        check(!aliasRefusal.success(), "adding aliases cannot make retained overload groups exact");
+        equal(List.of("compiler.err.ref.ambiguous", "compiler.err.ref.ambiguous",
+                        "compiler.err.ref.ambiguous", "compiler.err.ref.ambiguous"),
+                aliasRefusal.errors().stream().map(CompileError::code).toList(),
+                "alias-only repair must retain exactly the four original ambiguity failures");
+        equal(List.of(lineOf(legacySource, "selectRead(io::read);"),
+                        lineOf(legacySource, "selectWrite(io::write);"),
+                        lineOf(legacySource, "selectUnboundRead(IoBase::read, io);"),
+                        lineOf(legacySource, "selectUnboundWrite(IoBase::write, io);")),
+                aliasRefusal.errors().stream().map(CompileError::line).sorted().toList(),
+                "alias refusal preserves the exact old selector locations");
+        check(aliasRefusal.errors().stream().allMatch(e -> e.source().endsWith("/p/IoClient.java")),
+                "alias refusal belongs only to the unchanged old client");
+        refusals++;
+        equal(legacyExpected, invoke("p.IoClient", aliases, legacy), "aliases retain the old binaries");
+        equal(publishedExpected, invoke("p.PublishedIoClient", aliases, legacy, published),
+                "aliases retain the published short-overload binaries");
+
+        // The only selected input that differs here is the explicit compile-time API view.
+        // Neither compiler semantics nor either generation's client source is rewritten.
+        Path selectedLegacy = compile("explicit-legacy-api-view",
+                Map.of("p.IoProvider", provider, "p.IoClient", legacySource), classPath(baseline));
+        String selectedLegacyDigest = digest(selectedLegacy);
+        Path combined = compile("mixed-generation-entrypoint", Map.of("p.MixedClients", """
+                package p;
+                public final class MixedClients {
+                    public static String run() throws Throwable {
+                        return IoClient.run() + "|" + PublishedIoClient.run();
+                    }
+                }
+                """), classPath(overloaded, selectedLegacy, published));
+        equal(legacyExpected + "|" + publishedExpected,
+                invoke("p.MixedClients", overloaded, selectedLegacy, published, combined),
+                "separately selected compile views link both unchanged clients on the current API");
+        equal(selectedLegacyDigest, digest(selectedLegacy), "selected legacy binaries remain frozen");
+        equal(publishedDigest, digest(published), "published short-overload binaries remain frozen");
     }
 
     private static Map<String, String> concreteApi(String additions) {
