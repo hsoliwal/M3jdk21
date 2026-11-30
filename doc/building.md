@@ -21,7 +21,8 @@ on Windows) and cloned the top-level JDK repository that you want to build.
     again.
 
     In M3JDK 21, a default `bash configure` also needs GN, Ninja and Python 3
-    for the bundled Skia engine of `jdk.m3.graphics`; see [GN, Ninja and
+    for the bundled Skia engine of `jdk.m3.graphics`, and on Linux the EGL and
+    GLES development libraries; see [GN, Ninja and
     Python 3](#gn-ninja-and-python-3). Add `--with-skia=none` to build without
     that engine.
 
@@ -602,9 +603,9 @@ At least version 3.2 of GNU Bash must be used.
 
 ### GN, Ninja and Python 3
 
-This section applies to M3JDK 21 only. By default (`--with-skia=auto`),
-`configure` builds the bundled Skia graphics engine of the `jdk.m3.graphics`
-module on these targets:
+This section applies to M3JDK 21 only. By default (`--with-skia=auto`), the
+build compiles the bundled Skia graphics engine of the `jdk.m3.graphics` module
+on these targets:
 
   * Linux on x86_64, aarch64, x86 and arm;
   * macOS on x86_64 and aarch64;
@@ -638,14 +639,24 @@ python3 src/jdk.m3.graphics/share/native/libm3graphics/skia/bin/fetch-ninja
 `src/jdk.m3.graphics/share/native/libm3graphics/skia/bin/gn` (`gn.exe` on
 Windows). `fetch-ninja` downloads the Ninja version named in Skia's `DEPS` file
 to `src/jdk.m3.graphics/share/native/libm3graphics/skia/third_party/ninja/`.
-The GitHub Actions builds run these scripts and pass both paths to `configure`
-with `--with-gn` and `--with-ninja` (see `.github/workflows/build-linux.yml`
-and `.github/workflows/build-macos.yml`).
+The Linux and macOS GitHub Actions builds run these scripts and pass both paths
+to `configure` with `--with-gn` and `--with-ninja` (see
+`.github/workflows/build-linux.yml` and `.github/workflows/build-macos.yml`).
+
+The scripts recognise only the `sys.platform` values `darwin`, `linux`, `linux2`
+and `win32`, so they fail under a Cygwin or MSYS2 `python3`. On a Windows build host, run them with a native Windows
+Python 3, for example the one you give to `--with-skia-script-python`. As an
+alternative, `.github/workflows/build-windows.yml` downloads the same GN
+revision and the Ninja version from Skia's `DEPS` with `curl` from the same
+package server, checks their SHA-256 digests and unpacks them to the same
+locations.
 
 Some build hosts and targets need more:
 
-  * On Linux, the GitHub Actions build also installs the EGL and GLES
-    development packages (`libegl-dev` and `libgles-dev` on Ubuntu).
+  * On Linux the native engine links `libEGL` and `libGLESv2`. Install their
+    development packages (`libegl-dev` and `libgles-dev` on Ubuntu, as
+    `.github/workflows/build-linux.yml` does). `configure` does not check for
+    them; without them the link of `libm3graphics` fails.
   * On a Windows build host, `python3` must be a POSIX Python (one whose
     `os.name` is `posix`); set `SKIA_PYTHON=<path>` to select one. GN also
     needs a native Windows Python 3 to run Skia's build scripts. `configure`
