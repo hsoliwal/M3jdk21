@@ -129,10 +129,13 @@ public class NativeGraphics {
     // Fontconfig and CoreText return one. DirectWrite has no default family
     // and returns none, and M3Font would then use Skia's empty typeface,
     // whose metrics are all zero. In that case use the retained legacy
-    // default factory, which DirectWrite resolves to the system UI font.
+    // default factory, which DirectWrite resolves to a system font. Only
+    // Windows may take this path; elsewhere a missing default face still fails.
     private static M3Typeface defaultTypeface(M3FontMgr manager) {
         M3Typeface face = manager.matchFamilyStyle(null, M3FontStyle.NORMAL);
         if (face == null) {
+            check(System.getProperty("os.name").toLowerCase().contains("windows"),
+                    "platform default family match");
             face = new M3Typeface(M3Typeface._nMakeFromName(null, M3FontStyle.NORMAL._value));
         }
         check(face.getGlyphsCount() > 0, "default typeface has glyphs");
