@@ -20,9 +20,10 @@ on Windows) and cloned the top-level JDK repository that you want to build.
     your platform. Follow the instructions, and try running `bash configure`
     again.
 
-    In M3JDK 21, a default `bash configure` also needs GN, Ninja and Python 3
-    for the bundled Skia engine of `jdk.m3.graphics`, and on Linux the EGL and
-    GLES development libraries; see [GN, Ninja and
+    In M3JDK 21, a default build also needs GN, Ninja and Python 3 for the
+    bundled Skia engine of `jdk.m3.graphics` (checked by `configure`), and on
+    Linux the EGL and GLES development libraries (needed at link time); see
+    [GN, Ninja and
     Python 3](#gn-ninja-and-python-3). Add `--with-skia=none` to build without
     that engine.
 
@@ -644,8 +645,9 @@ to `configure` with `--with-gn` and `--with-ninja` (see
 `.github/workflows/build-linux.yml` and `.github/workflows/build-macos.yml`).
 
 The scripts recognise only the `sys.platform` values `darwin`, `linux`, `linux2`
-and `win32`, so they fail under a Cygwin or MSYS2 `python3`. On a Windows build host, run them with a native Windows
-Python 3, for example the one you give to `--with-skia-script-python`. As an
+and `win32`, so they fail under a Cygwin or MSYS2 `python3`. On a Windows build
+host, run them with a native Windows Python 3, for example the one you give to
+`--with-skia-script-python`. As an
 alternative, `.github/workflows/build-windows.yml` downloads the same GN
 revision and the Ninja version from Skia's `DEPS` with `curl` from the same
 package server, checks their SHA-256 digests and unpacks them to the same
