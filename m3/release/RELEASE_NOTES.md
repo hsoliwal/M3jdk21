@@ -7,7 +7,9 @@
 > release name, the vendor and version strings or a date (see "Open before
 > release").
 >
-> - Checked against `master` at `42427b5cd4d6` (merge of #3494, 2026-11-30).
+> - Checked against `master` at `dd9baff226ab` (merge of #3503, 2026-11-30).
+>   The only change since `42427b5cd4d6` (merge of #3494) is #3503, which adds
+>   the SPIRV-Cross sources for the Windows build.
 > - Measured numbers are copied from the commit, pull request or public CI run
 >   named next to them. They are not benchmarks of a release.
 
@@ -16,7 +18,9 @@
 - **This tree is not a drop-in Java 21.** Several Java 21 programs no longer
   compile, or behave differently. See "Java 21 incompatibilities" below.
 - **Only linux-x64 is intended for the first preview.** The windows-x64 build
-  fails.
+  failed in the latest completed CI run because the SPIRV-Cross sources were
+  missing. #3503 has since added them; no completed Windows result with them is
+  recorded here.
 - **Some VM defaults differ from OpenJDK 21:** G1 is selected on every machine,
   SapMachine Vitals sampling is on, and `Arrays.sort` uses SIMD intrinsics on
   Linux x86_64. See "VM flags and defaults".
@@ -44,8 +48,10 @@ These owner decisions are open. Each one changes these notes.
   `EnableVitals=true` (#2929) and libsimdsort (#2928). Both descriptions say
   the build and tests were pending. G1 on every machine is a related default
   change.
-- **Windows x64.** The build fails because the SPIRV-Cross sources that the
-  bundled Skia build expects are not in the tree. The platform is not claimed.
+- **Windows x64.** The platform is not claimed. The build failed because the
+  SPIRV-Cross sources that the bundled Skia build expects were missing. #3503
+  added 23 SPIRV-Cross source files and their licence texts, but its own
+  description marks it HOLD and lists the native Windows rebuild as not run.
 - **Upstream baseline in the release contract.** The contract names
   `openjdk/jdk21` at `890adb6410da`. The tree follows `openjdk/jdk21u-dev`
   (#3257).
@@ -349,6 +355,10 @@ decision.
     and Skija;
   - `jdk.m3.search`: Lucene, OpenNLP and SLF4J;
   - `m3.parallel` and `m3.parallel.bulk.provider`: licence and notice files.
+- #3503 added the SPIRV-Cross sources together with their licence texts
+  (`LICENSE` and `LICENSES/`) under
+  `src/jdk.m3.graphics/share/native/libm3graphics/skia/third_party/externals/spirv-cross/`.
+  `src/jdk.m3.graphics/share/legal/skia.md` does not mention SPIRV-Cross.
 - `jdk.m3.function`, `jdk.m3.io`, `jdk.m3.llm`, `jdk.m3.logging`,
   `jdk.m3.paradigm` and `jdk.m3.tornado` have no `legal/` directory.
 - The HotSpot Vitals code comes from SapMachine (#2929).
@@ -370,17 +380,19 @@ decision.
   - Windows build hosts and Android targets need more; see `doc/building.md`
     once #3501 is merged.
   - `--with-skia=none` keeps `jdk.m3.graphics` Java-only.
-  - At `42427b5cd4d6`, `README.md` and `doc/building.md` do not mention these
+  - On `master`, `README.md` and `doc/building.md` do not mention these
     requirements. #3501, still open, documents them.
-- **Windows x64:** the build currently fails in the Skia step. The SPIRV-Cross
-  sources it needs are not in the tree. Windows is not a claimed platform for
-  this preview.
+- **Windows x64:** the build failed in the Skia step in the latest completed CI
+  run, because the SPIRV-Cross sources it needs were missing. #3503 added them
+  on 2026-11-30; no completed Windows build with them is recorded here. Windows
+  is not a claimed platform for this preview.
 
 ## Known limitations
 
 - **Platforms.** Only linux-x64 is intended for the preview. The other Linux
   architectures, macOS x64 and aarch64, and windows-aarch64 build in CI but are
-  not claimed. The windows-x64 build fails.
+  not claimed. The windows-x64 build failed in the latest completed CI run (see
+  "Building from source").
 - **`-XX:+UseM3StringStorage`** is experimental and much slower.
   - In the triage in #3494, a 40,000-script workload took 3.5 s with the flag
     off and 400 to 500 s with it on (about 140×).
@@ -398,12 +410,13 @@ decision.
   (`.github/workflows/main.yml`).
 - The nearest complete run is run 46269203523 (2026-11-29), a push to branch
   `m3/os-memory-pressure-20261129` at `70f916aa05a`, which is an ancestor of
-  `master`. Its tree differs from `master` in four files: a test fix (`M3ScheduledProgress`,
-  #3494), one row of `make/data/m3regex/REGEX_SITES.tsv`, one workflow and one
-  document.
+  `master`. Its tree differs from `42427b5cd4d6` in four files: a test fix
+  (`M3ScheduledProgress`, #3494), one row of `make/data/m3regex/REGEX_SITES.tsv`,
+  one workflow and one document. #3503 then added the SPIRV-Cross sources.
   - **Builds:** linux-x64, linux-x86 and the HotSpot build variants, the five
     Linux cross-compiles, macOS x64 and aarch64, windows-aarch64 and docs pass.
-    windows-x64 debug and release fail.
+    windows-x64 debug and release fail on the missing SPIRV-Cross sources,
+    which #3503 later added.
   - **linux-x64 tier1:**
     - jdk part 1: 1,260 tests, 1,243 passed, 16 failed, 1 error;
     - jdk part 2: 1,100 passed;
