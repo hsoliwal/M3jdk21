@@ -125,26 +125,9 @@ public class NativeGraphics {
         }
     }
 
-    // A null family asks the platform font manager for its default face.
-    // Fontconfig and CoreText return one. DirectWrite has no default family
-    // and returns none, and M3Font would then use Skia's empty typeface,
-    // whose metrics are all zero. In that case use the retained legacy
-    // default factory, which DirectWrite resolves to a system font. Only
-    // Windows may take this path; elsewhere a missing default face still fails.
-    private static M3Typeface defaultTypeface(M3FontMgr manager) {
-        M3Typeface face = manager.matchFamilyStyle(null, M3FontStyle.NORMAL);
-        if (face == null) {
-            check(System.getProperty("os.name").toLowerCase().contains("windows"),
-                    "platform default family match");
-            face = new M3Typeface(M3Typeface._nMakeFromName(null, M3FontStyle.NORMAL._value));
-        }
-        check(face.getGlyphsCount() > 0, "default typeface has glyphs");
-        return face;
-    }
-
     private static void textAndParagraph() {
         M3FontMgr manager = M3FontMgr.getDefault();
-        try (M3Typeface face = defaultTypeface(manager);
+        try (M3Typeface face = manager.matchFamilyStyle(null, M3FontStyle.NORMAL);
              M3Font font = new M3Font(face, 24);
              M3Shaper shaper = M3Shaper.make();
              M3TextBlob blob = shaper.shape("Hello", font);
