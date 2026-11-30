@@ -21,7 +21,8 @@
   SapMachine Vitals sampling is on, and `Arrays.sort` uses SIMD intrinsics on
   Linux x86_64. See "VM flags and defaults".
 - **Building from source** with default options needs GN 2175, Ninja and
-  `python3`, or `--with-skia=none`. See "Building from source".
+  `python3`, and on Linux also the EGL and GLES development libraries; or
+  `--with-skia=none`. See "Building from source".
 - **tier1 fails** on the nearest complete CI run. See "Test status".
 
 ## Open before release
@@ -32,8 +33,10 @@ These owner decisions are open. Each one changes these notes.
   itself as `OpenJDK` with no vendor, and the release workflow sets only
   `--with-version-opt`. See "Versions".
 - **The new `java.*` and `javax.*` API.** Keeping it means documenting the
-  incompatibilities below and updating five tier1 tests that fail because of
-  it. Removing it changes most of "New and changed API".
+  incompatibilities below and updating the four tier1 tests that fail because
+  of it. Removing it changes most of "New and changed API". A fifth test,
+  `DotFileTest`, fails because `java.desktop` now `requires transitive
+  java.management` (`cf0004bd251`).
 - **tier1 scope.** Whether the 13 M3 String tests (12 of them run with the
   experimental `-XX:+UseM3StringStorage`), `M3CompositeBuilderTest`,
   `M3NumberParseAtomsPerf` and `M3RuntimeCompatibilityHold` stay in tier1.
@@ -99,7 +102,8 @@ These owner decisions are open. Each one changes these notes.
 5. jshell code completion lists the new members, such as `toAdapter(`,
    `toAdpater(`, `progressMonitor()`, `run(` and the `contains*` family
    (`CompletionSuggestionTest`).
-6. Module graph: `java.desktop` has 7 dependencies instead of 5 (`DotFileTest`).
+6. Module graph: `java.desktop` has 7 dependencies instead of 5 (`DotFileTest`),
+   because it now `requires transitive java.management` (`cf0004bd251`).
 7. Tools that load every `java.base` type need much more heap.
    `JavadocHelperTest` runs out of memory at `-Xmx1024m`. #3494 measured
    2,188 MB retained for `java.util.function.checked` and 2,037 MB for
@@ -157,8 +161,10 @@ stock JDK 21.
   `<T> T toAdapter(Class<T>)` and `toAdpater(Class<T>)`, which delegates to
   `toAdapter`.
   - `toAdapter` returns `this` when the object is an instance of the requested
-    type, returns an internal capability object for two JDK-internal capability
-    types, and returns `null` otherwise. A `null` argument throws
+    type. For the public, exported type `java.security.SHA256Adapter` it
+    returns an adapter for a `String`, `byte[]` or `ByteBuffer`, and `null` for
+    other objects. It also serves the package-private `java.lang.M3Object`. For
+    any other type it returns `null`. A `null` argument throws
     `NullPointerException`.
   - Every class therefore shows two more public methods through reflection.
 - **Progress monitoring.** New types in `java.util.concurrent`:
@@ -349,14 +355,20 @@ decision.
 
 ## Building from source
 
-- **Native graphics engine.** By default (`--with-skia=auto`), `configure`
-  builds the bundled Skia engine for `jdk.m3.graphics` on these targets: Linux
+- **Native graphics engine.** By default (`--with-skia=auto`), the build
+  compiles the bundled Skia engine for `jdk.m3.graphics` on these targets: Linux
   x86_64, aarch64, x86 and arm; macOS x86_64 and aarch64; Windows x86_64,
   aarch64 and x86; Android x86_64, aarch64, x86 and arm; iOS x86_64 and
   aarch64 (`make/autoconf/lib-skia.m4`).
   - This needs GN 2175 built from revision
     `b2afae122eeb6ce09c52d63f67dc53fc517dbdc8`, Ninja and `python3`.
     `configure` stops if GN is missing or reports another version.
+  - On Linux the engine also links `libEGL` and `libGLESv2`, so their
+    development packages are needed (`libegl-dev` and `libgles-dev` on Ubuntu,
+    as `.github/workflows/build-linux.yml` installs them). `configure` does not
+    check for them; without them the link of `libm3graphics` fails.
+  - Windows build hosts and Android targets need more; see `doc/building.md`
+    once #3501 is merged.
   - `--with-skia=none` keeps `jdk.m3.graphics` Java-only.
   - At `42427b5cd4d6`, `README.md` and `doc/building.md` do not mention these
     requirements. #3501, still open, documents them.
@@ -375,15 +387,18 @@ decision.
   - 13 M3 String tests fail in tier1; 12 of them run with the flag.
     Canonical M3 String storage is not claimed.
 - **Vitals** sampling is on by default (see above).
-- **Testing.** These notes report tier1 only. No release candidate has been
-  built, and tier1 itself fails (next section).
+- **Testing.** These notes report tier1 only, and tier1 fails (next section).
+  No release candidate has been built from the current `master`; the
+  2026-11-09 integration candidate (`1528a255c477`) predates it (see
+  `m3/release/RELEASE_PREPARATION.md`).
 
 ## Test status at the time of writing
 
 - `OpenJDK GHA Sanity Checks` does not run on pushes to `master`
   (`.github/workflows/main.yml`).
-- The nearest complete run is run 46269203523, on `70f916aa05a` (2026-11-29).
-  Its tree differs from `master` in four files: a test fix (`M3ScheduledProgress`,
+- The nearest complete run is run 46269203523 (2026-11-29), a push to branch
+  `m3/os-memory-pressure-20261129` at `70f916aa05a`, which is an ancestor of
+  `master`. Its tree differs from `master` in four files: a test fix (`M3ScheduledProgress`,
   #3494), one row of `make/data/m3regex/REGEX_SITES.tsv`, one workflow and one
   document.
   - **Builds:** linux-x64, linux-x86 and the HotSpot build variants, the five
@@ -404,9 +419,10 @@ decision.
     - the other hs/tier1 groups pass.
 - **Failures in that run that #3494 also lists for earlier runs:**
   - the 4 launcher tests (see "Launcher");
-  - `MethodRefStuck`, `CompletionSuggestionTest`, `DotFileTest`,
-    `JavadocHelperTest` and `DefaultStaticInvokeTest`, which follow from the API
-    additions;
+  - `MethodRefStuck`, `CompletionSuggestionTest`, `JavadocHelperTest` and
+    `DefaultStaticInvokeTest`, which follow from the API additions;
+  - `DotFileTest`, which follows from `java.desktop`'s new
+    `requires transitive java.management`;
   - `M3RuntimeCompatibilityHold`, which expects 6 virtual `Object` methods while
     the VM now has 7;
   - 13 M3 String tests (12 of them run with `-XX:+UseM3StringStorage`).
