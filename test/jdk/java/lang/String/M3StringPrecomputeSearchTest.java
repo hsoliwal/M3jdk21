@@ -7,6 +7,7 @@
  */
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
@@ -206,19 +207,26 @@ public class M3StringPrecomputeSearchTest {
         }
 
         String coldAsciiCase = new String("AbC-xYz-123".toCharArray());
+        char[] coldAsciiUnits = {'A', 'b', 'C', '-', 'x', 'Y', 'z', '-', '1', '2', '3'};
         check(!factsPrepared(coldAsciiCase), "cold ROOT ASCII facts initially absent");
-        CanonicalState coldBefore = canonicalState(coldAsciiCase, "cold ROOT ASCII source");
+        CanonicalState coldBefore = canonicalState(
+                coldAsciiCase, coldAsciiUnits, "cold ROOT ASCII source");
         String coldLowercase = coldAsciiCase.toLowerCase(Locale.ROOT);
         check(coldLowercase.equals("abc-xyz-123"), "cold ROOT ASCII lowercase");
         // General canonical caseMap supersedes the old facts-backed ASCII shortcut.
         // Assert retained storage, not whether an optional facts cache was populated.
-        CanonicalState coldAfter = canonicalState(coldAsciiCase, "cold ROOT ASCII source after");
+        CanonicalState coldAfter = canonicalState(
+                coldAsciiCase, coldAsciiUnits, "cold ROOT ASCII source after");
         check(coldAfter.storage() == coldBefore.storage(), "cold case source storage unchanged");
         check(coldAfter.owner() == coldBefore.owner(), "cold case source owner unchanged");
         check(coldAfter.coordinate() == coldBefore.coordinate(),
                 "cold case source coordinate unchanged");
-        check(coldAfter.flat() == coldBefore.flat(), "cold case source flat sentinel unchanged");
-        canonicalState(coldLowercase, "cold ROOT ASCII result");
+        check(unchangedShadow(coldBefore.flat(), coldBefore.snapshot(), coldBefore.coder(),
+                        coldAfter.flat(), coldAfter.coder()),
+                "cold case source byte shadow and coder unchanged");
+        canonicalState(coldLowercase,
+                new char[] {'a', 'b', 'c', '-', 'x', 'y', 'z', '-', '1', '2', '3'},
+                "cold ROOT ASCII result");
 
         String asciiCase = String.join("", "AbC", "-xYz-123");
         check(!asciiCase.isBlank(), "prepare ASCII case facts");
@@ -752,23 +760,66 @@ public class M3StringPrecomputeSearchTest {
         return -1;
     }
 
-    private record CanonicalState(Object storage, Object owner, long coordinate, byte[] flat) { }
+    private record CanonicalState(
+            Object storage, Object owner, long coordinate, byte[] flat, byte coder,
+            byte[] snapshot) { }
 
-    private static CanonicalState canonicalState(String value, String label) throws Exception {
+    private static CanonicalState canonicalState(
+            String value, char[] units, String label) throws Exception {
         Field storageField = String.class.getDeclaredField("m3");
         Field flatField = String.class.getDeclaredField("value");
+        Field coderField = String.class.getDeclaredField("coder");
+        Field compactStringsField = String.class.getDeclaredField("COMPACT_STRINGS");
         storageField.setAccessible(true);
         flatField.setAccessible(true);
+        coderField.setAccessible(true);
+        compactStringsField.setAccessible(true);
         Object storage = storageField.get(value);
         check(storage != null, label + " remains canonically backed");
         byte[] flat = (byte[]) flatField.get(value);
-        check(flat.length == 0, label + " has no retained flat payload");
+        byte coder = coderField.getByte(value);
+        check(matchesShadow(flat, coder, units, compactStringsField.getBoolean(null)),
+                label + " has exact canonical byte shadow and coder");
         Field ownerField = storage.getClass().getDeclaredField("owner");
         Field coordinateField = storage.getClass().getDeclaredField("value");
         ownerField.setAccessible(true);
         coordinateField.setAccessible(true);
         return new CanonicalState(storage, ownerField.get(storage),
-                coordinateField.getLong(storage), flat);
+                coordinateField.getLong(storage), flat, coder, flat.clone());
+    }
+
+    /** Exact layout oracle over test-owned units; never reads the M3 owner or String text. */
+    private static boolean matchesShadow(
+            byte[] shadow, byte coder, char[] units, boolean compactStrings) {
+        int expectedCoder = compactStrings ? 0 : 1;
+        for (char unit : units) {
+            if (unit > 0xff) {
+                expectedCoder = 1;
+                break;
+            }
+        }
+        if (shadow == null || coder != expectedCoder
+                || shadow.length != ((long) units.length << expectedCoder)) {
+            return false;
+        }
+        if (expectedCoder == 0) {
+            for (int index = 0; index < units.length; index++) {
+                if ((shadow[index] & 0xff) != units[index]) return false;
+            }
+        } else {
+            ByteBuffer bytes = ByteBuffer.wrap(shadow).order(ByteOrder.nativeOrder());
+            for (char unit : units) {
+                if (bytes.getChar() != unit) return false;
+            }
+        }
+        return true;
+    }
+
+    /** A detached snapshot detects in-place writes as well as replacement and coder drift. */
+    private static boolean unchangedShadow(
+            byte[] original, byte[] snapshot, byte originalCoder, byte[] current, byte coder) {
+        return original != null && snapshot != null && current == original
+                && coder == originalCoder && Arrays.equals(current, snapshot);
     }
 
     private static boolean factsPrepared(String value) throws Exception {

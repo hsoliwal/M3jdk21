@@ -65,6 +65,17 @@ final class M3StringPrecomputeBridge {
     }
 
     static int indexOf(M3String source, String target, int fromIndex, int endIndex) {
+        return indexOf(source, target, fromIndex, endIndex, null, (byte) 0);
+    }
+
+    /**
+     * Preserve canonical gates, then search the caller's complete immutable String shadow
+     * when supplied. The coder belongs to those bytes, not necessarily to the canonical owner.
+     * A null shadow keeps coordinate reads for callers such as a composed builder snapshot.
+     * Neither path materializes or retains a spelling payload.
+     */
+    static int indexOf(M3String source, String target, int fromIndex, int endIndex,
+            byte[] sourceValue, byte sourceCoder) {
         int end = Math.min(source.length(), endIndex);
         int from = Math.clamp(fromIndex, 0, source.length());
 
@@ -82,10 +93,18 @@ final class M3StringPrecomputeBridge {
         // The exact-trigram gate of the source's repeat use (A42): absence answers without a scan.
         if (!M3StringSearchPrecompute.mayContain(source, target)) return -1;
 
-        return M3StringSearchPrecompute.indexOf(source, target, from, end);
+        return sourceValue == null
+                ? M3StringSearchPrecompute.indexOf(source, target, from, end)
+                : String.indexOf(sourceValue, sourceCoder, end, target, from);
     }
 
     static int lastIndexOf(M3String source, String target, int fromIndex) {
+        return lastIndexOf(source, target, fromIndex, null, (byte) 0);
+    }
+
+    /** Reverse counterpart with the same complete-shadow and canonical-gate contract. */
+    static int lastIndexOf(M3String source, String target, int fromIndex,
+            byte[] sourceValue, byte sourceCoder) {
         int targetLength = target.length();
         int start = Math.min(fromIndex, source.length() - targetLength);
         if (start < 0) return -1;
@@ -101,7 +120,9 @@ final class M3StringPrecomputeBridge {
         // The exact-trigram gate of the source's repeat use (A42): absence answers without a scan.
         if (!M3StringSearchPrecompute.mayContain(source, target)) return -1;
 
-        return M3StringSearchPrecompute.lastIndexOf(source, target, start);
+        return sourceValue == null
+                ? M3StringSearchPrecompute.lastIndexOf(source, target, start)
+                : String.lastIndexOf(sourceValue, sourceCoder, source.length(), target, start);
     }
 
     static String substring(M3String source, int beginIndex, int endIndex) {

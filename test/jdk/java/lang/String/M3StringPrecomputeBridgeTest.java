@@ -35,11 +35,34 @@ public class M3StringPrecomputeBridgeTest {
     private static void bridgeShape() throws Exception {
         Class<?> bridge = Class.forName("java.lang.M3StringPrecomputeBridge");
         check(!Modifier.isPublic(bridge.getModifiers()), "bridge must stay package-private");
-        check(bridge.getDeclaredFields().length == 0, "bridge owns no cache/state fields");
+        check(onlyEdgeConstants(bridge), "bridge owns only fixed primitive edge constants");
         for (Method method : bridge.getDeclaredMethods()) {
             check(Modifier.isStatic(method.getModifiers()), "bridge method must be static: " + method);
             check(!Modifier.isPublic(method.getModifiers()), "bridge method must stay internal: " + method);
         }
+    }
+
+    /** Admit the two bounded-scan constants, with no mutable, reference or instance state. */
+    private static boolean onlyEdgeConstants(Class<?> bridge) throws IllegalAccessException {
+        Field[] fields = bridge.getDeclaredFields();
+        if (fields.length != 2) return false;
+        for (Field field : fields) {
+            int modifiers;
+            int value;
+            if (field.getName().equals("EDGE_SCAN_UNITS")) {
+                modifiers = Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL;
+                value = 64;
+            } else if (field.getName().equals("EDGE_UNDECIDED")) {
+                modifiers = Modifier.STATIC | Modifier.FINAL;
+                value = -1;
+            } else {
+                return false;
+            }
+            if (field.getType() != int.class || field.getModifiers() != modifiers) return false;
+            field.setAccessible(true);
+            if (field.getInt(null) != value) return false;
+        }
+        return true;
     }
 
     private static void deterministic() throws Exception {

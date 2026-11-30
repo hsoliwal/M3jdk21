@@ -15,7 +15,7 @@
 /*
  * @test
  * @summary Flat-needle adaptive search preserves exact UTF-16 String contracts over canonical
- *          atoms, tuples and slices without admitting the needle or materializing the source
+ *          atoms, tuples and slices without admitting the needle or changing the source shadow
  * @modules java.base/java.lang:+open
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringFlatNeedleSearchTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage -XX:-CompactStrings M3StringFlatNeedleSearchTest
@@ -24,6 +24,8 @@
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -35,6 +37,8 @@ public class M3StringFlatNeedleSearchTest {
     private static final Class<?> STORAGE;
     private static final Field STRING_STORAGE;
     private static final Field STRING_VALUE;
+    private static final Field STRING_CODER;
+    private static final boolean COMPACT_STRINGS;
     private static final Field OWNER;
     private static final Method INTERN_CHARS;
     private static final Method CONCAT;
@@ -49,6 +53,9 @@ public class M3StringFlatNeedleSearchTest {
             Class<?> pool = Class.forName("java.lang.M3StringPool");
             STRING_STORAGE = accessible(String.class.getDeclaredField("m3"));
             STRING_VALUE = accessible(String.class.getDeclaredField("value"));
+            STRING_CODER = accessible(String.class.getDeclaredField("coder"));
+            COMPACT_STRINGS = accessible(String.class.getDeclaredField("COMPACT_STRINGS"))
+                    .getBoolean(null);
             OWNER = accessible(STORAGE.getDeclaredField("owner"));
             INTERN_CHARS = accessible(
                     pool.getDeclaredMethod("internChars", char[].class, int.class, int.class));
@@ -97,7 +104,7 @@ public class M3StringFlatNeedleSearchTest {
 
     private static void denseCandidates() throws Exception {
         // The ninth candidate is the first match and overlaps the eighth failed candidate's
-        // compared range. This directly exercises the exact forward/reverse KMP handoff.
+        // compared range. Exact forward/reverse search must retain that overlapping match.
         char[] overlapText = filled(16, 'a');
         overlapText[15] = 'b';
         char[] overlapNeedle = filled(8, 'a');
@@ -203,7 +210,9 @@ public class M3StringFlatNeedleSearchTest {
     private static void exercise(
             char[] text, String source, char[] units, boolean canonicalPeer) throws Exception {
         Object sourceStorage = STRING_STORAGE.get(source);
-        Object sourceValue = STRING_VALUE.get(source);
+        byte[] sourceValue = (byte[]) STRING_VALUE.get(source);
+        byte[] sourceSnapshot = sourceValue.clone();
+        byte sourceCoder = STRING_CODER.getByte(source);
         check(sourceStorage != null, "source must have canonical storage");
         String needle = flat(units);
         int length = text.length;
@@ -226,7 +235,12 @@ public class M3StringFlatNeedleSearchTest {
         check(STRING_STORAGE.get(needle) == null, "search must not admit a flat needle");
         check(STRING_STORAGE.get(source) == sourceStorage, "source owner must remain unchanged");
         check(STRING_VALUE.get(source) == sourceValue, "search must not replace source shadow");
-        check(((byte[]) sourceValue).length == 0, "canonical source must retain only its empty sentinel");
+        check(matchesShadow(sourceSnapshot, sourceCoder, text, COMPACT_STRINGS)
+                        && matchesShadow(sourceValue, STRING_CODER.getByte(source),
+                                text, COMPACT_STRINGS)
+                        && unchangedShadow(sourceValue, sourceSnapshot, sourceCoder,
+                                (byte[]) STRING_VALUE.get(source), STRING_CODER.getByte(source)),
+                "canonical source must retain exact immutable bytes and coder");
         if (canonicalPeer) {
             String peer = canonical(units, 1);
             for (int from : froms) {
@@ -236,6 +250,40 @@ public class M3StringFlatNeedleSearchTest {
                         "canonical peer reverse");
             }
         }
+    }
+
+    /** Exact layout oracle over test-owned units; never reads the M3 owner or String text. */
+    private static boolean matchesShadow(
+            byte[] shadow, byte coder, char[] units, boolean compactStrings) {
+        int expectedCoder = compactStrings ? 0 : 1;
+        for (char unit : units) {
+            if (unit > 0xff) {
+                expectedCoder = 1;
+                break;
+            }
+        }
+        if (shadow == null || coder != expectedCoder
+                || shadow.length != ((long) units.length << expectedCoder)) {
+            return false;
+        }
+        if (expectedCoder == 0) {
+            for (int index = 0; index < units.length; index++) {
+                if ((shadow[index] & 0xff) != units[index]) return false;
+            }
+        } else {
+            ByteBuffer bytes = ByteBuffer.wrap(shadow).order(ByteOrder.nativeOrder());
+            for (char unit : units) {
+                if (bytes.getChar() != unit) return false;
+            }
+        }
+        return true;
+    }
+
+    /** A detached snapshot detects in-place writes as well as replacement and coder drift. */
+    private static boolean unchangedShadow(
+            byte[] original, byte[] snapshot, byte originalCoder, byte[] current, byte coder) {
+        return original != null && snapshot != null && current == original
+                && coder == originalCoder && Arrays.equals(current, snapshot);
     }
 
     private static void exceptions() throws Exception {

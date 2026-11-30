@@ -2876,7 +2876,7 @@ public final class String
         M3String sourceM3 = m3();
         if (sourceM3 != null) {
             return M3StringPrecomputeBridge.indexOf(
-                    sourceM3, str, fromIndex, sourceM3.length());
+                    sourceM3, str, fromIndex, sourceM3.length(), value(), coder());
         }
         return indexOf(value(), coder(), length(), str, fromIndex);
     }
@@ -2914,7 +2914,7 @@ public final class String
         M3String sourceM3 = m3();
         if (sourceM3 != null) {
             return M3StringPrecomputeBridge.indexOf(
-                    sourceM3, str, beginIndex, endIndex);
+                    sourceM3, str, beginIndex, endIndex, value(), coder());
         }
         return indexOf(value(), coder(), endIndex, str, beginIndex);
     }
@@ -3008,7 +3008,8 @@ public final class String
         Objects.requireNonNull(str, "str");
         M3String storage = m3();
         if (storage != null) {
-            return M3StringPrecomputeBridge.lastIndexOf(storage, str, fromIndex);
+            return M3StringPrecomputeBridge.lastIndexOf(
+                    storage, str, fromIndex, value(), coder());
         }
         return lastIndexOf(value(), coder(), length(), str, fromIndex);
     }
