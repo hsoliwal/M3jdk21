@@ -86,6 +86,24 @@ bash configure --with-boot-jdk="$M3_BOOT_JDK"
 make images
 ```
 
+By default, `configure` also builds the bundled Skia engine for the
+`jdk.m3.graphics` module (`--with-skia=auto`) on the Linux, macOS, Windows,
+Android and iOS targets listed in `make/autoconf/lib-skia.m4`. That build needs
+three tools, and `configure` stops if one of them is missing:
+
+- GN 2175, built from revision `b2afae122eeb6ce09c52d63f67dc53fc517dbdc8`;
+  `configure` also stops if `gn --version` reports another version;
+- Ninja (`ninja` or `ninja-build`);
+- `python3`.
+
+The [build guide](doc/building.md#gn-ninja-and-python-3) explains how to get
+them. To build without the native engine, add `--with-skia=none`; the
+`jdk.m3.graphics` module is then Java-only:
+
+```sh
+bash configure --with-boot-jdk="$M3_BOOT_JDK" --with-skia=none
+```
+
 A completed image build places the runtime under `build/<configuration>/images/jdk`.
 Record the exact configure options and test results for that image. Optional
 native components need their own dependencies and qualification; a component
