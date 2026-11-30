@@ -1,7 +1,5 @@
 /*
  * Copyright (c) 2023, Oracle and/or its affiliates. All rights reserved.
- * Modified 2026-11-29 by Hitesh Soliwal and Contributors to the Synexia Project:
- * use the Java 21 Path.resolve(String) instead of the JDK 22 varargs overload.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -163,14 +161,14 @@ class ModuleSourceLauncherTests {
 
     @Test
     void testUserModuleOnModulePath(@TempDir Path base) throws Exception {
-        Files.createDirectories(base.resolve("foo").resolve("foo"));
-        Files.writeString(base.resolve("foo").resolve("module-info.java"),
+        Files.createDirectories(base.resolve("foo", "foo"));
+        Files.writeString(base.resolve("foo", "module-info.java"),
                 """
                 module foo {
                   exports foo;
                 }
                 """);
-        Files.writeString(base.resolve("foo").resolve("foo").resolve("Foo.java"),
+        Files.writeString(base.resolve("foo", "foo", "Foo.java"),
                 """
                 package foo;
                 public record Foo() {}
@@ -178,14 +176,14 @@ class ModuleSourceLauncherTests {
         var javac = ToolProvider.findFirst("javac").orElseThrow();
         javac.run(System.out, System.err, "--module-source-path", base.toString(), "--module", "foo", "-d", base.toString());
 
-        Files.createDirectories(base.resolve("bar").resolve("bar"));
-        Files.writeString(base.resolve("bar").resolve("module-info.java"),
+        Files.createDirectories(base.resolve("bar", "bar"));
+        Files.writeString(base.resolve("bar", "module-info.java"),
                 """
                 module bar {
                   requires foo;
                 }
                 """);
-        Files.writeString(base.resolve("bar").resolve("bar").resolve("Prog1.java"),
+        Files.writeString(base.resolve("bar", "bar","Prog1.java"),
                 """
                 package bar;
                 class Prog1 {

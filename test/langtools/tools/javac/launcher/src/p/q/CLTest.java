@@ -1,7 +1,5 @@
 /*
  * Copyright (c) 2018, 2023, Oracle and/or its affiliates. All rights reserved.
- * Modified 2026-11-29 by Hitesh Soliwal and Contributors to the Synexia Project:
- * read class files with the jdk.jdeps ClassFile library available in Java 21.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,8 +33,7 @@
  * the URLs and streams returned by the methods being tested.
  *
  * $ java \
- *      --add-modules jdk.jdeps \
- *      --add-exports jdk.jdeps/com.sun.tools.classfile=ALL-UNNAMED
+ *      --enable-preview
  *      /path/to/CLTest.java
  */
 package p.q;
@@ -44,7 +41,8 @@ package p.q;
 import java.io.*;
 import java.net.*;
 import java.util.*;
-import com.sun.tools.classfile.ClassFile;
+import java.lang.classfile.ClassModel;
+import java.lang.classfile.ClassFile;
 
 public class CLTest {
     public static void main(String... args) throws Exception {
@@ -156,10 +154,10 @@ public class CLTest {
     }
 
     void checkClass(String name, InputStream in) throws Exception {
-        ClassFile cf = ClassFile.read(in);
-        System.err.println("    class " + cf.getName());
-        if (!name.equals(cf.getName() + ".class")) {
-            error("unexpected class found: " + cf.getName());
+        ClassModel cf = ClassFile.of().parse(in.readAllBytes());
+        System.err.println("    class " + cf.thisClass().asInternalName());
+        if (!name.equals(cf.thisClass().asInternalName() + ".class")) {
+            error("unexpected class found: " + cf.thisClass().asInternalName());
         }
     }
 
