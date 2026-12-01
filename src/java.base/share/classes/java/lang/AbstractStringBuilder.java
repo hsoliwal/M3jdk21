@@ -543,12 +543,15 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      *   {@code codePointOffset} code points.
      */
     public int offsetByCodePoints(int index, int codePointOffset) {
-        m3EnsureFlat();
-        if (index < 0 || index > count) {
+        M3StringBuilderLane lane = m3Lane;
+        int length = lane == null ? count : count + lane.units;
+        if (index < 0 || index > length) {
             throw new IndexOutOfBoundsException();
         }
-        return Character.offsetByCodePoints(this,
-                                            index, codePointOffset);
+        if (lane != null) {
+            return lane.offsetByCodePoints(value, coder, length, index, codePointOffset);
+        }
+        return Character.offsetByCodePoints(this, index, codePointOffset);
     }
 
     /**

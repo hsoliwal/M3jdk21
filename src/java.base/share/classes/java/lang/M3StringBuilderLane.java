@@ -154,6 +154,98 @@ final class M3StringBuilderLane {
     }
 
     /**
+     * Move over logical code points without flattening. The caller has checked the starting
+     * index. A Latin-1 run has one unit per point; a UTF-16 pair may cross a run boundary.
+     */
+    int offsetByCodePoints(byte[] flat, byte flatCoder, int length, int index, int offset) {
+        if (offset < -index || offset > length - index) {
+            throw new IndexOutOfBoundsException();
+        }
+        if (offset == 0 || logicalCoder(flatCoder) == LATIN1) {
+            return index + offset;
+        }
+        boolean forward = offset > 0;
+        int remaining = Math.abs(offset); // The bounds above exclude Integer.MIN_VALUE.
+        int piece = firstPieceEndingAfter(forward ? index : index - 1);
+        while (remaining > 0) {
+            int unit = forward ? index : index - 1;
+            if (unit < 0 || unit >= length) {
+                throw new IndexOutOfBoundsException();
+            }
+            if (forward) {
+                while (piece < pieces && logicalEnd[piece] <= unit) piece++;
+            } else {
+                while (piece > 0 && logicalEnd[piece - 1] > unit) piece--;
+            }
+
+            int lo = piece == 0 ? 0 : logicalEnd[piece - 1];
+            int hi = length;
+            byte[] bytes = flat;
+            byte coder = flatCoder;
+            int origin;
+            if (piece == pieces) {
+                origin = lo - units;
+            } else {
+                long packed = span[piece];
+                int start = logicalEnd[piece] - (int) packed;
+                if (unit < start) {
+                    hi = start;
+                    origin = flatAt[piece] - (hi - lo);
+                } else {
+                    lo = start;
+                    hi = logicalEnd[piece];
+                    String source = text[piece];
+                    bytes = source.value();
+                    coder = source.coder();
+                    origin = (int) (packed >>> 32);
+                }
+            }
+
+            if (coder == LATIN1) {
+                int take = Math.min(remaining, forward ? hi - index : index - lo);
+                index += forward ? take : -take;
+                remaining -= take;
+            } else {
+                int physical = origin + (index - lo);
+                int limit = origin + (hi - lo);
+                if (forward) {
+                    while (remaining > 0 && physical < limit) {
+                        char first = StringUTF16.getChar(bytes, physical++);
+                        if (Character.isHighSurrogate(first) && physical < limit
+                                && Character.isLowSurrogate(StringUTF16.getChar(bytes, physical))) {
+                            physical++;
+                        }
+                        remaining--;
+                    }
+                    index = lo + (physical - origin);
+                    if (index == hi && index < length
+                            && Character.isHighSurrogate(StringUTF16.getChar(bytes, physical - 1))
+                            && Character.isLowSurrogate(charAt(flat, flatCoder, index))) {
+                        index++;
+                    }
+                } else {
+                    while (remaining > 0 && physical > origin) {
+                        char last = StringUTF16.getChar(bytes, --physical);
+                        if (Character.isLowSurrogate(last) && physical > origin
+                                && Character.isHighSurrogate(
+                                        StringUTF16.getChar(bytes, physical - 1))) {
+                            physical--;
+                        }
+                        remaining--;
+                    }
+                    index = lo + (physical - origin);
+                    if (index == lo && index > 0
+                            && Character.isLowSurrogate(StringUTF16.getChar(bytes, origin))
+                            && Character.isHighSurrogate(charAt(flat, flatCoder, index - 1))) {
+                        index--;
+                    }
+                }
+            }
+        }
+        return index;
+    }
+
+    /**
      * Count a checked logical range. Count inside each intersecting storage span
      * with the flat JDK kernel. A high/low pair split across two nonempty spans
      * counts once across their join. Neither endpoint can pair outside the range.
