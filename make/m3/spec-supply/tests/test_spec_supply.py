@@ -2,6 +2,7 @@
 # Copyright 2026 Hitesh Soliwal and contributors
 """Hermetic adversarial proofs for the M3 grammar transport recipe."""
 import hashlib
+import struct
 from pathlib import Path
 import sys
 import tempfile
@@ -127,19 +128,67 @@ class SpecSupplyProof(unittest.TestCase):
         with self.assertRaisesRegex(m.Refusal, 'different provenance'):
             m.admit(changed, self.incoming / 'grammar', self.cache)
 
+    @staticmethod
+    def make_fake_images(command, changed_fingerprint=False, broken_trailer=False):
+        """Test the transport seals, not the real Java grammar parser."""
+        fingerprint = b'a' * 64
+        syntax_body = b'M3G1' + struct.pack('>I', 1) + fingerprint + bytes(32)
+        full_fingerprint = (b'b' if changed_fingerprint else b'a') * 64
+        full_body = (b'M3GR' + struct.pack('>I', 2) + bytes(32) +
+                     struct.pack('>I', 64) + full_fingerprint.decode().encode('utf-16-be'))
+        syntax = syntax_body + hashlib.sha256(syntax_body).digest()
+        full = full_body + hashlib.sha256(full_body).digest()
+        if broken_trailer:
+            full = full[:-1] + bytes([full[-1] ^ 1])
+        Path(command[-2]).write_bytes(syntax)
+        Path(command[-1]).write_bytes(full)
+
     def test_compiler_handoff_uses_original_jdk_owner(self):
         rows = m.read_manifest(self.manifest())
         m.verify(rows, self.incoming, self.cache)
         staged = self.root / 'staged'
         m.stage(rows, self.cache, staged)
-        with patch.object(m, '_cli') as cli:
+        with patch.object(m, '_cli', side_effect=self.make_fake_images) as cli:
             m.compile_stage(staged, 'value', 'java')
         command = cli.call_args.args[0]
         self.assertEqual(command[1:3],
             ['--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool'])
         self.assertEqual(command[-3], 'value')
+        self.assertTrue((staged / 'syntax.m3grammar').exists())
+        self.assertTrue((staged / 'complete.m3image').exists())
+        self.assertIn('m3.image.receipt.v1', (staged / 'COMPILED_IMAGES.tsv').read_text())
         with self.assertRaises(m.Refusal):
             m.compile_stage(staged, '../script')
+        with self.assertRaisesRegex(m.Refusal, 'already exist'):
+            m.compile_stage(staged, 'value')
+
+    def test_compiler_refuses_corrupt_or_mismatched_images(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        for defect in ('trailer', 'fingerprint'):
+            staged = self.root / ('staged-' + defect)
+            m.stage(rows, self.cache, staged)
+            def simulate(command):
+                self.make_fake_images(command, changed_fingerprint=(defect == 'fingerprint'),
+                                      broken_trailer=(defect == 'trailer'))
+            with self.subTest(defect=defect):
+                with patch.object(m, '_cli', side_effect=simulate):
+                    with self.assertRaises(m.Refusal):
+                        m.compile_stage(staged, 'value')
+                self.assertFalse((staged / 'syntax.m3grammar').exists())
+                self.assertFalse((staged / 'complete.m3image').exists())
+                self.assertFalse((staged / 'COMPILED_IMAGES.tsv').exists())
+
+    def test_compiler_will_not_overwrite_dangling_symlink(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'staged'
+        m.stage(rows, self.cache, staged)
+        (staged / 'syntax.m3grammar').symlink_to(self.root / 'do-not-touch')
+        with patch.object(m, '_cli', side_effect=AssertionError('JDK must not run')):
+            with self.assertRaisesRegex(m.Refusal, 'already exist'):
+                m.compile_stage(staged, 'value')
+        self.assertFalse((self.root / 'do-not-touch').exists())
 
     def test_compiler_rechecks_staged_grammar_bytes(self):
         rows = m.read_manifest(self.manifest())
@@ -215,6 +264,67 @@ class SpecSupplyProof(unittest.TestCase):
         with self.assertRaisesRegex(m.Refusal, 'receipt'):
             m.stage(rows, self.cache, self.root / 'output')
         self.assertFalse((self.root / 'output').exists())
+
+    def test_approved_antlr_source_emits_only_review_candidates(self):
+        source = b"lexer grammar T; TRUE: 'true'; FALSE: 'false'; WS: [ \t]+ -> skip;"
+        self.rows = [self.row('grammar', 'ANTLR4_G4', source)]
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        output = self.root / 'antlr-candidates.json'
+        m.adapt_antlr(rows, self.cache, output)
+        document = __import__('json').loads(output.read_text(encoding='utf-8'))
+        self.assertEqual(document['status'], 'REFERENCE_ONLY')
+        self.assertEqual([v['name'] for v in document['literal_candidates']],
+                         ['TRUE', 'FALSE'])
+        self.assertFalse(document['all_declarations_are_isolated_literals'])
+        with self.assertRaisesRegex(m.Refusal, 'only an exact M3_EBNF'):
+            m.stage(rows, self.cache, self.root / 'refused-stage')
+
+    def test_antlr_cli_under_isolated_python(self):
+        import subprocess
+        source = b"lexer grammar T; YES:'yes'; NO:'no';"
+        self.rows = [self.row('grammar', 'ANTLR4_G4', source)]
+        manifest = self.manifest()
+        rows = m.read_manifest(manifest)
+        m.verify(rows, self.incoming, self.cache)
+        out = self.root / 'candidate.json'
+        script = Path(m.__file__)
+        completed = subprocess.run([sys.executable, '-I', str(script), 'adapt-antlr',
+                                    str(manifest), str(self.cache), str(out)],
+                                   capture_output=True, text=True, check=False)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(__import__('json').loads(out.read_text())['source_id'],
+                         'grammar')
+
+    def test_antlr_receipt_mutation_refused(self):
+        self.rows = [self.row('grammar', 'ANTLR4_G4', b"lexer grammar T; X:'x';")]
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        (self.cache / 'receipts' / 'grammar.tsv').write_text('tampered', encoding='utf-8')
+        with self.assertRaisesRegex(m.Refusal, 'altered ANTLR source receipt'):
+            m.adapt_antlr(rows, self.cache, self.root / 'never-created.json')
+
+    def test_verify_preflights_whole_batch(self):
+        rows = m.read_manifest(self.manifest())
+        (self.incoming / 'lexicon').write_bytes(b'corrupted second source')
+        with self.assertRaises(m.Refusal):
+            m.verify(rows, self.incoming, self.cache)
+        self.assertFalse((self.cache / 'blobs').exists())
+
+    def test_symlinks_not_admitted(self):
+        rows = m.read_manifest(self.manifest())
+        (self.incoming / 'grammar').unlink()
+        (self.incoming / 'grammar').symlink_to(self.incoming / 'lexicon')
+        with self.assertRaises(m.Refusal):
+            m.verify(rows, self.incoming, self.cache)
+        (self.incoming / 'grammar').unlink()
+        (self.incoming / 'grammar').write_bytes(self.ebnf)
+        m.verify(rows, self.incoming, self.cache)
+        receipt = self.cache / 'receipts' / 'grammar.tsv'
+        receipt.unlink()
+        receipt.symlink_to(self.cache / 'receipts' / 'lexicon.tsv')
+        with self.assertRaisesRegex(m.Refusal, 'symlinked cache receipt'):
+            m.verify(rows, self.incoming, self.cache)
 
     def test_no_download_on_verified_cache_hit(self):
         rows = m.read_manifest(self.manifest())

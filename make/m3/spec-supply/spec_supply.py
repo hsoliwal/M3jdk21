@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import ipaddress
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ import sys
 import tempfile
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from zipfile import ZipFile
+from zipfile import BadZipFile, LargeZipFile, ZipFile
 
 HEADER = ('source_id', 'provider', 'repository', 'revision', 'file', 'format',
           'language', 'language_version', 'sha256', 'max_bytes', 'license',
@@ -71,7 +72,8 @@ def _https(url: str, official: bool = False) -> str:
 
 def _relative(text: str) -> bool:
     return (bool(text) and len(text) <= 512 and '\\' not in text and
-            all(part not in ('', '.', '..') for part in text.split('/')) and
+            all(part not in ('', '.', '..') and not part.startswith('-')
+                for part in text.split('/')) and
             all(re.fullmatch(r'[\w.+@-]+', part, re.ASCII) for part in text.split('/')))
 
 
@@ -142,7 +144,7 @@ def _digest(path: Path, max_bytes: int) -> str:
 
 
 def _check(row: dict[str, str], path: Path) -> None:
-    if not path.is_file() or _digest(path, int(row['max_bytes'])) != row['sha256']:
+    if path.is_symlink() or not path.is_file() or _digest(path, int(row['max_bytes'])) != row['sha256']:
         raise Refusal('source SHA-256 mismatch: ' + row['source_id'])
     with path.open('rb') as stream:
         if stream.read(43).startswith(b'version https://git-lfs.github.com/spec'):
@@ -162,6 +164,8 @@ def admit(row: dict[str, str], source: Path, cache: Path) -> Path:
     _check(row, source)
     target = cache / 'blobs' / row['sha256']
     receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
+    if target.is_symlink():
+        raise Refusal('symlinked cache blob')
     if target.exists():
         _check(row, target)
     else:
@@ -177,6 +181,8 @@ def admit(row: dict[str, str], source: Path, cache: Path) -> Path:
         finally:
             staging.unlink(missing_ok=True)
     data = _receipt(row)
+    if receipt.is_symlink():
+        raise Refusal('symlinked cache receipt')
     if receipt.exists():
         if receipt.read_bytes() != data:
             raise Refusal('source ID already bound to different provenance')
@@ -246,15 +252,24 @@ def _fetch(row: dict[str, str], workspace: Path) -> Path:
         if direct.is_file():
             output = direct
         else:
-            archives = list(workspace.glob('*.zip'))
+            archives = list(workspace.rglob('*.zip'))
             if len(archives) != 1:
                 raise Refusal('expected exactly one Kaggle download archive')
-            with ZipFile(archives[0]) as archive:
-                matches = [info for info in archive.infolist() if info.filename == file and not info.is_dir()]
-                if len(matches) != 1 or matches[0].file_size > int(row['max_bytes']):
-                    raise Refusal('missing/duplicate/oversized Kaggle archive member')
-                with archive.open(matches[0]) as source, output.open('xb') as dest:
-                    shutil.copyfileobj(source, dest, 65536)
+            try:
+                with ZipFile(archives[0]) as archive:
+                    matches = [info for info in archive.infolist()
+                               if info.filename == file and not info.is_dir()]
+                    if len(matches) != 1 or matches[0].file_size > int(row['max_bytes']):
+                        raise Refusal('missing/duplicate/oversized Kaggle archive member')
+                    with archive.open(matches[0]) as source, output.open('xb') as dest:
+                        copied = 0
+                        for chunk in iter(lambda: source.read(65536), b''):
+                            copied += len(chunk)
+                            if copied > int(row['max_bytes']):
+                                raise Refusal('decompressed member byte budget')
+                            dest.write(chunk)
+            except (BadZipFile, LargeZipFile, EOFError, RuntimeError) as exc:
+                raise Refusal('damaged or unsupported Kaggle archive') from exc
     resolved = output.resolve()
     if not resolved.is_relative_to(workspace.resolve()):
         raise Refusal('download escaped isolated workspace')
@@ -274,6 +289,9 @@ def fetch(rows: list[dict[str, str]], cache: Path) -> None:
 
 
 def verify(rows: list[dict[str, str]], incoming: Path, cache: Path) -> None:
+    # Refuse a broken batch before publishing any source from that batch.
+    for row in rows:
+        _check(row, incoming / row['source_id'])
     for row in rows:
         admit(row, incoming / row['source_id'], cache)
 
@@ -287,7 +305,7 @@ def stage(rows: list[dict[str, str]], cache: Path, destination: Path) -> None:
     for row in rows:
         _check(row, cache / 'blobs' / row['sha256'])
         receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
-        if receipt.read_bytes() != _receipt(row):
+        if receipt.is_symlink() or not receipt.is_file() or receipt.read_bytes() != _receipt(row):
             raise Refusal('unverified source receipt')
     destination.mkdir(parents=False, exist_ok=False)  # no overwrites
     try:
@@ -303,6 +321,59 @@ def stage(rows: list[dict[str, str]], cache: Path, destination: Path) -> None:
         raise
 
 
+def adapt_antlr(rows: list[dict[str, str]], cache: Path, target: Path) -> None:
+    """Review-only ANTLR4 literal candidates; no automatic lexicon admission."""
+    if len(rows) != 1 or rows[0]['format'] != 'ANTLR4_G4':
+        raise Refusal('adapt-antlr requires exactly one approved ANTLR4_G4 source')
+    row = rows[0]
+    blob = cache / 'blobs' / row['sha256']
+    _check(row, blob)
+    receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
+    if receipt.is_symlink() or not receipt.is_file() or receipt.read_bytes() != _receipt(row):
+        raise Refusal('missing or altered ANTLR source receipt')
+    # Under Python -I, the script directory is not on sys.path. Load only this
+    # repo-owned sibling module by exact path; never import from downloaded data.
+    adapter_path = Path(__file__).resolve().with_name('antlr_literal_candidates.py')
+    spec = importlib.util.spec_from_file_location('_m3_antlr_candidates', adapter_path)
+    if spec is None or spec.loader is None:
+        raise Refusal('M3 ANTLR adapter missing')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        module.publish(blob.read_bytes(), row, target)
+    except module.RejectedGrammar as exc:
+        raise Refusal('ANTLR literal extraction refused: ' + str(exc)) from exc
+
+
+def _verify_compiled_image(path: Path, magic: bytes, version: int) -> tuple[str, bytes]:
+    """Check image geometry, schema, trailer, and internal grammar fingerprint.
+
+    This transport integrity check does not replace GrammarSpecification.fromImage
+    nor assert that the image represents an equivalent external grammar.
+    """
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+        raise Refusal('missing or oversized grammar image')
+    payload = path.read_bytes()
+    if len(payload) < 8 + 32 or payload[:4] != magic or int.from_bytes(
+            payload[4:8], 'big') != version or hashlib.sha256(payload[:-32]).digest() != payload[-32:]:
+        raise Refusal('invalid compiled grammar image seal/schema')
+    if magic == b'M3G1':
+        # Syntax image writes 64 ASCII hex fingerprint bytes after its header.
+        fingerprint = payload[8:72]
+    else:
+        # Complete image V2 ends with writeText(hexSha256): 4-byte length
+        # followed by 64 UTF-16BE code units before the SHA trailer.
+        if payload[-164:-160] != (64).to_bytes(4, 'big'):
+            raise Refusal('missing full grammar fingerprint')
+        try:
+            fingerprint = payload[-160:-32].decode('utf-16-be').encode('ascii')
+        except (UnicodeError, UnicodeEncodeError) as exc:
+            raise Refusal('invalid full grammar fingerprint') from exc
+    if len(fingerprint) != 64 or not re.fullmatch(b'[0-9a-f]{64}', fingerprint):
+        raise Refusal('invalid compiled grammar fingerprint')
+    return hashlib.sha256(payload).hexdigest(), fingerprint
+
+
 def compile_stage(staged: Path, start_rule: str, java: str = 'java') -> None:
     if not SAFE_ID.fullmatch(start_rule):
         raise Refusal('invalid M3 EBNF start rule')
@@ -311,16 +382,45 @@ def compile_stage(staged: Path, start_rule: str, java: str = 'java') -> None:
             {'M3_EBNF', 'M3_LEXICON_TSV'} or
             len({(row['language'], row['language_version']) for row in rows}) != 1):
         raise Refusal('staged grammar pair identity mismatch')
+    names = {'M3_EBNF': 'grammar.ebnf', 'M3_LEXICON_TSV': 'lexicon.tsv'}
     for row in rows:
-        filename = 'grammar.ebnf' if row['format'] == 'M3_EBNF' else 'lexicon.tsv'
-        _check(row, staged / filename)
-    syntax, image = staged / 'syntax.m3grammar', staged / 'complete.m3image'
-    if syntax.exists() or image.exists():
+        _check(row, staged / names[row['format']])
+    artifacts = ('syntax.m3grammar', 'complete.m3image', 'COMPILED_IMAGES.tsv')
+    if any((staged / name).exists() or (staged / name).is_symlink()
+           for name in artifacts):
         raise Refusal('compiled artifacts already exist')
-    # This is the EXISTING M3JDK compiler, not a second grammar engine.
-    _cli([java, '--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool',
-          str(staged / 'lexicon.tsv'), str(staged / 'grammar.ebnf'), start_rule,
-          str(syntax), str(image)])
+    # Compile from a fresh source-pinned private copy; never mutate existing
+    # cache/staged inputs and never ask GrammarImageTool to overwrite outputs.
+    with tempfile.TemporaryDirectory(prefix='.m3-grammar-', dir=staged) as directory:
+        work = Path(directory)
+        for row in rows:
+            name = names[row['format']]
+            shutil.copyfile(staged / name, work / name)
+            _check(row, work / name)
+        syntax, image = work / artifacts[0], work / artifacts[1]
+        _cli([java, '--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool',
+              str(work / 'lexicon.tsv'), str(work / 'grammar.ebnf'), start_rule,
+              str(syntax), str(image)])
+        syntax_digest, syntax_fingerprint = _verify_compiled_image(syntax, b'M3G1', 1)
+        image_digest, image_fingerprint = _verify_compiled_image(image, b'M3GR', 2)
+        if syntax_fingerprint != image_fingerprint:
+            raise Refusal('compiled grammar images do not share a fingerprint')
+        source_sha = hashlib.sha256((staged / 'SOURCES.tsv').read_bytes()).hexdigest()
+        receipt = ('schema\tinput_manifest_sha256\tgrammar_fingerprint\t'
+                   'syntax_sha256\timage_sha256\n'
+                   f'm3.image.receipt.v1\t{source_sha}\t{syntax_fingerprint.decode("ascii")}\t'
+                   f'{syntax_digest}\t{image_digest}\n')
+        (work / artifacts[2]).write_text(receipt, encoding='ascii')
+        published = []
+        try:
+            for name in artifacts:
+                os.link(work / name, staged / name)
+                published.append(staged / name)
+        except BaseException:
+            # Only remove entries linked successfully by this process.
+            for path in reversed(published):
+                path.unlink()
+            raise
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -329,6 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     for action, paths in [('fetch', ('manifest', 'cache')),
                           ('verify', ('manifest', 'incoming', 'cache')),
                           ('stage', ('manifest', 'cache', 'destination')),
+                          ('adapt-antlr', ('manifest', 'cache', 'destination')),
                           ('compile', ('stage_dir', 'start_rule'))]:
         cmd = sub.add_parser(action)
         for name in paths:
@@ -345,6 +446,8 @@ def main(argv: list[str] | None = None) -> int:
                 fetch(rows, Path(args.cache))
             elif args.command == 'verify':
                 verify(rows, Path(args.incoming), Path(args.cache))
+            elif args.command == 'adapt-antlr':
+                adapt_antlr(rows, Path(args.cache), Path(args.destination))
             else:
                 stage(rows, Path(args.cache), Path(args.destination))
         return 0
