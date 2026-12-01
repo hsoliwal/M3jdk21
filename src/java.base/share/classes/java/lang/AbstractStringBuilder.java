@@ -512,8 +512,11 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      * {@code beginIndex} is larger than {@code endIndex}.
      */
     public int codePointCount(int beginIndex, int endIndex) {
-        m3EnsureFlat();
         Preconditions.checkFromToIndex(beginIndex, endIndex, length(), null);
+        M3StringBuilderLane lane = m3Lane;
+        if (lane != null) {
+            return lane.codePointCount(value, coder, beginIndex, endIndex);
+        }
         if (isLatin1()) {
             return endIndex - beginIndex;
         }

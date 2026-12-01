@@ -153,6 +153,60 @@ final class M3StringBuilderLane {
                 : StringUTF16.getChar(flat, index);
     }
 
+    /**
+     * Count a checked logical range. Count inside each intersecting storage span
+     * with the flat JDK kernel. A high/low pair split across two nonempty spans
+     * counts once across their join. Neither endpoint can pair outside the range.
+     */
+    int codePointCount(byte[] flat, byte flatCoder, int begin, int end) {
+        int count = end - begin;
+        if (count < 2 || logicalCoder(flatCoder) == LATIN1) {
+            return count;
+        }
+        int piece = firstPieceEndingAfter(begin);
+        boolean previousHigh = false;
+        for (int pos = begin; pos < end; ) {
+            byte[] bytes = flat;
+            byte coder = flatCoder;
+            int offset;
+            int limit;
+            if (piece == pieces) {
+                offset = pos - units;
+                limit = end;
+            } else {
+                long packed = span[piece];
+                int pieceStart = logicalEnd[piece] - (int) packed;
+                if (pos < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - pos);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    limit = Math.min(end, logicalEnd[piece]);
+                    if (pos == limit) {
+                        piece++;
+                        continue;
+                    }
+                    String owner = text[piece++];
+                    bytes = owner.value();
+                    coder = owner.coder();
+                    offset = (int) (packed >>> 32) + (pos - pieceStart);
+                }
+            }
+            if (coder == UTF16) {
+                int size = limit - pos;
+                int to = offset + size;
+                count -= size - StringUTF16.codePointCountSB(bytes, offset, to);
+                if (previousHigh && Character.isLowSurrogate(StringUTF16.getChar(bytes, offset))) {
+                    count--;
+                }
+                previousHigh = Character.isHighSurrogate(StringUTF16.getChar(bytes, to - 1));
+            } else {
+                previousHigh = false;
+            }
+            pos = limit;
+        }
+        return count;
+    }
+
     /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
     void getChars(byte[] flat, byte flatCoder, int from, int end, char[] dst, int out) {
         if (from == end) {
