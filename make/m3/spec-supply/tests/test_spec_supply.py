@@ -234,11 +234,115 @@ class SpecSupplyProof(unittest.TestCase):
         self.assertEqual(command[-3], 'value')
         self.assertTrue((staged / 'syntax.m3grammar').exists())
         self.assertTrue((staged / 'complete.m3image').exists())
-        self.assertIn('m3.image.receipt.v1', (staged / 'COMPILED_IMAGES.tsv').read_text())
+        self.assertIn('m3.image.receipt.v2', (staged / 'COMPILED_IMAGES.tsv').read_text())
         with self.assertRaises(m.Refusal):
             m.compile_stage(staged, '../script')
         with self.assertRaisesRegex(m.Refusal, 'already exist'):
             m.compile_stage(staged, 'value')
+
+    def test_published_images_have_offline_replay_verifier(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'staged'
+        m.stage(rows, self.cache, staged)
+        with patch.object(m, '_cli', side_effect=self.make_fake_images):
+            m.compile_stage(staged, 'value')
+        m.verify_images(staged, 'value')
+        # Verification depends only on the complete, staged immutable input
+        # evidence. No cache, JDK image, network or compiler is consulted.
+        import shutil
+        shutil.rmtree(self.cache)
+        m.verify_images(staged, 'value')
+        import subprocess
+        command = subprocess.run([sys.executable, '-I', str(Path(m.__file__)),
+                                  'verify-images', str(staged), 'value'],
+                                 capture_output=True, text=True, check=False)
+        self.assertEqual(command.returncode, 0, command.stderr)
+
+    def test_image_receipt_binds_start_rule_even_for_raw_grammar(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'raw-stage'
+        m.stage(rows, self.cache, staged)
+        with patch.object(m, '_cli', side_effect=self.make_fake_images):
+            m.compile_stage(staged, 'value')
+        m.verify_images(staged, 'value')
+        with self.assertRaisesRegex(m.Refusal, 'receipt'):
+            m.verify_images(staged, 'other')
+
+    def test_v1_image_receipt_requires_explicit_legacy_transport_opt_in(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'legacy-stage'
+        m.stage(rows, self.cache, staged)
+        with patch.object(m, '_cli', side_effect=self.make_fake_images):
+            m.compile_stage(staged, 'value')
+        receipt = staged / 'COMPILED_IMAGES.tsv'
+        lines = receipt.read_text().splitlines()
+        header, cells = lines[0].split('\t'), lines[1].split('\t')
+        self.assertEqual(cells[0], 'm3.image.receipt.v2')
+        start_at = header.index('start_rule')
+        del header[start_at]
+        del cells[start_at]
+        cells[0] = 'm3.image.receipt.v1'
+        receipt.write_text('\t'.join(header) + '\n' + '\t'.join(cells) + '\n')
+        with self.assertRaisesRegex(m.Refusal, 'receipt'):
+            m.verify_images(staged, 'value')
+        m.verify_images(staged, 'value', legacy_transport=True)
+        # Old v1 receipts contain no start-rule identity; this opt-in makes
+        # no claim that the requested start rule matches the emitted image.
+
+    def test_published_images_refuse_artifact_and_receipt_drift(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        for item in ('syntax.m3grammar', 'complete.m3image',
+                     'COMPILED_IMAGES.tsv', 'SOURCES.tsv', 'lexicon.tsv'):
+            with self.subTest(item=item):
+                staged = self.root / ('stage-' + item.replace('.', '-'))
+                m.stage(rows, self.cache, staged)
+                with patch.object(m, '_cli', side_effect=self.make_fake_images):
+                    m.compile_stage(staged, 'value')
+                victim = staged / item
+                data = victim.read_bytes()
+                victim.write_bytes(data + b'\x00')
+                with self.assertRaises((m.Refusal, OSError)):
+                    m.verify_images(staged, 'value')
+        # A symlink to an unrelated manifest is never a valid provenance identity.
+        staged = self.root / 'stage-symlink'
+        m.stage(rows, self.cache, staged)
+        with patch.object(m, '_cli', side_effect=self.make_fake_images):
+            m.compile_stage(staged, 'value')
+        receipt = staged / 'COMPILED_IMAGES.tsv'
+        receipt.unlink()
+        receipt.symlink_to(self.root / 'invalid')
+        with self.assertRaisesRegex(m.Refusal, 'receipt'):
+            m.verify_images(staged, 'value')
+
+    def test_compiler_refuses_concurrent_stage_drift_before_publication(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'staged'
+        m.stage(rows, self.cache, staged)
+        original_receipt = (staged / 'SOURCES.tsv').read_bytes()
+        def changed_while_compiling(command):
+            self.make_fake_images(command)
+            (staged / 'SOURCES.tsv').write_bytes(original_receipt + b'# changed\n')
+        with patch.object(m, '_cli', side_effect=changed_while_compiling):
+            with self.assertRaisesRegex(m.Refusal, 'changed while compiling'):
+                m.compile_stage(staged, 'value')
+        for output in ('syntax.m3grammar', 'complete.m3image', 'COMPILED_IMAGES.tsv'):
+            self.assertFalse((staged / output).exists())
+
+    def test_compiled_receipt_binds_private_source_not_mutable_caller(self):
+        rows, staged, _ = self.abnf_row_and_stage()
+        with patch.object(m, '_cli', side_effect=self.make_fake_images):
+            m.compile_stage(staged, 'start')
+        m.verify_images(staged, 'start')
+        record = (staged / 'COMPILED_IMAGES.tsv').read_text().splitlines()[1].split('\t')
+        self.assertEqual(record[1], hashlib.sha256((staged / 'SOURCES.tsv').read_bytes()).hexdigest())
+        # The staged original remains the only available grammar source.
+        with patch.object(m, '_cli', side_effect=AssertionError('must not run')):
+            m.verify_images(staged, 'start')
 
     def test_compiler_refuses_corrupt_or_mismatched_images(self):
         rows = m.read_manifest(self.manifest())

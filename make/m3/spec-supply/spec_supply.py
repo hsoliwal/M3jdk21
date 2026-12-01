@@ -460,6 +460,8 @@ def adapt_abnf(rows: list[dict[str, str]], cache: Path, target: Path,
 def _verified_stage(staged: Path, start_rule: str
                     ) -> tuple[list[dict[str, str]], dict[str, str], bool]:
     """Verify reviewed raw pair or regenerate the approved ABNF normalization."""
+    if staged.is_symlink() or (staged / 'SOURCES.tsv').is_symlink():
+        raise Refusal('symlinked grammar stage/manifest')
     rows = read_manifest(staged / 'SOURCES.tsv')
     raw = (len(rows) == 2 and {row['format'] for row in rows} ==
            {'M3_EBNF', 'M3_LEXICON_TSV'} and
@@ -515,6 +517,69 @@ def _verify_compiled_image(path: Path, magic: bytes, version: int) -> tuple[str,
     return hashlib.sha256(payload).hexdigest(), fingerprint
 
 
+COMPILED_HEADER = ('schema', 'input_manifest_sha256', 'start_rule',
+                   'grammar_fingerprint', 'syntax_sha256', 'image_sha256')
+LEGACY_COMPILED_HEADER = ('schema', 'input_manifest_sha256', 'grammar_fingerprint',
+                          'syntax_sha256', 'image_sha256')
+
+
+def _compiled_receipt(manifest_sha: str, fingerprint: bytes,
+                      syntax_digest: str, image_digest: str, start_rule: str,
+                      legacy: bool = False) -> bytes:
+    if not re.fullmatch('[0-9a-f]{64}', manifest_sha) or not re.fullmatch(
+            b'[0-9a-f]{64}', fingerprint) or not all(re.fullmatch(
+            '[0-9a-f]{64}', digest) for digest in (syntax_digest, image_digest)):
+        raise Refusal('invalid compiled image receipt identity')
+    if not SAFE_ID.fullmatch(start_rule):
+        raise Refusal('invalid compiled image start-rule identity')
+    if legacy:
+        return ('\t'.join(LEGACY_COMPILED_HEADER) + '\n' +
+                '\t'.join(('m3.image.receipt.v1', manifest_sha,
+                           fingerprint.decode('ascii'), syntax_digest, image_digest)) +
+                '\n').encode('ascii')
+    return ('\t'.join(COMPILED_HEADER) + '\n' +
+            '\t'.join(('m3.image.receipt.v2', manifest_sha, start_rule,
+                       fingerprint.decode('ascii'), syntax_digest, image_digest)) +
+            '\n').encode('ascii')
+
+
+def verify_images(staged: Path, start_rule: str,
+                  legacy_transport: bool = False) -> None:
+    """Offline re-admission of compiled image bytes and their exact source receipt.
+
+    This verifies the image transport and the original/derived source identities;
+    it does not replace the runtime GrammarSpecification.fromImage parser or
+    establish complete language/regex semantic equivalence.
+    """
+    if not SAFE_ID.fullmatch(start_rule):
+        raise Refusal('invalid M3 EBNF start rule')
+    _, _, derived = _verified_stage(staged, start_rule)
+    normalized_start = start_rule.lower() if derived else start_rule
+    receipt = staged / 'COMPILED_IMAGES.tsv'
+    if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size > 1024:
+        raise Refusal('compiled image receipt missing, symlinked, or oversized')
+    syntax_sha, syntax_fingerprint = _verify_compiled_image(
+        staged / 'syntax.m3grammar', b'M3G1', 1)
+    full_sha, full_fingerprint = _verify_compiled_image(
+        staged / 'complete.m3image', b'M3GR', 2)
+    if syntax_fingerprint != full_fingerprint:
+        raise Refusal('compiled grammar images do not share a fingerprint')
+    manifest_sha = hashlib.sha256((staged / 'SOURCES.tsv').read_bytes()).hexdigest()
+    expected = _compiled_receipt(manifest_sha, full_fingerprint, syntax_sha,
+                                 full_sha, normalized_start)
+    actual = receipt.read_bytes()
+    if actual == expected:
+        return
+    # Historical v1 receipts have no start-rule identity. They can be
+    # inspected for transport integrity ONLY with explicit opt-in; they
+    # are insufficient for complete start-rule-bound image admission.
+    if legacy_transport and actual == _compiled_receipt(
+            manifest_sha, full_fingerprint, syntax_sha, full_sha, normalized_start,
+            legacy=True):
+        return
+    raise Refusal('compiled image receipt inconsistent with source/image bytes')
+
+
 def compile_stage(staged: Path, start_rule: str, java: str = 'java',
                   java_base_patch: Path | None = None) -> None:
     if not SAFE_ID.fullmatch(start_rule):
@@ -550,12 +615,19 @@ def compile_stage(staged: Path, start_rule: str, java: str = 'java',
         image_digest, image_fingerprint = _verify_compiled_image(image, b'M3GR', 2)
         if syntax_fingerprint != image_fingerprint:
             raise Refusal('compiled grammar images do not share a fingerprint')
-        source_sha = hashlib.sha256((staged / 'SOURCES.tsv').read_bytes()).hexdigest()
-        receipt = ('schema\tinput_manifest_sha256\tgrammar_fingerprint\t'
-                   'syntax_sha256\timage_sha256\n'
-                   f'm3.image.receipt.v1\t{source_sha}\t{syntax_fingerprint.decode("ascii")}\t'
-                   f'{syntax_digest}\t{image_digest}\n')
-        (work / artifacts[2]).write_text(receipt, encoding='ascii')
+        # Source files are caller-owned and may have changed while the JDK was
+        # running. The published generation must not mix new staging metadata
+        # with the private snapshot that the compiler actually consumed.
+        for name in evidence_files:
+            caller = staged / name
+            if (caller.is_symlink() or not caller.is_file() or
+                    caller.read_bytes() != (work / name).read_bytes()):
+                raise Refusal('staged source changed while compiling: ' + name)
+        source_sha = hashlib.sha256((work / 'SOURCES.tsv').read_bytes()).hexdigest()
+        normalized_start = start_rule.lower() if derived else start_rule
+        (work / artifacts[2]).write_bytes(_compiled_receipt(
+            source_sha, syntax_fingerprint, syntax_digest, image_digest,
+            normalized_start))
         published = []
         try:
             for name in artifacts:
@@ -576,6 +648,7 @@ def main(argv: list[str] | None = None) -> int:
                           ('stage', ('manifest', 'cache', 'destination')),
                           ('adapt-antlr', ('manifest', 'cache', 'destination')),
                           ('adapt-abnf', ('manifest', 'cache', 'destination', 'start_rule')),
+                          ('verify-images', ('stage_dir', 'start_rule')),
                           ('compile', ('stage_dir', 'start_rule'))]:
         cmd = sub.add_parser(action)
         for name in paths:
@@ -583,11 +656,16 @@ def main(argv: list[str] | None = None) -> int:
         if action == 'compile':
             cmd.add_argument('--java', default='java')
             cmd.add_argument('--java-base-patch', default=None)
+        if action == 'verify-images':
+            cmd.add_argument('--legacy-transport', action='store_true')
     args = parser.parse_args(argv)
     try:
         if args.command == 'compile':
             compile_stage(Path(args.stage_dir), args.start_rule, args.java,
                           Path(args.java_base_patch) if args.java_base_patch else None)
+        elif args.command == 'verify-images':
+            verify_images(Path(args.stage_dir), args.start_rule,
+                          args.legacy_transport)
         else:
             rows = read_manifest(Path(args.manifest))
             if args.command == 'fetch':

@@ -59,6 +59,23 @@ source copy and writes temporary output; admission checks the M3 image magic/ver
 SHA-256 trailer and matching internal grammar fingerprints before create-only publishing the
 two images and `COMPILED_IMAGES.tsv`. Existing output names (including symlinks) are refused.
 This image-transport verification does not replace runtime `GrammarSpecification.fromImage`.
+The build emits a `m3.image.receipt.v2` with a **start_rule** identity, the
+original source-manifest hash, both image hashes, and their common grammar
+fingerprint. This prevents replaying the same image as if it had been compiled
+from another start nonterminal. After compilation, the caller-owned staging
+inputs are compared byte-for-byte to the private compiler snapshot. If they
+changed during execution, no images or receipt are published.
+
+`verify-images STAGE START_RULE` is an offline, read-only re-admission gate:
+it recomputes source/normalization hashes, checks both image seals and
+fingerprints, and requires exactly the v2 receipt. Historical v1 receipts
+can be checked for **transport integrity only** with the explicit
+`--legacy-transport` option. Version 1 never records its start rule and
+therefore cannot pass the default start-rule-bound admission gate. The
+legacy opt-in does not certify grammar semantics or the original start rule.
+A source file might still change after this check on a filesystem that
+permits concurrent mutation; consumers must use a retained immutable build
+artifact rather than re-reading mutable staging paths in the hot path.
 
 ANTLR `.g4`, Tree-sitter JS/JSON, Python PEG, RFC ABNF and schema sources may be fetched as
 **reference-only byte artifacts** but are intentionally *not* compiled by the raw
@@ -148,6 +165,9 @@ python3 -I make/m3/spec-supply/spec_supply.py verify approved.tsv incoming/ cach
 python3 -I make/m3/spec-supply/spec_supply.py adapt-abnf approved.tsv cache/ derived/ start
 # Compile the original language subset into the installed M3JDK image:
 python3 -I make/m3/spec-supply/spec_supply.py compile derived/ start --java /path/to/m3jdk/bin/java
+# Independently re-admit the already compiled source/image receipts without
+# network access, a JDK compiler invocation, or the original content cache:
+python3 -I make/m3/spec-supply/spec_supply.py verify-images derived/ start
 # Focused hermetic Python data-recipe proof (no third-party network):
 python3 -I -m unittest discover -s make/m3/spec-supply/tests -v
 # Additional cross-platform Java21 source-patch gate, full M3JDK checkout required:
