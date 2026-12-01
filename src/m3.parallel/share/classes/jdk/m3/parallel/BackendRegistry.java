@@ -75,12 +75,17 @@ final class BackendRegistry {
     static Backend select(Backend.Policy policy) {
         return switch (policy) {
             case REFERENCE -> REFERENCE;
-            case BEST -> Stream.concat(Stream.of(REFERENCE), AVAILABLE.values().stream())
-                    .min(PREFERENCE).orElse(REFERENCE);
-            case ACCELERATOR -> AVAILABLE.values().stream().min(PREFERENCE)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "no accelerator backend available: " + PROBES));
+            case BEST -> AVAILABLE.values().isEmpty() ? REFERENCE : PREFERRED.getFirst();
+            case ACCELERATOR -> preferredAccelerator();
         };
+    }
+
+    private static Backend preferredAccelerator() {
+        if (AVAILABLE.values().isEmpty()) {
+            throw new IllegalStateException("no accelerator backend available: " + PROBES);
+        }
+        Backend first = PREFERRED.getFirst();
+        return first == REFERENCE ? PREFERRED.get(1) : first;
     }
 
     static Backend select(Backend.Policy policy, KernelId kernel) {
@@ -132,15 +137,18 @@ final class BackendRegistry {
         try {
             return Optional.of(provider.get());
         } catch (ServiceConfigurationError | RuntimeException | LinkageError error) {
-            String key;
-            try {
-                key = "unloadable:" + provider.type().getName();
-            } catch (ServiceConfigurationError | RuntimeException | LinkageError badType) {
-                // A broken service type must not turn discovery into class-init failure.
-                key = "unloadable:unresolved#" + probes.size();
-            }
-            probes.put(key, failure(error));
+            probes.put(unloadableKey(provider, probes), failure(error));
             return Optional.empty();
+        }
+    }
+
+    private static String unloadableKey(ServiceLoader.Provider<BackendProvider> provider,
+                                        Map<String, Probe> probes) {
+        try {
+            return "unloadable:" + provider.type().getName();
+        } catch (ServiceConfigurationError | RuntimeException | LinkageError badType) {
+            // A broken service type must not turn discovery into class-init failure.
+            return "unloadable:unresolved#" + probes.size();
         }
     }
 
