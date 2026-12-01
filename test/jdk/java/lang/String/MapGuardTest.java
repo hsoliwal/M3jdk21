@@ -52,6 +52,7 @@ import jdk.internal.mindex.M3MappedStringBacking;
 public class MapGuardTest {
     private static final int HEADER = 64;
     private static int checks;
+    private static int probes;
 
     public static void main(String[] args) throws Exception {
         String group = args.length == 0 ? "all" : args[0];
@@ -69,33 +70,56 @@ public class MapGuardTest {
     }
 
     private static void badCounts(Path dir, boolean text) throws Exception {
-        Path path = dir.resolve(text ? "text.midx" : "byte.midx");
-        Path bytes = Path.of(path + ".bytes");
+        String stem = text ? "text" : "byte";
         for (int rows : new int[] {Integer.MAX_VALUE, 1, 2, 100_000_000}) {
+            Path path = probe(dir, stem);
             frame(path, true, HEADER, text ? rows : 0);
-            frame(bytes, false, HEADER, text ? 0 : rows);
+            frame(byteStore(path), false, HEADER, text ? 0 : rows);
             reject(path, "invalid " + (text ? "text" : "byte") + " commit");
         }
         // There is room for one record, but not two. Both commits have valid CRCs.
         int size = HEADER + (text ? 120 : 32);
-        frame(path, true, text ? size : HEADER, text ? 2 : 0);
-        frame(bytes, false, text ? HEADER : size, text ? 0 : 2);
+        Path path = roomForOne(dir, stem, text, size);
         reject(path, "invalid " + (text ? "text" : "byte") + " commit");
 
         // File length, not physical uncommitted trailing bytes, bounds the count.
-        Path target = text ? path : bytes;
+        path = roomForOne(dir, stem, text, size);
+        Path target = text ? path : byteStore(path);
         byte[] file = Files.readAllBytes(target);
         slot(file, 40, 2L, HEADER, 1);
         Files.write(target, file);
         reject(path, "invalid " + (text ? "text" : "byte") + " commit");
 
         // A corrupt CRC remains a slot-recovery case, not selected-commit corruption.
+        // The same bytes as the previous probe, with the selected slot's CRC flipped.
+        path = roomForOne(dir, stem, text, size);
+        target = text ? path : byteStore(path);
         file = Files.readAllBytes(target);
+        slot(file, 40, 2L, HEADER, 1);
         file[63] ^= 1;
         Files.write(target, file);
         try (var backing = M3MappedStringBacking.open(path)) {
             check(backing.size() == 0, "older CRC-valid empty snapshot retained");
         }
+    }
+
+    private static Path roomForOne(Path dir, String stem, boolean text, int size)
+            throws IOException {
+        Path path = probe(dir, stem);
+        frame(path, true, text ? size : HEADER, text ? 2 : 0);
+        frame(byteStore(path), false, text ? HEADER : size, text ? 0 : 2);
+        return path;
+    }
+
+    // A mapped view keeps its file locked on Windows until the buffer is collected,
+    // and a failed open() closes its channels but cannot unmap what it mapped. So
+    // each open() gets a fresh file pair that is never rewritten or deleted after.
+    private static Path probe(Path dir, String stem) {
+        return dir.resolve(stem + "-" + (++probes) + ".midx");
+    }
+
+    private static Path byteStore(Path text) {
+        return Path.of(text + ".bytes");
     }
 
     private static void valid(Path dir) throws Exception {
@@ -148,19 +172,25 @@ public class MapGuardTest {
         }
 
         // Only slot zero valid and greater committed length rejected.
+        // Each case is a fresh pair: the opened files above stay mapped.
         byte[] text = originalText.clone();
         Arrays.fill(text, 40, 64, (byte) 0);
-        Files.write(path, text);
-        try (var first = M3MappedStringBacking.open(path)) {
+        Path slotZero = probe(dir, "empty");
+        Files.write(slotZero, text);
+        Files.write(byteStore(slotZero), originalBytes);
+        try (var first = M3MappedStringBacking.open(slotZero)) {
             check(first.size() == 0, "slot zero alone");
         }
         slot(text, 40, 3L, HEADER + 1L, 0);
-        Files.write(path, text);
-        reject(path, "invalid text commit");
-        Files.write(path, originalText);
-        Files.delete(bytes);
+        Path longer = probe(dir, "empty");
+        Files.write(longer, text);
+        Files.write(byteStore(longer), originalBytes);
+        reject(longer, "invalid text commit");
+        // A valid text file whose byte store was never written.
+        Path missing = probe(dir, "empty");
+        Files.write(missing, originalText);
         try {
-            M3MappedStringBacking.open(path);
+            M3MappedStringBacking.open(missing);
             throw new AssertionError("missing byte store accepted");
         } catch (UncheckedIOException expected) {
             check(expected.getCause() instanceof java.nio.file.NoSuchFileException,

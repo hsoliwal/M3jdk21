@@ -9,10 +9,12 @@
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:-CompactStrings M3StringLexiconHashIndexTest
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -Xint M3StringLexiconHashIndexTest
  */
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -117,6 +119,18 @@ public class M3StringLexiconHashIndexTest {
         return file;
     }
 
+    // A live Lexicon keeps its image mapped until it is collected, and Lexicon has
+    // no unmap API. Windows refuses to delete a file that still has a mapped view,
+    // so there the image is left in the test's temporary directory. On any other
+    // platform a failed delete still fails the test.
+    private static void deleteImage(Path image) throws IOException {
+        try {
+            Files.deleteIfExists(image);
+        } catch (FileSystemException mapped) {
+            if (!System.getProperty("os.name").startsWith("Windows")) throw mapped;
+        }
+    }
+
     private static void oracle(Object lexicon, List<String> words, boolean indexed) throws Exception {
         check(((int[]) SLOTS.get(lexicon)) != null, "bounded primitive table prepared");
         int[] rows = (int[]) SLOTS.get(lexicon);
@@ -198,12 +212,12 @@ public class M3StringLexiconHashIndexTest {
                             "binary fallback row " + i);
                 }
             } finally {
-                Files.deleteIfExists(shortImage);
+                deleteImage(shortImage);
             }
             System.out.println("M3_STRING_LEXICON_HASH_PASS checks=" + checks
                     + " words=" + words.size());
         } finally {
-            Files.deleteIfExists(image);
+            deleteImage(image);
         }
     }
 }
