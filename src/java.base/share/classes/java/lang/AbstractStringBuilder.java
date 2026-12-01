@@ -578,11 +578,14 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      */
     public void getChars(int srcBegin, int srcEnd, char[] dst, int dstBegin)
     {
-        m3EnsureFlat();
-        Preconditions.checkFromToIndex(srcBegin, srcEnd, count, Preconditions.SIOOBE_FORMATTER);  // compatible to old version
+        M3StringBuilderLane lane = m3Lane;
+        int length = lane == null ? count : count + lane.units;
+        Preconditions.checkFromToIndex(srcBegin, srcEnd, length, Preconditions.SIOOBE_FORMATTER);  // compatible to old version
         int n = srcEnd - srcBegin;
         Preconditions.checkFromToIndex(dstBegin, dstBegin + n, dst.length, Preconditions.IOOBE_FORMATTER);
-        if (isLatin1()) {
+        if (lane != null) {
+            lane.getChars(value, coder, srcBegin, srcEnd, dst, dstBegin);
+        } else if (isLatin1()) {
             StringLatin1.getChars(value, srcBegin, srcEnd, dst, dstBegin);
         } else {
             StringUTF16.getChars(value, srcBegin, srcEnd, dst, dstBegin);

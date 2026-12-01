@@ -120,6 +120,20 @@ final class M3StringBuilderLane {
      * A strict upper bound skips empty pieces and selects either the next piece or its flat prefix.
      */
     char charAt(byte[] flat, byte flatCoder, int index) {
+        int piece = firstPieceEndingAfter(index);
+        if (piece == pieces) {
+            return flatCharAt(flat, flatCoder, index - units);
+        }
+        long packed = span[piece];
+        int start = logicalEnd[piece] - (int) packed;
+        if (index >= start) {
+            return text[piece].charAt((int) (packed >>> 32) + (index - start));
+        }
+        int precedingUnits = start - flatAt[piece];
+        return flatCharAt(flat, flatCoder, index - precedingUnits);
+    }
+
+    private int firstPieceEndingAfter(int index) {
         int low = 0;
         int high = pieces;
         while (low < high) {
@@ -130,22 +144,52 @@ final class M3StringBuilderLane {
                 low = mid + 1;
             }
         }
-        if (low == pieces) {
-            return flatCharAt(flat, flatCoder, index - units);
-        }
-        long packed = span[low];
-        int start = logicalEnd[low] - (int) packed;
-        if (index >= start) {
-            return text[low].charAt((int) (packed >>> 32) + (index - start));
-        }
-        int precedingUnits = start - flatAt[low];
-        return flatCharAt(flat, flatCoder, index - precedingUnits);
+        return low;
     }
 
     private static char flatCharAt(byte[] flat, byte flatCoder, int index) {
         return flatCoder == LATIN1
                 ? (char) (flat[index] & 0xff)
                 : StringUTF16.getChar(flat, index);
+    }
+
+    /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
+    void getChars(byte[] flat, byte flatCoder, int from, int end, char[] dst, int out) {
+        if (from == end) {
+            return;
+        }
+        for (int i = firstPieceEndingAfter(from); i < pieces && from < end; i++) {
+            long packed = span[i];
+            int pieceEnd = logicalEnd[i];
+            int pieceStart = pieceEnd - (int) packed;
+            if (from < pieceStart) {
+                int length = Math.min(end, pieceStart) - from;
+                int flatStart = flatAt[i] - (pieceStart - from);
+                copyChars(flat, flatCoder, flatStart, length, dst, out);
+                from += length;
+                out += length;
+            }
+            if (from < end && from < pieceEnd) {
+                int length = Math.min(end, pieceEnd) - from;
+                int sourceStart = (int) (packed >>> 32) + (from - pieceStart);
+                String source = text[i];
+                copyChars(source.value(), source.coder(), sourceStart, length, dst, out);
+                from += length;
+                out += length;
+            }
+        }
+        if (from < end) {
+            copyChars(flat, flatCoder, from - units, end - from, dst, out);
+        }
+    }
+
+    private static void copyChars(byte[] value, byte coder, int start, int length,
+                                  char[] dst, int out) {
+        if (coder == LATIN1) {
+            StringLatin1.getChars(value, start, start + length, dst, out);
+        } else {
+            StringUTF16.getChars(value, start, start + length, dst, out);
+        }
     }
 
     /**
