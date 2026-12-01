@@ -13,7 +13,8 @@
  * @modules java.base/java.lang:+open
  * @run main/othervm M3CompositeBuilderGetCharsTest forced
  * @run main/othervm -XX:-CompactStrings M3CompositeBuilderGetCharsTest forced
- * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3CompositeBuilderGetCharsTest public
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3CompositeBuilderGetCharsTest public
  */
 
 import java.lang.reflect.Field;
@@ -32,7 +33,8 @@ public class M3CompositeBuilderGetCharsTest {
     }
 
     private static int capacity(CharSequence source) {
-        return source instanceof StringBuilder builder ? builder.capacity() : ((StringBuffer) source).capacity();
+        return source instanceof StringBuilder builder
+                ? builder.capacity() : ((StringBuffer) source).capacity();
     }
 
     private static Field field(String name) throws ReflectiveOperationException {
@@ -59,7 +61,8 @@ public class M3CompositeBuilderGetCharsTest {
             }
         }
 
-        void append(char[] input, int start, int end, boolean piece) throws ReflectiveOperationException {
+        void append(char[] input, int start, int end, boolean piece)
+                throws ReflectiveOperationException {
             if (!piece || mode == Mode.FLAT) {
                 if (builder instanceof StringBuilder b) b.append(input, start, end - start);
                 else ((StringBuffer) builder).append(input, start, end - start);
@@ -109,7 +112,8 @@ public class M3CompositeBuilderGetCharsTest {
             System.arraycopy(expected, start, wanted, offset, end - start);
             copy(builder, start, end, result, offset);
             if (!Arrays.equals(wanted, result)) {
-                throw new AssertionError("wrong destination for " + mode + " [" + start + ", " + end + ") at " + offset);
+                throw new AssertionError("wrong destination for " + mode + " [" + start
+                        + ", " + end + ") at " + offset);
             }
             calls++;
         }
@@ -120,7 +124,9 @@ public class M3CompositeBuilderGetCharsTest {
                 copy(builder, start, end, out, offset);
                 throw new AssertionError("getChars accepted invalid range");
             } catch (RuntimeException ex) {
-                if (ex.getClass() != kind) throw new AssertionError("expected " + kind.getName(), ex);
+                if (ex.getClass() != kind) {
+                    throw new AssertionError("expected " + kind.getName(), ex);
+                }
             }
             if (!Arrays.equals(before, out)) throw new AssertionError("partial write on exception");
             calls++;
@@ -131,7 +137,9 @@ public class M3CompositeBuilderGetCharsTest {
             Field count = field("count");
             Field lane = mode == Mode.FLAT ? null : field("m3Lane");
             Object originalLane = lane == null ? null : lane.get(builder);
-            if ((originalLane != null) != expectPieces) throw new AssertionError("unexpected piece admission in " + mode);
+            if ((originalLane != null) != expectPieces) {
+                throw new AssertionError("unexpected piece admission in " + mode);
+            }
             byte[] originalValue = (byte[]) value.get(builder);
             byte[] initialBytes = originalValue.clone();
             int originalCount = count.getInt(builder);
@@ -161,8 +169,10 @@ public class M3CompositeBuilderGetCharsTest {
                 int start = random.nextInt(n + 1);
                 valid(start, start + random.nextInt(n - start + 1), i % 3, i % 5);
             }
-            if ((lane != null && lane.get(builder) != originalLane) || value.get(builder) != originalValue
-                    || !Arrays.equals(originalValue, initialBytes) || count.getInt(builder) != originalCount
+            if ((lane != null && lane.get(builder) != originalLane)
+                    || value.get(builder) != originalValue
+                    || !Arrays.equals(originalValue, initialBytes)
+                    || count.getInt(builder) != originalCount
                     || capacity(builder) != originalCapacity || builder.length() != n) {
                 throw new AssertionError("getChars changed the builder's storage in " + mode);
             }
