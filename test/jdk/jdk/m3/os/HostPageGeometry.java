@@ -20,14 +20,51 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.List;
 
 import jdk.internal.misc.Unsafe;
 import jdk.m3.os.OSCapabilities;
+import jdk.m3.os.OSCapabilities.Platform;
 import jdk.m3.os.PageGeometry;
 
 public class HostPageGeometry {
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void checkPlatformRecheck(OSCapabilities.Snapshot original) {
+        String osName = System.getProperty("os.name");
+        try {
+            for (Platform target : List.of(Platform.LINUX, Platform.MACOS, Platform.WINDOWS)) {
+                if (target == original.platform()) continue;
+                String name = target == Platform.MACOS ? "Mac OS X" : target.name();
+                System.setProperty("os.name", name);
+                var other = OSCapabilities.recheck();
+                check(other.platform() == target && !other.nativeLoaded(),
+                        "loaded probe admitted for " + target);
+                check(other.pageSizeBytes() == 0 && other.mappingOffsetGranularityBytes() == 0
+                                && PageGeometry.measured(other).isEmpty(),
+                        "mismatched platform supplied geometry");
+                for (var feature : OSCapabilities.Feature.values()) {
+                    var state = other.status(feature);
+                    check(state == OSCapabilities.Status.UNPROBED
+                                    || state == OSCapabilities.Status.NOT_APPLICABLE,
+                            "mismatched platform supplied native status for " + feature);
+                }
+                check("JDK_NIO".equals(other.defaultIoBackend()), "I/O backend changed");
+                check(OSCapabilities.current() == original, "cached snapshot was replaced");
+            }
+        } finally {
+            if (osName == null) System.clearProperty("os.name");
+            else System.setProperty("os.name", osName);
+        }
+        var restored = OSCapabilities.recheck();
+        check(OSCapabilities.current() == original && restored.platform() == original.platform()
+                        && restored.nativeLoaded()
+                        && restored.pageSizeBytes() == original.pageSizeBytes()
+                        && restored.mappingOffsetGranularityBytes()
+                                == original.mappingOffsetGranularityBytes(),
+                "restored platform did not recover its native geometry");
     }
 
     public static void main(String[] args) throws Exception {
@@ -88,5 +125,6 @@ public class HostPageGeometry {
         } finally {
             Files.delete(file);
         }
+        checkPlatformRecheck(snapshot);
     }
 }

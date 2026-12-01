@@ -116,6 +116,7 @@ public final class OSCapabilities {
     /** Actual native driver; the package-private seam is only for deterministic tests. */
     interface KernelProbe {
         boolean ready();
+        default boolean ready(Platform platform) { return ready(); }
         int pageSize();
         default int windowsAllocationGranularity() { return 0; }
         /** result = (positive errno << 8) | status; 0 means AVAILABLE. */
@@ -124,6 +125,7 @@ public final class OSCapabilities {
 
     private static final KernelProbe HOST_PROBE = new KernelProbe() {
         public boolean ready() { return NativeProbe.AVAILABLE; }
+        public boolean ready(Platform platform) { return NativeProbe.matches(platform); }
         public int pageSize() { return NativeProbe.pageSize(); }
         public int windowsAllocationGranularity() {
             return NativeProbe.windowsAllocationGranularity();
@@ -172,7 +174,7 @@ public final class OSCapabilities {
     static Snapshot inspect(String osName, String vmName, String runtimeName, KernelProbe probe) {
         Objects.requireNonNull(probe, "probe");
         Platform platform = platformFor(osName, vmName, runtimeName);
-        boolean admitted = platform.nativeProbeAbi() != 0 && probe.ready();
+        boolean admitted = platform.nativeProbeAbi() != 0 && probe.ready(platform);
         int pageSize = 0;
         int granularity = 0;
         if (admitted) {

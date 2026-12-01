@@ -23,6 +23,10 @@ final class NativeProbe {
         }
     }
 
+    static boolean matches(OSCapabilities.Platform platform) {
+        return AVAILABLE && LOADED_ABI == platform.nativeProbeAbi();
+    }
+
     static int query(int id) {
         return LOADED_ABI == OSCapabilities.Platform.LINUX.nativeProbeAbi() ? probe0(id) : -1;
     }
