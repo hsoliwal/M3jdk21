@@ -10,7 +10,8 @@ GrammarImageTool's LL(1) and lexeme-admission checks before publication.
 Supported: one physical rule per line, alternatives '/', whitespace
 concatenation, case-insensitive *rule names*, explicitly case-sensitive
 US-ASCII strings %s"...", numeric character sequences %x.. / %d.. / %b..,
-and punctuation-only implicit/%i quoted strings (case independent).
+and punctuation-only implicit/%i quoted strings (case independent), plus
+strictly positive bounded exact-count repetition of an atom (RFC 5234 3rule).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ MAX_ALTERNATIVES = 32768
 MAX_SYMBOLS = 131072
 MAX_TERMINALS = 32768
 MAX_LITERAL_UNITS = 4096
+MAX_FIXED_REPEAT = 128
 NAME = re.compile(r'[A-Za-z][A-Za-z0-9-]*\Z')
 RULE = re.compile(r'([A-Za-z][A-Za-z0-9-]*)[ \t]*=[ \t]*(.*)\Z')
 NUM = re.compile(r'%([xbd])([0-9a-fA-F]+(?:\.[0-9a-fA-F]+)*)', re.ASCII)
@@ -104,11 +106,28 @@ def _tokenize(expr: str) -> list[list[tuple[str, str]]]:
             continue
         if previous_was_atom and not spaced:
             raise RefusedAbnf('ABNF concatenation requires SP or HTAB')
+        # RFC 5234: n(element) has precisely n consecutive occurrences. This
+        # token-level lowering is exact only for our admitted nonempty atoms.
+        # Optional/ranged/unbounded repetition stays outside this subset.
+        count = 1
+        if '0' <= ch <= '9':
+            end = position
+            while end < len(expr) and '0' <= expr[end] <= '9':
+                end += 1
+            digits = expr[position:end]
+            if len(digits) > 4 or not 1 <= int(digits) <= MAX_FIXED_REPEAT:
+                raise RefusedAbnf('exact ABNF repetition count limit')
+            count = int(digits)
+            position = end
+            if position >= len(expr) or expr[position] in ' 	*/':
+                raise RefusedAbnf('unsupported ABNF repetition suffix')
+            ch = expr[position]
         if ch == '%':
             if expr.startswith('%s"', position) or expr.startswith('%i"', position):
+                # Repetition digits may precede this marker; always inspect
+                # the actual marker, not the beginning of the whole atom.
+                prefix = expr[position:position + 2]
                 spelling, position = _bare_string(expr, position + 2)
-                # Inspect the prefix from the original atom position.
-                prefix = expr[start:].lstrip(' \t')[:2]
                 if prefix == '%i' and any('A' <= c <= 'Z' or 'a' <= c <= 'z'
                                           for c in spelling):
                     raise RefusedAbnf('case-insensitive alphabetic literal not exact')
@@ -129,10 +148,10 @@ def _tokenize(expr: str) -> list[list[tuple[str, str]]]:
             token = ('reference', name)
         if position < len(expr) and expr[position] not in ' \t/':
             raise RefusedAbnf('unsupported ABNF suffix or adjacent token')
-        sequence.append(token)
-        previous_was_atom = True
-        if len(sequence) > MAX_SYMBOLS:
+        if len(sequence) + count > MAX_SYMBOLS:
             raise RefusedAbnf('sequence symbol limit')
+        sequence.extend([token] * count)
+        previous_was_atom = True
     if not previous_was_atom:
         raise RefusedAbnf('empty ABNF alternative')
     alternatives.append(sequence)

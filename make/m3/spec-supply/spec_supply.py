@@ -32,6 +32,8 @@ FORMATS = {'M3_EBNF', 'M3_LEXICON_TSV', 'ANTLR4_G4', 'TREE_SITTER_JS',
            'TREE_SITTER_JSON', 'PYTHON_PEG', 'RFC_ABNF', 'XML_SCHEMA', 'OTHER'}
 MAX_BYTES = 64 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
+MAX_SOURCES = 256
+MAX_TOTAL_SOURCE_BYTES = 256 * 1024 * 1024
 SAFE_ID = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}\Z')
 REPOSITORY = re.compile(r'[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+\Z')
 GIT_COMMIT = re.compile(r'[0-9a-f]{40}\Z')
@@ -85,12 +87,17 @@ def _cell(text: str) -> bool:
 def read_manifest(path: Path) -> list[dict[str, str]]:
     if path.stat().st_size > MAX_MANIFEST:
         raise Refusal('manifest byte budget')
-    text = path.read_text(encoding='utf-8-sig')
+    try:
+        text = path.read_text(encoding='utf-8-sig')
+    except UnicodeError as exc:
+        raise Refusal('manifest must be valid UTF-8') from exc
     lines = text.splitlines()
     if not lines or tuple(lines[0].split('\t')) != HEADER:
         raise Refusal('manifest header mismatch')
     rows = []
     seen = set()
+    seen_casefold = set()
+    total_bytes = 0
     for line in lines[1:]:
         if not line or line.startswith('#'):
             continue
@@ -99,9 +106,12 @@ def read_manifest(path: Path) -> list[dict[str, str]]:
             raise Refusal('manifest column count')
         row = dict(zip(HEADER, parts))
         sid, provider, repo, rev, filename = (row[k] for k in HEADER[:5])
-        if not SAFE_ID.fullmatch(sid) or sid in seen:
+        # Case-insensitive filesystems (notably Windows) cannot reliably
+        # distinguish source receipts or input files differing only by case.
+        if not SAFE_ID.fullmatch(sid) or sid in seen or sid.casefold() in seen_casefold:
             raise Refusal('duplicate/invalid source ID')
         seen.add(sid)
+        seen_casefold.add(sid.casefold())
         if provider not in PROVIDERS or row['format'] not in FORMATS:
             raise Refusal('unsupported source provider or format')
         if (not SAFE_ID.fullmatch(row['language']) or
@@ -125,6 +135,9 @@ def read_manifest(path: Path) -> list[dict[str, str]]:
               (provider == 'KAGGLE' and not re.fullmatch(r'[1-9][0-9]*', rev)) or
               (provider != 'KAGGLE' and not GIT_COMMIT.fullmatch(rev))):
             raise Refusal('unversioned or unsafe repository source')
+        total_bytes += int(row['max_bytes'])
+        if len(rows) >= MAX_SOURCES or total_bytes > MAX_TOTAL_SOURCE_BYTES:
+            raise Refusal('manifest source count or aggregate byte budget')
         rows.append(row)
     if not rows:
         raise Refusal('empty source manifest')
@@ -156,14 +169,30 @@ def _receipt(row: dict[str, str]) -> bytes:
     return ('\t'.join(HEADER) + '\n' + '\t'.join(row[k] for k in HEADER) + '\n').encode('utf-8')
 
 
+def _verify_cache_dirs(cache: Path) -> None:
+    # The cache is a build-owned store; never follow symlinked namespace
+    # directories and accidentally publish outside the supplied store root.
+    if (cache.is_symlink() or (cache / 'blobs').is_symlink() or
+            (cache / 'receipts').is_symlink()):
+        raise Refusal('symlinked cache directory')
+
+
 def admit(row: dict[str, str], source: Path, cache: Path) -> Path:
     """Hash-verify and create-only publish a content-addressed source and receipt."""
+    _verify_cache_dirs(cache)
     cache = cache.resolve()
     (cache / 'blobs').mkdir(parents=True, exist_ok=True)
     (cache / 'receipts').mkdir(exist_ok=True)
     _check(row, source)
     target = cache / 'blobs' / row['sha256']
     receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
+    # Reject known provenance conflicts BEFORE linking any new blob. An ID
+    # already published for another version must not leave an orphan payload.
+    data = _receipt(row)
+    if receipt.is_symlink():
+        raise Refusal('symlinked cache receipt')
+    if receipt.exists() and receipt.read_bytes() != data:
+        raise Refusal('source ID already bound to different provenance')
     if target.is_symlink():
         raise Refusal('symlinked cache blob')
     if target.exists():
@@ -180,9 +209,6 @@ def admit(row: dict[str, str], source: Path, cache: Path) -> Path:
                 _check(row, target)
         finally:
             staging.unlink(missing_ok=True)
-    data = _receipt(row)
-    if receipt.is_symlink():
-        raise Refusal('symlinked cache receipt')
     if receipt.exists():
         if receipt.read_bytes() != data:
             raise Refusal('source ID already bound to different provenance')
@@ -277,7 +303,29 @@ def _fetch(row: dict[str, str], workspace: Path) -> Path:
     return resolved
 
 
+def _preflight_existing(rows: list[dict[str, str]], cache: Path) -> None:
+    """Fail an entire request on a known corrupt/conflicting prior generation.
+
+    This checks the already-published namespace before its first new link;
+    individual links remain create-only and are rechecked at publication.
+    A filesystem crash across several links is not an atomic transaction.
+    """
+    _verify_cache_dirs(cache)
+    for row in rows:
+        blob = cache / 'blobs' / row['sha256']
+        receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
+        if blob.is_symlink():
+            raise Refusal('symlinked cache blob')
+        if blob.exists():
+            _check(row, blob)
+        if receipt.is_symlink():
+            raise Refusal('symlinked cache receipt')
+        if receipt.exists() and receipt.read_bytes() != _receipt(row):
+            raise Refusal('source ID already bound to different provenance')
+
+
 def fetch(rows: list[dict[str, str]], cache: Path) -> None:
+    _preflight_existing(rows, cache)
     for row in rows:
         blob = cache / 'blobs' / row['sha256']
         if blob.exists():
@@ -292,11 +340,13 @@ def verify(rows: list[dict[str, str]], incoming: Path, cache: Path) -> None:
     # Refuse a broken batch before publishing any source from that batch.
     for row in rows:
         _check(row, incoming / row['source_id'])
+    _preflight_existing(rows, cache)
     for row in rows:
         admit(row, incoming / row['source_id'], cache)
 
 
 def stage(rows: list[dict[str, str]], cache: Path, destination: Path) -> None:
+    _verify_cache_dirs(cache)
     by_format = {row['format']: row for row in rows}
     if (len(rows) != 2 or set(by_format) != {'M3_EBNF', 'M3_LEXICON_TSV'} or
             len({(r['language'], r['language_version']) for r in rows}) != 1):
@@ -325,6 +375,7 @@ def adapt_antlr(rows: list[dict[str, str]], cache: Path, target: Path) -> None:
     """Review-only ANTLR4 literal candidates; no automatic lexicon admission."""
     if len(rows) != 1 or rows[0]['format'] != 'ANTLR4_G4':
         raise Refusal('adapt-antlr requires exactly one approved ANTLR4_G4 source')
+    _verify_cache_dirs(cache)
     row = rows[0]
     blob = cache / 'blobs' / row['sha256']
     _check(row, blob)
@@ -385,6 +436,7 @@ def adapt_abnf(rows: list[dict[str, str]], cache: Path, target: Path,
     """
     if len(rows) != 1 or rows[0]['format'] != 'RFC_ABNF':
         raise Refusal('adapt-abnf requires exactly one approved RFC_ABNF source')
+    _verify_cache_dirs(cache)
     row = rows[0]
     blob = cache / 'blobs' / row['sha256']
     _check(row, blob)

@@ -131,6 +131,49 @@ class AbnfLiteralSubsetProof(unittest.TestCase):
             spellings = [line.rsplit(b'\t', 1)[1] for line in lexicon.splitlines()[2:]]
             self.assertEqual(spellings, sorted(set(x.encode() for x in heads)))
 
+    def test_exact_count_repetition_to_existing_token_lane(self):
+        ebnf, lexicon = self.call(b'start = 3%s"x" 2item\nitem = %s";"')
+        self.assertEqual(ebnf, (b'item = ";";\n'
+                                b'start = "x", "x", "x", item, item;\n'))
+        self.assertEqual(lexicon.count(b'literal\t'), 2)
+        # Rule name folding and numeric-symbol repetition are equivalent.
+        self.assertEqual(self.call(b'START = 3%x78 2ITEM\nITEM = %x3B'),
+                         (ebnf, lexicon))
+
+    def test_repetition_never_erases_case_insensitive_marker(self):
+        # Mutant discriminator: the earlier parser looked for %i at the
+        # original token offset, which is wrong after fixed-count digits.
+        for count in range(1, 9):
+            for marker in ('i', ''):
+                for spelling in ('Z', 'AbC', 'alpha'):
+                    text = (f'start = {count}%' + marker + f'"{spelling}"' if marker
+                            else f'start = {count}"{spelling}"')
+                    with self.subTest(text=text), self.assertRaisesRegex(
+                            a.RefusedAbnf, 'case-insensitive'):
+                        self.call(text.encode())
+            accepted = f'start = {count}%i":"'.encode()
+            grammar, lexicon = self.call(accepted)
+            self.assertIn(b'literal\t1\tfalse\t:', lexicon)
+            self.assertEqual(grammar.count(b'":"'), count)
+
+    def test_exact_repetition_stays_bounded_and_never_introduces_epsilon(self):
+        for count in (0, 129, 99999):
+            with self.subTest(count=count), self.assertRaisesRegex(
+                    a.RefusedAbnf, 'repetition count limit'):
+                self.call(f'start = {count}%s"x"'.encode())
+        for source in (b'start = *%s"x"', b'start = 1*2%s"x"',
+                       b'start = 2*%s"x"', b'start = 2',
+                       b'start = 2 %s"x"', b'start = 1*%s"x"'):
+            with self.subTest(source=source), self.assertRaises(a.RefusedAbnf):
+                self.call(source)
+
+    def test_fixed_count_repetition_preserves_first_conflict_refusal(self):
+        for source in (b'start = 2%s"x" / %s"x"',
+                       b'start = 2a / a\na = %s"x"',
+                       b'start = 2start / %s"z"'):
+            with self.subTest(source=source), self.assertRaises(a.RefusedAbnf):
+                self.call(source)
+
     def test_repeated_terminal_uses_one_id(self):
         grammar, lexicon = self.call(b'start = %s"hello" %s"hello"')
         self.assertEqual(grammar, b'start = "hello", "hello";\n')

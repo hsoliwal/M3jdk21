@@ -46,7 +46,10 @@ python3 -I make/m3/spec-supply/spec_supply.py adapt-antlr approved-antlr.tsv cac
 
 The content-addressed `cache/blobs/<sha256>` contains only approved bytes. The matching
 `cache/receipts/<source_id>.tsv` is create-only, carrying exact provenance. Downloads and
-verification are bounded to 64 MiB per approved source and never import/execute source code.
+verification are bounded to 64 MiB per approved source, at most 256 source rows,
+and an aggregate approved-source budget of 256 MiB. The implementation never
+imports or executes downloaded grammar code. Case-fold-equivalent source IDs
+are rejected so receipts retain their identities on case-insensitive filesystems.
 Staging verifies both receipts and source bytes and publishes a fresh, non-overwritten pair of
 `grammar.ebnf`, `lexicon.tsv`, and `SOURCES.tsv`. `compile` calls the existing
 `GrammarImageTool` to produce `syntax.m3grammar` and `complete.m3image`.
@@ -116,12 +119,20 @@ of case-sensitive printable US-ASCII `%s"..."` terminals, exact numeric sequence
 strings, references, concatenations and simple slash alternatives. The adapter
 is a complete-source compiler, not an opportunistic token harvest. It refuses
 folded/incremental rules, numeric ranges, Unicode/control values, epsilon,
-optionality, repetition, ABNF core-rule dependencies, quoted case-insensitive
-alphabetic strings, ambiguous token prefixes, non-consuming recursion, and
+optionality, variable/unbounded repetition, ABNF core-rule dependencies,
+quoted case-insensitive alphabetic strings, ambiguous token prefixes,
+non-consuming recursion, and
 FIRST/FIRST conflicts. Rule names are case-insensitive as RFC 5234 requires,
 normalized to lower case, with stable sorted literal IDs. Prefix-free literal
 spelling is an **extra restriction** necessary to avoid an invented lexer
 precedence. A caller still supplies authoritative exact token spans.
+
+Exact positive repetition such as `3%s"x"` or `2item` is supported up to
+128 occurrences per atom and becomes repeated M3 terminals/nonterminal
+references. The `%i`/unprefixed case-insensitive checks are evaluated *after*
+reading a repetition prefix: `3%i"abc"` **must be refused**, not silently
+lowered to three case-sensitive occurrences. Zero repetition is still held
+because the admitted subset has no epsilon language.
 
 The accepted subset outputs M3's real `grammar.ebnf` and `lexicon.tsv`, plus
 `source.abnf`, the original approved `SOURCES.tsv`, and a `DERIVATION.tsv`
@@ -137,7 +148,7 @@ python3 -I make/m3/spec-supply/spec_supply.py verify approved.tsv incoming/ cach
 python3 -I make/m3/spec-supply/spec_supply.py adapt-abnf approved.tsv cache/ derived/ start
 # Compile the original language subset into the installed M3JDK image:
 python3 -I make/m3/spec-supply/spec_supply.py compile derived/ start --java /path/to/m3jdk/bin/java
-# Focused 56-test Python data-recipe proof (no third-party network):
+# Focused hermetic Python data-recipe proof (no third-party network):
 python3 -I -m unittest discover -s make/m3/spec-supply/tests -v
 # Additional cross-platform Java21 source-patch gate, full M3JDK checkout required:
 mvn -B -ntp -f make/m3/spec-supply/pom.xml -Pm3-real-java-base-image-proof verify

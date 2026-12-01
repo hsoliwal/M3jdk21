@@ -128,6 +128,84 @@ class SpecSupplyProof(unittest.TestCase):
         with self.assertRaisesRegex(m.Refusal, 'different provenance'):
             m.admit(changed, self.incoming / 'grammar', self.cache)
 
+    def test_batch_preflight_prevents_partial_publication_on_known_receipt_conflict(self):
+        # The second row already has a conflicting receipt. The first row
+        # must not be written before discovering this known contradiction.
+        rows = m.read_manifest(self.manifest())
+        (self.cache / 'receipts').mkdir(parents=True)
+        (self.cache / 'receipts' / 'lexicon.tsv').write_text('old identity')
+        with self.assertRaisesRegex(m.Refusal, 'different provenance'):
+            m.verify(rows, self.incoming, self.cache)
+        self.assertFalse((self.cache / 'blobs' / rows[0]['sha256']).exists())
+        self.assertFalse((self.cache / 'receipts' / 'grammar.tsv').exists())
+
+    def test_batch_preflight_refuses_late_corrupt_blob_without_first_link(self):
+        rows = m.read_manifest(self.manifest())
+        (self.cache / 'blobs').mkdir(parents=True)
+        (self.cache / 'blobs' / rows[1]['sha256']).write_bytes(b'not correct')
+        with self.assertRaisesRegex(m.Refusal, 'SHA-256'):
+            m.verify(rows, self.incoming, self.cache)
+        self.assertFalse((self.cache / 'blobs' / rows[0]['sha256']).exists())
+
+    def test_provenance_collision_does_not_publish_orphan_blob(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        changed = rows[0].copy()
+        replacement = b'not the same grammar'
+        changed['sha256'] = hashlib.sha256(replacement).hexdigest()
+        source = self.incoming / 'replacement'
+        source.write_bytes(replacement)
+        with self.assertRaisesRegex(m.Refusal, 'different provenance'):
+            m.admit(changed, source, self.cache)
+        self.assertFalse((self.cache / 'blobs' / changed['sha256']).exists())
+        self.assertTrue((self.cache / 'blobs' / rows[0]['sha256']).exists())
+
+    def test_global_aggregate_budget_and_row_count(self):
+        # A valid individually bounded row must not inflate an unbounded batch.
+        rows = []
+        for i in range(m.MAX_SOURCES + 1):
+            row = self.rows[0].copy()
+            row['source_id'] = f'source{i}'
+            row['max_bytes'] = str(1)
+            rows.append(row)
+        with self.assertRaisesRegex(m.Refusal, 'source count'):
+            m.read_manifest(self.manifest(rows))
+        rows = [self.rows[0].copy() for _ in range(5)]
+        for i, row in enumerate(rows):
+            row['source_id'] = f'budget{i}'
+            row['max_bytes'] = str(m.MAX_BYTES)
+        with self.assertRaisesRegex(m.Refusal, 'byte budget'):
+            m.read_manifest(self.manifest(rows))
+        self.assertEqual(len(m.read_manifest(self.manifest([self.rows[0]]))), 1)
+
+    def test_casefold_identical_source_ids_refused_across_filesystems(self):
+        rows = [self.rows[0].copy(), self.rows[1].copy()]
+        rows[0]['source_id'] = 'Grammar'
+        rows[1]['source_id'] = 'gRaMmAr'
+        with self.assertRaisesRegex(m.Refusal, 'duplicate/invalid source ID'):
+            m.read_manifest(self.manifest(rows))
+
+    def test_malformed_manifest_encoding_refused(self):
+        path = self.manifest()
+        path.write_bytes(path.read_bytes() + b'\xff')
+        with self.assertRaisesRegex(m.Refusal, 'valid UTF-8'):
+            m.read_manifest(path)
+
+    def test_symlinked_cache_directory_never_followed(self):
+        rows = m.read_manifest(self.manifest())
+        outside = self.root / 'outside'
+        outside.mkdir()
+        self.cache.mkdir()
+        (self.cache / 'blobs').symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(m.Refusal, 'symlinked cache directory'):
+            m.verify(rows, self.incoming, self.cache)
+        self.assertEqual(list(outside.iterdir()), [])
+        (self.cache / 'blobs').unlink()
+        self.cache.rmdir()
+        self.cache.symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(m.Refusal, 'symlinked cache directory'):
+            m.verify(rows, self.incoming, self.cache)
+
     @staticmethod
     def make_fake_images(command, changed_fingerprint=False, broken_trailer=False):
         """Test the transport seals, not the real Java grammar parser."""
