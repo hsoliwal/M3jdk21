@@ -58,8 +58,11 @@ two images and `COMPILED_IMAGES.tsv`. Existing output names (including symlinks)
 This image-transport verification does not replace runtime `GrammarSpecification.fromImage`.
 
 ANTLR `.g4`, Tree-sitter JS/JSON, Python PEG, RFC ABNF and schema sources may be fetched as
-**reference-only byte artifacts** but are intentionally *not* compiled by this route. They need
-versioned, differential-tested normalization adapters first.
+**reference-only byte artifacts** but are intentionally *not* compiled by the raw
+`stage` route. ANTLR4 has a candidate-only literal report. A strictly bounded
+RFC 5234 / RFC 7405 literal-only ABNF subset has a **separate, complete-source,
+fail-closed normalization** route; all other ABNF dialect features remain held.
+Tree-sitter, PEG and general ANTLR still need independent semantic adapters.
 
 ### Conservative ANTLR4 literal candidates
 
@@ -104,3 +107,50 @@ notices, and terms must be reviewed by a responsible operator.
 The Python tests use synthetic fixtures and provider-command stubs. They prove the local
 admission and denial behaviour but **not** live provider downloads, Java 21 installed-image
 execution, JCK/jtreg, parser equivalence, full JVM GC/JNI correctness or runtime speedups.
+
+## Strict RFC 5234 / RFC 7405 ABNF literal-only executable subset
+
+An approved `RFC_ABNF` source can be translated only when **every** rule consists
+of case-sensitive printable US-ASCII `%s"..."` terminals, exact numeric sequences
+`%xHH.HH`, `%dDD.DD`, `%b...`, punctuation-only implicitly case-insensitive
+strings, references, concatenations and simple slash alternatives. The adapter
+is a complete-source compiler, not an opportunistic token harvest. It refuses
+folded/incremental rules, numeric ranges, Unicode/control values, epsilon,
+optionality, repetition, ABNF core-rule dependencies, quoted case-insensitive
+alphabetic strings, ambiguous token prefixes, non-consuming recursion, and
+FIRST/FIRST conflicts. Rule names are case-insensitive as RFC 5234 requires,
+normalized to lower case, with stable sorted literal IDs. Prefix-free literal
+spelling is an **extra restriction** necessary to avoid an invented lexer
+precedence. A caller still supplies authoritative exact token spans.
+
+The accepted subset outputs M3's real `grammar.ebnf` and `lexicon.tsv`, plus
+`source.abnf`, the original approved `SOURCES.tsv`, and a `DERIVATION.tsv`
+binding the source SHA, adapter source SHA, derived output hashes, and start rule.
+The `compile` command independently re-executes this normalization on a private
+snapshot and compares the derived bytes before calling the **existing**
+`GrammarImageTool`; the original ABNF cannot be replaced by an unrelated grammar.
+The existing image checksum, version and grammar-fingerprint gates still apply.
+
+```bash
+# First: review the original ABNF, license and exact source_sha256 in approved.tsv
+python3 -I make/m3/spec-supply/spec_supply.py verify approved.tsv incoming/ cache/
+python3 -I make/m3/spec-supply/spec_supply.py adapt-abnf approved.tsv cache/ derived/ start
+# Compile the original language subset into the installed M3JDK image:
+python3 -I make/m3/spec-supply/spec_supply.py compile derived/ start --java /path/to/m3jdk/bin/java
+# Focused 56-test Python data-recipe proof (no third-party network):
+python3 -I -m unittest discover -s make/m3/spec-supply/tests -v
+# Additional cross-platform Java21 source-patch gate, full M3JDK checkout required:
+mvn -B -ntp -f make/m3/spec-supply/pom.xml -Pm3-real-java-base-image-proof verify
+```
+
+The optional strict Java21 gate, implemented as a portable Python script, compiles **the actual M3JDK21 `regexcursor`
+Java source files**, boots the **real** `GrammarImageTool` under a patched
+`java.base`, compiles a synthetic Boolean ABNF grammar into sealed image bytes,
+and executes `GrammarSpecification.fromImage` with positive, negative, token
+classification and corrupt-image refusal oracles. It does not claim an installed
+M3JDK image, all language grammar formats, or a platform/JNI performance pass.
+
+Specification authority: RFC 5234 ABNF and RFC 7405 case-sensitive ABNF.
+RFC 7405 defines `%s"..."` as case-sensitive but bare double-quoted strings
+as case-insensitive. This is why the normalizer refuses ordinary alphabetic
+quoted strings rather than changing their meaning.

@@ -304,6 +304,138 @@ class SpecSupplyProof(unittest.TestCase):
         with self.assertRaisesRegex(m.Refusal, 'altered ANTLR source receipt'):
             m.adapt_antlr(rows, self.cache, self.root / 'never-created.json')
 
+    def abnf_row_and_stage(self):
+        source = (b'start = %s"BEGIN" %s":" choice %s";"\n'
+                  b'choice = %s"yes" / %s"no"\n')
+        self.rows = [self.row('grammar', 'RFC_ABNF', source)]
+        manifest = self.manifest()
+        rows = m.read_manifest(manifest)
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'derived'
+        m.adapt_abnf(rows, self.cache, staged, 'START')
+        return rows, staged, manifest
+
+    def test_abnf_derived_stage_holds_source_and_deterministic_outputs(self):
+        rows, staged, _ = self.abnf_row_and_stage()
+        self.assertEqual((staged / 'source.abnf').read_bytes(),
+                         (self.incoming / 'grammar').read_bytes())
+        self.assertEqual((staged / 'grammar.ebnf').read_bytes(),
+                         b'choice = "yes" | "no";\nstart = "BEGIN", ":", choice, ";";\n')
+        self.assertIn(b'\tBEGIN\n', (staged / 'lexicon.tsv').read_bytes())
+        receipt = (staged / 'DERIVATION.tsv').read_text().splitlines()
+        self.assertEqual(receipt[0].split('\t'), list(m.DERIVATION_HEADER))
+        self.assertEqual(receipt[1].split('\t')[0], 'm3.abnf.literal-subset.v1')
+        self.assertEqual(len(m.read_manifest(staged / 'SOURCES.tsv')), 1)
+        with self.assertRaises(FileExistsError):
+            m.adapt_abnf(rows, self.cache, staged, 'start')
+
+    def test_abnf_derived_replay_into_original_m3jdk_image_tool(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        with patch.object(m, '_cli', side_effect=self.make_fake_images) as jdk:
+            m.compile_stage(staged, 'start', 'java')
+        command = jdk.call_args.args[0]
+        self.assertEqual(command[1:3],
+                         ['--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool'])
+        self.assertEqual(command[-3], 'start')
+        self.assertEqual((staged / 'complete.m3image').read_bytes()[:4], b'M3GR')
+        self.assertEqual(len((staged / 'COMPILED_IMAGES.tsv').read_text().splitlines()), 2)
+
+    def test_abnf_source_mutation_after_staging_refused(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        (staged / 'source.abnf').write_text('start = %s"wrong"')
+        with patch.object(m, '_cli', side_effect=AssertionError('must not compile')):
+            with self.assertRaisesRegex(m.Refusal, 'SHA-256'):
+                m.compile_stage(staged, 'start')
+        self.assertFalse((staged / 'complete.m3image').exists())
+
+    def test_abnf_derivation_mutation_refused(self):
+        for corrupt in ('grammar.ebnf', 'lexicon.tsv', 'DERIVATION.tsv'):
+            with self.subTest(corrupt=corrupt):
+                _, staged, _ = self.abnf_row_and_stage() if not (self.root / 'derived').exists() else self._reset_stage()
+                (staged / corrupt).write_bytes(b'mutated')
+                with patch.object(m, '_cli', side_effect=AssertionError('must not compile')):
+                    with self.assertRaisesRegex(m.Refusal, 'derived grammar source drift'):
+                        m.compile_stage(staged, 'start')
+                self.assertFalse((staged / 'syntax.m3grammar').exists())
+
+    def _reset_stage(self):
+        import shutil
+        shutil.rmtree(self.root / 'derived')
+        rows = m.read_manifest(self.manifest())
+        m.adapt_abnf(rows, self.cache, self.root / 'derived', 'start')
+        return rows, self.root / 'derived', self.root / 'approval.tsv'
+
+    def test_abnf_wrong_start_rule_refused(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        with patch.object(m, '_cli', side_effect=AssertionError('must not compile')):
+            with self.assertRaisesRegex(m.Refusal, 'derived grammar source drift'):
+                m.compile_stage(staged, 'choice')
+        self.assertFalse((staged / 'syntax.m3grammar').exists())
+
+    def test_abnf_missing_receipt_blocks_adapter(self):
+        rows, staged, _ = self.abnf_row_and_stage()
+        (self.cache / 'receipts' / 'grammar.tsv').write_bytes(b'bad')
+        with self.assertRaisesRegex(m.Refusal, 'altered ABNF source receipt'):
+            m.adapt_abnf(rows, self.cache, self.root / 'rejected', 'start')
+        self.assertFalse((self.root / 'rejected').exists())
+
+    def test_real_java_base_patch_command_is_explicit_and_opt_in(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        patches = self.root / 'java-base-classes'
+        patches.mkdir()
+        with patch.object(m, '_cli', side_effect=self.make_fake_images) as cli:
+            m.compile_stage(staged, 'start', 'java', patches)
+        invocation = cli.call_args.args[0]
+        self.assertEqual(invocation[0:2], ['java', '--patch-module'])
+        self.assertEqual(invocation[2], 'java.base=' + str(patches.resolve()))
+        self.assertEqual(invocation[3:5],
+                         ['--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool'])
+
+    def test_unsafe_or_missing_java_base_patch_refused(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        with patch.object(m, '_cli', side_effect=AssertionError('must not run')):
+            with self.assertRaisesRegex(m.Refusal, 'patch directory'):
+                m.compile_stage(staged, 'start', 'java', self.root / 'absent')
+        self.assertFalse((staged / 'complete.m3image').exists())
+        target = self.root / 'real-classes'
+        target.mkdir()
+        alias = self.root / 'class-link'
+        alias.symlink_to(target, target_is_directory=True)
+        with patch.object(m, '_cli', side_effect=AssertionError('must not run')):
+            with self.assertRaisesRegex(m.Refusal, 'patch directory'):
+                m.compile_stage(staged, 'start', 'java', alias)
+
+    def test_abnf_compiler_malformed_images_leave_no_partial_outputs(self):
+        _, staged, _ = self.abnf_row_and_stage()
+        def broken(command):
+            self.make_fake_images(command, changed_fingerprint=True)
+        with patch.object(m, '_cli', side_effect=broken):
+            with self.assertRaisesRegex(m.Refusal, 'fingerprint'):
+                m.compile_stage(staged, 'start')
+        self.assertFalse((staged / 'syntax.m3grammar').exists())
+        self.assertFalse((staged / 'complete.m3image').exists())
+
+    def test_abnf_cli_under_isolated_python(self):
+        import subprocess
+        rows, staged, manifest = self.abnf_row_and_stage()
+        script = Path(m.__file__)
+        target = self.root / 'cli-derived'
+        run = subprocess.run([sys.executable, '-I', str(script), 'adapt-abnf',
+                              str(manifest), str(self.cache), str(target), 'start'],
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual((target / 'grammar.ebnf').read_bytes(),
+                         (staged / 'grammar.ebnf').read_bytes())
+
+    def test_abnf_unsupported_syntax_does_not_create_staging(self):
+        source = b'start = 1*3ALPHA\n'
+        self.rows = [self.row('grammar', 'RFC_ABNF', source)]
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        with self.assertRaisesRegex(m.Refusal, 'ABNF literal subset refused'):
+            m.adapt_abnf(rows, self.cache, self.root / 'unsupported', 'start')
+        self.assertFalse((self.root / 'unsupported').exists())
+
     def test_verify_preflights_whole_batch(self):
         rows = m.read_manifest(self.manifest())
         (self.incoming / 'lexicon').write_bytes(b'corrupted second source')

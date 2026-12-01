@@ -39,4 +39,35 @@
       </plugin>
     </plugins>
   </build>
+  <!-- Explicit opt-in: compile the REAL source-owned java.base regexcursor
+       closure against a stock Java 21 VM, run GrammarImageTool, and exercise
+       GrammarSpecification.fromImage. Never mock this release-admission gate. -->
+  <profiles>
+    <profile>
+      <id>m3-real-java-base-image-proof</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.3.0</version>
+            <executions>
+              <execution>
+                <id>source-owned-grammar-image-integration</id>
+                <phase>verify</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <executable>python3</executable>
+                  <arguments>
+                    <argument>-I</argument>
+                    <argument>${project.basedir}/tests/verify_java_base_integration.py</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

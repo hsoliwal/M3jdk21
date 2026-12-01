@@ -345,6 +345,95 @@ def adapt_antlr(rows: list[dict[str, str]], cache: Path, target: Path) -> None:
         raise Refusal('ANTLR literal extraction refused: ' + str(exc)) from exc
 
 
+def _abnf_module():
+    """Load only the versioned repository-owned adapter, including under -I."""
+    path = Path(__file__).resolve().with_name('abnf_literal_subset.py')
+    spec = importlib.util.spec_from_file_location('_m3_abnf_literal_subset', path)
+    if spec is None or spec.loader is None:
+        raise Refusal('M3 ABNF adapter missing')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module, hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+DERIVATION_HEADER = ('schema', 'source_id', 'source_sha256', 'adapter_sha256',
+                     'grammar_sha256', 'lexicon_sha256', 'start_rule')
+
+
+def _abnf_artifacts(row: dict[str, str], source: bytes, start_rule: str
+                    ) -> tuple[bytes, bytes, bytes]:
+    module, adapter_sha = _abnf_module()
+    try:
+        grammar, lexicon = module.compile_subset(source, row['language'],
+                                                 row['language_version'], start_rule)
+    except module.RefusedAbnf as exc:
+        raise Refusal('ABNF literal subset refused: ' + str(exc)) from exc
+    record = (module.SCHEMA, row['source_id'], row['sha256'], adapter_sha,
+              hashlib.sha256(grammar).hexdigest(), hashlib.sha256(lexicon).hexdigest(),
+              start_rule.lower())
+    derivation = ('\t'.join(DERIVATION_HEADER) + '\n' +
+                  '\t'.join(record) + '\n').encode('ascii')
+    return grammar, lexicon, derivation
+
+
+def adapt_abnf(rows: list[dict[str, str]], cache: Path, target: Path,
+               start_rule: str) -> None:
+    """Full-admission transform for a strict literal-only RFC 5234/7405 subset.
+
+    The original approved ABNF is retained, and the normalized grammar and
+    deterministic lexicon are regenerated and verified before every compile.
+    """
+    if len(rows) != 1 or rows[0]['format'] != 'RFC_ABNF':
+        raise Refusal('adapt-abnf requires exactly one approved RFC_ABNF source')
+    row = rows[0]
+    blob = cache / 'blobs' / row['sha256']
+    _check(row, blob)
+    receipt = cache / 'receipts' / (row['source_id'] + '.tsv')
+    if receipt.is_symlink() or not receipt.is_file() or receipt.read_bytes() != _receipt(row):
+        raise Refusal('missing or altered ABNF source receipt')
+    source = blob.read_bytes()
+    grammar, lexicon, derivation = _abnf_artifacts(row, source, start_rule)
+    target.mkdir(parents=False, exist_ok=False)
+    try:
+        for name, data in (('source.abnf', source), ('SOURCES.tsv', _receipt(row)),
+                           ('grammar.ebnf', grammar), ('lexicon.tsv', lexicon),
+                           ('DERIVATION.tsv', derivation)):
+            (target / name).write_bytes(data)
+        _check(row, target / 'source.abnf')
+    except BaseException:
+        shutil.rmtree(target)
+        raise
+
+
+def _verified_stage(staged: Path, start_rule: str
+                    ) -> tuple[list[dict[str, str]], dict[str, str], bool]:
+    """Verify reviewed raw pair or regenerate the approved ABNF normalization."""
+    rows = read_manifest(staged / 'SOURCES.tsv')
+    raw = (len(rows) == 2 and {row['format'] for row in rows} ==
+           {'M3_EBNF', 'M3_LEXICON_TSV'} and
+           len({(row['language'], row['language_version']) for row in rows}) == 1)
+    if raw:
+        if (staged / 'DERIVATION.tsv').exists() or (staged / 'DERIVATION.tsv').is_symlink():
+            raise Refusal('unexpected derived grammar metadata')
+        names = {'M3_EBNF': 'grammar.ebnf', 'M3_LEXICON_TSV': 'lexicon.tsv'}
+        for row in rows:
+            _check(row, staged / names[row['format']])
+        return rows, names, False
+    if len(rows) != 1 or rows[0]['format'] != 'RFC_ABNF':
+        raise Refusal('staged grammar pair identity mismatch')
+    row = rows[0]
+    _check(row, staged / 'source.abnf')
+    grammar, lexicon, derivation = _abnf_artifacts(
+        row, (staged / 'source.abnf').read_bytes(), start_rule)
+    expected = {'grammar.ebnf': grammar, 'lexicon.tsv': lexicon,
+                'DERIVATION.tsv': derivation}
+    for name, content in expected.items():
+        target = staged / name
+        if target.is_symlink() or not target.is_file() or target.stat().st_size != len(content) or target.read_bytes() != content:
+            raise Refusal('derived grammar source drift: ' + name)
+    return rows, {'RFC_ABNF': 'source.abnf'}, True
+
+
 def _verify_compiled_image(path: Path, magic: bytes, version: int) -> tuple[str, bytes]:
     """Check image geometry, schema, trailer, and internal grammar fingerprint.
 
@@ -374,17 +463,11 @@ def _verify_compiled_image(path: Path, magic: bytes, version: int) -> tuple[str,
     return hashlib.sha256(payload).hexdigest(), fingerprint
 
 
-def compile_stage(staged: Path, start_rule: str, java: str = 'java') -> None:
+def compile_stage(staged: Path, start_rule: str, java: str = 'java',
+                  java_base_patch: Path | None = None) -> None:
     if not SAFE_ID.fullmatch(start_rule):
         raise Refusal('invalid M3 EBNF start rule')
-    rows = read_manifest(staged / 'SOURCES.tsv')
-    if (len(rows) != 2 or {row['format'] for row in rows} !=
-            {'M3_EBNF', 'M3_LEXICON_TSV'} or
-            len({(row['language'], row['language_version']) for row in rows}) != 1):
-        raise Refusal('staged grammar pair identity mismatch')
-    names = {'M3_EBNF': 'grammar.ebnf', 'M3_LEXICON_TSV': 'lexicon.tsv'}
-    for row in rows:
-        _check(row, staged / names[row['format']])
+    rows, names, derived = _verified_stage(staged, start_rule)
     artifacts = ('syntax.m3grammar', 'complete.m3image', 'COMPILED_IMAGES.tsv')
     if any((staged / name).exists() or (staged / name).is_symlink()
            for name in artifacts):
@@ -393,13 +476,23 @@ def compile_stage(staged: Path, start_rule: str, java: str = 'java') -> None:
     # cache/staged inputs and never ask GrammarImageTool to overwrite outputs.
     with tempfile.TemporaryDirectory(prefix='.m3-grammar-', dir=staged) as directory:
         work = Path(directory)
-        for row in rows:
-            name = names[row['format']]
+        # Revalidate *after* copying, so compiler input is this private,
+        # immutable-for-our-process snapshot rather than caller-owned files.
+        evidence_files = ('source.abnf', 'SOURCES.tsv', 'DERIVATION.tsv',
+                          'lexicon.tsv', 'grammar.ebnf') if derived else (
+                          'SOURCES.tsv', 'lexicon.tsv', 'grammar.ebnf')
+        for name in evidence_files:
             shutil.copyfile(staged / name, work / name)
-            _check(row, work / name)
+        _verified_stage(work, start_rule)
         syntax, image = work / artifacts[0], work / artifacts[1]
-        _cli([java, '--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool',
-              str(work / 'lexicon.tsv'), str(work / 'grammar.ebnf'), start_rule,
+        invocation = [java]
+        if java_base_patch is not None:
+            if java_base_patch.is_symlink() or not java_base_patch.is_dir():
+                raise Refusal('java.base patch directory must be locally compiled')
+            invocation += ['--patch-module', 'java.base=' + str(java_base_patch.resolve())]
+        _cli(invocation + ['--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool',
+              str(work / 'lexicon.tsv'), str(work / 'grammar.ebnf'),
+              start_rule.lower() if derived else start_rule,
               str(syntax), str(image)])
         syntax_digest, syntax_fingerprint = _verify_compiled_image(syntax, b'M3G1', 1)
         image_digest, image_fingerprint = _verify_compiled_image(image, b'M3GR', 2)
@@ -430,16 +523,19 @@ def main(argv: list[str] | None = None) -> int:
                           ('verify', ('manifest', 'incoming', 'cache')),
                           ('stage', ('manifest', 'cache', 'destination')),
                           ('adapt-antlr', ('manifest', 'cache', 'destination')),
+                          ('adapt-abnf', ('manifest', 'cache', 'destination', 'start_rule')),
                           ('compile', ('stage_dir', 'start_rule'))]:
         cmd = sub.add_parser(action)
         for name in paths:
             cmd.add_argument(name)
         if action == 'compile':
             cmd.add_argument('--java', default='java')
+            cmd.add_argument('--java-base-patch', default=None)
     args = parser.parse_args(argv)
     try:
         if args.command == 'compile':
-            compile_stage(Path(args.stage_dir), args.start_rule, args.java)
+            compile_stage(Path(args.stage_dir), args.start_rule, args.java,
+                          Path(args.java_base_patch) if args.java_base_patch else None)
         else:
             rows = read_manifest(Path(args.manifest))
             if args.command == 'fetch':
@@ -448,6 +544,8 @@ def main(argv: list[str] | None = None) -> int:
                 verify(rows, Path(args.incoming), Path(args.cache))
             elif args.command == 'adapt-antlr':
                 adapt_antlr(rows, Path(args.cache), Path(args.destination))
+            elif args.command == 'adapt-abnf':
+                adapt_abnf(rows, Path(args.cache), Path(args.destination), args.start_rule)
             else:
                 stage(rows, Path(args.cache), Path(args.destination))
         return 0
