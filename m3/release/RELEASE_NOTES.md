@@ -489,8 +489,19 @@ decision.
       boot module graph as the likely source of the extra bytes, without
       attributing them to one commit. Both tests are byte-identical to jdk21u.
       They still fail on #3506's branch (run 46484999466).
-  - **Not triaged:** jdk part 1 was still running when #3505 read the run. It
-    ended with 1,256 tests, 1,239 passed and 17 failed.
+  - **jdk part 1, triaged after #3505:** 1,256 tests, 1,239 passed, 17 failed,
+    the same 17 in runs 46430046025 and 46484999466.
+    - 15 also fail on linux-x64 in the same run with the same messages: 13 in
+      the M3 String qualification tests (for example
+      `M3StringConcatLengthOverflowTest` runs out of heap in `String.repeat`,
+      and `M3StringJniShadowLifetimeTest` still looks up the removed
+      `M3String.compatibilityValue()`), plus `M3RuntimeCompatibilityHold` and
+      `DefaultStaticInvokeTest`, which count the extra public `Object` methods.
+    - 2 are Windows-only, with the same cause: `M3StringLexiconHashIndexTest`
+      and `MapGuardTest` delete or rewrite a file while it is still
+      memory-mapped. Linux allows this; Windows refuses until the mapping is
+      released by garbage collection. The fixes are test-only and are not yet
+      delivered.
   - In the same run, linux-x64 failed only in jdk part 1 and langtools, as in
     run 46269203523, and most macos-aarch64 test jobs were cancelled.
 
