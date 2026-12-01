@@ -168,6 +168,7 @@ final class M3StringBuilderLane {
         for (int pos = begin; pos < end; ) {
             byte[] bytes = flat;
             byte coder = flatCoder;
+            int preparedCount = -1;
             int offset;
             int limit;
             if (piece == pieces) {
@@ -189,12 +190,16 @@ final class M3StringBuilderLane {
                     bytes = owner.value();
                     coder = owner.coder();
                     offset = (int) (packed >>> 32) + (pos - pieceStart);
+                    if (String.M3_JOINED_STRINGS && coder == UTF16) {
+                        preparedCount = preparedWholeCount(owner, offset, limit - pos);
+                    }
                 }
             }
             if (coder == UTF16) {
                 int size = limit - pos;
                 int to = offset + size;
-                count -= size - StringUTF16.codePointCountSB(bytes, offset, to);
+                count -= size - (preparedCount >= 0 ? preparedCount
+                        : StringUTF16.codePointCountSB(bytes, offset, to));
                 if (previousHigh && Character.isLowSurrogate(StringUTF16.getChar(bytes, offset))) {
                     count--;
                 }
@@ -205,6 +210,15 @@ final class M3StringBuilderLane {
             pos = limit;
         }
         return count;
+    }
+
+    /** A complete immutable String may already have a count for its exact M3 descriptor. */
+    private static int preparedWholeCount(String owner, int offset, int size) {
+        if (offset != 0 || size != owner.length()) return -1;
+        M3String storage = owner.m3();
+        if (storage == null) return -1;
+        M3StringFacts facts = storage.factsIfPrepared();
+        return facts == null ? -1 : facts.codePointCount;
     }
 
     /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
