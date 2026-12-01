@@ -7,9 +7,12 @@
 > release name, the vendor and version strings or a date (see "Open before
 > release").
 >
-> - Checked against `master` at `dd9baff226ab` (merge of #3503, 2026-11-30).
->   The only change since `42427b5cd4d6` (merge of #3494) is #3503, which adds
->   the SPIRV-Cross sources for the Windows build.
+> - Checked against `master` at `f6888b737378` (merge of #3506, 2026-11-30).
+>   Since `42427b5cd4d6` (merge of #3494): #3503 adds the SPIRV-Cross sources
+>   for the Windows build, #3504 lets the Windows test jobs check out the
+>   repository, #3505 backports JDK-8310618 to a serviceability test and #3506
+>   fixes the M3 native graphics test on Windows. #3501 and #3502 change
+>   documentation only.
 > - Measured numbers are copied from the commit, pull request or public CI run
 >   named next to them. They are not benchmarks of a release.
 
@@ -17,10 +20,10 @@
 
 - **This tree is not a drop-in Java 21.** Several Java 21 programs no longer
   compile, or behave differently. See "Java 21 incompatibilities" below.
-- **Only linux-x64 is intended for the first preview.** The windows-x64 build
-  failed in the latest completed CI run because the SPIRV-Cross sources were
-  missing. #3503 has since added them; no completed Windows result with them is
-  recorded here.
+- **Only linux-x64 is intended for the first preview.** With the SPIRV-Cross
+  sources that #3503 added, windows-x64 now builds in CI. Its first tier1 run
+  has failures, two of them Windows-only G1 tests that are not ProblemListed
+  (see "Test status").
 - **Some VM defaults differ from OpenJDK 21:** G1 is selected on every machine,
   SapMachine Vitals sampling is on, and `Arrays.sort` uses SIMD intrinsics on
   Linux x86_64. See "VM flags and defaults".
@@ -50,8 +53,12 @@ These owner decisions are open. Each one changes these notes.
   change.
 - **Windows x64.** The platform is not claimed. The build failed because the
   SPIRV-Cross sources that the bundled Skia build expects were missing. #3503
-  added 23 SPIRV-Cross source files and their licence texts, but its own
+  added 23 SPIRV-Cross source files and their licence texts; its own
   description marks it HOLD and lists the native Windows rebuild as not run.
+  CI has since built windows-x64 release and debug with them, and the first
+  windows-x64 tier1 run is triaged under "Test status". Two G1 tests fail
+  there on Windows only; #3505 leaves them to the owner, and they are not
+  ProblemListed.
 - **Upstream baseline in the release contract.** The contract names
   `openjdk/jdk21` at `890adb6410da`. The tree follows `openjdk/jdk21u-dev`
   (#3257).
@@ -377,22 +384,26 @@ decision.
     development packages are needed (`libegl-dev` and `libgles-dev` on Ubuntu,
     as `.github/workflows/build-linux.yml` installs them). `configure` does not
     check for them; without them the link of `libm3graphics` fails.
-  - Windows build hosts and Android targets need more; see `doc/building.md`
-    once #3501 is merged.
+  - Windows build hosts and Android targets need more; see `doc/building.md`.
   - `--with-skia=none` keeps `jdk.m3.graphics` Java-only.
-  - On `master`, `README.md` and `doc/building.md` do not mention these
-    requirements. #3501, still open, documents them.
-- **Windows x64:** the build failed in the Skia step in the latest completed CI
-  run, because the SPIRV-Cross sources it needs were missing. #3503 added them
-  on 2026-11-30; no completed Windows build with them is recorded here. Windows
-  is not a claimed platform for this preview.
+  - #3501 documents these requirements in `README.md` and `doc/building.md`.
+    `doc/building.html` was not regenerated and still matches upstream.
+- **Windows x64:** the build failed in the Skia step until #3503 added the
+  SPIRV-Cross sources it needs on 2026-11-30. With them, windows-x64 release
+  and debug build in CI (run 46348768852 on the branch of #3503, and run
+  46366975406). Windows is not a claimed platform for this preview.
 
 ## Known limitations
 
 - **Platforms.** Only linux-x64 is intended for the preview. The other Linux
-  architectures, macOS x64 and aarch64, and windows-aarch64 build in CI but are
-  not claimed. The windows-x64 build failed in the latest completed CI run (see
-  "Building from source").
+  architectures, macOS x64 and aarch64, windows-aarch64 and, since #3503,
+  windows-x64 build in CI but are not claimed.
+- **Two G1 tests fail on windows-x64 only**
+  (`gc/g1/TestMixedGCLiveThreshold.java#25percent` and
+  `gc/g1/TestSkipRebuildRemsetPhase.java`). This is recorded as a known
+  Windows-only regression. jdk21u has the same tests and does not ProblemList
+  them, and they are not ProblemListed here either. #3505 traces the failures
+  to the startup heap, not to a G1 defect (see "Test status").
 - **`-XX:+UseM3StringStorage`** is experimental and much slower.
   - In the triage in #3494, a 40,000-script workload took 3.5 s with the flag
     off and 400 to 500 s with it on (about 140×).
@@ -446,6 +457,53 @@ decision.
     runs.
 - **Fixed since the runs triaged in #3494:** `M3ScheduledProgress` (#3494) and
   `AndroidProcessRuntimeChecks` (#3487).
+- **First windows-x64 tier1 run:** run 46366975406 (2026-11-30), a push to the
+  branch of #3504 at `36a1f7d8c020`. Before #3504 the Windows test jobs could
+  not check out the repository. The run's tree is `master` without #3505 and
+  #3506. #3505 triages its windows-x64 failures.
+  - **Passed:** the release and debug builds, jdk parts 2 and 3, lib-test, and
+    the hs/tier1 compiler, runtime and common groups.
+  - **Failed:** hs/tier1 gc (372 tests, 370 passed, 2 failed), hs/tier1
+    serviceability (336 tests, 335 passed, 1 failed), langtools (4,438
+    passed, 8 failed), the M3 native graphics job (1 failed) and jdk part 1.
+  - **The 12 triaged failures:**
+    - 8 in langtools, known from linux-x64 and macOS: the 4 launcher tests,
+      `MethodRefStuck`, `CompletionSuggestionTest`, `JavadocHelperTest` and
+      `DotFileTest`, with the same messages as on linux-x64 in this run;
+    - `serviceability/sa/ClhsdbDumpclass.java`, fixed by #3505. The tree
+      carried JDK-8242152 without its follow-up JDK-8310618, so javap ran
+      without `-verbose` and printed no `StackMapTable:`. Linux CI skips the
+      test because SA cannot attach there. #3505 backports JDK-8310618
+      (byte-identical to openjdk/jdk `370b8b2644e8`); on its branch the
+      windows-x64 serviceability job passed 336 of 336 (run 46430046025);
+    - `jdk/m3/graphics/NativeGraphics.java`, fixed by #3506. Skia's
+      DirectWrite font manager returns no face for a null family, so the test
+      measured an empty typeface. On Windows only, the test now falls back to
+      the legacy default face and checks that it has glyphs; on #3506's branch
+      the M3 native graphics job passed on windows-x64 and linux-x64 (run
+      46484999466);
+    - `gc/g1/TestMixedGCLiveThreshold.java#25percent` and
+      `gc/g1/TestSkipRebuildRemsetPhase.java`, Windows-only. Windows does not
+      map the CDS archived heap, so the startup objects are created at runtime
+      and their live set spills past one 1 MB region; #3505 names M3's larger
+      boot module graph as the likely source of the extra bytes, without
+      attributing them to one commit. Both tests are byte-identical to jdk21u.
+      They still fail on #3506's branch (run 46484999466).
+  - **jdk part 1, triaged after #3505:** 1,256 tests, 1,239 passed, 17 failed,
+    the same 17 in runs 46430046025 and 46484999466.
+    - 15 also fail on linux-x64 in the same run with the same messages: 13 in
+      the M3 String qualification tests (for example
+      `M3StringConcatLengthOverflowTest` runs out of heap in `String.repeat`,
+      and `M3StringJniShadowLifetimeTest` still looks up the removed
+      `M3String.compatibilityValue()`), plus `M3RuntimeCompatibilityHold` and
+      `DefaultStaticInvokeTest`, which count the extra public `Object` methods.
+    - 2 are Windows-only, with the same cause: `M3StringLexiconHashIndexTest`
+      and `MapGuardTest` delete or rewrite a file while it is still
+      memory-mapped. Linux allows this; Windows refuses until the mapping is
+      released by garbage collection. The fixes are test-only and are not yet
+      delivered.
+  - In the same run, linux-x64 failed only in jdk part 1 and langtools, as in
+    run 46269203523, and most macos-aarch64 test jobs were cancelled.
 
 ## Versions
 
