@@ -210,8 +210,11 @@ final class M3StringBuilderLane {
                 int limit = origin + (hi - lo);
                 if (forward) {
                     while (remaining > 0 && physical < limit) {
-                        int point = StringUTF16.codePointAt(bytes, physical, limit);
-                        physical += Character.charCount(point);
+                        char first = StringUTF16.getChar(bytes, physical++);
+                        if (Character.isHighSurrogate(first) && physical < limit
+                                && Character.isLowSurrogate(StringUTF16.getChar(bytes, physical))) {
+                            physical++;
+                        }
                         remaining--;
                     }
                     index = lo + (physical - origin);
@@ -222,9 +225,12 @@ final class M3StringBuilderLane {
                     }
                 } else {
                     while (remaining > 0 && physical > origin) {
-                        // codePointBefore may inspect the previous unit; stay inside this span.
-                        physical -= physical - origin == 1 ? 1
-                                : Character.charCount(StringUTF16.codePointBefore(bytes, physical));
+                        char last = StringUTF16.getChar(bytes, --physical);
+                        if (Character.isLowSurrogate(last) && physical > origin
+                                && Character.isHighSurrogate(
+                                        StringUTF16.getChar(bytes, physical - 1))) {
+                            physical--;
+                        }
                         remaining--;
                     }
                     index = lo + (physical - origin);
