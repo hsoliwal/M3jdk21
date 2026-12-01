@@ -114,9 +114,14 @@ public class M3CompositeBuilderSearchReverseTest {
                 length, length + 1, Integer.MAX_VALUE};
         for (String needle : needles) {
             for (boolean backwards : new boolean[] {false, true}) {
+                int fullMatch = backwards ? subject.oracle.lastIndexOf(needle)
+                        : subject.oracle.indexOf(needle);
                 for (int start : starts) {
-                    int wanted = backwards ? subject.oracle.lastIndexOf(needle, start)
-                            : subject.oracle.indexOf(needle, start);
+                    int wanted = fullMatch;
+                    if (fullMatch >= 0) {
+                        wanted = backwards ? subject.oracle.lastIndexOf(needle, start)
+                                : subject.oracle.indexOf(needle, start);
+                    }
                     if (failed(subject.search(needle, start, backwards) == wanted)) {
                         throw new AssertionError("search direction=" + backwards
                                 + " from=" + start);
@@ -124,9 +129,7 @@ public class M3CompositeBuilderSearchReverseTest {
                     check(LANE.get(subject.raw) == lane, "search detached composite lane");
                     check(VALUE.get(subject.raw) == flat, "search replaced flat backing");
                 }
-                int wanted = backwards ? subject.oracle.lastIndexOf(needle)
-                        : subject.oracle.indexOf(needle);
-                check(subject.search(needle, backwards) == wanted, "search overload");
+                check(subject.search(needle, backwards) == fullMatch, "search overload");
                 check(LANE.get(subject.raw) == lane, "search overload detached lane");
                 try {
                     subject.search(null, 0, backwards);
