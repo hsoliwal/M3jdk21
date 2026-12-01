@@ -38,6 +38,8 @@ python3 -I make/m3/spec-supply/spec_supply.py stage approved.tsv cache/ build/so
 python3 -I make/m3/spec-supply/spec_supply.py compile build/some-language/ value --java /path/to/m3jdk/bin/java
 # Hermetic recipe proof:
 python3 -I -m unittest discover -s make/m3/spec-supply/tests -v
+# Same hermetic proof through the Maven data-recipe module:
+mvn -B -ntp -f make/m3/spec-supply/pom.xml verify
 ```
 
 The content-addressed `cache/blobs/<sha256>` contains only approved bytes. The matching
@@ -46,6 +48,8 @@ verification are bounded to 64 MiB per approved source and never import/execute 
 Staging verifies both receipts and source bytes and publishes a fresh, non-overwritten pair of
 `grammar.ebnf`, `lexicon.tsv`, and `SOURCES.tsv`. `compile` calls the existing
 `GrammarImageTool` to produce `syntax.m3grammar` and `complete.m3image`.
+Before calling the compiler it re-hashes the staged sources against `SOURCES.tsv`, refusing
+any mutation or unrecognized dialect.
 
 ANTLR `.g4`, Tree-sitter JS/JSON, Python PEG, RFC ABNF and schema sources may be fetched as
 **reference-only byte artifacts** but are intentionally *not* compiled by this route. They need

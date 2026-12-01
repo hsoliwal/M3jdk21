@@ -306,6 +306,14 @@ def stage(rows: list[dict[str, str]], cache: Path, destination: Path) -> None:
 def compile_stage(staged: Path, start_rule: str, java: str = 'java') -> None:
     if not SAFE_ID.fullmatch(start_rule):
         raise Refusal('invalid M3 EBNF start rule')
+    rows = read_manifest(staged / 'SOURCES.tsv')
+    if (len(rows) != 2 or {row['format'] for row in rows} !=
+            {'M3_EBNF', 'M3_LEXICON_TSV'} or
+            len({(row['language'], row['language_version']) for row in rows}) != 1):
+        raise Refusal('staged grammar pair identity mismatch')
+    for row in rows:
+        filename = 'grammar.ebnf' if row['format'] == 'M3_EBNF' else 'lexicon.tsv'
+        _check(row, staged / filename)
     syntax, image = staged / 'syntax.m3grammar', staged / 'complete.m3image'
     if syntax.exists() or image.exists():
         raise Refusal('compiled artifacts already exist')

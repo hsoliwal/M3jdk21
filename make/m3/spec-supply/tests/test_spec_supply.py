@@ -128,14 +128,28 @@ class SpecSupplyProof(unittest.TestCase):
             m.admit(changed, self.incoming / 'grammar', self.cache)
 
     def test_compiler_handoff_uses_original_jdk_owner(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'staged'
+        m.stage(rows, self.cache, staged)
         with patch.object(m, '_cli') as cli:
-            m.compile_stage(self.root, 'value', 'java')
+            m.compile_stage(staged, 'value', 'java')
         command = cli.call_args.args[0]
         self.assertEqual(command[1:3],
             ['--module', 'java.base/jdk.m3.regexcursor.GrammarImageTool'])
         self.assertEqual(command[-3], 'value')
         with self.assertRaises(m.Refusal):
-            m.compile_stage(self.root, '../script')
+            m.compile_stage(staged, '../script')
+
+    def test_compiler_rechecks_staged_grammar_bytes(self):
+        rows = m.read_manifest(self.manifest())
+        m.verify(rows, self.incoming, self.cache)
+        staged = self.root / 'staged'
+        m.stage(rows, self.cache, staged)
+        (staged / 'grammar.ebnf').write_bytes(b'mutated source')
+        with patch.object(m, '_cli', side_effect=AssertionError('compiler must not run')):
+            with self.assertRaisesRegex(m.Refusal, 'SHA-256'):
+                m.compile_stage(staged, 'value')
 
     def test_hf_provider_invokes_commit_pinned_cli(self):
         row = self.rows[0].copy()
