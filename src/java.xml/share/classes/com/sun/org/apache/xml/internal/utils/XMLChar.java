@@ -275,19 +275,20 @@ public class XMLChar {
      * @return true if name is a valid NCName
      */
     public static boolean isValidNCName(String ncName) {
-        if (ncName.length() == 0)
+        return isValidNCName(ncName, 0, ncName.length());
+    }
+
+    private static boolean isValidNCName(String value, int start, int end) {
+        if (start == end || !isNCNameStart(value.charAt(start))) {
             return false;
-        char ch = ncName.charAt(0);
-        if( isNCNameStart(ch) == false)
-           return false;
-        for (int i = 1; i < ncName.length(); i++ ) {
-           ch = ncName.charAt(i);
-           if( isNCName( ch ) == false ){
-              return false;
-           }
+        }
+        for (int i = start + 1; i < end; i++) {
+            if (!isNCName(value.charAt(i))) {
+                return false;
+            }
         }
         return true;
-    } // isValidNCName(String):boolean
+    }
 
     /*
      * [7] Nmtoken ::= (NameChar)+
@@ -378,21 +379,15 @@ public class XMLChar {
      * <param>str</param> is legal.
      */
     public static boolean isValidQName(String str) {
-
-       final int colon = str.indexOf(':');
-
-       if (colon == 0 || colon == str.length() - 1) {
-           return false;
-       }
-
-       if (colon > 0) {
-           final String prefix = str.substring(0,colon);
-           final String localPart = str.substring(colon+1);
-           return isValidNCName(prefix) && isValidNCName(localPart);
-       }
-       else {
-           return isValidNCName(str);
-       }
+        final int colon = str.indexOf(':');
+        if (colon < 0) {
+            return isValidNCName(str);
+        }
+        if (colon == str.length() - 1) {
+            return false;
+        }
+        return isValidNCName(str, 0, colon)
+                && isValidNCName(str, colon + 1, str.length());
     }
 
 } // class XMLChar
