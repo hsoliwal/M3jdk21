@@ -74,6 +74,7 @@ jobs:
           - 'hs/tier1 serviceability'
           - 'lib-test/tier1'
           - 'm3/native graphics'
+          - 'm3/array range contracts'
 
         include:
           - test-name: 'jdk/tier1 part 1'
@@ -122,6 +123,9 @@ jobs:
 
           - test-name: 'm3/native graphics'
             test-suite: 'test/jdk/jdk/m3/graphics/NativeGraphics.java'
+
+          - test-name: 'm3/array range contracts'
+            test-suite: 'test/jdk/jdk/m3/collections/ArrayListStateMaskOffsetTest.java test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
 
           - test-name: 'lib-test/tier1'
             test-suite: 'test/lib-test/:tier1'
