@@ -76,6 +76,7 @@ jobs:
           - 'm3/native graphics'
           - 'm3/array range contracts'
           - 'm3/filtered sorted contracts'
+          - 'm3/mask JNI contracts'
 
         include:
           - test-name: 'jdk/tier1 part 1'
@@ -131,6 +132,9 @@ jobs:
           - test-name: 'lib-test/tier1'
             test-suite: 'test/lib-test/:tier1'
             debug-suffix: -debug
+
+          - test-name: 'm3/mask JNI contracts'
+            test-suite: 'test/jdk/jdk/m3/collections/IndexMaskNativeCountSelfTest.java test/jdk/jdk/m3/collections/IndexMaskRangeNativeTest.java'
 
           - test-name: 'm3/filtered sorted contracts'
             test-suite: 'test/jdk/jdk/m3/collections/FilteredSortedContractGate20261029.java test/jdk/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java test/jdk/jdk/m3/collections/FilteredSortedEdgesContract.java'
