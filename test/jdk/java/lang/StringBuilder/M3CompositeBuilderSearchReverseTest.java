@@ -48,8 +48,11 @@ public class M3CompositeBuilderSearchReverseTest {
         return field;
     }
     static void check(boolean ok, String where) {
+        if (failed(ok)) throw new AssertionError(where);
+    }
+    static boolean failed(boolean ok) {
         checks++;
-        if (!ok) throw new AssertionError(where);
+        return !ok;
     }
     static final class Subject {
         final Object raw;
@@ -89,11 +92,17 @@ public class M3CompositeBuilderSearchReverseTest {
     }
     static void content(Subject subject, String where) {
         CharSequence actual = subject.text();
-        check(actual.length() == subject.oracle.length(), where + " length");
-        for (int i = 0; i < actual.length(); i++) {
-            check(actual.charAt(i) == subject.oracle.charAt(i), where + " unit " + i);
+        if (failed(actual.length() == subject.oracle.length())) {
+            throw new AssertionError(where + " length");
         }
-        check(subject.capacity() == subject.oracle.capacity(), where + " capacity");
+        for (int i = 0; i < actual.length(); i++) {
+            if (failed(actual.charAt(i) == subject.oracle.charAt(i))) {
+                throw new AssertionError(where + " unit " + i);
+            }
+        }
+        if (failed(subject.capacity() == subject.oracle.capacity())) {
+            throw new AssertionError(where + " capacity");
+        }
     }
     static void searches(Subject subject, String[] needles) throws Exception {
         Object lane = LANE.get(subject.raw);
@@ -108,8 +117,10 @@ public class M3CompositeBuilderSearchReverseTest {
                 for (int start : starts) {
                     int wanted = backwards ? subject.oracle.lastIndexOf(needle, start)
                             : subject.oracle.indexOf(needle, start);
-                    check(subject.search(needle, start, backwards) == wanted,
-                            "search direction=" + backwards + " from=" + start);
+                    if (failed(subject.search(needle, start, backwards) == wanted)) {
+                        throw new AssertionError("search direction=" + backwards
+                                + " from=" + start);
+                    }
                     check(LANE.get(subject.raw) == lane, "search detached composite lane");
                     check(VALUE.get(subject.raw) == flat, "search replaced flat backing");
                 }

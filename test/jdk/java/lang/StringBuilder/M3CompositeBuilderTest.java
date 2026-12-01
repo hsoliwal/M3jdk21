@@ -188,19 +188,29 @@ public class M3CompositeBuilderTest {
     }
 
     private static void same(Sb subject, StringBuilder oracle, String where) {
-        check(subject.cs().length() == oracle.length(), where + ": length " + subject.cs().length()
+        if (failed(subject.cs().length() == oracle.length())) {
+            throw new AssertionError(where + ": length " + subject.cs().length()
                 + " vs " + oracle.length());
-        check(subject.capacity() == oracle.capacity(), where + ": capacity " + subject.capacity()
+        }
+        if (failed(subject.capacity() == oracle.capacity())) {
+            throw new AssertionError(where + ": capacity " + subject.capacity()
                 + " vs " + oracle.capacity());
+        }
     }
 
     private static void sameContent(Sb subject, StringBuilder oracle, String where) {
         same(subject, oracle, where);
         String expected = oracle.toString();
         String actual = subject.raw().toString();
-        check(expected.equals(actual), where + ": content");
-        check(actual.hashCode() == expected.hashCode(), where + ": hash");
-        check(expected.contentEquals(subject.cs()), where + ": contentEquals");
+        if (failed(expected.equals(actual))) {
+            throw new AssertionError(where + ": content");
+        }
+        if (failed(actual.hashCode() == expected.hashCode())) {
+            throw new AssertionError(where + ": hash");
+        }
+        if (failed(expected.contentEquals(subject.cs()))) {
+            throw new AssertionError(where + ": contentEquals");
+        }
     }
 
     // ---------------------------------------------------------------- flag modes
@@ -539,9 +549,17 @@ public class M3CompositeBuilderTest {
         int ops = 4 + random.nextInt(14);
         for (int i = 0; i < ops; i++) {
             op(random, s, oracle, peer, peerOracle);
-            same(s, oracle, "script " + n + " op " + i);
+            try {
+                same(s, oracle, "script");
+            } catch (AssertionError failure) {
+                throw new AssertionError("script " + n + " op " + i, failure);
+            }
         }
-        sameContent(s, oracle, "script " + n);
+        try {
+            sameContent(s, oracle, "script");
+        } catch (AssertionError failure) {
+            throw new AssertionError("script " + n, failure);
+        }
     }
 
     private static void op(Random r, Sb s, StringBuilder o, Sb peer, StringBuilder peerOracle) throws Throwable {
@@ -674,9 +692,13 @@ public class M3CompositeBuilderTest {
     }
 
     private static void check(boolean ok, String what) {
-        checks++;
-        if (!ok) {
+        if (failed(ok)) {
             throw new AssertionError(what);
         }
+    }
+
+    private static boolean failed(boolean ok) {
+        checks++;
+        return !ok;
     }
 }

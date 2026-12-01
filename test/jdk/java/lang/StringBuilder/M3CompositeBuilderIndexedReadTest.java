@@ -191,37 +191,63 @@ public class M3CompositeBuilderIndexedReadTest {
         }
 
         void same(Subject subject, String where) throws IllegalAccessException {
-            check(LANE.get(subject.raw) == lane, where + ": indexed read detached lane");
-            check(VALUE.get(subject.raw) == value, where + ": replaced flat backing");
-            check(Arrays.equals((byte[]) value, valueBytes), where + ": wrote flat payload");
-            check(COUNT.getInt(subject.raw) == count, where + ": changed flat count");
-            check(CODER.getByte(subject.raw) == coder, where + ": changed flat coder");
-            check(MAYBE_LATIN1.getBoolean(subject.raw) == maybeLatin1,
-                    where + ": changed coder hint");
-            check(subject.length() == length, where + ": changed logical length");
-            check(subject.capacity() == capacity, where + ": changed capacity");
+            check(LANE.get(subject.raw) == lane, where,
+                    ": indexed read detached lane");
+            check(VALUE.get(subject.raw) == value, where,
+                    ": replaced flat backing");
+            check(Arrays.equals((byte[]) value, valueBytes), where,
+                    ": wrote flat payload");
+            check(COUNT.getInt(subject.raw) == count, where,
+                    ": changed flat count");
+            check(CODER.getByte(subject.raw) == coder, where,
+                    ": changed flat coder");
+            check(MAYBE_LATIN1.getBoolean(subject.raw) == maybeLatin1, where,
+                    ": changed coder hint");
+            check(subject.length() == length, where,
+                    ": changed logical length");
+            check(subject.capacity() == capacity, where,
+                    ": changed capacity");
             for (int index = 0; index < fields.size(); index++) {
                 Field field = fields.get(index);
                 Object before = references.get(index);
                 Object after = field.get(lane);
-                check(field.getType().isPrimitive() ? before.equals(after) : before == after,
-                        where + ": changed lane field " + field.getName());
+                boolean same = field.getType().isPrimitive()
+                        ? before.equals(after) : before == after;
+                if (failed(same)) {
+                    throw new AssertionError(where + ": changed lane field " + field.getName());
+                }
                 Object copy = copies.get(index);
                 if (copy == null) continue;
-                for (int at = 0; at < Array.getLength(copy); at++) {
-                    Object oldEntry = Array.get(copy, at);
-                    Object newEntry = Array.get(after, at);
-                    check(field.getType().getComponentType().isPrimitive()
-                                    ? oldEntry.equals(newEntry) : oldEntry == newEntry,
-                            where + ": changed occurrence array " + field.getName());
+                if (copy instanceof Object[] oldEntries) {
+                    Object[] newEntries = (Object[]) after;
+                    for (int at = 0; at < oldEntries.length; at++) {
+                        if (failed(oldEntries[at] == newEntries[at])) {
+                            throw new AssertionError(where + ": changed occurrence array "
+                                    + field.getName() + " at " + at);
+                        }
+                    }
+                } else {
+                    checks += Array.getLength(copy);
+                    if (!java.util.Objects.deepEquals(copy, after)) {
+                        throw new AssertionError(where + ": changed occurrence array "
+                                + field.getName());
+                    }
                 }
             }
         }
     }
 
     private static void check(boolean condition, String message) {
+        if (failed(condition)) throw new AssertionError(message);
+    }
+
+    private static void check(boolean condition, String where, String detail) {
+        if (failed(condition)) throw new AssertionError(where + detail);
+    }
+
+    private static boolean failed(boolean condition) {
         checks++;
-        if (!condition) throw new AssertionError(message);
+        return !condition;
     }
 
     private static int flatRead(StringBuilder oracle, int operation, int index) {
@@ -243,8 +269,10 @@ public class M3CompositeBuilderIndexedReadTest {
                 case 2 -> Character.codePointBefore(expected, index, 0);
                 default -> throw new AssertionError(operation);
             };
-            check(subject.read(operation, index) == wanted,
-                    "UTF-16 result operation=" + operation + " index=" + index);
+            if (failed(subject.read(operation, index) == wanted)) {
+                throw new AssertionError("UTF-16 result operation=" + operation
+                        + " index=" + index);
+            }
         } else {
             IndexOutOfBoundsException wanted;
             try {
@@ -258,8 +286,10 @@ public class M3CompositeBuilderIndexedReadTest {
                 throw new AssertionError("invalid subject index accepted");
             } catch (IndexOutOfBoundsException failure) {
                 check(failure.getClass() == wanted.getClass(), "exception class");
-                check(java.util.Objects.equals(failure.getMessage(), wanted.getMessage()),
-                        "exception message operation=" + operation + " index=" + index);
+                if (failed(java.util.Objects.equals(failure.getMessage(), wanted.getMessage()))) {
+                    throw new AssertionError("exception message operation=" + operation
+                            + " index=" + index);
+                }
             }
         }
         readChecks++;
