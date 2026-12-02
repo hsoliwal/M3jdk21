@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 from pathlib import Path
 import warnings
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -104,6 +105,11 @@ def audit(archive: bytes, check_outer_hash: bool = True) -> dict:
                     or '/bundles/jdk/' not in text
                     or 'fastdebug build 21.0.14-internal' not in text):
                     raise ValueError(f'{name}: genuine source-built JDK/jtreg binding absent')
+                # Require the executed JVM option, not only a test.java.opts label.
+                actual_xint = re.search(
+                    r'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', text) is not None
+                if actual_xint != (mode == 'interpreter'):
+                    raise ValueError(f'{name}: actual JVM interpreter option does not match mode')
                 logname = (f'{mode}-build.log' if cls == SUITES[0][0]
                            else f'{mode}-randomized-build.log')
                 logfile = z.read(logname).decode('utf-8', errors='strict')
@@ -166,6 +172,27 @@ def self_test(archive: bytes) -> int:
                      lambda x: x.replace(b'testJDK=', b'fakeJDK=')))
     checks += rejected('missing build success', change('normal-randomized-build.log',
                      lambda x: x.replace(b'TEST SUCCESS', b'TEST FAILURE')))
+    # Rebase the JTR digest to isolate forged interpreter mode evidence.
+    # With the old verifier this passes despite no actual executed -Xint.
+    def mode_attestation_forgery():
+        original = dict(contents)
+        name = 'interpreter-CollectionViewsRangeCompatibilityTest.jtr'
+        proof_name = 'M3_RANGE_INSTALLED_JTREG_PROOF.json'
+        data = original[name]
+        match = re.search(rb'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', data)
+        if match is None:
+            raise AssertionError('native interpreter option missing from fixture')
+        altered = (data[:match.start()]
+                   + match.group(0).replace(b'-Xint', b'-Xbogus')
+                   + data[match.end():])
+        forged_proof = no_duplicate_json(original[proof_name])
+        forged_proof['results']['interpreter']['jtr_sha256'] = sha(altered)
+        encoded_proof = json.dumps(forged_proof, indent=2).encode('utf-8')
+        return packed([(n, altered if n == name else
+                        encoded_proof if n == proof_name else data)
+                       for n, data in contents])
+    checks += rejected('false interpreter flag with matching JTR digest',
+                       mode_attestation_forgery())
     print('DUAL_NATIVE_NEGATIVE_CONTROLS_PASS count=' + str(checks))
     return checks
 
