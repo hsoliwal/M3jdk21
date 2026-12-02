@@ -42,6 +42,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import jdk.internal.misc.MainMethodFinder;
+import jdk.internal.misc.PreviewFeatures;
+import jdk.internal.module.Modules;
 import jdk.internal.misc.VM;
 
 /**
@@ -204,44 +206,56 @@ public final class SourceLauncher {
         ClassLoader parentLoader = ClassLoader.getSystemClassLoader();
 
         // 1. Find a main method in the first class and if there is one - invoke it
-        Class<?> firstClass;
+        Class<?> mainClass;
         String firstClassName = topLevelClassNames.get(0);
         try {
             ClassLoader loader = context.newClassLoaderFor(parentLoader, firstClassName);
-            firstClass = Class.forName(firstClassName, false, loader);
+            mainClass = Class.forName(firstClassName, false, loader);
         } catch (ClassNotFoundException e) {
             throw new Fault(Errors.CantFindClass(firstClassName));
         }
 
-        Method mainMethod = findMainMethod(firstClass);
+        Method mainMethod = findMainMethod(mainClass);
         if (mainMethod == null) {
             // 2. If the first class doesn't have a main method, look for a class with a matching name
-            var compilationUnitName = context.getProgramDescriptor().fileObject().getFile().getFileName().toString();
-            assert compilationUnitName.endsWith(".java");
-            var expectedName = compilationUnitName.substring(0, compilationUnitName.length() - 5);
+            var program = context.getProgramDescriptor();
+            var fileName = program.fileObject().getFile().getFileName().toString();
+            if (!fileName.endsWith(".java")) {
+                throw new Fault(Errors.CantFindMainMethod(firstClassName));
+            }
+            var simpleName = fileName.substring(0, fileName.length() - ".java".length());
+            var expectedName = program.packageName().map(pkg -> pkg + '.' + simpleName).orElse(simpleName);
             var actualName = topLevelClassNames.stream()
                     .filter(name -> name.equals(expectedName))
                     .findFirst()
                     .orElseThrow(() -> new Fault(Errors.CantFindClass(expectedName)));
 
-            Class<?> actualClass;
             try {
-                actualClass = Class.forName(actualName, false, firstClass.getClassLoader());
+                mainClass = Class.forName(actualName, false, mainClass.getClassLoader());
             } catch (ClassNotFoundException ignore) {
                 throw new Fault(Errors.CantFindClass(actualName));
             }
-            mainMethod = findMainMethod(actualClass);
+            mainMethod = findMainMethod(mainClass);
             if (mainMethod == null) {
                 throw new Fault(Errors.CantFindMainMethod(actualName));
             }
         }
 
-        // selected main method instance points back to its declaring class
-        Class<?> mainClass = mainMethod.getDeclaringClass();
         String mainClassName = mainClass.getName();
+        int modifiers = mainMethod.getModifiers();
+        boolean isStatic = Modifier.isStatic(modifiers);
+        if (!PreviewFeatures.isEnabled() && (!isStatic || !Modifier.isPublic(modifiers))) {
+            throw new Fault(Errors.MainNotPublicStatic);
+        }
+        if (mainMethod.getReturnType() != void.class) {
+            throw new Fault(Errors.MainNotVoid);
+        }
 
-        var isStatic = Modifier.isStatic(mainMethod.getModifiers());
-
+        // The selected class may inherit main from a different package.
+        Class<?> declaringClass = mainMethod.getDeclaringClass();
+        if (declaringClass.getModule().isNamed()) {
+            Modules.addOpens(declaringClass.getModule(), declaringClass.getPackageName(), getClass().getModule());
+        }
         Object instance = null;
 
         if (!isStatic) {
@@ -253,6 +267,9 @@ public final class SourceLauncher {
             }
 
             try {
+                if (Modifier.isPrivate(constructor.getModifiers())) {
+                    throw new Fault(Errors.CantAccessConstructor(mainClassName));
+                }
                 constructor.setAccessible(true);
                 instance = constructor.newInstance();
             } catch (InstantiationException | IllegalAccessException e) {
