@@ -360,45 +360,49 @@ public final class BasisLibrary {
         final int froml = from.length();
         final int valuel = value.length();
         if (valuel == 0) {
-            return EMPTYSTRING;
+            // Delegate empty-result identity to this runtime's StringBuilder implementation.
+            StringBuilder empty = threadLocalStringBuilder.get();
+            empty.setLength(0);
+            return empty.toString();
         }
         // Nonempty results historically have a distinct String identity.
         if (froml == 0) {
             return new String(value);
         }
-        if (froml == 1 && tol != 0) {
-            String translated = value.replace(from.charAt(0), to.charAt(0));
-            return translated == value ? new String(value) : translated;
-        }
         final StringBuilder result = threadLocalStringBuilder.get();
         result.setLength(0);
-        if (froml == 1) {
-            char removed = from.charAt(0);
-            for (int i = 0; i < valuel; i++) {
-                char ch = value.charAt(i);
-                if (ch != removed) {
-                    result.append(ch);
-                }
+        char first = from.charAt(0);
+        // A missing low-six-bit bucket rules out a match. Bound the setup for short values
+        // and very large maps. A collision always goes through an exact UTF-16 comparison.
+        long mask = -1L;
+        if (froml >= 32 && froml <= 256 && valuel >= 16) {
+            mask = 0;
+            for (int j = 0; j < froml; j++) {
+                mask |= 1L << from.charAt(j);
             }
-            return result.toString();
         }
-        // Copy the unchanged prefix in one operation. Xalan maps UTF-16 units by first match.
+        // Defer copying until the first substitution or deletion.
         int unchanged = 0;
-        while (unchanged < valuel) {
+        int firstMatch;
+        while (true) {
             char ch = value.charAt(unchanged);
-            int index = from.indexOf(ch);
-            if (index >= 0 && (index >= tol || to.charAt(index) != ch)) {
+            firstMatch = translateIndex(from, froml, ch, first, mask);
+            if (firstMatch >= 0 && (firstMatch >= tol || to.charAt(firstMatch) != ch)) {
                 break;
             }
-            unchanged++;
+            if (++unchanged == valuel) {
+                return new String(value);
+            }
         }
-        if (unchanged == valuel) {
-            return new String(value);
+        for (int i = 0; i < unchanged; i++) {
+            result.append(value.charAt(i));
         }
-        result.append(value, 0, unchanged);
-        for (int i = unchanged; i < valuel; i++) {
+        if (firstMatch < tol) {
+            result.append(to.charAt(firstMatch));
+        }
+        for (int i = unchanged + 1; i < valuel; i++) {
             char ch = value.charAt(i);
-            int index = from.indexOf(ch);
+            int index = translateIndex(from, froml, ch, first, mask);
             if (index < 0) {
                 result.append(ch);
             } else if (index < tol) {
@@ -406,6 +410,26 @@ public final class BasisLibrary {
             }
         }
         return result.toString();
+    }
+
+    private static int translateIndex(String from, int length, char ch, char first, long mask) {
+        if (ch == first) {
+            return 0;
+        }
+        if (length == 1 || (mask & (1L << ch)) == 0) {
+            return -1;
+        }
+        // Use the interpreted XPath translator's first-match lookup on short maps.
+        // A direct scan keeps lookup allocation-free across long backing-store representations.
+        if (length < 32) {
+            return from.indexOf(ch);
+        }
+        for (int j = 1; j < length; j++) {
+            if (from.charAt(j) == ch) {
+                return j;
+            }
+        }
+        return -1;
     }
 
     /**
