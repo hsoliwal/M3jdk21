@@ -58,3 +58,29 @@ on a passing Windows/macOS build**. Each `test.yml` matrix job executes
 one suite in its default JVM mode, yielding 46 or 129,024 assertions.
 Additional Windows/macOS interpreter testing is separate. No source or
 binary compatibility release flag is promoted.
+## Source succession and fail-fast correction
+
+First enrollment commit `a23bfff074069e240d04f7c61ce021d57e8de22e`
+added the two test cases and the test matrix while retaining the original
+native test runner. A subsequent attempt to add a fail-closed JTR post-test
+step accidentally treated Bash's literal `$'\n'` as a JavaScript text-
+replacement token, yielding the invalid test.yml Git blob
+`57cf238f0dd834f96c67029de5cbdc35456eac72`.
+
+GitHub push runs on that intermediate head rejected `test.yml` and
+`main.yml` with zero jobs, not failed native tests. The correction commit
+`f49a803681c6d665438582c2b4b794ea9aa6e888` rebuilt test.yml
+from the byte-exact original upstream owner (`378436583fedf48ad2e4d46f137b53b02f00f1ea`),
+then inserted only the two named suites and the fail-closed post-test
+check using a literal-safe replacement. The corrected workflow source
+blob is `293298289385f60e12b39017ab3299b5a72816c6`.
+
+An inverse source reconstruction of those three additions exactly
+recreates the untouched original test.yml; this also confirms all
+existing test matrix entries, logging, artifact packaging and job
+semantics are preserved. A new `OpenJDK GHA Sanity Checks` run
+[#46865793536](https://github.com/hsoliwal/M3jdk21/actions/runs/46865793536)
+was accepted after the correction but was still pending at this review.
+An independent local replay of the added JTR footer, module, stdout
+and SHA-256 checks accepted all four original Linux JTRs (258,140
+assertions). These facts do not qualify Windows or macOS tests.
