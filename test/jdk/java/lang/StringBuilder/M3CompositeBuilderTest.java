@@ -198,9 +198,14 @@ public class M3CompositeBuilderTest {
         }
     }
 
+    /** Snapshot the flat oracle independently of the builder-to-String operation under test. */
+    private static String referenceText(StringBuilder oracle) {
+        return oracle.substring(0, oracle.length());
+    }
+
     private static void sameContent(Sb subject, StringBuilder oracle, String where) {
         same(subject, oracle, where);
-        String expected = oracle.toString();
+        String expected = referenceText(oracle);
         String actual = subject.raw().toString();
         if (failed(expected.equals(actual))) {
             throw new AssertionError(where + ": content");
@@ -397,13 +402,13 @@ public class M3CompositeBuilderTest {
             int i = random.nextInt(parts.size() - 1);
             Sb left = parts.get(i);
             Sb right = parts.remove(i + 1);
-            String rightBefore = expected.get(i + 1).toString();
+            String rightBefore = referenceText(expected.get(i + 1));
             left.appendRaw(right.raw());
             expected.get(i).append(expected.remove(i + 1));
             same(left, expected.get(i), "R15 join");
             check(rightBefore.equals(right.raw().toString()), "R16/B23: the joined source is unchanged");
             right.append('#');
-            check(left.raw().toString().equals(expected.get(i).toString()), "R16/B23 copy on write");
+            check(left.raw().toString().equals(referenceText(expected.get(i))), "R16/B23 copy on write");
         }
         sameContent(parts.get(0), expected.get(0), "R15");
     }
@@ -462,7 +467,8 @@ public class M3CompositeBuilderTest {
     private static void unalignedIndices(Function<Integer, Sb> kind, String sample) throws Throwable {
         StringBuilder oracle = new StringBuilder(16);
         Sb s = pieces(kind, oracle, sample, new int[] {1, 2, 3, 5, 7});
-        String expected = oracle.toString();
+        String expected = referenceText(oracle);
+        int expectedCodePointSum = expected.codePoints().sum();
         for (int i = 0; i < expected.length(); i++) {
             Sb copy = kind.apply(16);
             StringBuilder o = new StringBuilder(16);
@@ -472,7 +478,7 @@ public class M3CompositeBuilderTest {
             piece(copy, o, expected, i, expected.length(), true);
             CharSequence cs = copy.cs();
             check(Character.codePointAt(cs, i) == expected.codePointAt(i), "B44 codePointAt " + i);
-            check(cs.codePoints().sum() == expected.codePoints().sum(), "S01 codePoints " + i);
+            check(cs.codePoints().sum() == expectedCodePointSum, "S01 codePoints " + i);
             if (i > 0) {
                 check(Character.codePointBefore(cs, i) == expected.codePointBefore(i), "B44 codePointBefore " + i);
             }
@@ -506,7 +512,7 @@ public class M3CompositeBuilderTest {
             s.reverse();
             oracle.reverse();
             sameContent(s, oracle, "F02 reverse keeps surrogate pairs");
-            check(s.raw().toString().lines().count() == oracle.toString().lines().count(), "F01 lines across a CRLF seam");
+            check(s.raw().toString().lines().count() == referenceText(oracle).lines().count(), "F01 lines across a CRLF seam");
             // B37: a lone high surrogate ends a piece; a low surrogate inserted right after re-pairs.
             StringBuilder o2 = new StringBuilder(16);
             Sb s2 = kind.apply(16);
@@ -548,7 +554,7 @@ public class M3CompositeBuilderTest {
         piece(peer, peerOracle, big, 0, big.length(), true);
         int ops = 4 + random.nextInt(14);
         for (int i = 0; i < ops; i++) {
-            op(random, s, oracle, peer, peerOracle);
+            op(random, s, oracle, peer, peerOracle, big);
             try {
                 same(s, oracle, "script");
             } catch (AssertionError failure) {
@@ -562,20 +568,21 @@ public class M3CompositeBuilderTest {
         }
     }
 
-    private static void op(Random r, Sb s, StringBuilder o, Sb peer, StringBuilder peerOracle) throws Throwable {
+    private static void op(Random r, Sb s, StringBuilder o, Sb peer, StringBuilder peerOracle,
+                           String peerText) throws Throwable {
         int len = o.length();
         switch (r.nextInt(24)) {
-            case 0 -> { String t = text(r, r.nextInt(9)); s.append(t); o.append(t.toCharArray()); }
+            case 0 -> { char[] chars = textUnits(r, r.nextInt(9)); s.append(new String(chars)); o.append(chars); }
             case 1, 2, 3 -> { String t = text(r, 64 + r.nextInt(240)); piece(s, o, t, 0, t.length(), r.nextBoolean()); }
             case 4 -> { String t = text(r, 64 + r.nextInt(240)); int a = r.nextInt(t.length() - 32);
                         int b = a + 1 + r.nextInt(t.length() - a); piece(s, o, t, a, b, r.nextBoolean() || b - a < 64); }
             case 5 -> { char c = alphabet(r); s.append(c); o.append(c); }
             case 6 -> { int v = r.nextInt(); s.append(v); o.append(v); }
-            case 7 -> { char[] c = text(r, r.nextInt(20)).toCharArray(); s.append(c); o.append(c); }
+            case 7 -> { char[] c = textUnits(r, r.nextInt(20)); s.append(c); o.append(c); }
             case 8 -> { String t = text(r, r.nextInt(30)); s.append(CharBuffer.wrap(t), 0, t.length()); o.append(CharBuffer.wrap(t), 0, t.length()); }
             case 9 -> { if (len < 4_000) { s.appendRaw(s.raw()); o.append(o); } }
-            case 10 -> { String before = peerOracle.toString(); s.appendRaw(peer.raw()); o.append(peerOracle);
-                         check(before.equals(peer.raw().toString()), "peer unchanged by append"); }
+            case 10 -> { s.appendRaw(peer.raw()); o.append(peerOracle);
+                         check(peerText.equals(peer.raw().toString()), "peer unchanged by append"); }
             case 11 -> { String t = text(r, r.nextInt(70)); int at = r.nextInt(len + 1); s.insert(at, t); o.insert(at, t); }
             case 12 -> { int a = r.nextInt(len + 1); int b = a + r.nextInt(len - a + 1); s.delete(a, b); o.delete(a, b); }
             case 13 -> { if (len > 0) { int a = r.nextInt(len); s.deleteCharAt(a); o.deleteCharAt(a); } }
@@ -599,11 +606,10 @@ public class M3CompositeBuilderTest {
         CharSequence cs = s.cs();
         int i = r.nextInt(len + 2) - 1;
         check(outcome(() -> cs.charAt(i)).equals(outcome(() -> o.charAt(i))), "charAt " + i);
-        String text = o.toString();
         if (len > 0) {
             int a = r.nextInt(len);
             int b = Math.min(len, a + 1 + r.nextInt(12));
-            String needle = text.substring(a, b);
+            String needle = o.substring(a, b);
             int from = r.nextInt(len + 1);
             check(indexOf(cs, needle, from) == o.indexOf(needle, from), "indexOf");
             check(lastIndexOf(cs, needle, from) == o.lastIndexOf(needle, from), "lastIndexOf");
@@ -624,10 +630,10 @@ public class M3CompositeBuilderTest {
 
     private static void serialRoundTrip(Sb s, StringBuilder o) throws Exception {
         Object copy = roundTrip(s.raw());
-        Object oracleCopy = roundTrip(o);
-        check(copy.toString().equals(oracleCopy.toString()), "serialization content");
+        // The original flat oracle is independent of the subject's serialization code.
+        check(copy.toString().equals(referenceText(o)), "serialization content");
         int capacity = copy instanceof StringBuilder b ? b.capacity() : ((StringBuffer) copy).capacity();
-        check(capacity == ((StringBuilder) oracleCopy).capacity(), "serialization capacity");
+        check(capacity == o.capacity(), "serialization capacity");
     }
 
     private static Object roundTrip(Object value) throws Exception {
@@ -644,11 +650,11 @@ public class M3CompositeBuilderTest {
 
     private interface Thrower { Object get(); }
 
-    private static String outcome(Thrower t) {
+    private static Object outcome(Thrower t) {
         try {
-            return "value:" + t.get();
+            return t.get();
         } catch (RuntimeException e) {
-            return "throws:" + e.getClass().getName();
+            return e.getClass();
         }
     }
 
@@ -666,13 +672,17 @@ public class M3CompositeBuilderTest {
     }
 
     private static String text(Random r, int length) {
+        return new String(textUnits(r, length));
+    }
+
+    private static char[] textUnits(Random r, int length) {
         char[] chars = new char[length];
         boolean latin = r.nextInt(3) != 0;
         for (int i = 0; i < length; i++) {
             char c = alphabet(r);
             chars[i] = latin && c > 0xFF ? (char) ('A' + i % 26) : c;
         }
-        return new String(chars);
+        return chars;
     }
 
     private static List<String> chunks(String src, int width) {
