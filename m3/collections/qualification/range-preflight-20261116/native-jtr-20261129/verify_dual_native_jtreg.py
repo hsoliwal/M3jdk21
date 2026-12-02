@@ -105,10 +105,21 @@ def audit(archive: bytes, check_outer_hash: bool = True) -> dict:
                     or '/bundles/jdk/' not in text
                     or 'fastdebug build 21.0.14-internal' not in text):
                     raise ValueError(f'{name}: genuine source-built JDK/jtreg binding absent')
-                # Require the executed JVM option, not only a test.java.opts label.
-                actual_xint = re.search(
-                    r'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', text) is not None
-                if actual_xint != (mode == 'interpreter'):
+                # Parse ONLY the main action's recorded Java rerun command.
+                # A standalone -Xint in a compile/configuration section does
+                # not attest that the tested JVM actually ran interpreted.
+                if text.count('#section:main') != 1:
+                    raise ValueError(f'{name}: missing or duplicated jtreg main section')
+                main_section = text.split('#section:main', 1)[1]
+                if main_section.count('----------rerun:') != 1:
+                    raise ValueError(f'{name}: missing or duplicated main rerun command')
+                rerun = main_section.split('----------rerun:', 1)[1]
+                command = rerun.split('\nresult:', 1)[0]
+                if '/bin/java' not in command:
+                    raise ValueError(f'{name}: source-built java invocation missing')
+                actual_xint = re.findall(
+                    r'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', command)
+                if len(actual_xint) != (1 if mode == 'interpreter' else 0):
                     raise ValueError(f'{name}: actual JVM interpreter option does not match mode')
                 logname = (f'{mode}-build.log' if cls == SUITES[0][0]
                            else f'{mode}-randomized-build.log')
@@ -193,6 +204,32 @@ def self_test(archive: bytes) -> int:
                        for n, data in contents])
     checks += rejected('false interpreter flag with matching JTR digest',
                        mode_attestation_forgery())
+    # A forged standalone -Xint in a DIFFERENT JTR section must not
+    # qualify a main Java command lacking -Xint, even with a rebased
+    # per-JTR SHA and intact jtreg success footer/source identity.
+    def misplaced_xint_forgery():
+        original = dict(contents)
+        name = 'interpreter-CollectionViewsRangeCompatibilityTest.jtr'
+        proof_name = 'M3_RANGE_INSTALLED_JTREG_PROOF.json'
+        data = original[name]
+        found = re.search(rb'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', data)
+        if found is None or data.count(b'#section:main\n') != 1:
+            raise AssertionError('original interpreter/main section not found')
+        changed = (data[:found.start()]
+                   + found.group(0).replace(b'-Xint', b'-Xbogus')
+                   + data[found.end():])
+        changed = changed.replace(b'#section:main\n',
+                                  found.group(0) + b'\n#section:main\n', 1)
+        if len(re.findall(rb'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', changed)) != 1:
+            raise AssertionError('forged non-main marker unexpectedly missing')
+        forged_proof = no_duplicate_json(original[proof_name])
+        forged_proof['results']['interpreter']['jtr_sha256'] = sha(changed)
+        encoded_proof = json.dumps(forged_proof, indent=2).encode('utf-8')
+        return packed([(n, changed if n == name else
+                        encoded_proof if n == proof_name else data)
+                       for n, data in contents])
+    checks += rejected('misplaced interpreter flag with matching JTR digest',
+                       misplaced_xint_forgery())
     print('DUAL_NATIVE_NEGATIVE_CONTROLS_PASS count=' + str(checks))
     return checks
 
