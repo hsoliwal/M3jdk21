@@ -2213,10 +2213,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am             -Dsurefire.failIfNoSpecifiedTests=false             -Dtest=M3FilteredMasterPredicatePlanLifecycleTest,M3FilteredMasterTreePlanTest,M3FilteredSortedIteratorPlanTest,IndexedLiveSortedSpliteratorTest,M3FilteredDequesTest,M3FilteredListsOwnerSetTest             test
-          for klass in             M3FilteredMasterPredicatePlanLifecycleTest             M3FilteredMasterTreePlanTest             M3FilteredSortedIteratorPlanTest             IndexedLiveSortedSpliteratorTest             M3FilteredDequesTest             M3FilteredListsOwnerSetTest; do
-            test -s "m3/collections/target/surefire-reports/TEST-jdk.m3.collections.$klass.xml"
-          done
+          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am             -Dsurefire.failIfNoSpecifiedTests=false             -Dtest=jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest,jdk.m3.collections.FilteredMasterTreePlanTest,jdk.m3.collections.FilteredSortedIteratorPlanTest,jdk.m3.collections.IndexedLiveSortedSpliteratorTest,jdk.m3.collections.FilteredDequesTest,jdk.m3.collections.FilteredListsOwnerSetTest             test
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          expected = {'jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest': 4, 'jdk.m3.collections.FilteredMasterTreePlanTest': 2, 'jdk.m3.collections.FilteredSortedIteratorPlanTest': 5, 'jdk.m3.collections.IndexedLiveSortedSpliteratorTest': 1, 'jdk.m3.collections.FilteredDequesTest': 3, 'jdk.m3.collections.FilteredListsOwnerSetTest': 1}
+          for name, count in expected.items():
+              module = 'arrays' if name.startswith('jdk.m3.arrays.') else 'collections'
+              reports = pathlib.Path('m3') / module / 'target/surefire-reports'
+              suite = ET.parse(reports / ('TEST-' + name + '.xml')).getroot()
+              assert suite.tag == 'testsuite' and suite.get('name') == name, name
+              assert tuple(int(suite.get(k, '-1')) for k in ('tests', 'failures', 'errors', 'skipped')) == (count, 0, 0, 0), name
+              cases = suite.findall('testcase')
+              assert len(cases) == count and len({c.get('name') for c in cases}) == count, name
+              assert all(c.get('classname') == name and not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) for c in cases), name
+          print('M3_SELECTED_REPORTS_PASS classes=' + str(len(expected)) + ' tests=' + str(sum(expected.values())))
+          PY
 
   collections-convergence__native-five-family:
     name: "M3JDK21 current array-mask wrapper convergence / native-five-family"
@@ -2247,7 +2259,23 @@ jobs:
           cmake --build "$RUNNER_TEMP/m3-arrays-native" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/m3-arrays-native" --output-on-failure
           test -s "$RUNNER_TEMP/m3-arrays-native/libm3_arrays.so"
-          mvn -B -ntp -f m3/collections/pom.xml             -Dtest=M3NativeFiveLibrarySdkNoVendorTest             -DargLine="-ea -Xcheck:jni -Dm3.arrays.native.path=$RUNNER_TEMP/m3-arrays-native/libm3_arrays.so"             test
+          mvn -B -ntp -f m3/arrays/pom.xml -Dtest=jdk.m3.arrays.ArrayNativeTest -DargLine="-ea -Xcheck:jni -Dm3.arrays.native.required=true -Dm3.arrays.native.path=$RUNNER_TEMP/m3-arrays-native/libm3_arrays.so" test
+          mvn -B -ntp -f m3/collections/pom.xml             -Dtest=jdk.internal.m3.collections.NativeFiveLibrarySdkNoVendorTest             -DargLine="-ea -Xcheck:jni -Dm3.arrays.native.path=$RUNNER_TEMP/m3-arrays-native/libm3_arrays.so"             test
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          expected = {'jdk.m3.arrays.ArrayNativeTest': 7, 'jdk.internal.m3.collections.NativeFiveLibrarySdkNoVendorTest': 4}
+          for name, count in expected.items():
+              module = 'arrays' if name.startswith('jdk.m3.arrays.') else 'collections'
+              reports = pathlib.Path('m3') / module / 'target/surefire-reports'
+              suite = ET.parse(reports / ('TEST-' + name + '.xml')).getroot()
+              assert suite.tag == 'testsuite' and suite.get('name') == name, name
+              assert tuple(int(suite.get(k, '-1')) for k in ('tests', 'failures', 'errors', 'skipped')) == (count, 0, 0, 0), name
+              cases = suite.findall('testcase')
+              assert len(cases) == count and len({c.get('name') for c in cases}) == count, name
+              assert all(c.get('classname') == name and not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) for c in cases), name
+          print('M3_SELECTED_REPORTS_PASS classes=' + str(len(expected)) + ' tests=' + str(sum(expected.values())))
+          PY
 
   doops-entryless-receiver__receiver-java21-jni:
     name: "DOOPS entryless Java21 JNI receiver / receiver-java21-jni"
