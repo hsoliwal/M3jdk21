@@ -21,6 +21,7 @@ import jdk.internal.util.ArraysSupport;
  */
 final class M3StringAtom extends M3StringOwner {
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
+    private static final int BULK_COPY_THRESHOLD = 64;
 
     /** Retains mapped ownership. VM-local native blocks are lifetime-managed by M3StringPool. */
     final Object payloadOwner;
@@ -430,6 +431,17 @@ final class M3StringAtom extends M3StringOwner {
                 : (char) (first | (second << 8));
     }
 
+    /** Copy checked, equal-width UTF-16 units to a heap array in native byte order. */
+    private void copyWideUnits(int start, int count, Object destination, long target) {
+        long source = address + ((long) start << 1);
+        long bytes = (long) count << 1;
+        if (bigEndian == UNSAFE.isBigEndian()) {
+            UNSAFE.copyMemory(null, source, destination, target, bytes);
+        } else {
+            UNSAFE.copySwapMemory(null, source, destination, target, bytes, 2L);
+        }
+    }
+
     @Override
     void getChars(int start, int end, char[] destination, int destinationStart) {
         Objects.checkFromToIndex(start, end, length);
@@ -440,6 +452,12 @@ final class M3StringAtom extends M3StringOwner {
                 for (int target = destinationStart; start < end; start++, target++, source++) {
                     destination[target] = (char) (UNSAFE.getByte(source) & 0xff);
                 }
+                return;
+            }
+            int count = end - start;
+            if (count >= BULK_COPY_THRESHOLD) {
+                long target = Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) destinationStart << 1);
+                copyWideUnits(start, count, destination, target);
                 return;
             }
             long source = address + ((long) start << 1);
@@ -469,9 +487,20 @@ final class M3StringAtom extends M3StringOwner {
         try {
             if (storageWidth == 1 && destinationCoder == String.LATIN1) {
                 long source = address + start;
+                if (count >= BULK_COPY_THRESHOLD) {
+                    long target = (long) Unsafe.ARRAY_BYTE_BASE_OFFSET + destinationStart;
+                    UNSAFE.copyMemory(null, source, destination, target, count);
+                    return;
+                }
                 for (int target = destinationStart; start < end; start++, target++, source++) {
                     destination[target] = UNSAFE.getByte(source);
                 }
+                return;
+            }
+
+            if (storageWidth == 2 && destinationCoder == String.UTF16 && count >= BULK_COPY_THRESHOLD) {
+                long target = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) destinationStart << 1);
+                copyWideUnits(start, count, destination, target);
                 return;
             }
 
