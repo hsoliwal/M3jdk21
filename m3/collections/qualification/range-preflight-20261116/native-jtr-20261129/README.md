@@ -63,12 +63,12 @@ python3 m3/collections/qualification/range-preflight-20261116/native-jtr-2026112
 The verifier was originally published with Git blob
 `e86f98255ff08e3fe0682218c35ab990059205ac` and has since been
 strengthened on this draft branch (source blob
-`b07f5d5468f1ef1c23c51b3df2aec06c25e6a470`). Both versions need
+`4f4096622c8cab0349b0b8a774da7487d2c877f5`). Both versions need
 only Python 3's standard library. It rejects an altered outer ZIP digest,
 unexpected/duplicate/missing archive members, mismatched per-JTR hashes,
 absent source-built image/module identity, missing stdout markers and
-false-success build/jtreg records. `--self-test` performs the same ten
-intentional in-memory tampering checks exercised during this audit.
+false-success build/jtreg records. `--self-test` now performs thirteen intentional in-memory tampering
+checks (the original historical receipt correctly recorded ten).
 The script's SHA/identity pins intentionally permit only this historical
 artifact, not an arbitrary newer run that has not been qualified.
 
