@@ -446,7 +446,10 @@ public final class BasisLibrary {
             buffer = new char[capacity];
         }
         try {
-            value.getChars(0, length, buffer, 0);
+            // The first matched unit is either deleted or replaced. Copy the ranges
+            // around it without materializing a full character view of the input String.
+            value.getChars(0, first, buffer, 0);
+            value.getChars(first + 1, length, buffer, first + 1);
             int used = length;
             if (toLength == 0) {
                 used = first;
@@ -458,7 +461,8 @@ public final class BasisLibrary {
                 }
             } else {
                 char replacement = to.charAt(0);
-                for (int i = first; i < length; i++) {
+                buffer[first] = replacement;
+                for (int i = first + 1; i < length; i++) {
                     if (buffer[i] == needle) {
                         buffer[i] = replacement;
                     }
