@@ -5,7 +5,7 @@
 
 This is a historical evidence verifier for GitHub run 46268823763, not a
 source generator or a claim that newer JDK builds passed. Usage:
-  python verify_m3_collectionviews_native_dual_jtreg.py artifact.zip --self-test
+  python3 m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/verify_dual_native_jtreg.py artifact.zip --self-test
 """
 from __future__ import annotations
 import argparse
