@@ -231,52 +231,7 @@ jobs:
           owner="test/jdk/jdk/m3/collections/$suite.java"
           test "$(git hash-object "$owner")" = "$blob"
           found="$(find build/run-test-prebuilt/test-support -type f -name "$suite.jtr" -print)"
-          if [[ -z "$found" || "$found" == *
-        # 1024 kB it is skipped, but then the short summary above is still generated
-      - name: 'Generate test report'
-        run: bash ./.github/scripts/gen-test-results.sh "$GITHUB_STEP_SUMMARY"
-        if: always()
-
-      - name: 'Package test results'
-        id: package
-        run: |
-          # Package test-results and relevant parts of test-support
-          mkdir results
-
-          if [[ -d build/run-test-prebuilt/test-results ]]; then
-            cd build/run-test-prebuilt/test-results/
-            zip -r -9 "$GITHUB_WORKSPACE/results/test-results.zip" .
-            cd $GITHUB_WORKSPACE
-          else
-            echo '::warning ::Missing test-results directory'
-          fi
-
-          if [[ -d build/run-test-prebuilt/test-support ]]; then
-            cd build/run-test-prebuilt/test-support/
-            zip -r -9 "$GITHUB_WORKSPACE/results/test-support.zip" . -i *.jtr -i */hs_err*.log -i */replay*.log
-            cd $GITHUB_WORKSPACE
-          else
-            echo '::warning ::Missing test-support directory'
-          fi
-
-          artifact_name="results-${{ inputs.platform }}-$(echo ${{ matrix.test-name }} | tr '/ ' '__')"
-          echo "artifact-name=$artifact_name" >> $GITHUB_OUTPUT
-        if: always()
-
-      - name: 'Upload test results'
-        uses: actions/upload-artifact@v6
-        with:
-          path: results
-          name: ${{ steps.package.outputs.artifact-name }}
-        if: always()
-
-        # This is the best way I found to abort the job with an error message
-      - name: 'Notify about test failures'
-        uses: actions/github-script@v8
-        with:
-          script: core.setFailed('${{ steps.run-tests.outputs.error-message }}')
-        if: steps.run-tests.outputs.failure == 'true'
-\n'* ]]; then
+          if [[ -z "$found" || "$found" == *$'\n'* ]]; then
             echo "HOLD: missing or multiple native range JTRs for $suite" >&2
             exit 1
           fi
