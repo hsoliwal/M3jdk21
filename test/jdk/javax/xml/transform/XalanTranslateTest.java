@@ -12,6 +12,10 @@
 import com.sun.org.apache.xalan.internal.xsltc.runtime.BasisLibrary;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
@@ -76,6 +80,8 @@ public class XalanTranslateTest {
             String to = "A".repeat(n - 2) + "Ω";
             check(BasisLibrary.translateF("abΩš".repeat(8), from, to), "AΩš".repeat(8));
         }
+        checkSingletonLengths();
+        checkConcurrentTranslations();
         // Exercise every UTF-16 unit directly, including units which cannot occur in XML.
         for (int i = Character.MIN_VALUE; i <= Character.MAX_VALUE; i++) {
             String s = String.valueOf((char)i);
@@ -84,5 +90,66 @@ public class XalanTranslateTest {
             check(BasisLibrary.translateF("q", "q", s), s);
         }
         check(BasisLibrary.translateF("\ud83d\ude00", "\ude00\ud83d", "ab"), "ba");
+    }
+
+    private static void checkSingletonLengths() {
+        for (int length : new int[] {1, 16, 127, 128, 129, 140, 255, 256, 257,
+                                     1024, 2047, 2048, 2049, 4096, 8192, 8193}) {
+            String value = "aΩ-".repeat((length + 2) / 3).substring(0, length);
+            String retained = BasisLibrary.translateF(value, "Ω", "-");
+            check(BasisLibrary.translateF(value, "Ω", ""), value.replace("Ω", ""));
+            check(BasisLibrary.translateF("-".repeat(length), "-", ""), "");
+            String late = "a".repeat(length - 1) + "-";
+            check(BasisLibrary.translateF(late, "-", ""), late.substring(0, length - 1));
+            check(BasisLibrary.translateF(value, "-", "Ω"), value.replace('-', 'Ω'));
+            check(retained, value.replace('Ω', '-'));
+        }
+    }
+
+    private static String referenceTranslate(String value, String from, String to) {
+        var output = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char unit = value.charAt(i);
+            int index = from.indexOf(unit);
+            if (index == -1) {
+                output.append(unit);
+            } else if (index < to.length()) {
+                output.append(to.charAt(index));
+            }
+        }
+        return output.toString();
+    }
+
+    private static void checkConcurrentTranslations() throws Exception {
+        int workers = 4;
+        var start = new CountDownLatch(1);
+        var tasks = new ArrayList<Future<?>>();
+        try (var pool = Executors.newFixedThreadPool(workers)) {
+            for (int i = 0; i < workers; i++) {
+                final char tag = (char) ('A' + i);
+                tasks.add(pool.submit(() -> {
+                    start.await();
+                    // Include isolated high and low surrogates. Every worker uses distinct input.
+                    String unit = tag + "\ud800-\udc00";
+                    for (int pass = 0; pass < 8; pass++) {
+                        for (int length : new int[] {128, 129, 2048, 2049}) {
+                            String value = unit.repeat((length + 3) / 4).substring(0, length);
+                            String saved = BasisLibrary.translateF(value, "-", String.valueOf(tag));
+                            check(BasisLibrary.translateF(value, "\ud800", ""),
+                                    referenceTranslate(value, "\ud800", ""));
+                            check(BasisLibrary.translateF(value, "\udc00-", "x"),
+                                    referenceTranslate(value, "\udc00-", "x"));
+                            // A later translation on the same thread must preserve the saved result.
+                            check(saved, referenceTranslate(value, "-", String.valueOf(tag)));
+                        }
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var task : tasks) {
+                task.get();
+            }
+        }
     }
 }
