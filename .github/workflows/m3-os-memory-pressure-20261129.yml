@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/jdk.m3.io/share/classes/jdk/m3/os/OSMemoryPressure.java'
       - 'test/jdk/jdk/m3/os/OSMemoryPressureTest.java'
+      - 'test/jdk/jdk/m3/os/OSMemoryPressureHierarchyTest.java'
       - 'test/jdk/jdk/m3/os/SOURCE_MEMORY_PRESSURE_SHA256.txt'
       - 'test/jdk/jdk/m3/os/validate-memory-pressure-java21.sh'
       - '.github/workflows/m3-os-memory-pressure-20261129.yml'
