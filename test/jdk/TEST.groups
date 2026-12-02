@@ -48,7 +48,8 @@ tier1_part1 = \
     :jdk_lang
 
 tier1_part2 = \
-    :jdk_util
+    :jdk_util \
+    javax/xml/transform
 
 tier1_part3 = \
     :jdk_math \

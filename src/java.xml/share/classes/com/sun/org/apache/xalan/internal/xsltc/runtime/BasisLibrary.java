@@ -359,20 +359,51 @@ public final class BasisLibrary {
         final int tol = to.length();
         final int froml = from.length();
         final int valuel = value.length();
-
+        if (valuel == 0) {
+            return EMPTYSTRING;
+        }
+        // Nonempty results historically have a distinct String identity.
+        if (froml == 0) {
+            return new String(value);
+        }
+        if (froml == 1 && tol != 0) {
+            String translated = value.replace(from.charAt(0), to.charAt(0));
+            return translated == value ? new String(value) : translated;
+        }
         final StringBuilder result = threadLocalStringBuilder.get();
-    result.setLength(0);
-        for (int j, i = 0; i < valuel; i++) {
-            final char ch = value.charAt(i);
-            for (j = 0; j < froml; j++) {
-                if (ch == from.charAt(j)) {
-                    if (j < tol)
-                        result.append(to.charAt(j));
-                    break;
+        result.setLength(0);
+        if (froml == 1) {
+            char removed = from.charAt(0);
+            for (int i = 0; i < valuel; i++) {
+                char ch = value.charAt(i);
+                if (ch != removed) {
+                    result.append(ch);
                 }
             }
-            if (j == froml)
+            return result.toString();
+        }
+        // Copy the unchanged prefix in one operation. Xalan maps UTF-16 units by first match.
+        int unchanged = 0;
+        while (unchanged < valuel) {
+            char ch = value.charAt(unchanged);
+            int index = from.indexOf(ch);
+            if (index >= 0 && (index >= tol || to.charAt(index) != ch)) {
+                break;
+            }
+            unchanged++;
+        }
+        if (unchanged == valuel) {
+            return new String(value);
+        }
+        result.append(value, 0, unchanged);
+        for (int i = unchanged; i < valuel; i++) {
+            char ch = value.charAt(i);
+            int index = from.indexOf(ch);
+            if (index < 0) {
                 result.append(ch);
+            } else if (index < tol) {
+                result.append(to.charAt(index));
+            }
         }
         return result.toString();
     }
