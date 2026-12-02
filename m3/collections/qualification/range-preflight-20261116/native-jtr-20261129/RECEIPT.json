@@ -67,5 +67,7 @@
     "source_compatibility_policy": true,
     "cross_platform_images": true,
     "full_JCK_JNI": true
-  }
+  },
+  "verification_script_git_blob": "e86f98255ff08e3fe0682218c35ab990059205ac",
+  "reproducibility_command": "python3 m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/verify_dual_native_jtreg.py path/to/original.zip --self-test"
 }
