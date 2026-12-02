@@ -20,6 +20,7 @@
 import com.sun.management.HotSpotDiagnosticMXBean;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
+import java.nio.ByteOrder;
 
 /** A successful compiler request is not evidence that a method was compiled. */
 public final class M3StringCompilerAdmissionTest {
@@ -48,18 +49,33 @@ public final class M3StringCompilerAdmissionTest {
         char[] units = {'m', '3', 0, (char) 0xd800, 'X', (char) 0xdc00, (char) 0x0100};
         String value = new String(units);
         Field storage = String.class.getDeclaredField("m3");
-        Field compatibility = String.class.getDeclaredField("value");
+        Field retainedValue = String.class.getDeclaredField("value");
+        Field retainedCoder = String.class.getDeclaredField("coder");
         storage.setAccessible(true);
-        compatibility.setAccessible(true);
-        requireM3(value, storage, compatibility);
+        retainedValue.setAccessible(true);
+        retainedCoder.setAccessible(true);
+        boolean compactStrings = Boolean.parseBoolean(vm.getVMOption("CompactStrings").getValue());
+        byte[] originalShadow = requireM3(
+                value, units, storage, retainedValue, retainedCoder, compactStrings);
         checkUnits(value, units);
 
         String joined = value.substring(0, 4).concat(value.substring(4));
-        requireM3(joined, storage, compatibility);
+        byte[] joinedShadow = requireM3(
+                joined, units, storage, retainedValue, retainedCoder, compactStrings);
         checkUnits(joined, units);
         if (value.intern() != joined.intern()) {
             throw new AssertionError("exact interning differs across M3 composition shapes");
         }
+        if (originalShadow != requireM3(
+                    value, units, storage, retainedValue, retainedCoder, compactStrings)
+                || joinedShadow != requireM3(
+                    joined, units, storage, retainedValue, retainedCoder, compactStrings)) {
+            throw new AssertionError("String operations replaced retained byte shadows");
+        }
+        char[] latinUnits = {'L', 0, (char) 0xff};
+        String latin = new String(latinUnits);
+        requireM3(latin, latinUnits, storage, retainedValue, retainedCoder, compactStrings);
+        checkUnits(latin, latinUnits);
         System.out.println("M3_STRING_COMPILER_BOUNDARY_PASS|requested=" + args[0]
                 + "|effective=INTERPRETER_ONLY|UseCompiler=false|m3StorageObserved=true");
     }
@@ -72,11 +88,32 @@ public final class M3StringCompilerAdmissionTest {
         }
     }
 
-    private static void requireM3(String value, Field storage, Field compatibility)
+    /** Decision 50: canonical M3 ownership coexists with real, correctly coded String bytes. */
+    private static byte[] requireM3(String value, char[] expected, Field storage,
+            Field retainedValue, Field retainedCoder, boolean compactStrings)
             throws IllegalAccessException {
-        if (storage.get(value) == null || ((byte[]) compatibility.get(value)).length != 0) {
+        if (storage.get(value) == null) {
             throw new AssertionError("nonempty ordinary String must use canonical M3 storage");
         }
+        byte expectedCoder = (byte) (compactStrings ? 0 : 1);
+        for (char unit : expected) if (unit > 0xff) expectedCoder = 1;
+        byte coder = retainedCoder.getByte(value);
+        byte[] bytes = (byte[]) retainedValue.get(value);
+        if (coder != expectedCoder || bytes == null || bytes.length != (expected.length << coder)) {
+            throw new AssertionError("retained String byte layout disagrees with primitive UTF-16 oracle");
+        }
+        boolean littleEndian = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+        for (int i = 0; i < expected.length; i++) {
+            int unit = bytes[i << coder] & 0xff;
+            if (coder == 1) {
+                int other = bytes[2 * i + 1] & 0xff;
+                unit = littleEndian ? unit | (other << 8) : (unit << 8) | other;
+            }
+            if (unit != expected[i]) {
+                throw new AssertionError("retained String bytes differ at UTF-16 unit " + i);
+            }
+        }
+        return bytes;
     }
 
     private static void checkUnits(String value, char[] expected) {
