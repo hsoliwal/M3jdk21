@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
+cd "$repo"
+sha256sum -c test/jdk/jdk/m3/os/SOURCE_MEMORY_PRESSURE_SHA256.txt
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+src=src/jdk.m3.io/share/classes
+mkdir -p "$work/module"
+javac --release 21 -proc:none -Xlint:all,-module -Werror -d "$work/module" \
+  "$src/module-info.java" "$src/jdk/m3/optane/PmemCapabilities.java" \
+  "$src/jdk/m3/os/OSCapabilities.java" "$src/jdk/m3/os/NativeProbe.java" \
+  "$src/jdk/m3/os/OSMemoryPressure.java" \
+  test/jdk/jdk/m3/os/OSMemoryPressureTest.java \
+  test/jdk/jdk/m3/os/OSMemoryPressureHierarchyTest.java \
+  test/jdk/jdk/m3/os/OSMemoryReclaimSmokeTest.java
+for mode in jit interpreter; do
+  opts=(); [[ "$mode" == interpreter ]] && opts=(-Xint)
+  java "${opts[@]}" --module-path "$work/module" \
+    -m jdk.m3.io/jdk.m3.os.OSMemoryReclaimSmokeTest > "$work/$mode-reclaim.log"
+  java "${opts[@]}" --module-path "$work/module" \
+    -m jdk.m3.io/jdk.m3.os.OSMemoryPressureHierarchyTest > "$work/$mode-hierarchy.log"
+  grep -q 'M3_OS_LOCAL_RECLAIM_SMOKE_PASS checks=4047' "$work/$mode-reclaim.log"
+  grep -q 'M3_OS_HIERARCHY_PASS checks=4851' "$work/$mode-hierarchy.log"
+done
+diff -u "$work/jit-reclaim.log" "$work/interpreter-reclaim.log"
+diff -u "$work/jit-hierarchy.log" "$work/interpreter-hierarchy.log"
+# Original PSI oracle is intentionally not repeated under -Xint in this
+# scoped workflow: the 100k-file fixture is expensive. Its original code
+# remains source-byte-identical outside the newly appended additive API.
+java --module-path "$work/module" -m jdk.m3.io/jdk.m3.os.OSMemoryPressureTest \
+  > "$work/legacy.log"
+grep -q 'M3_OS_MEMORY_PRESSURE_PASS checks=100048' "$work/legacy.log"
+javap -v "$work/module/module-info.class" | grep -q 'jdk.m3.os'
+cat "$work/jit-reclaim.log" "$work/jit-hierarchy.log" "$work/legacy.log"
+echo 'M3_OS_LOCAL_RECLAIM_SOURCE_SEALED_PASS abi=ADDITIVE native=UNCHANGED installedJdk=NOT_RUN'

@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3JDK21 cgroup local reclaim Java21 source parity
+on:
+  pull_request:
+    branches: [master, m3/os-cgroup-ancestor-pressure-20261202]
+    paths:
+      - 'src/jdk.m3.io/share/classes/jdk/m3/os/OSMemoryPressure.java'
+      - 'test/jdk/jdk/m3/os/OSMemoryReclaimSmokeTest.java'
+      - 'test/jdk/jdk/m3/os/SOURCE_MEMORY_PRESSURE_SHA256.txt'
+      - 'test/jdk/jdk/m3/os/validate-local-reclaim-java21.sh'
+      - '.github/workflows/m3-os-local-reclaim-20261202.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  os-memory-local-reclaim:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Source-sealed cgroup local reclaim and prior PSI hierarchy
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -version
+          bash -n test/jdk/jdk/m3/os/validate-local-reclaim-java21.sh
+          bash test/jdk/jdk/m3/os/validate-local-reclaim-java21.sh
+      - name: Refuse test workspace drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git diff --exit-code

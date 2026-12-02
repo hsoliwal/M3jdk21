@@ -227,6 +227,118 @@ public final class OSMemoryPressure {
         return new HierarchyBudget(leaf, levels, complete, minHeadroom, worstRatio);
     }
 
+    /**
+     * Local kernel reclaim evidence; unlike {@code memory.events},
+     * {@code memory.events.local} does not include descendant events.
+     * Counters are cumulative for this cgroup and are not a rate, an
+     * eviction signal or a monotonic process identifier. A counter
+     * reset/recreated cgroup must not be subtracted from another sample.
+     * The {@code oomGroupKill} field can be unknown (-1) on older kernels.
+     */
+    public record LocalEvents(long low, long high, long max, long oom,
+                              long oomKill, long oomGroupKill) {
+        public LocalEvents {
+            if (low < 0 || high < 0 || max < 0 || oom < 0 || oomKill < 0
+                    || oomGroupKill < -1) {
+                throw new IllegalArgumentException("invalid local memory events");
+            }
+        }
+    }
+
+    /**
+     * One caller-driven cgroup-local reclaim reading. A missing, denied,
+     * malformed or non-Linux source is UNAVAILABLE rather than a fabricated
+     * zero-throttling reading. The soft memory.high boundary is distinct
+     * from the hard memory.max limit exposed by hierarchy sampling.
+     */
+    public record ReclaimSnapshot(Scope scope, long currentBytes,
+                                  long highBytes, LocalEvents events) {
+        public ReclaimSnapshot {
+            Objects.requireNonNull(scope, "scope");
+            if (scope == Scope.HOST || (scope == Scope.UNAVAILABLE) != (events == null)
+                    || (scope == Scope.UNAVAILABLE && (currentBytes != -1 || highBytes != -1))
+                    || (scope == Scope.CGROUP_V2 && (currentBytes < 0 || highBytes < -1))) {
+                throw new IllegalArgumentException("invalid reclaim scope or counters");
+            }
+        }
+        /** High=-1 means unlimited, not a measured zero budget. */
+        public boolean hasFiniteHigh() { return highBytes >= 0; }
+        /** -1 means unknown, while zero is a measured exhausted soft limit. */
+        public long highHeadroomBytes() {
+            return hasFiniteHigh() ? Math.max(0, highBytes - currentBytes) : -1;
+        }
+    }
+
+    private static final ReclaimSnapshot UNAVAILABLE_RECLAIM =
+            new ReclaimSnapshot(Scope.UNAVAILABLE, -1, -1, null);
+
+    /** Read-only cgroup v2 local reclaim evidence; no native/JNI dependencies. */
+    public static ReclaimSnapshot sampleLocalReclaim() {
+        return sampleLocalReclaim(OSCapabilities.current().platform(), Path.of("/proc/self/cgroup"),
+                Path.of("/sys/fs/cgroup"));
+    }
+
+    /** Injected cgroup paths for deterministic kernel-protocol testing. */
+    static ReclaimSnapshot sampleLocalReclaim(OSCapabilities.Platform platform, Path membership,
+                                              Path cgroupRoot) {
+        Objects.requireNonNull(platform, "platform");
+        Objects.requireNonNull(membership, "membership");
+        Objects.requireNonNull(cgroupRoot, "cgroupRoot");
+        if (platform != OSCapabilities.Platform.LINUX) return UNAVAILABLE_RECLAIM;
+        try {
+            Path directory = resolveCgroupDirectory(membership, cgroupRoot);
+            if (directory == null || directory.equals(cgroupRoot.toRealPath())) {
+                return UNAVAILABLE_RECLAIM;
+            }
+            String eventText = boundedRead(directory.resolve("memory.events.local"));
+            String highText = boundedRead(directory.resolve("memory.high"));
+            String usedText = boundedRead(directory.resolve("memory.current"));
+            if (eventText == null || highText == null || usedText == null) {
+                return UNAVAILABLE_RECLAIM;
+            }
+            LocalEvents events = parseLocalEvents(eventText);
+            if (events == null) return UNAVAILABLE_RECLAIM;
+            String boundary = highText.strip();
+            long high = boundary.equals("max") ? -1 : Long.parseLong(boundary);
+            long current = Long.parseLong(usedText.strip());
+            if (high < -1 || current < 0) return UNAVAILABLE_RECLAIM;
+            return new ReclaimSnapshot(Scope.CGROUP_V2, current, high, events);
+        } catch (IOException | SecurityException | IllegalArgumentException failure) {
+            return UNAVAILABLE_RECLAIM;
+        }
+    }
+
+    /** Append-only event name selection. Unknown future kernel names are ignored. */
+    private static LocalEvents parseLocalEvents(String text) {
+        long[] values = {-1, -1, -1, -1, -1, -1};
+        int seen = 0;
+        for (String line : text.split("\\R")) {
+            if (line.isBlank()) continue;
+            String[] fields = line.strip().split("\\s+");
+            if (fields.length != 2) return null;
+            int slot = switch (fields[0]) {
+                case "low" -> 0;
+                case "high" -> 1;
+                case "max" -> 2;
+                case "oom" -> 3;
+                case "oom_kill" -> 4;
+                case "oom_group_kill" -> 5;
+                default -> -1;
+            };
+            if (slot < 0) continue;
+            if ((seen & (1 << slot)) != 0) return null;
+            long value = Long.parseLong(fields[1]);
+            if (value < 0) return null;
+            seen |= 1 << slot;
+            values[slot] = value;
+        }
+        // Newer kernels can add counters. Five old, documented fields are
+        // mandatory; oom_group_kill is optional on older supported kernels.
+        if ((seen & 31) != 31) return null;
+        return new LocalEvents(values[0], values[1], values[2], values[3],
+                values[4], values[5]);
+    }
+
     private static Stall[] readPsi(Path path) {
         try {
             String text = boundedRead(path);
