@@ -44,6 +44,10 @@ jobs:
         run: |
           set -euo pipefail
           script='m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/verify_dual_native_jtreg.py'
+          readme='m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/README.md'
+          expected_source_blob='4f4096622c8cab0349b0b8a774da7487d2c877f5'
+          test "$(git hash-object "$script")" = "$expected_source_blob"
+          grep -Fq "`$expected_source_blob`" "$readme"
           python3 -m py_compile "$script"
           python3 "$script" "$M3_ARCHIVE" --self-test --out "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.json" \
             | tee "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.log"
