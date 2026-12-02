@@ -115,12 +115,22 @@ def audit(archive: bytes, check_outer_hash: bool = True) -> dict:
                     raise ValueError(f'{name}: missing or duplicated main rerun command')
                 rerun = main_section.split('----------rerun:', 1)[1]
                 command = rerun.split('\nresult:', 1)[0]
-                if '/bin/java' not in command:
-                    raise ValueError(f'{name}: source-built java invocation missing')
+                # Ignore pre-command environment setup and compiler reruns:
+                # only JVM arguments after the executable and before the
+                # MainWrapper entrypoint attest the executed VM mode.
+                java_lines = re.findall(
+                    r'(?m)^[ \t]*/[^\s]+/bin/java[ \t]+\\+[ \t]*$', command)
+                if len(java_lines) != 1:
+                    raise ValueError(f'{name}: unique executable Java command missing')
+                java_tail = command.split(java_lines[0], 1)[1]
+                wrapper = 'com.sun.javatest.regtest.agent.MainWrapper'
+                if java_tail.count(wrapper) != 1:
+                    raise ValueError(f'{name}: unique MainWrapper entrypoint missing')
+                java_options = java_tail.split(wrapper, 1)[0]
                 actual_xint = re.findall(
-                    r'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', command)
+                    r'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', java_options)
                 if len(actual_xint) != (1 if mode == 'interpreter' else 0):
-                    raise ValueError(f'{name}: actual JVM interpreter option does not match mode')
+                    raise ValueError(f'{name}: executed JVM argument differs from mode')
                 logname = (f'{mode}-build.log' if cls == SUITES[0][0]
                            else f'{mode}-randomized-build.log')
                 logfile = z.read(logname).decode('utf-8', errors='strict')
@@ -230,6 +240,34 @@ def self_test(archive: bytes) -> int:
                        for n, data in contents])
     checks += rejected('misplaced interpreter flag with matching JTR digest',
                        misplaced_xint_forgery())
+    # A standalone -Xint in the rerun environment preamble is NOT a JVM
+    # option. Recompute its proof digest to isolate this from hash refusal.
+    def pre_java_xint_forgery():
+        original = dict(contents)
+        name = 'interpreter-CollectionViewsRangeCompatibilityTest.jtr'
+        proof_name = 'M3_RANGE_INSTALLED_JTREG_PROOF.json'
+        data = original[name]
+        flag = re.search(rb'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', data)
+        if flag is None:
+            raise AssertionError('source executed -Xint missing')
+        altered = (data[:flag.start()]
+                   + flag.group(0).replace(b'-Xint', b'-Xbogus')
+                   + data[flag.end():])
+        java_line = next((line for line in altered.splitlines(keepends=True)
+                          if b'/fastdebug/bin/java ' in line), None)
+        if java_line is None or altered.count(java_line) != 1:
+            raise AssertionError('source-built java invocation ambiguous')
+        altered = altered.replace(java_line, flag.group(0) + b'\n' + java_line, 1)
+        if len(re.findall(rb'(?m)^[ \t]*-Xint[ \t]+\\+[ \t]*$', altered)) != 1:
+            raise AssertionError('pre-java fake standalone option missing')
+        forged_proof = no_duplicate_json(original[proof_name])
+        forged_proof['results']['interpreter']['jtr_sha256'] = sha(altered)
+        encoded_proof = json.dumps(forged_proof, indent=2).encode('utf-8')
+        return packed([(n, altered if n == name else
+                        encoded_proof if n == proof_name else data)
+                       for n, data in contents])
+    checks += rejected('pre-java interpreter flag with rebased JTR digest',
+                       pre_java_xint_forgery())
     print('DUAL_NATIVE_NEGATIVE_CONTROLS_PASS count=' + str(checks))
     return checks
 
