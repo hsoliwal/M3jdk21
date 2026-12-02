@@ -50,22 +50,22 @@ historical evidence publication. No production Java files were modified.
 ## Reproduce this independent source-owned check
 
 Download the exact ZIP artifact named
-\`m3-range-native-jtreg-46268823763-1\` from the run linked above,
+`m3-range-native-jtreg-46268823763-1` from the run linked above,
 preserving the original downloaded ZIP bytes. For example, use GitHub's
 Actions artifact download UI rather than copying a summary or re-zipping
 the extracted files. Then run, from the repository root:
 
-\`\`\`bash
+```bash
 python3 m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/verify_dual_native_jtreg.py \
   /path/to/m3-range-native-jtreg-46268823763-1.zip --self-test
-\`\`\`
+```
 
 The verifier is source-controlled (Git blob
-\`e86f98255ff08e3fe0682218c35ab990059205ac\`) and needs only
+`e86f98255ff08e3fe0682218c35ab990059205ac`) and needs only
 Python 3's standard library. It rejects an altered outer ZIP digest,
 unexpected/duplicate/missing archive members, mismatched per-JTR hashes,
 absent source-built image/module identity, missing stdout markers and
-false-success build/jtreg records. \`--self-test\` performs the same ten
+false-success build/jtreg records. `--self-test` performs the same ten
 intentional in-memory tampering checks exercised during this audit.
 The script's SHA/identity pins intentionally permit only this historical
 artifact, not an arbitrary newer run that has not been qualified.
