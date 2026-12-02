@@ -39,7 +39,7 @@ jobs:
             "https://api.github.com/repos/hsoliwal/M3jdk21/actions/artifacts/15317521331/zip"
           echo "d0adb2ed5238c976c26b591d2b2899ee612b7f039a93e09b1e58f5c71be2bf8d  $archive" | sha256sum --check
           printf 'M3_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
-      - name: Verify four actual JTRs and all 12 deliberate tampering controls
+      - name: Verify four actual JTRs and all 13 deliberate tampering controls
         shell: bash
         run: |
           set -euo pipefail
@@ -47,7 +47,7 @@ jobs:
           python3 -m py_compile "$script"
           python3 "$script" "$M3_ARCHIVE" --self-test --out "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.json" \
             | tee "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.log"
-          grep -Fq 'DUAL_NATIVE_NEGATIVE_CONTROLS_PASS count=12' "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.log"
+          grep -Fq 'DUAL_NATIVE_NEGATIVE_CONTROLS_PASS count=13' "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.log"
           python3 - "$RUNNER_TEMP/M3_JTR_MODE_ATTESTATION.json" <<'PY'
           import json
           import pathlib
@@ -56,7 +56,7 @@ jobs:
           assert proof['status'] == 'INDEPENDENT_EXACT_NATIVE_JTREG_ARTIFACT_VERIFIED'
           assert proof['run_id'] == 46268823763
           assert proof['totalAssertions'] == 258140
-          assert proof['negativeTamperingControls'] == 12
+          assert proof['negativeTamperingControls'] == 13
           assert proof['sdkOpenRewrite'] == 'NOT_PROVEN'
           assert proof['fullReleaseAdmission'] == 'NOT_PROVEN'
           assert set(proof['suites']) == {
@@ -68,7 +68,7 @@ jobs:
               assert all(row['jtreg'] == 'PASSED'
                          for row in item['modes'].values()), name
           print('M3_ARCHIVED_JTR_EXECUTED_MODE_ATTESTATION_PASS modes=2 '
-                'suites=2 assertions=258140 negative=12')
+                'suites=2 assertions=258140 negative=13')
           PY
       - name: Preserve read-only evidence even on failure
         if: always()
