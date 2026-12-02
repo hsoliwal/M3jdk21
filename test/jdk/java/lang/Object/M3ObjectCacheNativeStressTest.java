@@ -24,10 +24,51 @@ public final class M3ObjectCacheNativeStressTest {
         if (!condition) throw new AssertionError(reason);
     }
 
+    /**
+     * Loads in this bootstrap-defined fixture's loader. Empty path entries
+     * mean the working directory; relative entries are made absolute.
+     * Preserve the VM's failure for an existing but unloadable candidate.
+     */
+    private static void loadNativeLibrary(String name) {
+        String paths = System.getProperty("java.library.path", "");
+        String fileName = System.mapLibraryName(name);
+        for (String directory : nativeLibraryPaths(paths, java.io.File.pathSeparatorChar)) {
+            java.nio.file.Path candidate =
+                    java.nio.file.Path.of(directory, fileName).toAbsolutePath();
+            if (java.nio.file.Files.exists(candidate)) {
+                System.load(candidate.toString());
+                return;
+            }
+        }
+        throw new UnsatisfiedLinkError("no " + name + " in java.library.path: " + paths);
+    }
+
+    /**
+     * Preserves path order and empty entries. Windows quotes protect embedded
+     * separators; on Unix a quotation mark is an ordinary filename character.
+     */
+    private static String[] nativeLibraryPaths(String paths, char separator) {
+        java.util.ArrayList<String> directories = new java.util.ArrayList<>();
+        StringBuilder directory = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < paths.length(); i++) {
+            char current = paths.charAt(i);
+            if (separator == ';' && current == '"') {
+                quoted = !quoted;
+            } else if (current == separator && !quoted) {
+                directories.add(directory.length() == 0 ? "." : directory.toString());
+                directory.setLength(0);
+            } else {
+                directory.append(current);
+            }
+        }
+        directories.add(directory.length() == 0 ? "." : directory.toString());
+        return directories.toArray(String[]::new);
+    }
+
     public static void main(String[] args) throws Exception {
-        // Boot-layer test class: System.loadLibrary would search sun.boot.library.path.
-        System.load(java.nio.file.Path.of(System.getProperty("java.library.path"),
-                System.mapLibraryName("M3ObjectCacheNativeStressTest")).toString());
+        // Keep System.load in this bootstrap class, not an application helper.
+        loadNativeLibrary("M3ObjectCacheNativeStressTest");
         boolean enabled = args.length == 1 && "enabled".equals(args[0]);
         check(M3Object.observationEnabled() == enabled, "startup observation policy");
 
