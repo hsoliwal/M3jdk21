@@ -91,3 +91,19 @@ retroactively edited by this new verifier hardening.
 This is read-only verification logic. It does not change the frozen native
 JTR artifact, Java methods, installed product image, canonical OpenRewrite
 recipe or release-admission flag.
+
+## Scope the JVM-mode check to the actual main action
+
+The archive verifier now isolates the single `#section:main` and its
+`----------rerun:` command, confirms a source-built `/bin/java` invocation,
+and checks exactly one standalone `-Xint` for interpreted mode (zero for
+normal mode) **inside that actual Java command**.
+
+The new **twelfth tampering control** removes the executed `-Xint`,
+adds a fake standalone `-Xint` elsewhere in the JTR, and recalculates
+the receipt's per-JTR SHA-256. Whole-file searches could incorrectly
+accept this fabrication; the command-scoped check must reject it.
+
+The original frozen native ZIP and published historical receipt stay
+unaltered. This is test-only hardening, not an installed-JDK rerun
+or any broader release qualification.
