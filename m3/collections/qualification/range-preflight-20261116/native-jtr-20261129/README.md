@@ -69,3 +69,23 @@ false-success build/jtreg records. `--self-test` performs the same ten
 intentional in-memory tampering checks exercised during this audit.
 The script's SHA/identity pins intentionally permit only this historical
 artifact, not an arbitrary newer run that has not been qualified.
+
+## Additional executed-JVM-mode attestation
+
+The evidence verifier now checks the **actual JVM command recorded in each
+JTR**: normal executions must omit the interpreter VM option, while both
+interpreter-mode JTRs must contain a standalone `-Xint` argument in the
+recorded Java invocation. A `test.java.opts` property or mode label alone
+is not sufficient evidence.
+
+The self-test now contains an **eleventh deliberate tampering case**: it
+removes the executed `-Xint` command argument and **recalculates the
+corresponding JTR SHA-256 in the JSON receipt**. The archive must still be
+refused. This controls false interpreter evidence even when ordinary
+per-JTR hash checks match. The historical `RECEIPT.json` correctly records
+ten negative controls performed at its original publication; it is not
+retroactively edited by this new verifier hardening.
+
+This is read-only verification logic. It does not change the frozen native
+JTR artifact, Java methods, installed product image, canonical OpenRewrite
+recipe or release-admission flag.
