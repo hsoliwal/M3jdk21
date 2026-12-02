@@ -7,6 +7,7 @@
  * @run junit SourceLaunchSelectionTest
  */
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,31 @@ class SourceLaunchSelectionTest {
         assertNull(run.exception(), run::toString);
         assertEquals("first", run.stdOut());
         assertEquals("p.First", run.result().programClass().getName());
+    }
+
+    @Test
+    void invalidFirstMainAllowsFilenameFallback(@TempDir Path root) throws Exception {
+        var file = Files.createDirectories(root.resolve("p")).resolve("Entry.java");
+        var source = """
+                package p;
+                class Helper { %s }
+                class Entry { public static void main(String[] args) { System.out.print("entry"); } }
+                """;
+        Files.writeString(file, source.formatted("public static int main(String[] args) { return 7; }"));
+        var preview = Run.of(file);
+        assertNull(preview.exception(), preview::toString);
+        assertEquals("entry", preview.stdOut());
+        assertEquals("p.Entry", preview.result().programClass().getName());
+
+        // A public instance main with String[] is eligible only when preview is enabled.
+        Files.writeString(file, source.formatted("public void main(String[] args) { System.out.print(\"helper\"); }"));
+        var launcher = Path.of(System.getProperty("java.home"), "bin",
+                System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java");
+        var process = new ProcessBuilder(launcher.toString(), file.toString())
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertEquals(0, process.waitFor(), output);
+        assertEquals("entry", output);
     }
 
     @Test
