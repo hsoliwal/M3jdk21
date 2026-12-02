@@ -107,3 +107,22 @@ accept this fabrication; the command-scoped check must reject it.
 The original frozen native ZIP and published historical receipt stay
 unaltered. This is test-only hardening, not an installed-JDK rerun
 or any broader release qualification.
+
+## Require the flag inside actual Java arguments, not the environment
+
+A further independently reproduced forged JTR left one standalone `-Xint`
+inside the **rerun environment preamble**, before the recorded `/bin/java`
+line, while removing the flag from the executed JVM arguments. The receipt
+was given a recomputed matching JTR hash, and the previous verifier accepted
+it. The corrected verifier now finds the unique source-built `/bin/java`
+line, the unique `MainWrapper` entrypoint and checks interpreter flags only
+between those bounds. Environment and compiler lines cannot supply VM mode.
+
+The **thirteenth deliberate negative control** constructs precisely this
+pre-Java forged `-Xint` and rebases its proof digest. The source-owned
+test must reject the fake while continuing to accept all four original
+native JTRs. Independent local equivalent-parser execution passed all
+13 controls; hosted verification remains a separate gate.
+
+The historical ZIP, historic `RECEIPT.json`, product Java and jtreg tests
+are not changed by this hardening.
