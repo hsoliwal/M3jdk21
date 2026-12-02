@@ -157,6 +157,16 @@ public class M3StringAtomHeapEqualityTest {
             expect(IndexOutOfBoundsException.class, () -> { boolean ignored = (boolean) chars.invoke(atom, units, range[0], range[1], UTF16); });
         }
         expect(IndexOutOfBoundsException.class, () -> { boolean ignored = (boolean) compact.invoke(atom, bytes, 0, 2, UTF16, LATIN); });
+        // The trusted mapped factory accepts a coder byte. Exercise the historical scalar
+        // convention with enough heap storage for all eight UTF-16 units and additional padding.
+        char[] spelling = {'u', 'n', 'k', 'n', 'o', 'w', 'n', '!'};
+        Object unusual = atom(spelling, 2, ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN, (byte) 2, 1);
+        byte[] padded = new byte[spelling.length * 4];
+        ByteBuffer view = ByteBuffer.wrap(padded).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < spelling.length; i++) view.putChar(i * 2, spelling[i]);
+        check((boolean) whole.invoke(unusual, padded, (byte) 2), "nonstandard coder scalar equality");
+        view.putChar(2, 'X');
+        check(!(boolean) whole.invoke(unusual, padded, (byte) 2), "nonstandard coder scalar inequality");
         check(!(boolean) whole.invoke(atom, bytes, LATIN), "whole length");
         check(!(boolean) chars.invoke(atom, units, 0, 1, LATIN), "char length");
         check(!(boolean) latin.invoke(atom, bytes, 0, 1, LATIN), "Latin-1 length");

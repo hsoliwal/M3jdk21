@@ -594,8 +594,14 @@ final class M3StringAtom extends M3StringOwner {
 
     boolean contentEquals(byte[] compactValue, byte valueCoder) {
         if (valueCoder != coder || (compactValue.length >> valueCoder) != length) return false;
-        return matchesBytes(compactValue, 0, length,
-                valueCoder == String.LATIN1 ? String.LATIN1 : String.UTF16);
+        if (valueCoder == String.LATIN1 || valueCoder == String.UTF16) {
+            return matchesBytes(compactValue, 0, length, valueCoder);
+        }
+        // A nonstandard coder has no matching raw array layout.
+        for (int i = 0; i < length; i++) {
+            if (StringUTF16.charAt(compactValue, i) != charAt(i)) return false;
+        }
+        return true;
     }
 
     /** Compare a checked heap slice while retaining the native payload through the last read. */
