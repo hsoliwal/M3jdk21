@@ -2213,11 +2213,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am             -Dsurefire.failIfNoSpecifiedTests=false             -Dtest=jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest,jdk.m3.collections.FilteredMasterTreePlanTest,jdk.m3.collections.FilteredSortedIteratorPlanTest,jdk.m3.collections.IndexedLiveSortedSpliteratorTest,jdk.m3.collections.FilteredDequesTest,jdk.m3.collections.FilteredListsOwnerSetTest             test
+          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am             -Dsurefire.failIfNoSpecifiedTests=false             -Dtest=jdk.m3.collections.FilteredCursorStateTest,jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest,jdk.m3.collections.FilteredMasterTreePlanTest,jdk.m3.collections.FilteredSortedIteratorPlanTest,jdk.m3.collections.IndexedLiveSortedSpliteratorTest,jdk.m3.collections.FilteredDequesTest,jdk.m3.collections.FilteredListsOwnerSetTest             test
           python3 - <<'PY'
           import pathlib
           import xml.etree.ElementTree as ET
-          expected = {'jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest': 4, 'jdk.m3.collections.FilteredMasterTreePlanTest': 2, 'jdk.m3.collections.FilteredSortedIteratorPlanTest': 5, 'jdk.m3.collections.IndexedLiveSortedSpliteratorTest': 1, 'jdk.m3.collections.FilteredDequesTest': 3, 'jdk.m3.collections.FilteredListsOwnerSetTest': 1}
+          expected = {'jdk.m3.collections.FilteredCursorStateTest': 1, 'jdk.m3.collections.FilteredMasterPredicatePlanLifecycleTest': 4, 'jdk.m3.collections.FilteredMasterTreePlanTest': 2, 'jdk.m3.collections.FilteredSortedIteratorPlanTest': 5, 'jdk.m3.collections.IndexedLiveSortedSpliteratorTest': 1, 'jdk.m3.collections.FilteredDequesTest': 3, 'jdk.m3.collections.FilteredListsOwnerSetTest': 1}
           for name, count in expected.items():
               module = 'arrays' if name.startswith('jdk.m3.arrays.') else 'collections'
               reports = pathlib.Path('m3') / module / 'target/surefire-reports'
@@ -2276,6 +2276,22 @@ jobs:
               assert all(c.get('classname') == name and not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) for c in cases), name
           print('M3_SELECTED_REPORTS_PASS classes=' + str(len(expected)) + ' tests=' + str(sum(expected.values())))
           PY
+
+      - name: Existing filtered cursor state with required index-mask JNI
+        shell: bash
+        run: |
+          set -euo pipefail
+          native="$RUNNER_TEMP/m3-cursor-native"
+          mkdir -p "$native"
+          gcc -std=c11 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fPIC -shared \
+            -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
+            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
+            -o "$native/libm3_collections_mask.so"
+          for mode in -Xmixed -Xint; do
+            java "$mode" -ea -Xcheck:jni -Xss256k -Djava.library.path="$native" \
+              -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+              jdk.m3.collections.FilteredCursorStateNativeProof
+          done
 
   doops-entryless-receiver__receiver-java21-jni:
     name: "DOOPS entryless Java21 JNI receiver / receiver-java21-jni"
