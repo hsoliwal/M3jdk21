@@ -18032,6 +18032,148 @@
         },
         "source_state": "experimental",
         "observation": "Twenty-five current type owners and module-info.java are source-only inventory. SharedRelatedLexemeCatalog remains owned by synexia.lexicons.related-source-range. Existing historical source references, especially m3.p0-view-dependencies, are unchanged. This record establishes a stable inventory ID, not relocation semantics or a completed migration."
+      },
+      {
+        "id": "m3.collections.strategy-entry-generation",
+        "kind": "specialization",
+        "status": "pending",
+        "reason": "Retire removed/repositioned entry facades permanently using lazy primitive slot generations; review candidate only, no installed-JDK promotion.",
+        "sources": [
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": "601aca34725b6e821a0ad387f5afcf91050237a7",
+            "module": "jdk.m3.collections",
+            "path": "src/jdk.m3.collections/providers/classes/jdk/internal/m3/collections/StrategyHashMap.java",
+            "symbol": "jdk.internal.m3.collections.StrategyHashMap",
+            "signatures": [],
+            "sha256": "2c7a5c1feee057bb05360bab68874e001246e0a41b806cd9932ec7f5f919f6dd",
+            "git_blob_sha1": "d90634b3f96fcdef9f46e08e93ccb6af42aa2d10",
+            "fingerprint": null,
+            "revision_role": "pinned"
+          },
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": "601aca34725b6e821a0ad387f5afcf91050237a7",
+            "module": "jdk.m3.collections",
+            "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LinkedListMultimap.java",
+            "symbol": "jdk.internal.m3.collections.LinkedListMultimap",
+            "signatures": [],
+            "sha256": "cf01a90c5ee95739c55f6be782ec89aab5526696642f46b5a3a2738f2075f2d6",
+            "git_blob_sha1": "e504642019e251adcec7f53307b770b52d471549",
+            "fingerprint": null,
+            "revision_role": "pinned"
+          }
+        ],
+        "targets": [
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": null,
+            "module": "jdk.m3.collections",
+            "path": "src/jdk.m3.collections/providers/classes/jdk/internal/m3/collections/StrategyHashMap.java",
+            "symbol": "jdk.internal.m3.collections.StrategyHashMap",
+            "signatures": [],
+            "sha256": "42163dbe7b4e955eeeeccf2198d1b5bdc1f3a5f8b73f22ca6f8e3ff471253c4f",
+            "git_blob_sha1": "48eeadc5371d6962014258a50113f90e62a65b1a",
+            "fingerprint": null,
+            "revision_role": "candidate"
+          }
+        ],
+        "owner": "jdk.internal.m3.collections.StrategyHashMap",
+        "identity": {
+          "namespace": "Existing internal provider owner, public descriptors and package are unchanged.",
+          "generation": "Lazy long[] lane and monotonic counter disambiguate reused slots; no stored per-entry object."
+        },
+        "contract": {
+          "differences": [
+            "Correct the existing documented stale-entry contract: removing and reinserting the identical key must not revive its old entry facade."
+          ],
+          "compatibility_obligations": [
+            "Preserve null, strategy callbacks, value updates, iteration, fail-fast and adapter behavior.",
+            "Entries retaining their slot remain live; retired entries retain their last observed value and refuse writes.",
+            "No new concurrency guarantee or exported API."
+          ],
+          "public_surface": [
+            "Unchanged StrategyHashMap public/protected descriptors."
+          ]
+        },
+        "format": {
+          "schema": null,
+          "abi": "No public method or JNI symbol change. Private long[]/long state only.",
+          "bootstrap": "Existing jdk.m3.collections provider source root; no new dependency or module."
+        },
+        "dependencies": [
+          {
+            "id": "jdk.m3.collections.eclipse.api.block.HashingStrategy",
+            "resolution": "resolved",
+            "reason": "Existing actual strategy and adapter implementation is reused."
+          }
+        ],
+        "materialization": {
+          "admission": "Actual canonical OpenRewrite execution of sealed preimages before receiving product postimages.",
+          "joins": "Stage parallel arrays before publishing; reserve generation space before structural mutation.",
+          "outputs": "Same map and transient entry API.",
+          "cached_facts": "8 bytes per table slot after first facade; plain-map operations retain no generation array."
+        },
+        "recipe": {
+          "id": "com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe",
+          "version": "m3jdk21-strategy-entry-generation-20261203",
+          "path": null,
+          "sha256": null,
+          "canonical_repository": "hsoliwal/com.synexia",
+          "canonical_path": "synexia-openrewrite-recipes/recipe-crates/m3jdk21-skia-gn-image-20261118/strategy-entry-generation-20261203",
+          "preconditions": [
+            "Exact complete Java manifest and provider path admission.",
+            "Actual Java AST execution, fixed point, source drift and missing/duplicate refusal.",
+            "Provider tests and actual adapter dependency closure; no replacement stubs."
+          ],
+          "rollback": "Separately reviewed exact-preimage successor; never overwrite intervening source changes."
+        },
+        "tests": [
+          {
+            "id": "strategy-entry-generation",
+            "receipt": "https://github.com/hsoliwal/com.synexia/tree/codex/m3-strategy-entry-generation-20261203/synexia-openrewrite-recipes/recipe-crates/m3jdk21-skia-gn-image-20261118/strategy-entry-generation-20261203"
+          }
+        ],
+        "provenance": {
+          "license": "Apache-2.0; retain original first-party notices and existing fastutil design attribution.",
+          "publication": "Maintenance of existing public provider source and tests.",
+          "copied_code": true,
+          "donor_boundary": "Adapt the existing first-party LinkedListMultimap primitive generation/staged-allocation pattern. No external challenge solution copied."
+        },
+        "sync": {
+          "source_revision": "601aca34725b6e821a0ad387f5afcf91050237a7",
+          "target_revision": "601aca34725b6e821a0ad387f5afcf91050237a7",
+          "direction": "source-to-target",
+          "target_adaptations": [
+            "Allocate generation storage lazily, preserve identities of unmoved slots, retire moved/reused identities."
+          ],
+          "pending": [
+            "Hosted exact-head verification",
+            "Full source-built JDK and cross-platform acceptance",
+            "Complete ancestry/branch audit; installed-source audit remains HOLD"
+          ],
+          "conflicts": []
+        },
+        "lineage": {
+          "previous_sources": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": "601aca34725b6e821a0ad387f5afcf91050237a7",
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/providers/classes/jdk/internal/m3/collections/StrategyHashMap.java",
+              "symbol": "jdk.internal.m3.collections.StrategyHashMap",
+              "signatures": [],
+              "sha256": "2c7a5c1feee057bb05360bab68874e001246e0a41b806cd9932ec7f5f919f6dd",
+              "git_blob_sha1": "d90634b3f96fcdef9f46e08e93ccb6af42aa2d10",
+              "fingerprint": null,
+              "revision_role": "pinned"
+            }
+          ],
+          "supersedes": []
+        },
+        "source_state": "partial",
+        "observation": "Existing StrategyHashMap was absent from migration.records at the pinned base. This pending entry records its actual internal provider identity; it does not rename or export the class, advance the naming queue, or waive the historical source audit."
       }
     ]
   },
