@@ -79,6 +79,19 @@ jobs:
                    p.suffix == '.class')) for p in members
               ):
                   raise RuntimeError(f'Unexpected patch members: {members}')
+              owners = {f'{package}.{member.stem}' for member in members}
+              forbidden = {'com.sun.xml.internal.stream.util.BufferAllocator',
+                           'com.sun.xml.internal.stream.util.ThreadLocalBufferAllocator'}
+              analysis = run(['jdeps', '-verbose:class', '-filter:none', '--ignore-missing-deps',
+                              *members], capture_output=True, text=True, check=True)
+              edges = {(fields[0], fields[2]) for line in analysis.stdout.splitlines()
+                       if len(fields := line.split()) >= 3 and fields[1] == '->' and fields[0] in owners}
+              missing = owners - {source for source, target in edges}
+              if missing:
+                  raise RuntimeError(f'jdeps did not analyze {sorted(missing)}')
+              blocked = sorted((source, target) for source, target in edges if target in forbidden)
+              if blocked:
+                  raise RuntimeError(f'XSLTC links directly to a StAX allocator: {blocked}')
               verifier = root / 'VerifyTranslate.java'
               verifier.write_text('''
           import java.security.MessageDigest;
