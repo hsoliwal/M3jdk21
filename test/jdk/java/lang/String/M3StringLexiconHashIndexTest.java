@@ -14,7 +14,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -114,20 +113,29 @@ public class M3StringLexiconHashIndexTest {
         digest.update(image.array(), 64, image.capacity() - 64);
         byte[] sum = digest.digest();
         for (int i = 0; i < sum.length; i++) image.put(32 + i, sum[i]);
-        Path file = Files.createTempFile("m3-string-lexicon-hash-", ".m3lex");
-        Files.write(file, image.array());
-        return file;
+        // jtreg cleans its working directory after this othervm process exits.
+        Path file = Files.createTempFile(Path.of("."), "m3-string-lexicon-hash-", ".m3lex");
+        return writeImage(file, image.array());
     }
 
-    // A live Lexicon keeps its image mapped until it is collected, and Lexicon has
-    // no unmap API. Windows refuses to delete a file that still has a mapped view,
-    // so there the image is left in the test's temporary directory. On any other
-    // platform a failed delete still fails the test.
-    private static void deleteImage(Path image) throws IOException {
+    private static Path writeImage(Path image, byte[] bytes) throws IOException {
         try {
+            return Files.write(image, bytes);
+        } catch (IOException writeFailure) {
+            try {
+                deleteImage(image, false);
+            } catch (IOException cleanupFailure) {
+                writeFailure.addSuppressed(cleanupFailure);
+            }
+            throw writeFailure;
+        }
+    }
+
+    private static void deleteImage(Path image, boolean mappingAttempted) throws IOException {
+        // Even a failed open can leave a mapping alive on Windows. Leave those
+        // images in the jtreg working directory until the test JVM exits.
+        if (!mappingAttempted || !System.getProperty("os.name").startsWith("Windows")) {
             Files.deleteIfExists(image);
-        } catch (FileSystemException mapped) {
-            if (!System.getProperty("os.name").startsWith("Windows")) throw mapped;
         }
     }
 
@@ -212,12 +220,12 @@ public class M3StringLexiconHashIndexTest {
                             "binary fallback row " + i);
                 }
             } finally {
-                deleteImage(shortImage);
+                deleteImage(shortImage, true);
             }
             System.out.println("M3_STRING_LEXICON_HASH_PASS checks=" + checks
                     + " words=" + words.size());
         } finally {
-            deleteImage(image);
+            deleteImage(image, true);
         }
     }
 }
