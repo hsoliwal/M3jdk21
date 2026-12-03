@@ -1,0 +1,73 @@
+{
+  "schema": "m3.collections.native-jtreg-proof.v1",
+  "qualification": "PASS_FOCUSED_INSTALLED_M3JDK21_RANGE_ONLY",
+  "run": {
+    "repository": "hsoliwal/M3jdk21",
+    "workflow_run_id": 46268823763,
+    "workflow_run_url": "https://github.com/hsoliwal/M3jdk21/actions/runs/46268823763",
+    "head_sha": "e35030bb217b0978803f433c2d75ab2870757edb",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15317521331,
+    "name": "m3-range-native-jtreg-46268823763-1",
+    "sha256": "d0adb2ed5238c976c26b591d2b2899ee612b7f039a93e09b1e58f5c71be2bf8d"
+  },
+  "source": {
+    "owner_path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java",
+    "owner_git_blob": "f51f4e8f1f020b37fc75533eca4be1788f43111e",
+    "test_paths": [
+      {
+        "path": "test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java",
+        "git_blob": "91ec27cbbdd8386f53f7c4596c3771cf45be710b"
+      },
+      {
+        "path": "test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java",
+        "git_blob": "901783a2e532e7454548a34ec4b233af50918c56"
+      }
+    ]
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "amd64",
+    "runtime": "source-built OpenJDK 21.0.14-internal fastdebug",
+    "jtreg": "8.2.1 dev 0"
+  },
+  "suites": [
+    {
+      "name": "CollectionViewsRangeCompatibilityTest",
+      "per_mode_assertions": 46,
+      "jtr_sha256": {
+        "normal": "be2042ea9d8e783cff0e13e993a9027e4a4574b71a24c015204d6a91c8dc96f3",
+        "interpreter": "247f07006b66369b388d21cd0e6ca897ce50e7a1dd9366cc952bf3210f1a2329"
+      },
+      "actual_jtreg_result": "Passed"
+    },
+    {
+      "name": "CollectionViewsRangeRandomizedTest",
+      "per_mode_assertions": 129024,
+      "jtr_sha256": {
+        "normal": "2b6a72c059472b0456e13d37e9c0b4ac2e5e5eb7b9a7b479bbde39370a52a0dd",
+        "interpreter": "e45e9bed6ab606f5b72dbc61e0bc5f38dc8683078cbdc2f57213213f9f750b95"
+      },
+      "actual_jtreg_result": "Passed"
+    }
+  ],
+  "modes": [
+    "normal",
+    "interpreter"
+  ],
+  "total_assertions": 258140,
+  "negative_tampering_controls": 10,
+  "verification_date_utc": "2026-12-02",
+  "verification_scope": "Archived four actual JTRs and two proof JSON files, source-build logs and exact GitHub artifact digest; independent read-only local verification",
+  "unproven": {
+    "canonical_openrewrite_sdk": true,
+    "full_release_admission": true,
+    "source_compatibility_policy": true,
+    "cross_platform_images": true,
+    "full_JCK_JNI": true
+  },
+  "verification_script_git_blob": "e86f98255ff08e3fe0682218c35ab990059205ac",
+  "reproducibility_command": "python3 m3/collections/qualification/range-preflight-20261116/native-jtr-20261129/verify_dual_native_jtreg.py path/to/original.zip --self-test"
+}
