@@ -6,8 +6,16 @@
  * @run main/othervm ReentrantFailedAttemptRecoveryProbe
  */
 import java.util.Set;
-import jdk.m3.parallel.*;
-import jdk.m3.parallel.spi.*;
+import jdk.m3.parallel.Backend;
+import jdk.m3.parallel.Grid1D;
+import jdk.m3.parallel.IntBuffer;
+import jdk.m3.parallel.KernelId;
+import jdk.m3.parallel.Plan;
+import jdk.m3.parallel.Result;
+import jdk.m3.parallel.Transfer;
+import jdk.m3.parallel.spi.BackendProvider;
+import jdk.m3.parallel.spi.DeviceProgram;
+import jdk.m3.parallel.spi.Probe;
 
 /** Independent recovery test; not the original Maven-emitted re-entry test. */
 public final class ReentrantFailedAttemptRecoveryProbe {
@@ -72,7 +80,9 @@ public final class ReentrantFailedAttemptRecoveryProbe {
             p.trigger = true;
             in.set(0, 20);
             try { plan.execute(); throw new AssertionError("outer failure missing"); }
-            catch (RuntimeException | Error e) { check(e == (fatal ? ERROR : EXCEPTION), "failure identity"); }
+            catch (RuntimeException | Error e) {
+                check(e == (fatal ? ERROR : EXCEPTION), "failure identity");
+            }
             p.trigger = false;
             check(p.nested != null && p.nested.launch() == 2, "nested completed");
             check(plan.session().launches() == 2 && plan.isOpen(), "count and ownership");
@@ -83,7 +93,8 @@ public final class ReentrantFailedAttemptRecoveryProbe {
             boolean uploadRefused = rejected(() -> p.nested.upload(out));
             int calls = p.transfers - before;
             good = download && uploadRefused && value == -777 && calls == 0;
-            System.out.printf("%s/%s: nestedDownloadRefused=%s nestedUploadRefused=%s host=%d calls=%d%n",
+            System.out.printf(
+                    "%s/%s: nestedDownloadRefused=%s nestedUploadRefused=%s host=%d calls=%d%n",
                     upload ? "UPLOAD" : "LAUNCH", fatal ? "ERROR" : "EXCEPTION", download,
                     uploadRefused, value, calls);
             check(rejected(() -> first.download(out)), "earliest result superseded");
