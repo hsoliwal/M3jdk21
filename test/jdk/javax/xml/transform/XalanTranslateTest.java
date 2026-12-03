@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.transform.Templates;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
@@ -82,6 +85,8 @@ public class XalanTranslateTest {
         }
         checkSingletonLengths();
         checkConcurrentTranslations();
+        checkVirtualThreadResults();
+        checkInterleavedParser(templates);
         // Exercise every UTF-16 unit directly, including units which cannot occur in XML.
         for (int i = Character.MIN_VALUE; i <= Character.MAX_VALUE; i++) {
             String s = String.valueOf((char)i);
@@ -150,6 +155,53 @@ public class XalanTranslateTest {
             for (var task : tasks) {
                 task.get();
             }
+        }
+    }
+
+    private static void checkVirtualThreadResults() throws Exception {
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            var tasks = new ArrayList<Future<?>>();
+            for (int i = 0; i < 32; i++) {
+                char tag = (char) ('A' + i);
+                tasks.add(threads.submit(() -> {
+                    String original = tag + "-Ω-";
+                    String saved = BasisLibrary.translateF(original, "-", "_");
+                    String larger = original.repeat(128);
+                    check(BasisLibrary.translateF(larger, "-", ""), larger.replace("-", ""));
+                    check(BasisLibrary.translateF(original, "Ω", "?"), tag + "-?-");
+                    check(saved, tag + "_Ω_");
+                    return null;
+                }));
+            }
+            for (var task : tasks) {
+                task.get();
+            }
+        }
+    }
+
+    private static void checkInterleavedParser(Templates templates) throws Exception {
+        String first = "a-Ω".repeat(50);
+        String last = "x-中".repeat(1024);
+        var reader = XMLInputFactory.newDefaultFactory().createXMLStreamReader(
+                new StringReader("<root><v>" + first + "</v><v>" + last + "</v></root>"));
+        try {
+            reader.nextTag();
+            reader.nextTag();
+            String parsed = reader.getElementText();
+            check(parsed, first);
+            // Keep the stream reader open while a compiled transform runs on this thread.
+            var transformer = templates.newTransformer();
+            transformer.setParameter("v", parsed);
+            transformer.setParameter("f", "-");
+            transformer.setParameter("t", "");
+            var output = new StringWriter();
+            transformer.transform(new StreamSource(new StringReader("<e/>")), new StreamResult(output));
+            reader.nextTag();
+            check(reader.getElementText(), last);
+            if (reader.nextTag() != XMLStreamConstants.END_ELEMENT) throw new AssertionError("open root");
+            check(output.toString(), first.replace("-", ""));
+        } finally {
+            reader.close();
         }
     }
 }

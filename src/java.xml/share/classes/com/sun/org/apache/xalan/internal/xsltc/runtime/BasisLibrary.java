@@ -40,8 +40,7 @@ import com.sun.org.apache.xml.internal.dtm.ref.DTMNodeProxy;
 import com.sun.org.apache.xml.internal.serializer.NamespaceMappings;
 import com.sun.org.apache.xml.internal.serializer.SerializationHandler;
 import com.sun.org.apache.xml.internal.utils.XML11Char;
-import com.sun.xml.internal.stream.util.BufferAllocator;
-import com.sun.xml.internal.stream.util.ThreadLocalBufferAllocator;
+import java.lang.ref.SoftReference;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.FieldPosition;
@@ -355,9 +354,9 @@ public final class BasisLibrary {
             return EMPTYSTRING;
     }
 
-    // Match the small and medium char-array buckets in the XML stream allocator.
-    private static final int TRANSLATE_SMALL_BUFFER_SIZE = 128;
-    private static final int TRANSLATE_MEDIUM_BUFFER_SIZE = 2048;
+    private static final int TRANSLATE_BUFFER_LIMIT = 2048;
+    // Each translating thread can retain one reclaimable array, bounded by TRANSLATE_BUFFER_LIMIT.
+    private static final ThreadLocal<SoftReference<char[]>> translateBuffer = new ThreadLocal<>();
 
     /**
      * XSLT Standard function translate().
@@ -376,7 +375,7 @@ public final class BasisLibrary {
         if (froml == 0) {
             return new String(value);
         }
-        if (froml == 1 && valuel <= TRANSLATE_MEDIUM_BUFFER_SIZE) {
+        if (froml == 1 && valuel <= TRANSLATE_BUFFER_LIMIT) {
             return translateOne(value, from.charAt(0), to, tol, valuel);
         }
         return translateMany(value, from, to, froml, tol, valuel);
@@ -435,15 +434,12 @@ public final class BasisLibrary {
         if (first == length || (toLength != 0 && needle == to.charAt(0))) {
             return new String(value);
         }
-        // Share the XML module's thread-local cache. Checking out a buffer removes it
-        // from its bucket, so a parser using the same thread can keep its own lease.
-        BufferAllocator allocator = ThreadLocalBufferAllocator.getBufferAllocator();
-        int capacity = length <= TRANSLATE_SMALL_BUFFER_SIZE ? TRANSLATE_SMALL_BUFFER_SIZE
-                                                           : TRANSLATE_MEDIUM_BUFFER_SIZE;
-        char[] buffer = allocator.getCharBuffer(length);
-        // A bucket may contain an array shorter than this request.
+        SoftReference<char[]> cached = translateBuffer.get();
+        char[] buffer = cached == null ? null : cached.get();
         if (buffer == null || buffer.length < length) {
+            int capacity = Math.max(16, Integer.highestOneBit(length - 1) << 1);
             buffer = new char[capacity];
+            translateBuffer.set(new SoftReference<>(buffer));
         }
         try {
             // The first matched unit is either deleted or replaced. Copy the ranges
@@ -475,9 +471,7 @@ public final class BasisLibrary {
             }
             return new String(buffer, 0, used);
         } finally {
-            // A later XML reader can receive this array.
             Arrays.fill(buffer, 0, length, '\0');
-            allocator.returnCharBuffer(buffer);
         }
     }
 
