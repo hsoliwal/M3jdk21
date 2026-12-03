@@ -870,6 +870,62 @@ public final class ObjectStream<T> {
                 replayable);
     }
 
+    /**
+     * Ordered fixed-size batch fold using one reusable array rather than a List per batch.
+     *
+     * <p>Scratch is one Object[width] per open traversal. Integer offsets select
+     * the occupied prefix; references are cleared even if callbacks fail.
+     * DROP removes an incomplete tail before any client callbacks execute.</p>
+     */
+    public <A, R> ObjectStream<R> batchFold(int width, TailPolicy policy,
+            Supplier<? extends A> initializer,
+            BiConsumer<? super A, ? super T> accumulator,
+            Function<? super A, ? extends R> finisher) {
+        requireWidth(width);
+        Objects.requireNonNull(policy, "policy");
+        Objects.requireNonNull(initializer, "initializer");
+        Objects.requireNonNull(accumulator, "accumulator");
+        Objects.requireNonNull(finisher, "finisher");
+        return new ObjectStream<>(() -> {
+            final Object[] scratch = new Object[width];
+            Stream<T> upstream = stream();
+            final Iterator<T> input;
+            try { input = upstream.iterator(); }
+            catch (RuntimeException | Error failure) {
+                try { upstream.close(); }
+                catch (RuntimeException | Error closeFailure) {
+                    if (failure != closeFailure) failure.addSuppressed(closeFailure);
+                }
+                throw failure;
+            }
+            Spliterator<R> folded = new Spliterators.AbstractSpliterator<>(
+                    Long.MAX_VALUE, Spliterator.ORDERED) {
+                @Override public boolean tryAdvance(Consumer<? super R> action) {
+                    Objects.requireNonNull(action, "action");
+                    int count = 0;
+                    try {
+                        while (count < width && input.hasNext()) {
+                            scratch[count] = input.next();
+                            count++;
+                        }
+                        if (count == 0) return false;
+                        if (count < width && policy == TailPolicy.DROP) return false;
+                        A state = initializer.get();
+                        for (int offset = 0; offset < count; offset++) {
+                            @SuppressWarnings("unchecked") T value = (T) scratch[offset];
+                            accumulator.accept(state, value);
+                        }
+                        action.accept(finisher.apply(state));
+                        return true;
+                    } finally {
+                        java.util.Arrays.fill(scratch, 0, count, null);
+                    }
+                }
+            };
+            return StreamSupport.stream(folded, false).onClose(upstream::close);
+        }, replayable);
+    }
+
     /** Full sliding windows only; ring scratch is O(width) and each emitted window is an immutable copy. */
     public ObjectStream<List<T>> window(int width) {
         requireWidth(width);
