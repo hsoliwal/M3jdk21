@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3JDK21 category-decision receiver
+on:
+  pull_request:
+    paths:
+      - 'm3/tooling/category-decision-receiver/**'
+      - '.github/workflows/m3-category-decision-receiver.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven Java 21 strict compiler plus JUnit
+        run: mvn -B -ntp -f m3/tooling/category-decision-receiver/pom.xml clean verify
+      - name: Catalogue source-identity verification
+        run: >-
+          java -cp m3/tooling/category-decision-receiver/target/classes
+          com.m3.tooling.category.M3CategoryDecisionRecipe
+          --verify m3/tooling/category-decision-receiver/catalogue/CATEGORY_REVIEW.tsv
+      - name: Require exact unskipped JUnit receipt
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("m3/tooling/category-decision-receiver/target/surefire-reports/TEST-com.m3.tooling.category.M3CategoryDecisionRecipeTest.xml")
+          if not p.is_file():
+              raise SystemExit(f"missing executed JUnit receipt: {p}")
+          s = ET.parse(p).getroot()
+          totals = {k: int(s.get(k, "0")) for k in ("tests", "failures", "errors", "skipped")}
+          print("M3_CATEGORY_DECISION_JUNIT", totals)
+          if totals != {"tests": 1, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit("missing or non-clean category decision proof")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m3-category-decision-receipt
+          if-no-files-found: warn
+          path: m3/tooling/category-decision-receiver/target/surefire-reports/

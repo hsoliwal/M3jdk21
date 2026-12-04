@@ -105,7 +105,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p m3/tooling/lane28/target/image
-          bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=fastdebug --with-jvm-variants=server --enable-warnings-as-errors 2>&1 | tee m3/tooling/lane28/target/image/configure.log
+          skia_root="$GITHUB_WORKSPACE/src/jdk.m3.graphics/share/native/libm3graphics/skia"
+          for fetcher in gn ninja; do
+            python3 "$skia_root/bin/fetch-$fetcher"
+          done
+          bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=fastdebug --with-jvm-variants=server --enable-warnings-as-errors --with-skia=bundled --with-gn="$skia_root/bin/gn" --with-ninja="$skia_root/third_party/ninja/ninja" 2>&1 | tee m3/tooling/lane28/target/image/configure.log
           make JOBS=2 images 2>&1 | tee m3/tooling/lane28/target/image/build.log
       - name: Qualify compiled kernels and M3 interpreter boundary
         env:

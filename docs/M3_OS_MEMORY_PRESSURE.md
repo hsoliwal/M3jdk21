@@ -80,3 +80,45 @@ Canonical Maven/OpenRewrite JUnit, the complete installed JDK image,
 Windows/Apple/Android/BSD implementations and controlled performance/energy
 measurements remain **HOLD** until independently executed. Merging this
 additive OS-source packet does not itself validate those backends.
+
+## Additive inherited cgroup-v2 hard-limit evidence (2026-12-02)
+
+`OSMemoryPressure.sampleHierarchy()` is an **optional, caller-driven read-only**
+query. It retains the existing `sample()` PSI snapshot as `leaf()` and scans at
+most 64 visible non-root cgroup ancestors for `memory.current` and
+`memory.max`. The new `HierarchyBudget` reports both: the smallest measured
+remaining hard-limit headroom (bytes, saturated at zero when overcommitted),
+and the highest utilization ratio, which may come from a different ancestor.
+It never uses a parent's subtree usage as the leaf's own cgroup usage.
+
+The Linux kernel defines `memory.current` as usage including descendants,
+and `memory.max` as a hard cgroup limit. Parent counters may include siblings;
+thus the numbers are contextual **advisory evidence**, not a reservation,
+OOM prediction, safe allocation guarantee, or signal to evict live Java
+objects. In contrast, `memory.high` is a reclaim/throttling threshold and
+is intentionally **not** interpreted as a hard allocation limit here.
+
+`complete()` means all readable non-root levels **visible under the supplied
+cgroup mount** were scanned. Namespace roots may hide ancestors outside the
+mount; a malformed/missing counter, inaccessible level, or depth over 64
+returns `complete=false` without falsely declaring an unconstrained host.
+If no finite `memory.max` can be established, `minimumHeadroomBytes()` is
+-1 and `maxUsageRatio()` is NaN. Unqualified platforms remain unavailable.
+
+Existing `Snapshot` signatures, scope and PSI parsing are preserved; the
+existing reader now shares its canonical, symlink-guarded membership resolver
+with the hierarchy reader. All I/O remains synchronous and bounded; the
+result is not a coherent atomic kernel snapshot because cgroup membership and
+limits may change between file reads. No background poller, JNI call,
+OS accelerated backend, new eviction policy, or mandatory collection module
+dependency is introduced.
+
+**Evidence:** exact old source, intermediate private-method resolver refactor,
+and final source each compiled with Java 21. The existing 100,048-check PSI
+corpus was preserved across the stages; the final source additionally passed
+4,851 hierarchy assertions under both JIT and `-Xint`. Strict public
+`javap` descriptor subset parity is enforced for the preexisting API. Hosted
+CI, full JDK image, native device qualification and pressure-driven cache
+policy integration require separate completed receipts.
+
+Kernel specification: https://docs.kernel.org/admin-guide/cgroup-v2.html

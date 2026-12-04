@@ -174,8 +174,8 @@ public class M3StringFactsCompositionTest {
         } else if (flatOwnerName.equals("java.lang.M3StringImmediate")) {
             immediateOracles++;
         } else {
-            throw new AssertionError(
-                    label + " flat oracle is not a scalar owner: " + flatOwner.getClass());
+            throw new AssertionError(label + " flat oracle is not a scalar owner: "
+                    + flatOwner.getClass());
         }
         if (M3_OWNER.get(composedBody).getClass().getName().equals("java.lang.M3StringTuple")) {
             tupleOwnerComparisons++;

@@ -1,6 +1,7 @@
 /*
  * @(#)M3JavaBigDecimalFromCharArray.java
  * Copyright © 2024 Werner Randelshofer, Switzerland. MIT License.
+ * Modified 2026 by Hitesh Soliwal and contributors: reject discarded exponent digits.
  */
 package jdk.internal.math;
 
@@ -113,6 +114,9 @@ final class M3JavaBigDecimalFromCharArray extends M3AbstractBigDecimalParser {
                     // Guard against overflow
                     if (expNumber < MAX_EXPONENT_NUMBER) {
                         expNumber = 10 * (expNumber) + digit;
+                    } else {
+                        // A discarded digit could make an invalid exponent appear in range.
+                        illegal = true;
                     }
                     ch = charAt(str, ++index, endIndex);
                     digit = (char) (ch - '0');
@@ -232,6 +236,9 @@ final class M3JavaBigDecimalFromCharArray extends M3AbstractBigDecimalParser {
                 // Guard against overflow
                 if (expNumber < MAX_EXPONENT_NUMBER) {
                     expNumber = 10 * (expNumber) + digit;
+                } else {
+                    // A discarded digit could make an invalid exponent appear in range.
+                    illegal = true;
                 }
                 ch = charAt(str, ++index, endIndex);
                 digit = (char) (ch - '0');
@@ -243,7 +250,10 @@ final class M3JavaBigDecimalFromCharArray extends M3AbstractBigDecimalParser {
         } else {
             exponentIndicatorIndex = endIndex;
         }
-        illegal |= integerPartIndex == decimalPointIndex && decimalPointIndex == exponentIndicatorIndex;
+        // A decimal point is not a significand digit, including after a sign.
+        int digitCount = significandEndIndex - integerPartIndex
+                - (decimalPointIndex < significandEndIndex ? 1 : 0);
+        illegal |= digitCount == 0;
         checkParsedBigDecimalBounds(illegal, index, endIndex, digitCountWithoutLeadingZeros, exponent);
 
         return valueOfBigDecimalString(str, nonZeroIntegerPartIndex, decimalPointIndex, nonZeroFractionalPartIndex, exponentIndicatorIndex, isNegative, (int) exponent

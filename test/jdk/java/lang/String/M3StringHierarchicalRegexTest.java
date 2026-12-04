@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
 
 public final class M3StringHierarchicalRegexTest {
     private record RouteCase(String value, String regex, boolean accessExpected,
-            boolean readsRequired, int[] refusingRelationAtoms,
-            boolean interrupted, String label) { }
+            boolean readsRequired, int[] refusingRelationAtoms, boolean interrupted,
+            String label) { }
 
     /**
      * Proxy wraps the existing Access API; it never fabricates an M3 owner or a regex result.
@@ -104,8 +104,8 @@ public final class M3StringHierarchicalRegexTest {
                 String value = String.join("", required.substring(0, required.length() - 1),
                         unit, required.substring(required.length() - 1));
                 boolean surrogate = Character.isSurrogate(unit.charAt(0));
-                routes.add(new RouteCase(value, dotRegex, true, false, surrogate ? dotAtoms : null,
-                        false,
+                routes.add(new RouteCase(value, dotRegex, true, false,
+                        surrogate ? dotAtoms : null, false,
                         "UTF16-atoms-" + count + "-unit-" + Integer.toHexString(unit.charAt(0))));
             }
             // The pair crosses distinct canonical unit owners and separately joined elements.
@@ -183,8 +183,8 @@ public final class M3StringHierarchicalRegexTest {
                                 Math.min(1_000_000L, (long) route.value().length()
                                         * (refusingAtoms.length + 1)),
                                 null, null);
-                        int relation = (Integer) refusal.getClass()
-                                .getMethod("decision").invoke(refusal);
+                        int relation = (Integer) refusal.getClass().getMethod("decision")
+                                .invoke(refusal);
                         if (relation != -1 || calls[2] == 0) {
                             throw new AssertionError("relation must read and refuse surrogate: "
                                     + route.label() + ", relation=" + relation

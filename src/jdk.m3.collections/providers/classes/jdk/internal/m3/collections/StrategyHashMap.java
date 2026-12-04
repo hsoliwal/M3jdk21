@@ -68,6 +68,10 @@ public final class StrategyHashMap<K, V> {
     private int[] hashLane = new int[0];
     /** Per-slot state words (OCCUPIED,DELETED); one bit set per slot and state. */
     private long[] stateMaskWords = new long[0];
+    /** Slot identities, allocated only when an entry facade is first requested. */
+    private long[] generationLane;
+    /** Monotonic identities for reused or relocated slots; never reset by clear. */
+    private long nextGeneration;
     /** Live slot count. */
     private int size;
     /** Slots in state DELETED. */
@@ -258,6 +262,9 @@ public final class StrategyHashMap<K, V> {
         keyLane[slot] = key;
         valueLane[slot] = value;
         hashLane[slot] = hash;
+        if (generationLane != null) {
+            generationLane[slot] = ++nextGeneration;
+        }
         setState(slot, STATE_OCCUPIED);
         size++;
         modCount++;
@@ -274,6 +281,7 @@ public final class StrategyHashMap<K, V> {
 
     /** Makes room for one more mapping: first allocation, larger table, or no deleted slots. */
     private void reserveOne() {
+        requireGenerations(1);
         int capacity = keyLane.length;
         if (capacity == 0) {
             allocate(MIN_CAPACITY);
@@ -282,15 +290,30 @@ public final class StrategyHashMap<K, V> {
             if (grow && capacity == MAX_CAPACITY) {
                 throw new IllegalStateException("StrategyHashMap is full: " + size + " mappings");
             }
+            requireGenerations(size + 1);
             rehash(grow ? capacity * 2 : capacity);
         }
     }
 
+    /** Reuses LinkedListMultimap's generation guard without allocating a lane for plain map use. */
+    private void requireGenerations(int additional) {
+        if (generationLane != null && nextGeneration > Long.MAX_VALUE - additional) {
+            throw new IllegalStateException("slot generation exhausted");
+        }
+    }
+
+    /** Stage every allocation before publishing parallel lanes. */
     private void allocate(int capacity) {
-        keyLane = new Object[capacity];
-        valueLane = new Object[capacity];
-        hashLane = new int[capacity];
-        stateMaskWords = new long[(capacity + SLOTS_PER_WORD - 1) / SLOTS_PER_WORD];
+        Object[] keys = new Object[capacity];
+        Object[] values = new Object[capacity];
+        int[] hashes = new int[capacity];
+        long[] states = new long[(capacity + SLOTS_PER_WORD - 1) / SLOTS_PER_WORD];
+        long[] generations = generationLane == null ? null : new long[capacity];
+        keyLane = keys;
+        valueLane = values;
+        hashLane = hashes;
+        stateMaskWords = states;
+        generationLane = generations;
     }
 
     /** Moves the mappings into fresh lanes of the capacity by their kept hashes. */
@@ -299,6 +322,7 @@ public final class StrategyHashMap<K, V> {
         Object[] values = valueLane;
         int[] hashes = hashLane;
         long[] states = stateMaskWords;
+        long[] generations = generationLane;
         allocate(capacity);
         int mask = capacity - 1;
         for (int old = 0; old < keys.length; old++) {
@@ -313,6 +337,9 @@ public final class StrategyHashMap<K, V> {
             keyLane[slot] = keys[old];
             valueLane[slot] = values[old];
             hashLane[slot] = hashes[old];
+            if (generations != null) {
+                generationLane[slot] = slot == old ? generations[old] : ++nextGeneration;
+            }
             setState(slot, STATE_OCCUPIED);
         }
         deleted = 0;
@@ -415,10 +442,15 @@ public final class StrategyHashMap<K, V> {
     private final class SlotEntry implements Map.Entry<K, V> {
         private final int slot;
         private final K key;
+        private final long generation;
         private V lastValue;
 
         @SuppressWarnings("unchecked")
         SlotEntry(int slot) {
+            if (generationLane == null) {
+                generationLane = new long[keyLane.length];
+            }
+            this.generation = generationLane[slot];
             this.slot = slot;
             this.key = (K) keyLane[slot];
             this.lastValue = (V) valueLane[slot];
@@ -426,7 +458,8 @@ public final class StrategyHashMap<K, V> {
 
         /** Whether this entry's key still holds its slot. */
         private boolean live() {
-            return slot < keyLane.length && state(slot) == STATE_OCCUPIED && keyLane[slot] == key;
+            return slot < keyLane.length && state(slot) == STATE_OCCUPIED
+                    && keyLane[slot] == key && generationLane[slot] == generation;
         }
 
         @Override

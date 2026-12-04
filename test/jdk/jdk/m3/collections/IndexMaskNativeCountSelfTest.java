@@ -1,3 +1,13 @@
+/*
+ * Modified 2026 by Hitesh Soliwal and Contributors to the Synexia Project: installed JNI jtreg gate.
+ * @test
+ * @summary Installed mask JNI preserves byte-mask counts and detached range selection
+ * @requires (os.family == "linux" | os.family == "mac" | os.family == "windows")
+ * @modules jdk.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src} IndexMaskNativeCountSelfTest.java
+ * @run main/othervm -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexMaskNativeCountSelfTest --native
+ * @run main/othervm -Xint -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexMaskNativeCountSelfTest --native
+ */
 /* SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
