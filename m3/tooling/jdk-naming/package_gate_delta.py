@@ -9,8 +9,10 @@ original package_gate.py check in direct/release mode.
 """
 import argparse
 import subprocess
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import package_gate as gate
 
 
