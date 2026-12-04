@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import csv
 import hashlib
 from pathlib import Path
 
@@ -12,7 +11,11 @@ BRIDGE = ROOT / "src/java.base/share/classes/java/lang/M3StringPrecomputeBridge.
 STRING = ROOT / "src/java.base/share/classes/java/lang/String.java"
 TEST = ROOT / "test/jdk/java/lang/String/M3StringPrecomputeBridgeTest.java"
 RECEIPT = ROOT / "m3/compatibility/m3string-precompute-bridge-receiver.tsv"
-CURRENT_RECEIPT = ROOT / "m3/compatibility/m3string-precompute-bridge-current.tsv"
+PINNED_TARGETS = (
+    (BRIDGE, "077551004bf8f47428b63579433959d88a7e0ee31a89a0df4a51eb6dc82b5e5a"),
+    (STRING, "5ce9ec9e441a9d0985d3a75c0fc765cfa0ed6b371aa8f403aa640dd7df0fa5db"),
+    (TEST, "23e0c63917172012cb1a49e55346d1a29c35fb5c254f8a010ad684358d7932a6"),
+)
 
 
 def sha256(path: Path) -> str:
@@ -25,7 +28,7 @@ def require(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    for path in (BRIDGE, STRING, TEST, RECEIPT, CURRENT_RECEIPT):
+    for path in (BRIDGE, STRING, TEST, RECEIPT):
         require(path.is_file(), "missing=" + str(path.relative_to(ROOT)))
 
     bridge = BRIDGE.read_text(encoding="utf-8")
@@ -69,21 +72,15 @@ def main() -> None:
             "cached-hash-helper-missing")
     require("M3_STRING_PRECOMPUTE_BRIDGE_PASS" in test, "jtreg-marker")
 
-    require(sha256(RECEIPT) == "27690cde3c6a12d0e81c7db7387f0c214e04ad8d47c546d194302ef0687a622f", "historical-receipt-hash-drift")
-    with CURRENT_RECEIPT.open(newline="", encoding="utf-8") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
-    require(len(rows) == 3, "receipt-cardinality")
-    expected = {row["target_path"]: row["sha256"] for row in rows}
-    actual = {
-        BRIDGE.relative_to(ROOT).as_posix(): sha256(BRIDGE),
-        STRING.relative_to(ROOT).as_posix(): sha256(STRING),
-        TEST.relative_to(ROOT).as_posix(): sha256(TEST),
-    }
-    require(expected == actual, "receipt-hash-drift")
+    require(sha256(RECEIPT) ==
+            "27690cde3c6a12d0e81c7db7387f0c214e04ad8d47c546d194302ef0687a622f",
+            "historical-receipt-hash-drift")
+    for target, expected in PINNED_TARGETS:
+        require(sha256(target) == expected, "receipt-hash-drift=" + target.name)
 
     print(
         "M3_STRING_PRECOMPUTE_BRIDGE_SOURCE_PASS|"
-        f"targets={len(rows)}|routes={len(required_routes) + 2}|runtimeDependency=0|bridgeFields=0"
+        f"targets={len(PINNED_TARGETS)}|routes={len(required_routes) + 2}|runtimeDependency=0|bridgeFields=0"
     )
 
 
