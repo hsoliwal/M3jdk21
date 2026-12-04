@@ -1,0 +1,4 @@
+target_path	sha256
+src/java.base/share/classes/java/lang/M3StringPrecomputeBridge.java	077551004bf8f47428b63579433959d88a7e0ee31a89a0df4a51eb6dc82b5e5a
+src/java.base/share/classes/java/lang/String.java	f981017334c1e9c0f537988aa988cb91f6196fbc6e4c8b0114b305dd4f748872
+test/jdk/java/lang/String/M3StringPrecomputeBridgeTest.java	23e0c63917172012cb1a49e55346d1a29c35fb5c254f8a010ad684358d7932a6

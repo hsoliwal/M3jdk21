@@ -138,22 +138,17 @@ final class M3StringPrecomputeBridge {
         return new String(source.slice(0, end));
     }
 
-    /** Longest edge run that is read unit by unit before the cached facts are prepared. */
-    private static final int EDGE_SCAN_UNITS = 64;
-    /** Result of an edge scan that reached its bound before the edge was decided. */
-    static final int EDGE_UNDECIDED = -1;
-
     /**
      * Leading edge of {@code strip} (code points, {@link Character#isWhitespace(int)}) or of
      * {@code trim} (units up to U+0020): the index of the first unit that stays, or the length
      * when none stays. Reads the prepared measure when there is one, else scans at most
-     * {@link #EDGE_SCAN_UNITS} units, and prepares the facts only for a longer run.
+     * {@code 64} units, and prepares the facts only for a longer run.
      */
     static int edgeStart(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = leadingEdge(source, strip, EDGE_SCAN_UNITS);
-            if (edge != EDGE_UNDECIDED) return edge;
+            int edge = leadingEdge(source, strip, 64);
+            if (edge != -1) return edge;
             prepared = source.facts();
         }
         return strip ? prepared.stripStart : prepared.trimStart;
@@ -166,19 +161,19 @@ final class M3StringPrecomputeBridge {
     static int edgeEnd(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = trailingEdge(source, strip, EDGE_SCAN_UNITS);
-            if (edge != EDGE_UNDECIDED) return edge;
+            int edge = trailingEdge(source, strip, 64);
+            if (edge != -1) return edge;
             prepared = source.facts();
         }
         return strip ? prepared.stripEnd : prepared.trimEnd;
     }
 
-    /** Bounded leading scan: gives up before it reads the unit at index {@code bound}. */
+    /** Bounded leading scan: returns {@code -1} before reading the unit at index {@code bound}. */
     static int leadingEdge(CharSequence units, boolean strip, int bound) {
         int length = units.length();
         int index = 0;
         while (index < length) {
-            if (index >= bound) return EDGE_UNDECIDED;
+            if (index >= bound) return -1;
             int step = strip ? stripStepForward(units, index, length)
                     : (units.charAt(index) <= ' ' ? 1 : 0);
             if (step == 0) return index;
@@ -187,12 +182,12 @@ final class M3StringPrecomputeBridge {
         return length;
     }
 
-    /** Bounded trailing scan: gives up once {@code bound} units have been removed. */
+    /** Bounded trailing scan: returns {@code -1} once {@code bound} units have been removed. */
     static int trailingEdge(CharSequence units, boolean strip, int bound) {
         int length = units.length();
         int end = length;
         while (end > 0) {
-            if (length - end >= bound) return EDGE_UNDECIDED;
+            if (length - end >= bound) return -1;
             int step = strip ? stripStepBackward(units, end)
                     : (units.charAt(end - 1) <= ' ' ? 1 : 0);
             if (step == 0) return end;

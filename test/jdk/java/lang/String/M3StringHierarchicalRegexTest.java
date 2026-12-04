@@ -12,12 +12,14 @@ import java.lang.reflect.Method;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Random;
 import java.util.regex.Pattern;
 
 public final class M3StringHierarchicalRegexTest {
     private record RouteCase(String value, String regex, boolean accessExpected,
-            boolean readsRequired, boolean unknownExpected, boolean interrupted, String label) { }
+            boolean readsRequired, int[] refusingRelationAtoms,
+            boolean interrupted, String label) { }
 
     /**
      * Proxy wraps the existing Access API; it never fabricates an M3 owner or a regex result.
@@ -76,42 +78,47 @@ public final class M3StringHierarchicalRegexTest {
             // A single star keeps the independent Pattern oracle free of overlapping-star blowup.
             String regex = "a".repeat(count - 2) + "a*b";
             boolean selected = count > 32 && count < Long.SIZE;
-            routes.add(new RouteCase(required, regex, selected, selected, false, false,
+            routes.add(new RouteCase(required, regex, selected, selected, null, false,
                     "atoms-" + count + "-match"));
-            routes.add(new RouteCase(mismatch, regex, selected, selected, false, false,
+            routes.add(new RouteCase(mismatch, regex, selected, selected, null, false,
                     "atoms-" + count + "-mismatch"));
         }
         for (int count : new int[]{33, 63}) {
             String regex = "a".repeat(count - 2) + "a*b";
-            routes.add(new RouteCase(boundary255, regex, false, false, false, false,
+            routes.add(new RouteCase(boundary255, regex, false, false, null, false,
                     "length-255-atoms-" + count));
             // At 256, the relation work budget may refuse before a leaf read; rolling may decide.
-            routes.add(new RouteCase(boundary256, regex, true, false, false, false,
+            routes.add(new RouteCase(boundary256, regex, true, false, null, false,
                     "length-256-atoms-" + count));
             for (String range : new String[]{shifted, trimmed, right}) {
-                routes.add(new RouteCase(range, regex, true, false, false, false,
+                routes.add(new RouteCase(range, regex, true, false, null, false,
                         "shared-range-atoms-" + count));
             }
             String dotRegex = "a".repeat(count - 2) + ".*b";
+            int[] dotAtoms = new int[count];
+            Arrays.fill(dotAtoms, 0, count - 2, 'a');
+            dotAtoms[count - 2] = '.' | (1 << 16);
+            dotAtoms[count - 1] = 'b';
             for (String unit : new String[]{"\n", "\r", "\u0085", "\u2028", "\u2029", "\u0100",
                     "\ud800", "\udc00", "\ud800\udc00"}) {
                 String value = String.join("", required.substring(0, required.length() - 1),
                         unit, required.substring(required.length() - 1));
                 boolean surrogate = Character.isSurrogate(unit.charAt(0));
-                routes.add(new RouteCase(value, dotRegex, true, false, surrogate, false,
+                routes.add(new RouteCase(value, dotRegex, true, false, surrogate ? dotAtoms : null,
+                        false,
                         "UTF16-atoms-" + count + "-unit-" + Integer.toHexString(unit.charAt(0))));
             }
             // The pair crosses distinct canonical unit owners and separately joined elements.
             String separatedPair = String.join("",
                     required.substring(0, required.length() - 1), high, low,
                     required.substring(required.length() - 1));
-            routes.add(new RouteCase(separatedPair, dotRegex, true, false, true, false,
+            routes.add(new RouteCase(separatedPair, dotRegex, true, false, dotAtoms, false,
                     "cross-owner-surrogate-pair-atoms-" + count));
         }
         routes.add(new RouteCase(required, "a".repeat(31) + "a*b",
-                true, true, false, true, "interrupted-33-atoms"));
+                true, true, null, true, "interrupted-33-atoms"));
 
-        int[] calls = new int[2];
+        int[] calls = new int[3];
         Object[] trackedSource = new Object[1];
         Thread testThread = Thread.currentThread();
         Object proxy = Proxy.newProxyInstance(accessType.getClassLoader(),
@@ -123,7 +130,13 @@ public final class M3StringHierarchicalRegexTest {
                         if (method.getName().equals("codeUnitAt")) calls[1]++;
                     }
                     try {
-                        return method.invoke(original, arguments);
+                        Object result = method.invoke(original, arguments);
+                        if (Thread.currentThread() == testThread
+                                && method.getName().equals("codeUnitAt")
+                                && Character.isSurrogate((char) ((Integer) result).intValue())) {
+                            calls[2]++;
+                        }
+                        return result;
                     } catch (InvocationTargetException failure) {
                         throw failure.getCause();
                     }
@@ -156,8 +169,28 @@ public final class M3StringHierarchicalRegexTest {
                     if (route.readsRequired() && reads == 0) {
                         throw new AssertionError("required relation leaf read: " + route.label());
                     }
-                    if (route.unknownExpected() ? actual != -1 : actual != (expected ? 1 : 0)) {
-                        throw new AssertionError("production route decision: " + route.label());
+                    if (actual != (expected ? 1 : 0)) {
+                        throw new AssertionError("production route decision: " + route.label()
+                                + ", expected=" + expected + ", actual=" + actual);
+                    }
+                    // The code-unit relation declines a surrogate. The code-point lane can
+                    // still decide the full match and must agree with the independent oracle.
+                    int[] refusingAtoms = route.refusingRelationAtoms();
+                    if (refusingAtoms != null) {
+                        calls[2] = 0;
+                        Object refusal = evaluate.invoke(null, storage, proxy, refusingAtoms,
+                                refusingAtoms.length, 128,
+                                Math.min(1_000_000L, (long) route.value().length()
+                                        * (refusingAtoms.length + 1)),
+                                null, null);
+                        int relation = (Integer) refusal.getClass()
+                                .getMethod("decision").invoke(refusal);
+                        if (relation != -1 || calls[2] == 0) {
+                            throw new AssertionError("relation must read and refuse surrogate: "
+                                    + route.label() + ", relation=" + relation
+                                    + ", reads=" + calls[2]);
+                        }
+                        unknownCases++;
                     }
                     if (route.value().matches(route.regex()) != expected) {
                         throw new AssertionError("public route parity: " + route.label());
@@ -171,7 +204,6 @@ public final class M3StringHierarchicalRegexTest {
                 routeCases++;
                 if (route.accessExpected()) accessCases++; else noAccessCases++;
                 if (route.readsRequired()) readCases++;
-                if (route.unknownExpected()) unknownCases++;
             }
 
             // These separate Result assertions prove actual helper decisions and DAG reuse.
@@ -243,7 +275,14 @@ public final class M3StringHierarchicalRegexTest {
             if (value.matches("a.*b") != expected) throw new AssertionError("seam/code-point fallback");
             checks++;
         }
-        String required = String.join("", "aa".repeat(2048), "b");
+        // Bootstrap literals may have ordinary storage. Repeat a known M3 scalar so
+        // the first long segment shares subtrees under the production relation budget.
+        String seed = new String(new char[]{'a', 'a'});
+        String terminal = new String(new char[]{'b'});
+        if (backing.get(seed) == null || backing.get(terminal) == null) {
+            throw new AssertionError("required backed repetition seed and terminal");
+        }
+        String required = String.join("", seed.repeat(2048), terminal);
         if (backing.get(required) == null) throw new AssertionError("required M3 path not exercised");
         // Warm the lazy adapter through the actual eligible production path.
         String warmRegex = "a*".repeat(32) + "b";
@@ -268,6 +307,8 @@ public final class M3StringHierarchicalRegexTest {
         if (actual != 1 || reuse == 0 || reads >= required.length()) {
             throw new AssertionError("required hierarchical reuse did not execute");
         }
+        System.out.println("M3_HIERARCHICAL_REGEX_REUSE decision=" + actual
+                + " reads=" + reads + " reuse=" + reuse + " units=" + required.length());
         Thread.currentThread().interrupt();
         try {
             if (!required.matches("a*b") || !Thread.currentThread().isInterrupted()) {
