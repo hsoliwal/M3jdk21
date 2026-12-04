@@ -60,12 +60,69 @@ python3 m3/collections/qualification/range-preflight-20261116/native-jtr-2026112
   /path/to/m3-range-native-jtreg-46268823763-1.zip --self-test
 ```
 
-The verifier is source-controlled (Git blob
-`e86f98255ff08e3fe0682218c35ab990059205ac`) and needs only
-Python 3's standard library. It rejects an altered outer ZIP digest,
+The verifier was originally published with Git blob
+`e86f98255ff08e3fe0682218c35ab990059205ac` and has since been
+strengthened on this draft branch (source blob
+`4f4096622c8cab0349b0b8a774da7487d2c877f5`). Both versions need
+only Python 3's standard library. It rejects an altered outer ZIP digest,
 unexpected/duplicate/missing archive members, mismatched per-JTR hashes,
 absent source-built image/module identity, missing stdout markers and
-false-success build/jtreg records. `--self-test` performs the same ten
-intentional in-memory tampering checks exercised during this audit.
+false-success build/jtreg records. `--self-test` now performs thirteen intentional in-memory tampering
+checks (the original historical receipt correctly recorded ten).
 The script's SHA/identity pins intentionally permit only this historical
 artifact, not an arbitrary newer run that has not been qualified.
+
+## Additional executed-JVM-mode attestation
+
+The evidence verifier now checks the **actual JVM command recorded in each
+JTR**: normal executions must omit the interpreter VM option, while both
+interpreter-mode JTRs must contain a standalone `-Xint` argument in the
+recorded Java invocation. A `test.java.opts` property or mode label alone
+is not sufficient evidence.
+
+The self-test now contains an **eleventh deliberate tampering case**: it
+removes the executed `-Xint` command argument and **recalculates the
+corresponding JTR SHA-256 in the JSON receipt**. The archive must still be
+refused. This controls false interpreter evidence even when ordinary
+per-JTR hash checks match. The historical `RECEIPT.json` correctly records
+ten negative controls performed at its original publication; it is not
+retroactively edited by this new verifier hardening.
+
+This is read-only verification logic. It does not change the frozen native
+JTR artifact, Java methods, installed product image, canonical OpenRewrite
+recipe or release-admission flag.
+
+## Scope the JVM-mode check to the actual main action
+
+The archive verifier now isolates the single `#section:main` and its
+`----------rerun:` command, confirms a source-built `/bin/java` invocation,
+and checks exactly one standalone `-Xint` for interpreted mode (zero for
+normal mode) **inside that actual Java command**.
+
+The new **twelfth tampering control** removes the executed `-Xint`,
+adds a fake standalone `-Xint` elsewhere in the JTR, and recalculates
+the receipt's per-JTR SHA-256. Whole-file searches could incorrectly
+accept this fabrication; the command-scoped check must reject it.
+
+The original frozen native ZIP and published historical receipt stay
+unaltered. This is test-only hardening, not an installed-JDK rerun
+or any broader release qualification.
+
+## Require the flag inside actual Java arguments, not the environment
+
+A further independently reproduced forged JTR left one standalone `-Xint`
+inside the **rerun environment preamble**, before the recorded `/bin/java`
+line, while removing the flag from the executed JVM arguments. The receipt
+was given a recomputed matching JTR hash, and the previous verifier accepted
+it. The corrected verifier now finds the unique source-built `/bin/java`
+line, the unique `MainWrapper` entrypoint and checks interpreter flags only
+between those bounds. Environment and compiler lines cannot supply VM mode.
+
+The **thirteenth deliberate negative control** constructs precisely this
+pre-Java forged `-Xint` and rebases its proof digest. The source-owned
+test must reject the fake while continuing to accept all four original
+native JTRs. Independent local equivalent-parser execution passed all
+13 controls; hosted verification remains a separate gate.
+
+The historical ZIP, historic `RECEIPT.json`, product Java and jtreg tests
+are not changed by this hardening.
