@@ -9,6 +9,7 @@
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:-CompactStrings M3StringLexiconHashIndexTest
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -Xint M3StringLexiconHashIndexTest
  */
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
@@ -112,9 +113,30 @@ public class M3StringLexiconHashIndexTest {
         digest.update(image.array(), 64, image.capacity() - 64);
         byte[] sum = digest.digest();
         for (int i = 0; i < sum.length; i++) image.put(32 + i, sum[i]);
-        Path file = Files.createTempFile("m3-string-lexicon-hash-", ".m3lex");
-        Files.write(file, image.array());
-        return file;
+        // jtreg cleans its working directory after this othervm process exits.
+        Path file = Files.createTempFile(Path.of("."), "m3-string-lexicon-hash-", ".m3lex");
+        return writeImage(file, image.array());
+    }
+
+    private static Path writeImage(Path image, byte[] bytes) throws IOException {
+        try {
+            return Files.write(image, bytes);
+        } catch (IOException writeFailure) {
+            try {
+                deleteImage(image, false);
+            } catch (IOException cleanupFailure) {
+                writeFailure.addSuppressed(cleanupFailure);
+            }
+            throw writeFailure;
+        }
+    }
+
+    private static void deleteImage(Path image, boolean mappingAttempted) throws IOException {
+        // Even a failed open can leave a mapping alive on Windows. Leave those
+        // images in the jtreg working directory until the test JVM exits.
+        if (!mappingAttempted || !System.getProperty("os.name").startsWith("Windows")) {
+            Files.deleteIfExists(image);
+        }
     }
 
     private static void oracle(Object lexicon, List<String> words, boolean indexed) throws Exception {
@@ -198,12 +220,12 @@ public class M3StringLexiconHashIndexTest {
                             "binary fallback row " + i);
                 }
             } finally {
-                Files.deleteIfExists(shortImage);
+                deleteImage(shortImage, true);
             }
             System.out.println("M3_STRING_LEXICON_HASH_PASS checks=" + checks
                     + " words=" + words.size());
         } finally {
-            Files.deleteIfExists(image);
+            deleteImage(image, true);
         }
     }
 }
