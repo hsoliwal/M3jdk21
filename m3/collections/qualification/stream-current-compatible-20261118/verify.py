@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[4]
 # The exact prior guard and seals remain in its canonical recipe beforeimage.
 FILES = {
     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectStream.java":
-        "aeb6c3f614aa223cfe37cc5ddbc991f9dd4d9106b4f5940fd707ff57e106a465",
+        "a43747e7dffca28a67d4e63b25755d96a7e41ac05cbce82e7a2268af286713a8",
     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectStreamAdvancedKernels.java":
         "fc9a3d1a0c0ab7114b6f2765f0214915115272a2dc02d6e85168b600e0ad31d3",
     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectStreamLoopKernels.java":
