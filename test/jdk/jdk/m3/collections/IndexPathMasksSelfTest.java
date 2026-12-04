@@ -2,6 +2,15 @@
  * Copyright 2026 Hitesh Soliwal and contributors
  * SPDX-License-Identifier: Apache-2.0
  */
+/*
+ * @test
+ * @summary Require the installed IndexPathMasks JNI library and verify the Java differential
+ * @requires (os.family == "linux" | os.family == "mac" | os.family == "windows")
+ * @modules jdk.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src} IndexPathMasksSelfTest.java
+ * @run main/othervm -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexPathMasksSelfTest --native
+ * @run main/othervm -Xint -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexPathMasksSelfTest --native
+ */
 package jdk.m3.collections;
 
 import java.util.ArrayList;
