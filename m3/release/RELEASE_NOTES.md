@@ -7,7 +7,15 @@
 > release name, the vendor and version strings or a date (see "Open before
 > release").
 >
-> - Checked against `master` at `f6888b737378` (merge of #3506, 2026-11-30).
+> - Checked against `master` at `7a03e465f752` (merge of #3525, 2026-12-04).
+>   #3557 was merged after that check (`eba3214343ca`, 09:32 UTC); it adds
+>   only documentation and archive files (see the 2026-12-01 to 2026-12-04
+>   section).
+>   The changes merged after #3507 (2026-12-01), up to #3557, are listed in
+>   "Changes merged 2026-12-01 to 2026-12-04". Sections that those changes
+>   affect carry a note; the dated observations elsewhere are kept as written.
+> - The previous check was against `master` at `f6888b737378` (merge of #3506,
+>   2026-11-30).
 >   Since `42427b5cd4d6` (merge of #3494): #3503 adds the SPIRV-Cross sources
 >   for the Windows build, #3504 lets the Windows test jobs check out the
 >   repository, #3505 backports JDK-8310618 to a serviceability test and #3506
@@ -30,7 +38,11 @@
 - **Building from source** with default options needs GN 2175, Ninja and
   `python3`, and on Linux also the EGL and GLES development libraries; or
   `--with-skia=none`. See "Building from source".
-- **tier1 fails** on the nearest complete CI run. See "Test status".
+- **tier1 fails** on the nearest complete CI run. See "Test status". No tier1
+  run has been made on the current `master`.
+- **Several of the 2026-12-04 merges were made while their descriptions said
+  HOLD, draft or "do not merge"** (see "Open before release" and "Changes
+  merged 2026-12-01 to 2026-12-04").
 
 ## Open before release
 
@@ -43,7 +55,8 @@ These owner decisions are open. Each one changes these notes.
   incompatibilities below and updating the four tier1 tests that fail because
   of it. Removing it changes most of "New and changed API". A fifth test,
   `DotFileTest`, fails because `java.desktop` now `requires transitive
-  java.management` (`cf0004bd251`).
+  java.management` (`cf0004bd251`). #3534 has since updated one of the four,
+  `DefaultStaticInvokeTest`; no tier1 run on `master` has confirmed it yet.
 - **tier1 scope.** Whether the 13 M3 String tests (12 of them run with the
   experimental `-XX:+UseM3StringStorage`), `M3CompositeBuilderTest`,
   `M3NumberParseAtomsPerf` and `M3RuntimeCompatibilityHold` stay in tier1.
@@ -51,6 +64,12 @@ These owner decisions are open. Each one changes these notes.
   `EnableVitals=true` (#2929) and libsimdsort (#2928). Both descriptions say
   the build and tests were pending. G1 on every machine is a related default
   change.
+- **Changes merged on 2026-12-04 while their descriptions said HOLD, draft
+  or "do not merge":** #3515, #3529, #3533, #3537, #3539, #3540, #3541,
+  #3544, #3550, #3551, #3555 and #3556. Each description lists gates that
+  had not run or had not passed when it was written. #3556, which carries the
+  String builder and atom changes, states that the combined tree had not been
+  compiled or run under jtreg.
 - **Windows x64.** The platform is not claimed. The build failed because the
   SPIRV-Cross sources that the bundled Skia build expects were missing. #3503
   added 23 SPIRV-Cross source files and their licence texts; its own
@@ -68,7 +87,10 @@ These owner decisions are open. Each one changes these notes.
 - **Module names.** `m3.parallel` and `m3.parallel.bulk.provider` do not use the
   `jdk.` prefix.
 - **Naming gate.** The `M3JDK naming standard` job reports 406 package-layout
-  violations on `master` (run 46334805597).
+  violations on `master` (run 46334805597). Since #3555, the check on a pull
+  request fails only on violations that the pull request introduces; manual
+  and release runs still check the whole tree and fail until the 406 are
+  resolved. The baseline file is unchanged.
 - **Release admission blockers:** the `M3Arrays` receipt chain (#3485), one
   path finding in the standalone check, and 796 retained recipe sources that
   block the Maven control reactor (#3486).
@@ -158,8 +180,8 @@ compiler run):
 
 **Behaviour:**
 
-11. The source launcher accepts main methods that JDK 21 rejects (see
-    "Launcher").
+11. The source launcher accepted main methods that JDK 21 rejects. #3543
+    (2026-12-04) restores the Java 21 rules (see "Launcher").
 12. GC selection on small machines differs (see "VM flags and defaults").
 13. Class files compiled against this JDK can link to fork-only API. They then
     fail with `NoSuchMethodError` or `NoClassDefFoundError` on a stock JDK 21.
@@ -235,6 +257,9 @@ stock JDK 21.
   left the existing `java.util.function` interfaces unchanged; `Function`,
   `Supplier` and `Consumer` gained the progress methods above in a separate
   change.
+- **`java.nio.file.Path`:** the default methods `resolve(Path, Path...)` and
+  `resolve(String, String...)`, backported from JDK 22 (JDK-8262742, #3525).
+  The Javadoc says `@since 22`.
 - **Other new public types:** `java.util.regex.TokenPattern` and
   `TokenMatcher`, `java.io.IOUtils`, `java.lang.reflect.Reflection` and
   `java.security.SHA256Adapter`.
@@ -255,14 +280,21 @@ stock JDK 21.
 - `java Prog.java` uses the multi-file source launcher of JEP 458 (JDK 22). It
   compiles the other source files that the program refers to, not only the file
   named on the command line.
-- **Known defect** (#3494):
+- **Known defect** (#3494), fixed on `master` by #3543 on 2026-12-04:
   - The launcher does not apply Java 21's main-method rules. It runs
     `public void main(String...)` without `--enable-preview`, and runs
     `public static int main(String...)`. A stock JDK 21 rejects both.
   - `java --enable-preview --source 21 Hi.java` fails for an unnamed class with
     `can't find class:`.
-  - A fix has been prepared but is not in this tree. Four launcher tests fail
-    until it lands.
+  - When these notes were first written, the fix was prepared but not in this
+    tree, and four launcher tests failed until it landed.
+- **Since #3543:** without `--enable-preview`, `main` must again be
+  `public static`, and a `main` that does not return `void` is rejected.
+  Unnamed classes launch with `--enable-preview`, a selected class can
+  inherit `main`, and when the first class has no launchable `main` the
+  launcher tries the class named by the file, including its package. #3543
+  reports the launcher tests passing on an installed Linux x64 image built by
+  the author; no tier1 run on `master` has confirmed it yet.
 
 ## VM flags and defaults
 
@@ -340,6 +372,140 @@ stock JDK 21.
   `-XX:FlightRecorderOptions=help` prints the option help and exits. The
   changes are not itemised here.
 
+## Changes merged 2026-12-01 to 2026-12-04
+
+These pull requests reached `master` after #3507, up to `7a03e465f752`, and
+#3557 after it (`eba3214343ca`). #3535
+landed as the direct commit `8acf54201216` (2026-12-02). #3511 reached
+`master` through #3556, #3520 through #3514 and #3546 through #3525. Numbers
+are copied from the pull request named next to them: they come from the
+authors' local runs or from runs on pull-request branches, not from runs on
+`master`, and none of them is a release benchmark.
+
+### New API
+
+None of this exists in OpenJDK 21.
+
+- `java.nio.file.Path.resolve(Path, Path...)` and `resolve(String, String...)`,
+  backported from JDK 22 (#3525).
+- `jdk.m3.os.OSOptionalWorkBudget` (`jdk.m3.io`) turns an `OSMemoryPressure`
+  snapshot into limits for optional overscan rows, background workers and
+  scratch space; without an OS sample the requested values are unchanged
+  (#3539). The same pull request adds `M3ViewportSnapshot.compactOverscan(int)`
+  to the `m3/viewport-core` Maven module.
+- `jdk.m3.io` now measures page size and mapping-offset granularity natively on
+  Windows and macOS, and `OSCapabilities.Snapshot` gains
+  `mappingOffsetGranularityBytes()` (#3519).
+- `jdk.m3.collections`: `ObjectStream.batchFold(width, TailPolicy, Supplier,
+  BiConsumer, Function)`, a folded batch stream with one scratch array per
+  open (#3550).
+- `jdk.m3.collections`: `LongBitmapFilterPlan.fromStates(source, state,
+  stateOffset, required, forbidden)` reads a subrange of a larger state array
+  without copying it; the exact-length overload is unchanged (#3551).
+
+### Fixes
+
+- **Source launcher:** Java 21's main-method rules apply again, and unnamed
+  preview classes launch (#3543). See "Launcher".
+- **`Collections.rotate`** on a non-random-access list of 100 or more elements
+  gives the correct order for `Integer.MIN_VALUE`, using a rotation ported from
+  Apache Harmony. For a `LinkedList` of 0 to 100, 34 now comes first; the
+  parent commit put 67 first. #3545 reports that unmodified Temurin and
+  OpenJ9 runtimes show the same overflow, so this result now differs from
+  stock JDK 21.
+- **`ProgressMonitors.wrap(Callable, ProgressMonitor)`** on a `ProgressJob`
+  makes one cancellation check before the body and one after, instead of two
+  of each. The pull request calls this an intentional behaviour correction
+  (#3553).
+- **`m3.parallel` `Session`:** a failed execution attempt invalidates the
+  previous result; reading it throws `IllegalStateException` (#3540).
+
+### Performance
+
+- **Segmented `StringBuilder` and `StringBuffer`:** `getChars`,
+  `offsetByCodePoints`, code-point counting and substring reads no longer
+  flatten the builder (#3511, and #3512, #3517 and #3527 through #3556). #3511
+  measured 0 bytes allocated for first reads of 262,144 units in 64 pieces,
+  against 262,288 or 524,560 bytes before. It also reports repeated calls on
+  its fixture taking 567 µs, against 110 µs on the flattening predecessor.
+- **Native M3 string atoms:** bulk byte and UTF-16 reads are restored, and
+  heap-to-atom equality uses OpenJDK's vectorized mismatch (#3528 and #3542,
+  through #3556).
+- **`BitSet.valueOf(ByteBuffer)`** reads at absolute positions, with a
+  single-word path for tiny inputs, and `toByteArray()` uses the JDK's
+  little-endian array writer (#3513).
+- **`java.xml`:** the serializer uses Xerces' XML 1.0 and XML 1.1 character
+  tables, saving one 65,536-byte table each when both owners are loaded
+  (#3513, #3514).
+- **XML 1.0 qualified names** are validated without substring allocation:
+  0 bytes per prefixed call instead of 112 to 3,216; long inputs took more
+  time in the sample (#3520).
+- **Xalan file URIs** use the shared `java.xml` resolver: on dense
+  8,192-character paths, 52,160 instead of 63,184 bytes per operation (#3518).
+- **Xalan URI validation** shares the Xerces scheme check and validates host
+  names by index. The first scheme check in a fresh JVM measured slower
+  (0.751 ms instead of 0.030 ms of thread CPU) (#3526).
+- **XPath `translate()`** in compiled XSLT uses first-match lookup and a
+  per-thread buffer of at most 2,048 UTF-16 units (#3529).
+- **`m3.parallel`** backend selection reuses the ordering it already holds;
+  `Backend.probeAll()` keeps its reasons (#3523).
+
+### CI and build
+
+- `jdk.m3.io` builds its OS probe library for Windows and macOS (#3519).
+- Pull-request naming checks fail only on newly introduced package-layout
+  violations; manual and release runs keep the whole-tree check (#3555).
+- The source-built test matrix (Linux x64, Windows x64, macOS aarch64) adds
+  `jaxp/transform` (#3514, #3520) and the two CollectionViews range suites,
+  with a check of their JTR results (#3541).
+- New workflows: Xalan translate on six runner configurations (#3529),
+  archived range JTR attestation (#3537), OS optional-work budget (#3539) and
+  a read-only Swing JNI preimage preflight (#3515).
+
+### Tests
+
+- jdk `tier1_part2` now includes `javax/xml/transform` with the new XML
+  regressions (#3513, #3514, #3518, #3526, #3529); `tier1_part3` adds
+  `HostPageGeometry` (#3519) and moves `PathOps` and `ResolveVarargsContract`
+  in from tier2 (#3546).
+- Three composite-builder stress tests build their messages only on failure;
+  #3522 reports 561.0 s to 32.6 s and 427.1 s to 63.8 s.
+- The Object JNI fixtures accept a multi-entry `java.library.path`, and the
+  Object atom test now discovers its 42 JUnit tests instead of none (#3532).
+- Six M3 String tests follow the current storage and ownership contracts
+  (#3533).
+- `DefaultStaticInvokeTest` filters inherited `Object` methods by declaring
+  class; `doc/m3jdk-invariants.md` clarifies the naming checks and release
+  gates (#3534).
+- A jtreg test for `GrammarImageTool` and grammar image loading; #3544 says it
+  was not run under jtreg locally.
+- The Linux x64 fastdebug jtreg results of the two CollectionViews range tests
+  (run 46268823763) are archived with a verifier (#3535); #3537 makes the
+  verifier require the executed `-Xint` argument.
+
+### Documentation
+
+- #3557 adds 13 text records and five ZIP archives under
+  `m3/docs/convergence/2026-12-04/`. It changes no code, API or build
+  definition.
+
+### Known issues and holds
+
+- **No tier1 run on the current `master`.** jdk/tier1 is not green on
+  `master` and has not passed as a release gate. The tier1 runs that #3511
+  and #3525 cite, on their branches, still report failures in jdk part 1 and
+  langtools.
+- **Merged while marked HOLD, draft or "do not merge":** see "Open before
+  release". #3557's description also asked to keep it as a draft until
+  documentation and provenance approval.
+- **Native results pending:** #3511's four feature tests on macOS; a macOS
+  result for #3519; the macOS jobs of #3529's workflow; Windows and macOS
+  results for #3541's range suites.
+- **Not on `master`:** #3516, #3521, #3524, #3530, #3531, #3538, #3547,
+  #3548, #3549, #3552 and #3554 were merged into other branches. #3512,
+  #3517, #3527, #3528 and #3542 were merged into stacked branches after
+  #3556; their String changes are on `master` through #3556.
+
 ## Licensing facts
 
 These are facts from files in this repository. They are not a licensing
@@ -352,7 +518,9 @@ decision.
   not relicense OpenJDK or JDK-derived source code.
 - Third-party code ships in `java.base` and the new modules, with notices in
   each module's `legal/` directory:
-  - `java.base`: FastDoubleParser, zero-allocation-hashing and shortstring;
+  - `java.base`: FastDoubleParser, zero-allocation-hashing and shortstring,
+    and since #3545 Apache Harmony (the sequential-list rotation used by
+    `Collections.rotate`, notice in `apache-harmony-collections.md`);
   - `jdk.m3.annotations`: JSpecify;
   - `jdk.m3.collections`: Eclipse Collections, Apache Commons Collections,
     Guava, HPPC, Roaring, JCTools, Disruptor, Vavr, Bifurcan, Capsule and
@@ -419,6 +587,13 @@ decision.
 
 - `OpenJDK GHA Sanity Checks` does not run on pushes to `master`
   (`.github/workflows/main.yml`).
+- **Current `master` (`7a03e465f752`, 2026-12-04):** no tier1 run. The
+  `OpenJDK GHA Sanity Checks` push run on it (47304915082) skipped its build
+  and test jobs after its "Prepare the run" job was cancelled. The later
+  merge of #3557 (`eba3214343ca`) is documentation only; its push run was
+  still queued when checked. jdk/tier1 is not green on `master` and has not passed as a
+  release gate. The observations below are dated and predate the 2026-12-04
+  merges.
 - The nearest complete run is run 46269203523 (2026-11-29), a push to branch
   `m3/os-memory-pressure-20261129` at `70f916aa05a`, which is an ancestor of
   `master`. Its tree differs from `42427b5cd4d6` in four files: a test fix
@@ -582,3 +757,7 @@ This file replaces the candidate notes of 2026-11-12. Those notes described the
 2026-11-09 candidates and carried a platform table marked as a
 "Historical CI snapshot only" (2026-10-31 observations, not 2026-11-07 current).
 They remain in this file's Git history.
+
+The 2026-12-04 refresh adds "Changes merged 2026-12-01 to 2026-12-04" and
+notes in the sections those changes affect. Dated observations from earlier
+checks are kept as written.
