@@ -143,7 +143,7 @@ final class MemoryContext {
                         && kind != ElementKind.INTERFACE
                         && kind != ElementKind.RECORD)
                     return;
-                var name = element.getQualifiedName().toString();
+                var name = task.getElements().getBinaryName(element).toString();
                 names.add(name);
             }
         });

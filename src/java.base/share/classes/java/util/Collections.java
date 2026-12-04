@@ -1102,7 +1102,7 @@ public class Collections {
         if (list instanceof RandomAccess || list.size() < ROTATE_THRESHOLD)
             rotate1(list, distance);
         else
-            rotate2(list, distance);
+            HarmonyListRotation.rotateSequential(list, distance);
     }
 
     private static <T> void rotate1(List<T> list, int distance) {
@@ -1127,21 +1127,6 @@ public class Collections {
                 nMoved++;
             } while (i != cycleStart);
         }
-    }
-
-    private static void rotate2(List<?> list, int distance) {
-        int size = list.size();
-        if (size == 0)
-            return;
-        int mid =  -distance % size;
-        if (mid < 0)
-            mid += size;
-        if (mid == 0)
-            return;
-
-        reverse(list.subList(0, mid));
-        reverse(list.subList(mid, size));
-        reverse(list);
     }
 
     /**

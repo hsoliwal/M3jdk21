@@ -20,6 +20,7 @@ public final class Session {
     private final List<Plan.Binding> bindings;
     private final DeviceProgram program;
     private long launches;
+    private boolean currentResult;
     private boolean open = true;
 
     Session(Backend backend, KernelId kernel, Grid1D grid, List<Plan.Binding> bindings) {
@@ -56,13 +57,23 @@ public final class Session {
 
     synchronized Result execute(Plan plan) {
         requireOpen();
-        if (launches == 0) {
-            uploadAll(Transfer.ONCE);
+        // A new attempt can mutate resident storage even if it fails.
+        currentResult = false;
+        boolean completed = false;
+        try {
+            if (launches == 0) {
+                uploadAll(Transfer.ONCE);
+            }
+            uploadAll(Transfer.EACH_LAUNCH);
+            program.launch();
+            launches++;
+            Result result = new Result(plan, launches);
+            completed = true;
+            return result;
+        } finally {
+            // A provider callback may complete a nested execute before this attempt fails.
+            currentResult = completed;
         }
-        uploadAll(Transfer.EACH_LAUNCH);
-        program.launch();
-        launches++;
-        return new Result(plan, launches);
     }
 
     synchronized void download(long launch, IntBuffer[] buffers) {
@@ -99,6 +110,9 @@ public final class Session {
         requireOpen();
         if (launch != launches) {
             throw new IllegalStateException("stale result: launch " + launch + " was superseded by launch " + launches);
+        }
+        if (!currentResult) {
+            throw new IllegalStateException("result invalidated by a failed execution attempt");
         }
     }
 

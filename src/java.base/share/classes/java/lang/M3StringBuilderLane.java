@@ -120,6 +120,20 @@ final class M3StringBuilderLane {
      * A strict upper bound skips empty pieces and selects either the next piece or its flat prefix.
      */
     char charAt(byte[] flat, byte flatCoder, int index) {
+        int piece = firstPieceEndingAfter(index);
+        if (piece == pieces) {
+            return flatCharAt(flat, flatCoder, index - units);
+        }
+        long packed = span[piece];
+        int start = logicalEnd[piece] - (int) packed;
+        if (index >= start) {
+            return text[piece].charAt((int) (packed >>> 32) + (index - start));
+        }
+        int precedingUnits = start - flatAt[piece];
+        return flatCharAt(flat, flatCoder, index - precedingUnits);
+    }
+
+    private int firstPieceEndingAfter(int index) {
         int low = 0;
         int high = pieces;
         while (low < high) {
@@ -130,22 +144,273 @@ final class M3StringBuilderLane {
                 low = mid + 1;
             }
         }
-        if (low == pieces) {
-            return flatCharAt(flat, flatCoder, index - units);
-        }
-        long packed = span[low];
-        int start = logicalEnd[low] - (int) packed;
-        if (index >= start) {
-            return text[low].charAt((int) (packed >>> 32) + (index - start));
-        }
-        int precedingUnits = start - flatAt[low];
-        return flatCharAt(flat, flatCoder, index - precedingUnits);
+        return low;
     }
 
     private static char flatCharAt(byte[] flat, byte flatCoder, int index) {
         return flatCoder == LATIN1
                 ? (char) (flat[index] & 0xff)
                 : StringUTF16.getChar(flat, index);
+    }
+
+    /**
+     * Move over logical code points without flattening. The caller has checked the starting
+     * index. A Latin-1 run has one unit per point; a UTF-16 pair may cross a run boundary.
+     */
+    int offsetByCodePoints(byte[] flat, byte flatCoder, int length, int index, int offset) {
+        if (offset < -index || offset > length - index) {
+            throw new IndexOutOfBoundsException();
+        }
+        if (offset == 0 || logicalCoder(flatCoder) == LATIN1) {
+            return index + offset;
+        }
+        boolean forward = offset > 0;
+        int remaining = Math.abs(offset); // The bounds above exclude Integer.MIN_VALUE.
+        int piece = firstPieceEndingAfter(forward ? index : index - 1);
+        while (remaining > 0) {
+            int unit = forward ? index : index - 1;
+            if (unit < 0 || unit >= length) {
+                throw new IndexOutOfBoundsException();
+            }
+            if (forward) {
+                while (piece < pieces && logicalEnd[piece] <= unit) piece++;
+            } else {
+                while (piece > 0 && logicalEnd[piece - 1] > unit) piece--;
+            }
+
+            int lo = piece == 0 ? 0 : logicalEnd[piece - 1];
+            int hi = length;
+            byte[] bytes = flat;
+            byte coder = flatCoder;
+            int origin;
+            if (piece == pieces) {
+                origin = lo - units;
+            } else {
+                long packed = span[piece];
+                int start = logicalEnd[piece] - (int) packed;
+                if (unit < start) {
+                    hi = start;
+                    origin = flatAt[piece] - (hi - lo);
+                } else {
+                    lo = start;
+                    hi = logicalEnd[piece];
+                    String source = text[piece];
+                    bytes = source.value();
+                    coder = source.coder();
+                    origin = (int) (packed >>> 32);
+                }
+            }
+
+            if (coder == LATIN1) {
+                int take = Math.min(remaining, forward ? hi - index : index - lo);
+                index += forward ? take : -take;
+                remaining -= take;
+            } else {
+                int physical = origin + (index - lo);
+                int limit = origin + (hi - lo);
+                if (forward) {
+                    while (remaining > 0 && physical < limit) {
+                        char first = StringUTF16.getChar(bytes, physical++);
+                        if (Character.isHighSurrogate(first) && physical < limit
+                                && Character.isLowSurrogate(StringUTF16.getChar(bytes, physical))) {
+                            physical++;
+                        }
+                        remaining--;
+                    }
+                    index = lo + (physical - origin);
+                    if (index == hi && index < length
+                            && Character.isHighSurrogate(StringUTF16.getChar(bytes, physical - 1))
+                            && Character.isLowSurrogate(charAt(flat, flatCoder, index))) {
+                        index++;
+                    }
+                } else {
+                    while (remaining > 0 && physical > origin) {
+                        char last = StringUTF16.getChar(bytes, --physical);
+                        if (Character.isLowSurrogate(last) && physical > origin
+                                && Character.isHighSurrogate(
+                                        StringUTF16.getChar(bytes, physical - 1))) {
+                            physical--;
+                        }
+                        remaining--;
+                    }
+                    index = lo + (physical - origin);
+                    if (index == lo && index > 0
+                            && Character.isLowSurrogate(StringUTF16.getChar(bytes, origin))
+                            && Character.isHighSurrogate(charAt(flat, flatCoder, index - 1))) {
+                        index--;
+                    }
+                }
+            }
+        }
+        return index;
+    }
+
+    /**
+     * Count a checked logical range. Count inside each intersecting storage span
+     * with the flat JDK kernel. A high/low pair split across two nonempty spans
+     * counts once across their join. Neither endpoint can pair outside the range.
+     */
+    int codePointCount(byte[] flat, byte flatCoder, int begin, int end) {
+        int count = end - begin;
+        if (count < 2 || logicalCoder(flatCoder) == LATIN1) {
+            return count;
+        }
+        int piece = firstPieceEndingAfter(begin);
+        boolean previousHigh = false;
+        for (int pos = begin; pos < end; ) {
+            byte[] bytes = flat;
+            byte coder = flatCoder;
+            int preparedCount = -1;
+            int offset;
+            int limit;
+            if (piece == pieces) {
+                offset = pos - units;
+                limit = end;
+            } else {
+                long packed = span[piece];
+                int pieceStart = logicalEnd[piece] - (int) packed;
+                if (pos < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - pos);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    limit = Math.min(end, logicalEnd[piece]);
+                    if (pos == limit) {
+                        piece++;
+                        continue;
+                    }
+                    String owner = text[piece++];
+                    bytes = owner.value();
+                    coder = owner.coder();
+                    offset = (int) (packed >>> 32) + (pos - pieceStart);
+                    if (String.M3_JOINED_STRINGS && coder == UTF16) {
+                        preparedCount = preparedWholeCount(owner, offset, limit - pos);
+                    }
+                }
+            }
+            if (coder == UTF16) {
+                int size = limit - pos;
+                int to = offset + size;
+                count -= size - (preparedCount >= 0 ? preparedCount
+                        : StringUTF16.codePointCountSB(bytes, offset, to));
+                if (previousHigh && Character.isLowSurrogate(StringUTF16.getChar(bytes, offset))) {
+                    count--;
+                }
+                previousHigh = Character.isHighSurrogate(StringUTF16.getChar(bytes, to - 1));
+            } else {
+                previousHigh = false;
+            }
+            pos = limit;
+        }
+        return count;
+    }
+
+    /** A complete immutable String may already have a count for its exact M3 descriptor. */
+    private static int preparedWholeCount(String owner, int offset, int size) {
+        if (offset != 0 || size != owner.length()) return -1;
+        M3String storage = owner.m3();
+        if (storage == null) return -1;
+        M3StringFacts facts = storage.factsIfPrepared();
+        return facts == null ? -1 : facts.codePointCount;
+    }
+
+    /** Snapshot a checked range without detaching the builder or copying unrelated units. */
+    String substring(byte[] flat, byte flatCoder, int from, int end) {
+        if (from == end) return "";
+        int size = end - from;
+        int piece = firstPieceEndingAfter(from);
+        if (piece == pieces) {
+            return newRangeString(flat, flatCoder, from - units, size);
+        }
+        long packed = span[piece];
+        int pieceEnd = logicalEnd[piece];
+        int pieceStart = pieceEnd - (int) packed;
+        if (end <= pieceStart) {
+            int offset = flatAt[piece] - (pieceStart - from);
+            return newRangeString(flat, flatCoder, offset, size);
+        }
+        if (from >= pieceStart && end <= pieceEnd) {
+            String owner = text[piece];
+            int offset = (int) (packed >>> 32) + (from - pieceStart);
+            return newRangeString(owner.value(), owner.coder(), offset, size);
+        }
+        byte resultCoder = logicalCoder(flatCoder);
+        byte[] result = resultCoder == LATIN1 ? new byte[size] : StringUTF16.newBytesFor(size);
+        int out = 0;
+        while (from < end) {
+            byte[] source = flat;
+            byte sourceCoder = flatCoder;
+            int offset = from - units;
+            int limit = end;
+            if (piece < pieces) {
+                packed = span[piece];
+                pieceEnd = logicalEnd[piece];
+                pieceStart = pieceEnd - (int) packed;
+                if (from < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - from);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    String owner = text[piece++];
+                    source = owner.value();
+                    sourceCoder = owner.coder();
+                    offset = (int) (packed >>> 32) + (from - pieceStart);
+                    limit = Math.min(end, pieceEnd);
+                }
+            }
+            out = copyFlat(source, sourceCoder, offset, offset + (limit - from),
+                    result, out, resultCoder);
+            from = limit;
+        }
+        if (String.COMPACT_STRINGS && resultCoder == UTF16) {
+            byte[] compressed = new byte[size];
+            if (StringUTF16.compress(result, 0, compressed, 0, size) == size) {
+                return new String(compressed, LATIN1);
+            }
+        }
+        return new String(result, resultCoder);
+    }
+
+    private static String newRangeString(byte[] bytes, byte coder, int offset, int size) {
+        return coder == LATIN1 ? StringLatin1.newString(bytes, offset, size)
+                : StringUTF16.newString(bytes, offset, size);
+    }
+
+    /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
+    void getChars(byte[] flat, byte flatCoder, int from, int end, char[] dst, int out) {
+        if (from == end) {
+            return;
+        }
+        for (int i = firstPieceEndingAfter(from); i < pieces && from < end; i++) {
+            long packed = span[i];
+            int pieceEnd = logicalEnd[i];
+            int pieceStart = pieceEnd - (int) packed;
+            if (from < pieceStart) {
+                int length = Math.min(end, pieceStart) - from;
+                int flatStart = flatAt[i] - (pieceStart - from);
+                copyChars(flat, flatCoder, flatStart, length, dst, out);
+                from += length;
+                out += length;
+            }
+            if (from < end && from < pieceEnd) {
+                int length = Math.min(end, pieceEnd) - from;
+                int sourceStart = (int) (packed >>> 32) + (from - pieceStart);
+                String source = text[i];
+                copyChars(source.value(), source.coder(), sourceStart, length, dst, out);
+                from += length;
+                out += length;
+            }
+        }
+        if (from < end) {
+            copyChars(flat, flatCoder, from - units, end - from, dst, out);
+        }
+    }
+
+    private static void copyChars(byte[] value, byte coder, int start, int length,
+                                  char[] dst, int out) {
+        if (coder == LATIN1) {
+            StringLatin1.getChars(value, start, start + length, dst, out);
+        } else {
+            StringUTF16.getChars(value, start, start + length, dst, out);
+        }
     }
 
     /**

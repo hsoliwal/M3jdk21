@@ -1,7 +1,7 @@
 df1967460d93df2e8c72a56035bcfc90bddfa01d61af120b79e3bc95ae3c7c26  src/jdk.m3.io/share/classes/module-info.java
 0b23e10bad0d5e2e91084e360589455c1d68bd1c2d9a190016e3e27ef6039b16  src/jdk.m3.io/share/classes/jdk/m3/optane/PmemCapabilities.java
-d0c34602409f90427850b1a441dde88d75e2ccd6e1403d6c53948820a8827def  src/jdk.m3.io/share/classes/jdk/m3/os/NativeProbe.java
-e0b1b1635b2bfc390f63d6c70ff1ddf93a9383765b432b0e951e2287ee1b66cd  src/jdk.m3.io/share/classes/jdk/m3/os/OSCapabilities.java
+156e10629c099cf3cd3585b0070d4255eee1b2287e3d06d3bd91b949bd920e42  src/jdk.m3.io/share/classes/jdk/m3/os/NativeProbe.java
+923fa60c8908924d1411c1b5cf694a27069ced3bb33262a42f5066d59a7d1534  src/jdk.m3.io/share/classes/jdk/m3/os/OSCapabilities.java
 697f7c972d1ce0d2f7cd9112b3f0b5909947ce37e2e10a062bec163a3066cc27  src/jdk.m3.io/share/classes/jdk/m3/os/OSMemoryPressure.java
 8bd6b0d12214fdcfc764a720fbef66ae95e5877d7ef768eedd7a1f4f44b4e5b1  test/jdk/jdk/m3/os/OSMemoryPressureTest.java
 cf7402a49205f28506900ecb4cf87d057286520eb7d4a22f0f464b8ec0207954  test/jdk/jdk/m3/os/OSMemoryPressureHierarchyTest.java

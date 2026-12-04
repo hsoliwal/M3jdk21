@@ -17,8 +17,8 @@ in [collection-invariants.md](collection-invariants.md).
 
 | Invariant | Checked by |
 |---|---|
-| No new public class or member without admission; every pull request lists its new public members | `python m3/compatibility/check_public_names.py --base <sha> --head <sha>` (violations 0) |
-| No new packages beyond the fixed `jdk.m3.*` set; the layout baseline only shrinks | `python m3/tooling/jdk-naming/package_gate.py check --tree HEAD` (47 at 2026-11-17) |
+| No new public class or member without admission; every pull request lists its new public members | `python3 m3/compatibility/check_public_names.py --base <sha> --head <sha>` on the reviewed commit pair |
+| No new packages beyond the fixed `jdk.m3.*` set; the layout baseline only shrinks | `python3 -B -I m3/tooling/jdk-naming/package_gate.py check --tree HEAD` on the candidate tree |
 | Changed names are plain: no repeated adjacent word, at most 6 semantic words, no new prefixed type names; changed Java lines at most 100 columns | `jdk.m3.compiler.standard.ChangedNameGate --base --head --report` |
 | Existing interfaces gain default methods only, never abstract ones | `interface_additions.py` (0 abstract added) |
 | Library forks keep their upstream packages; M3 facades live in `jdk.m3.*` | review; `package_gate.py` |
@@ -46,3 +46,49 @@ in [collection-invariants.md](collection-invariants.md).
 |---|---|
 | Every change lands through a branch and a pull request merged with a merge commit; history is never rewritten on shared branches | repository settings; review |
 | Commit messages state what was checked and what was not run | review |
+
+## Release checks and coverage
+
+Pin the candidate commit and tree before checking names, documentation or tests.
+The package-layout gate compares the complete candidate tree with its reviewed
+baseline; the public-name guard compares the stated base and head. Passing one
+does not imply the other passes. Existing prefixed public types and duplicate
+source owners need an explicit compatibility and ownership decision. Do not
+reset the baseline to conceal those findings or rename an accepted API as a
+release cleanup. Both `Object.toAdapter(Class)` and `Object.toAdpater(Class)`
+remain part of the supported fork surface.
+
+Keep these proof scopes separate:
+
+| Check | What it establishes | What it still needs |
+| --- | --- | --- |
+| Naming gates | The checked names and paths satisfy their rules for the specified tree or diff | API compatibility, compilation and runtime behavior |
+| `python3 -B -m unittest discover -s m3/release -p 'test_*.py' -v` | Release-tooling acceptance and refusal behavior on its fixtures | Actual product builds, instrumented coverage and current release evidence |
+| Focused jtreg regression | The selected behavior on the recorded JDK image | The remaining suites and every selected release platform |
+| Changed-atom coverage | Instrumented line and branch results for the declared source denominator | Missing atoms, native paths and platform gaps remain explicit |
+
+Use the [testing guide](testing.md) with a complete, source-built candidate JDK.
+For the default/static reflection contract and native graphics, select the
+existing target tests:
+
+```sh
+make test TEST="test/jdk/java/lang/reflect/DefaultStaticTest/DefaultStaticInvokeTest.java"
+make test TEST="test/jdk/jdk/m3/graphics/NativeGraphics.java"
+```
+
+The reflection test excludes methods declared by `Object`, while its fixtures
+retain direct overrides, inherited overrides and same-name overloads. Its
+method counts, default/static modifiers, invocation results and invalid lookup
+checks remain required. Running it on stock Java 21 checks the portable test
+logic; only a matched M3JDK image exercises the inherited adapter extensions.
+Native graphics additionally requires the matching graphics module and native
+libraries; a Java compile or `BuildSkia` unit test is not a JNI execution result.
+
+Read the [unreleased notes](../m3/release/RELEASE_NOTES.md) and
+[release contract](../m3/release/release-contract.json) at the same candidate.
+Provisional release identifiers are not publication approval. A focused passing
+test does not clear a failing naming gate, tier1 failure, missing mandatory
+receipt, platform gap or rights review. Keep source-bound qualification and
+recipe evidence in canonical Synexia custody, following [AGENTS](../AGENTS.md);
+the product receives its sources, native tests and documentation. Preserve
+append-only history and require all applicable release gates before a tag.

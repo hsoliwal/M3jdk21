@@ -24,6 +24,7 @@
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -35,6 +36,7 @@ public class M3StringFlatNeedleSearchTest {
     private static final Class<?> STORAGE;
     private static final Field STRING_STORAGE;
     private static final Field STRING_VALUE;
+    private static final Field STRING_CODER;
     private static final Field OWNER;
     private static final Method INTERN_CHARS;
     private static final Method CONCAT;
@@ -49,6 +51,7 @@ public class M3StringFlatNeedleSearchTest {
             Class<?> pool = Class.forName("java.lang.M3StringPool");
             STRING_STORAGE = accessible(String.class.getDeclaredField("m3"));
             STRING_VALUE = accessible(String.class.getDeclaredField("value"));
+            STRING_CODER = accessible(String.class.getDeclaredField("coder"));
             OWNER = accessible(STORAGE.getDeclaredField("owner"));
             INTERN_CHARS = accessible(
                     pool.getDeclaredMethod("internChars", char[].class, int.class, int.class));
@@ -204,6 +207,7 @@ public class M3StringFlatNeedleSearchTest {
             char[] text, String source, char[] units, boolean canonicalPeer) throws Exception {
         Object sourceStorage = STRING_STORAGE.get(source);
         Object sourceValue = STRING_VALUE.get(source);
+        byte sourceCoder = STRING_CODER.getByte(source);
         check(sourceStorage != null, "source must have canonical storage");
         String needle = flat(units);
         int length = text.length;
@@ -226,7 +230,8 @@ public class M3StringFlatNeedleSearchTest {
         check(STRING_STORAGE.get(needle) == null, "search must not admit a flat needle");
         check(STRING_STORAGE.get(source) == sourceStorage, "source owner must remain unchanged");
         check(STRING_VALUE.get(source) == sourceValue, "search must not replace source shadow");
-        check(((byte[]) sourceValue).length == 0, "canonical source must retain only its empty sentinel");
+        check(STRING_CODER.getByte(source) == sourceCoder, "search must not replace source coder");
+        verifyRetainedBytes((byte[]) sourceValue, sourceCoder, text);
         if (canonicalPeer) {
             String peer = canonical(units, 1);
             for (int from : froms) {
@@ -235,6 +240,22 @@ public class M3StringFlatNeedleSearchTest {
                 check(source.lastIndexOf(peer, from) == backward(text, units, from),
                         "canonical peer reverse");
             }
+        }
+    }
+
+    /** Decode retained VM bytes against test-owned UTF-16 units without materializing the source. */
+    private static void verifyRetainedBytes(byte[] bytes, byte coder, char[] expected) {
+        check(coder == 0 || coder == 1, "canonical source has a valid retained coder");
+        check(bytes != null && bytes.length == (expected.length << coder),
+                "canonical source retains the exact byte count");
+        boolean littleEndian = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+        for (int i = 0; i < expected.length; i++) {
+            int unit = bytes[i << coder] & 0xff;
+            if (coder == 1) {
+                int other = bytes[2 * i + 1] & 0xff;
+                unit = littleEndian ? unit | (other << 8) : (unit << 8) | other;
+            }
+            check(unit == expected[i], "canonical retained UTF-16 unit " + i);
         }
     }
 
