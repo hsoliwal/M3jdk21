@@ -16,8 +16,10 @@ public final class CurrentSwingBlit {
     private static final class Viewport extends JViewport {
         private static final long serialVersionUID = 1L;
         int extentReads;
+        RuntimeException extentFailure;
         @Override public Dimension getExtentSize() {
             extentReads++;
+            if (extentFailure != null) throw extentFailure;
             return super.getExtentSize();
         }
         boolean blit(int dx, int dy, Point from, Point to, Dimension size, Rectangle paint) {
@@ -60,6 +62,25 @@ public final class CurrentSwingBlit {
                 } catch (NullPointerException expected) {
                     require(v.extentReads == 4, "accepted geometry reads extent first");
                 }
+                require(!v.blit(0, 0, null, null, null, null), "stationary must reject");
+                require(v.extentReads == 5, "stationary rejection retains the extent callback");
+                require(!v.blit(Integer.MIN_VALUE, 0, null, null, null, null), "minimum x must reject");
+                require(!v.blit(0, Integer.MIN_VALUE, null, null, null, null), "minimum y must reject");
+                require(v.extentReads == 7, "minimum rejections retain the extent callback");
+                RuntimeException marker = new IllegalStateException("extent callback marker");
+                v.extentFailure = marker;
+                Point from = new Point(21, 22), to = new Point(23, 24);
+                Dimension size = new Dimension(25, 26);
+                Rectangle paint = new Rectangle(27, 28, 29, 30);
+                try {
+                    v.blit(Integer.MIN_VALUE, 0, from, to, size, paint);
+                    throw new AssertionError("extent callback must still run for the minimum delta");
+                } catch (RuntimeException thrown) {
+                    if (thrown != marker) throw new AssertionError("extent exception identity changed", thrown);
+                }
+                require(v.extentReads == 8, "throwing extent callback count");
+                require(untouched(from, to, size, paint), "extent exception changed blit outputs");
+                throwingExtent(v, marker);
             }
         });
         System.out.println("PASS CurrentSwingBlit " + selected);
@@ -92,6 +113,31 @@ public final class CurrentSwingBlit {
                 ? new Rectangle(0, dy < 0 ? height - ay : 0, width, ay)
                 : new Rectangle(dx < 0 ? width - ax : 0, 0, ax, height);
         require(paint.equals(expectedPaint), "paint bounds");
+    }
+
+    /** For every delta, a throwing extent callback runs once and propagates before any output changes. */
+    private static void throwingExtent(Viewport v, RuntimeException marker) {
+        int[] deltas = {Integer.MIN_VALUE, -Integer.MAX_VALUE, -81, -1, 0, 1, 81, Integer.MAX_VALUE};
+        for (int dx : deltas) for (int dy : deltas) {
+            v.extentReads = 0;
+            Point from = new Point(21, 22), to = new Point(23, 24);
+            Dimension size = new Dimension(25, 26);
+            Rectangle paint = new Rectangle(27, 28, 29, 30);
+            String delta = "delta=" + dx + "," + dy;
+            try {
+                v.blit(dx, dy, from, to, size, paint);
+                throw new AssertionError("throwing extent callback skipped, " + delta);
+            } catch (RuntimeException thrown) {
+                if (thrown != marker) throw new AssertionError("extent exception identity changed, " + delta, thrown);
+            }
+            require(v.extentReads == 1, "one throwing extent read, " + delta);
+            require(untouched(from, to, size, paint), "extent exception changed blit outputs, " + delta);
+        }
+    }
+
+    private static boolean untouched(Point from, Point to, Dimension size, Rectangle paint) {
+        return from.equals(new Point(21, 22)) && to.equals(new Point(23, 24))
+                && size.equals(new Dimension(25, 26)) && paint.equals(new Rectangle(27, 28, 29, 30));
     }
 
     private static void require(boolean value, String message) {
