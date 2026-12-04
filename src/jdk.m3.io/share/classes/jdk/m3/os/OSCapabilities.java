@@ -19,7 +19,18 @@ public final class OSCapabilities {
 
     public enum Platform {
         LINUX, ANDROID, WINDOWS, MACOS, IOS, FREEBSD, NETBSD, OPENBSD,
-        AIX, SOLARIS, ILLUMOS, OTHER
+        AIX, SOLARIS, ILLUMOS, OTHER;
+
+        // Preserve the original Linux ABI. Geometry-only ports carry distinct identities so a
+        // mismatched library cannot admit another platform's geometry or Linux feature probes.
+        int nativeProbeAbi() {
+            return switch (this) {
+                case LINUX -> 1;
+                case WINDOWS -> 0x0201;
+                case MACOS -> 0x0301;
+                default -> 0;
+            };
+        }
     }
 
     /** Append-only native feature IDs; never interpret the enum ordinal as an ABI. */
@@ -68,14 +79,16 @@ public final class OSCapabilities {
         private final Platform platform;
         private final boolean nativeLoaded;
         private final int pageSizeBytes;
+        private final int mappingOffsetGranularityBytes;
         private final byte[] statuses;
         private final int[] errors;
 
         private Snapshot(Platform platform, boolean nativeLoaded, int pageSizeBytes,
-                         byte[] statuses, int[] errors) {
+                         int mappingOffsetGranularityBytes, byte[] statuses, int[] errors) {
             this.platform = platform;
             this.nativeLoaded = nativeLoaded;
             this.pageSizeBytes = pageSizeBytes;
+            this.mappingOffsetGranularityBytes = mappingOffsetGranularityBytes;
             this.statuses = statuses.clone();
             this.errors = errors.clone();
         }
@@ -84,6 +97,11 @@ public final class OSCapabilities {
         public boolean nativeLoaded() { return nativeLoaded; }
         /** Zero means unknown; never assume 4096-byte pages. */
         public int pageSizeBytes() { return pageSizeBytes; }
+        /**
+         * Required alignment of an ordinary file mapping offset, in bytes, or zero if unknown.
+         * Windows reports its allocation granularity separately from the memory page size.
+         */
+        public int mappingOffsetGranularityBytes() { return mappingOffsetGranularityBytes; }
         public Status status(Feature feature) {
             return STATUS_LUT[Byte.toUnsignedInt(statuses[Objects.requireNonNull(feature).ordinal()])];
         }
@@ -98,19 +116,25 @@ public final class OSCapabilities {
     /** Actual native driver; the package-private seam is only for deterministic tests. */
     interface KernelProbe {
         boolean ready();
+        default boolean ready(Platform platform) { return ready(); }
         int pageSize();
+        default int windowsAllocationGranularity() { return 0; }
         /** result = (positive errno << 8) | status; 0 means AVAILABLE. */
         int probe(int nativeFeatureId);
     }
 
+    private static final KernelProbe HOST_PROBE = new KernelProbe() {
+        public boolean ready() { return NativeProbe.AVAILABLE; }
+        public boolean ready(Platform platform) { return NativeProbe.matches(platform); }
+        public int pageSize() { return NativeProbe.pageSize(); }
+        public int windowsAllocationGranularity() {
+            return NativeProbe.windowsAllocationGranularity();
+        }
+        public int probe(int id) { return NativeProbe.query(id); }
+    };
+
     private static final class HostHolder {
-        static final Snapshot CURRENT = inspect(safeProperty("os.name"),
-                safeProperty("java.vm.name"), safeProperty("java.runtime.name"),
-                new KernelProbe() {
-                    public boolean ready() { return NativeProbe.AVAILABLE; }
-                    public int pageSize() { return NativeProbe.pageSize(); }
-                    public int probe(int id) { return NativeProbe.query(id); }
-                });
+        static final Snapshot CURRENT = recheck();
     }
 
     public static Snapshot current() { return HostHolder.CURRENT; }
@@ -118,11 +142,7 @@ public final class OSCapabilities {
     /** Explicit fresh query after resource-policy changes; does not alter the cached snapshot. */
     public static Snapshot recheck() {
         return inspect(safeProperty("os.name"), safeProperty("java.vm.name"),
-                safeProperty("java.runtime.name"), new KernelProbe() {
-                    public boolean ready() { return NativeProbe.AVAILABLE; }
-                    public int pageSize() { return NativeProbe.pageSize(); }
-                    public int probe(int id) { return NativeProbe.query(id); }
-                });
+                safeProperty("java.runtime.name"), HOST_PROBE);
     }
 
     static Platform platformFor(String osName, String vmName, String runtimeName) {
@@ -154,12 +174,27 @@ public final class OSCapabilities {
     static Snapshot inspect(String osName, String vmName, String runtimeName, KernelProbe probe) {
         Objects.requireNonNull(probe, "probe");
         Platform platform = platformFor(osName, vmName, runtimeName);
-        // Linux x86/ARM native admission is qualified separately. Android is
-        // a Linux kernel but is NOT a Linux desktop ABI or unrestricted sandbox.
-        boolean admitted = platform == Platform.LINUX && probe.ready();
-        int pageSize = admitted ? probe.pageSize() : 0;
-        if (pageSize < 512 || pageSize > 1024 * 1024 ||
-                (pageSize & (pageSize - 1)) != 0) pageSize = 0;
+        boolean admitted = platform.nativeProbeAbi() != 0 && probe.ready(platform);
+        int pageSize = 0;
+        int granularity = 0;
+        if (admitted) {
+            try {
+                pageSize = checkedPowerOfTwo(probe.pageSize(), 512, 1 << 20);
+            } catch (UnsatisfiedLinkError | SecurityException unavailable) {
+                // A partially installed library can still answer independent feature probes.
+            }
+            if (platform == Platform.WINDOWS) {
+                try {
+                    granularity = checkedPowerOfTwo(probe.windowsAllocationGranularity(),
+                            Math.max(512, pageSize), 1 << 30);
+                } catch (UnsatisfiedLinkError | SecurityException unavailable) {
+                    // Never substitute the usually smaller Windows page size.
+                }
+            } else {
+                // Ordinary mmap offsets on Linux and macOS are multiples of the base page size.
+                granularity = pageSize;
+            }
+        }
         Feature[] features = Feature.values();
         byte[] status = new byte[features.length];
         int[] osErrors = new int[features.length];
@@ -192,6 +227,10 @@ public final class OSCapabilities {
             status[feature.ordinal()] = (byte) state.ordinal();
             osErrors[feature.ordinal()] = osError;
         }
-        return new Snapshot(platform, admitted, pageSize, status, osErrors);
+        return new Snapshot(platform, admitted, pageSize, granularity, status, osErrors);
+    }
+
+    private static int checkedPowerOfTwo(int value, int min, int max) {
+        return value >= min && value <= max && (value & (value - 1)) == 0 ? value : 0;
     }
 }

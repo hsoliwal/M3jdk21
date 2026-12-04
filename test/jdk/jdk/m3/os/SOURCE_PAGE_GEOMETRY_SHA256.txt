@@ -1,8 +1,11 @@
 df1967460d93df2e8c72a56035bcfc90bddfa01d61af120b79e3bc95ae3c7c26  src/jdk.m3.io/share/classes/module-info.java
 0b23e10bad0d5e2e91084e360589455c1d68bd1c2d9a190016e3e27ef6039b16  src/jdk.m3.io/share/classes/jdk/m3/optane/PmemCapabilities.java
-d0c34602409f90427850b1a441dde88d75e2ccd6e1403d6c53948820a8827def  src/jdk.m3.io/share/classes/jdk/m3/os/NativeProbe.java
-e0b1b1635b2bfc390f63d6c70ff1ddf93a9383765b432b0e951e2287ee1b66cd  src/jdk.m3.io/share/classes/jdk/m3/os/OSCapabilities.java
-6bbd33622d2fb548f71bd99c2e5f94d73196c97f508938c99dbec3ab22438018  src/jdk.m3.io/share/classes/jdk/m3/os/PageGeometry.java
+156e10629c099cf3cd3585b0070d4255eee1b2287e3d06d3bd91b949bd920e42  src/jdk.m3.io/share/classes/jdk/m3/os/NativeProbe.java
+923fa60c8908924d1411c1b5cf694a27069ced3bb33262a42f5066d59a7d1534  src/jdk.m3.io/share/classes/jdk/m3/os/OSCapabilities.java
+7b1dfa41a89b5c191486ef6f5e891dffdb24b16df7b25abc0f3863a99fdfcbaa  src/jdk.m3.io/share/classes/jdk/m3/os/PageGeometry.java
 1b605270666758d97609ee3d4ecc7003db7cf53b0f625d88bdd8556d64bf8d06  src/jdk.m3.io/share/native/libm3osprobe/m3osprobe.c
 59222ee15658403ac7030d1d9a67e917013a9134c394ba7edb239f8ea57180bb  test/jdk/jdk/m3/os/OSCapabilitiesTest.java
-e8a315138151a5433d7f0b5d4a6cb081886b62def90bab3a8d15a89c0fdc9665  test/jdk/jdk/m3/os/PageGeometryTest.java
+7c8eaae3768c208e9be0fa1da38773cb7c4f7902389919e420efa24854eeca9b  test/jdk/jdk/m3/os/PageGeometryTest.java
+0dc4985646792e7080607bd4a76379c2bf354d400a2d0c15afbb28fade8fd93a  src/jdk.m3.io/windows/native/libm3osprobe/m3osprobe.c
+d86e6a4bed45473e72b0337ddf16651b3492524c700899b47e465a93c30f1590  src/jdk.m3.io/macosx/native/libm3osprobe/m3osprobe.c
+874b22f3b910cf48348b4c31b63c30b33dd14ff01bbabe2301ec65e0cd09f75d  test/jdk/jdk/m3/os/HostPageGeometry.java

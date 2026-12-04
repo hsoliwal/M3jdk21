@@ -60,6 +60,7 @@ tier1_part3 = \
     com/sun/crypto/provider/Cipher \
     jdk/classfile \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
+    jdk/m3/os/HostPageGeometry.java \
     sun/nio/cs/ISO8859x.java
 
 # When adding tests to tier2, make sure they end up in one of the tier2_partX groups
