@@ -60,6 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         test-name:
+          - 'jaxp/transform'
           - 'jdk/tier1 part 1'
           - 'jdk/tier1 part 2'
           - 'jdk/tier1 part 3'
@@ -78,6 +79,9 @@ jobs:
           - 'm3/range randomized'
 
         include:
+          - test-name: 'jaxp/transform'
+            test-suite: 'test/jaxp/javax/xml/jaxp/unittest/transform'
+
           - test-name: 'jdk/tier1 part 1'
             test-suite: 'test/jdk/:tier1_part1'
 
