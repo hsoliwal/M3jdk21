@@ -5,6 +5,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: restore exact collection receiving provenance and verification while retaining current owners and String phase authority.
 # Modified 2026 by Hitesh Soliwal and contributors: restore the Tools4j predecessor selector and seal the superset source set as an exact additive successor after the Tools4j refinement; historical receipts stay unchanged.
 # Modified 2026 by Hitesh Soliwal and contributors: seal the master source set (2026-10-31) as a transition-receipt successor after the superset seal, through one shared transition atom.
+# Modified 2026 by Hitesh Soliwal and contributors: seal the installed sources changed or added after the 2026-11-25 custody receipt as an exact transition-receipt successor (2026-12-05).
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -457,6 +458,24 @@ def include_current_source_custody_successor(previous_rows, receipt=_CURRENT_CUS
         _CURRENT_CUSTODY_TRANSITIONS, _CURRENT_CUSTODY_RESULT_ROWS, _CURRENT_CUSTODY_RESULT_JAVA)
 
 
+# Exact custody successor of the 2026-11-25 receipt: the installed sources changed or added on master after it
+# (2026-11-26 to 2026-12-04; commits and pull requests in m3-donation.json), replayed over the sealed chain.
+# Source custody only; installed acceptance still executes afresh below.
+_CUSTODY_20261205_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv'
+_CUSTODY_20261205_RECEIPT_SHA256 = 'a1dfbb2288e59a2d85b6015f6940f5ec373df2b0ee8e313038d011b61d3a0194'
+_CUSTODY_20261205_PREDECESSOR_SHA256 = '9b04f49d24c441cc34cd4fafe1540b543595529c00e569869f3dab696d8c2973'
+_CUSTODY_20261205_TRANSITIONS = 14
+_CUSTODY_20261205_RESULT_ROWS = 2213
+_CUSTODY_20261205_RESULT_JAVA = 2207
+
+
+def include_current_source_custody_successor_20261205(previous_rows, receipt=_CUSTODY_20261205_RECEIPT):
+    """Admit the sealed 2026-12-05 custody transitions over the exact 2026-11-25 result."""
+    return admit_source_transitions(previous_rows, 'Current source custody 20261205', receipt,
+        _CUSTODY_20261205_RECEIPT_SHA256, _CUSTODY_20261205_PREDECESSOR_SHA256,
+        _CUSTODY_20261205_TRANSITIONS, _CUSTODY_20261205_RESULT_ROWS, _CUSTODY_20261205_RESULT_JAVA)
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -476,6 +495,9 @@ SOURCE_TRANSITION_SEALS = {
         _LONG_NATIVE_TRANSITIONS, _LONG_NATIVE_RESULT_ROWS, _LONG_NATIVE_RESULT_JAVA),
     'current_source_custody_successor_20261125': (_CURRENT_CUSTODY_RECEIPT, _CURRENT_CUSTODY_RECEIPT_SHA256, _CURRENT_CUSTODY_PREDECESSOR_SHA256,
         _CURRENT_CUSTODY_TRANSITIONS, _CURRENT_CUSTODY_RESULT_ROWS, _CURRENT_CUSTODY_RESULT_JAVA),
+    'current_source_custody_successor_20261205': (_CUSTODY_20261205_RECEIPT, _CUSTODY_20261205_RECEIPT_SHA256,
+        _CUSTODY_20261205_PREDECESSOR_SHA256, _CUSTODY_20261205_TRANSITIONS, _CUSTODY_20261205_RESULT_ROWS,
+        _CUSTODY_20261205_RESULT_JAVA),
 }
 
 
@@ -697,6 +719,7 @@ def main():
     rows = include_current_probe_source_successor(rows)
     rows = include_longlane_required_native_source_successor(rows)
     rows = include_current_source_custody_successor(rows)
+    rows = include_current_source_custody_successor_20261205(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
