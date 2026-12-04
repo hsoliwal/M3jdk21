@@ -40,16 +40,20 @@ import com.sun.org.apache.xml.internal.dtm.ref.DTMNodeProxy;
 import com.sun.org.apache.xml.internal.serializer.NamespaceMappings;
 import com.sun.org.apache.xml.internal.serializer.SerializationHandler;
 import com.sun.org.apache.xml.internal.utils.XML11Char;
+import java.lang.ref.SoftReference;
+import java.security.AccessController;
+import java.security.PrivilegedAction;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.FieldPosition;
 import java.text.MessageFormat;
 import java.text.NumberFormat;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.xml.transform.dom.DOMSource;
-import jdk.xml.internal.SecuritySupport;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
@@ -352,6 +356,10 @@ public final class BasisLibrary {
             return EMPTYSTRING;
     }
 
+    private static final int TRANSLATE_BUFFER_LIMIT = 2048;
+    // Each translating thread can retain one reclaimable array, bounded by TRANSLATE_BUFFER_LIMIT.
+    private static final ThreadLocal<SoftReference<char[]>> translateBuffer = new ThreadLocal<>();
+
     /**
      * XSLT Standard function translate().
      */
@@ -359,22 +367,134 @@ public final class BasisLibrary {
         final int tol = to.length();
         final int froml = from.length();
         final int valuel = value.length();
+        if (valuel == 0) {
+            // Delegate empty-result identity to this runtime's StringBuilder implementation.
+            StringBuilder empty = threadLocalStringBuilder.get();
+            empty.setLength(0);
+            return empty.toString();
+        }
+        // Nonempty results historically have a distinct String identity.
+        if (froml == 0) {
+            return new String(value);
+        }
+        if (froml == 1 && valuel <= TRANSLATE_BUFFER_LIMIT) {
+            return translateOne(value, from.charAt(0), to, tol, valuel);
+        }
+        return translateMany(value, from, to, froml, tol, valuel);
+    }
 
+    private static String translateMany(String value, String from, String to,
+                                        int froml, int tol, int valuel) {
         final StringBuilder result = threadLocalStringBuilder.get();
-    result.setLength(0);
-        for (int j, i = 0; i < valuel; i++) {
-            final char ch = value.charAt(i);
-            for (j = 0; j < froml; j++) {
-                if (ch == from.charAt(j)) {
-                    if (j < tol)
-                        result.append(to.charAt(j));
-                    break;
-                }
+        result.setLength(0);
+        char first = from.charAt(0);
+        // A missing low-six-bit bucket rules out a match. Bound the setup for short values
+        // and very large maps. A collision always goes through an exact UTF-16 comparison.
+        long mask = -1L;
+        if (froml >= 32 && froml <= 256 && valuel >= 16) {
+            mask = 0;
+            for (int j = 0; j < froml; j++) {
+                mask |= 1L << from.charAt(j);
             }
-            if (j == froml)
+        }
+        // Defer copying until the first substitution or deletion.
+        int unchanged = 0;
+        int firstMatch;
+        while (true) {
+            char ch = value.charAt(unchanged);
+            firstMatch = translateIndex(from, froml, ch, first, mask);
+            if (firstMatch >= 0 && (firstMatch >= tol || to.charAt(firstMatch) != ch)) {
+                break;
+            }
+            if (++unchanged == valuel) {
+                return new String(value);
+            }
+        }
+        for (int i = 0; i < unchanged; i++) {
+            result.append(value.charAt(i));
+        }
+        if (firstMatch < tol) {
+            result.append(to.charAt(firstMatch));
+        }
+        for (int i = unchanged + 1; i < valuel; i++) {
+            char ch = value.charAt(i);
+            int index = translateIndex(from, froml, ch, first, mask);
+            if (index < 0) {
                 result.append(ch);
+            } else if (index < tol) {
+                result.append(to.charAt(index));
+            }
         }
         return result.toString();
+    }
+
+    private static String translateOne(String value, char needle, String to, int toLength, int length) {
+        int first = 0;
+        while (first < length && value.charAt(first) != needle) {
+            first++;
+        }
+        if (first == length || (toLength != 0 && needle == to.charAt(0))) {
+            return new String(value);
+        }
+        SoftReference<char[]> cached = translateBuffer.get();
+        char[] buffer = cached == null ? null : cached.get();
+        if (buffer == null || buffer.length < length) {
+            int capacity = Math.max(16, Integer.highestOneBit(length - 1) << 1);
+            buffer = new char[capacity];
+            translateBuffer.set(new SoftReference<>(buffer));
+        }
+        try {
+            // The first matched unit is either deleted or replaced. Copy the ranges
+            // around it without materializing a full character view of the input String.
+            value.getChars(0, first, buffer, 0);
+            value.getChars(first + 1, length, buffer, first + 1);
+            int used = length;
+            if (toLength == 0) {
+                used = first;
+                for (int i = first + 1; i < length; i++) {
+                    char ch = buffer[i];
+                    if (ch != needle) {
+                        buffer[used++] = ch;
+                    }
+                }
+            } else {
+                char replacement = to.charAt(0);
+                buffer[first] = replacement;
+                for (int i = first + 1; i < length; i++) {
+                    if (buffer[i] == needle) {
+                        buffer[i] = replacement;
+                    }
+                }
+            }
+            if (used == 0) {
+                StringBuilder empty = threadLocalStringBuilder.get();
+                empty.setLength(0);
+                return empty.toString();
+            }
+            return new String(buffer, 0, used);
+        } finally {
+            Arrays.fill(buffer, 0, length, '\0');
+        }
+    }
+
+    private static int translateIndex(String from, int length, char ch, char first, long mask) {
+        if (ch == first) {
+            return 0;
+        }
+        if (length == 1 || (mask & (1L << ch)) == 0) {
+            return -1;
+        }
+        // Use the interpreted XPath translator's first-match lookup on short maps.
+        // A direct scan keeps lookup allocation-free across long backing-store representations.
+        if (length < 32) {
+            return from.indexOf(ch);
+        }
+        for (int j = 1; j < length; j++) {
+            if (from.charAt(j) == ch) {
+                return j;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -1599,6 +1719,28 @@ public final class BasisLibrary {
     public static final String UNALLOWED_EXTENSION_FUNCTION_ERR = "UNALLOWED_EXTENSION_FUNCTION_ERR";
     public static final String UNALLOWED_EXTENSION_ELEMENT_ERR = "UNALLOWED_EXTENSION_ELEMENT_ERR";
 
+    /**
+     * Keep the historical XSLTC bundle lookup contract local to Apache Xalan.
+     * The default locale is captured before entering the privileged action,
+     * with a US-locale retry only when the requested bundle is missing.
+     */
+    @SuppressWarnings("removal")
+    private static ResourceBundle loadXalanResourceBundle(String name) {
+        final Locale locale = Locale.getDefault();
+        return AccessController.doPrivileged((PrivilegedAction<ResourceBundle>) () -> {
+            try {
+                return ResourceBundle.getBundle(name, locale);
+            } catch (MissingResourceException firstMissing) {
+                try {
+                    return ResourceBundle.getBundle(name, Locale.US);
+                } catch (MissingResourceException fallbackMissing) {
+                    throw new MissingResourceException(
+                            "Could not load any resource bundle by " + name, name, "");
+                }
+            }
+        });
+    }
+
     // All error messages are localized and are stored in resource bundles.
     private static ResourceBundle m_bundle;
 
@@ -1606,7 +1748,7 @@ public final class BasisLibrary {
 
     static {
         String resource = "com.sun.org.apache.xalan.internal.xsltc.runtime.ErrorMessages";
-        m_bundle = SecuritySupport.getResourceBundle(resource);
+        m_bundle = loadXalanResourceBundle(resource);
     }
 
     /**
