@@ -9553,15 +9553,19 @@
      "src/java.base/share/classes/java/util/CollectionViews.java",
      "test/jdk/jdk/internal/m3/FusedMaskedFilteredSortedViewTest.java",
      "test/jdk/java/util/CollectionViews/**",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredLists.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredDeques.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedLiveView.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3NativeFiveLibrarySdk.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredDeques.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedLiveView.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/NativeFiveLibrarySdk.java",
      "test/jdk/jdk/m3/collections/**",
      "m3/collections/qualification/current-wrapper-arraymask-convergence/**",
      "m3/collections/qualification/current-wrapper-arraymask-convergence/SOURCE_MANIFEST.tsv",
-     ".github/workflows/collections-convergence.yml"
+     ".github/workflows/collections-convergence.yml",
+     "m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
+     "test/jdk/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java"
     ]
    },
    "workflow_dispatch": {
