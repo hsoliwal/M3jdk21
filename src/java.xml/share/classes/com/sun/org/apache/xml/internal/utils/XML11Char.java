@@ -240,28 +240,31 @@ public class XML11Char {
      * @return true if name is a valid NCName
      */
     public static boolean isXML11ValidNCName(String ncName) {
-        int length = ncName.length();
-        if (length == 0)
+        return isXML11ValidNCName(ncName, 0, ncName.length());
+    }
+
+    private static boolean isXML11ValidNCName(String ncName, int start, int end) {
+        if (start == end)
             return false;
-        int i = 1;
-        char ch = ncName.charAt(0);
-        if( !isXML11NCNameStart(ch) ) {
-            if ( length > 1 && isXML11NameHighSurrogate(ch) ) {
-                char ch2 = ncName.charAt(1);
+        int i = start + 1;
+        char ch = ncName.charAt(start);
+        if (!isXML11NCNameStart(ch)) {
+            if (i < end && isXML11NameHighSurrogate(ch)) {
+                char ch2 = ncName.charAt(i);
                 if ( !XMLChar.isLowSurrogate(ch2) ||
                      !isXML11NCNameStart(XMLChar.supplemental(ch, ch2)) ) {
                     return false;
                 }
-                i = 2;
+                ++i;
             }
             else {
                 return false;
             }
         }
-        while (i < length) {
+        while (i < end) {
             ch = ncName.charAt(i);
             if ( !isXML11NCName(ch) ) {
-                if ( ++i < length && isXML11NameHighSurrogate(ch) ) {
+                if ( ++i < end && isXML11NameHighSurrogate(ch) ) {
                     char ch2 = ncName.charAt(i);
                     if ( !XMLChar.isLowSurrogate(ch2) ||
                          !isXML11NCName(XMLChar.supplemental(ch, ch2)) ) {
@@ -275,7 +278,7 @@ public class XML11Char {
             ++i;
         }
         return true;
-    } // isXML11ValidNCName(String):boolean
+    }
 
     /*
      * [7] Nmtoken ::= (NameChar)+
@@ -323,9 +326,7 @@ public class XML11Char {
         }
 
         if (colon > 0) {
-            final String prefix = str.substring(0,colon);
-            final String localPart = str.substring(colon+1);
-            return isXML11ValidNCName(prefix) && isXML11ValidNCName(localPart);
+            return isXML11ValidNCName(str, 0, colon) && isXML11ValidNCName(str, colon + 1, str.length());
         }
         else {
             return isXML11ValidNCName(str);
