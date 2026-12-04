@@ -92,7 +92,7 @@ public class Bits {
    * @return a mask, with all bits below that offset set to one
    */
   public static long maskBelow(int bits) {
-    return (1L << bits) - 1;
+    return bits == Long.SIZE ? -1L : (1L << bits) - 1;
   }
 
   /**
