@@ -50,7 +50,8 @@ public final class M3StringCriticalBulkTest {
     private static Method nativePayloadBytes;
     private static Field coordinate;
     private static Field compatibilityValue;
-    private static Object sharedSentinel;
+    private static Field stringCoder;
+    private static boolean compactStrings;
 
     public static void main(String[] args) throws Exception {
         boolean requireM3 = Arrays.asList(args).contains("requireM3");
@@ -71,6 +72,11 @@ public final class M3StringCriticalBulkTest {
             coordinate.setAccessible(true);
             compatibilityValue = String.class.getDeclaredField("value");
             compatibilityValue.setAccessible(true);
+            stringCoder = String.class.getDeclaredField("coder");
+            stringCoder.setAccessible(true);
+            Field compact = String.class.getDeclaredField("COMPACT_STRINGS");
+            compact.setAccessible(true);
+            compactStrings = compact.getBoolean(null);
         }
         check(invoke(digests, null) == null, "null digest contract");
         check(invoke(roundTrip, null) == null, "null round-trip contract");
@@ -151,7 +157,7 @@ public final class M3StringCriticalBulkTest {
         fixtures++;
         Object originalStorage = null;
         Object originalOwner = null;
-        Object originalSentinel = null;
+        byte[] originalShadow = null;
         long originalCoordinate = 0;
         if (m3Storage != null) {
             Object storage = m3Storage.get(text);
@@ -161,11 +167,8 @@ public final class M3StringCriticalBulkTest {
                 originalStorage = storage;
                 originalOwner = payloadOwner;
                 originalCoordinate = coordinate.getLong(storage);
-                originalSentinel = compatibilityValue.get(text);
-                check(((byte[]) originalSentinel).length == 0,
-                        label + ": no retained compatibility payload before JNI");
-                if (sharedSentinel == null) sharedSentinel = originalSentinel;
-                check(originalSentinel == sharedSentinel, label + ": one shared empty sentinel");
+                originalShadow = (byte[]) compatibilityValue.get(text);
+                verifyRetainedBytes(label + ": before JNI", text, originalShadow, expected);
                 if (nativePayloadBytes.getDeclaringClass().isInstance(payloadOwner)
                         && (long) nativePayloadBytes.invoke(payloadOwner) > 0) {
                     nativeAtomFixtures++;
@@ -180,7 +183,7 @@ public final class M3StringCriticalBulkTest {
             check(actual[method] == expectedHash, label + ": JNI digest path " + method);
         }
         verifyOwnership(label + ": after critical-first access", text, originalStorage,
-                originalOwner, originalCoordinate, originalSentinel);
+                originalOwner, originalCoordinate, originalShadow, expected);
         String copied = (String) invoke(roundTrip, text);
         check(copied != null, label + ": native NewString is non-null");
         check(copied.length() == expected.length, label + ": native NewString length");
@@ -188,17 +191,40 @@ public final class M3StringCriticalBulkTest {
         copied.getChars(0, copiedUnits.length, copiedUnits, 0);
         check(Arrays.equals(copiedUnits, expected), label + ": native NewString UTF-16 content");
         verifyOwnership(label + ": after round-trip", text, originalStorage,
-                originalOwner, originalCoordinate, originalSentinel);
+                originalOwner, originalCoordinate, originalShadow, expected);
     }
 
     private static void verifyOwnership(String label, String text, Object originalStorage,
-            Object originalOwner, long originalCoordinate, Object originalSentinel) throws Exception {
+            Object originalOwner, long originalCoordinate, byte[] originalShadow,
+            char[] expected) throws Exception {
         if (originalStorage == null) return;
         Object current = m3Storage.get(text);
         check(current == originalStorage, label + ": canonical M3 value retained");
         check(owner.invoke(current) == originalOwner, label + ": canonical owner retained");
         check(coordinate.getLong(current) == originalCoordinate, label + ": range retained");
-        check(compatibilityValue.get(text) == originalSentinel, label + ": sentinel retained");
+        check(compatibilityValue.get(text) == originalShadow, label + ": real byte shadow retained");
+        verifyRetainedBytes(label, text, originalShadow, expected);
+    }
+
+    /** Read retained bytes without mutating them; primitive units remain the JNI oracle. */
+    private static void verifyRetainedBytes(String label, String text, byte[] bytes,
+            char[] expected) throws IllegalAccessException {
+        byte coder = stringCoder.getByte(text);
+        byte expectedCoder = (byte) (compactStrings ? 0 : 1);
+        for (char unit : expected) if (unit > 0xff) expectedCoder = 1;
+        check(coder == expectedCoder, label + ": canonical retained coder from primitive units");
+        check(bytes != null && bytes.length == (expected.length << coder),
+                label + ": retained payload byte count");
+        boolean littleEndian = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+        for (int i = 0; i < expected.length; i++) {
+            int unit = bytes[i << coder] & 0xff;
+            if (coder == 1) {
+                int other = bytes[2 * i + 1] & 0xff;
+                unit = littleEndian ? unit | (other << 8) : (unit << 8) | other;
+            }
+            checks++;
+            if (unit != expected[i]) throw new AssertionError(label + ": retained UTF-16 unit " + i);
+        }
     }
 
     private record MappedFixture(String text, char[] expected, WeakReference<Object> mapping) { }

@@ -11,9 +11,13 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 public class M3StringInternTest {
     private static final Field STRING_M3;
+    private static final Field STRING_VALUE;
+    private static final Field STRING_CODER;
+    private static final boolean COMPACT_STRINGS;
     private static final Field M3_OWNER;
     private static final Constructor<String> RAW_STRING;
     private static final Method UTF16_TO_BYTES;
@@ -23,6 +27,13 @@ public class M3StringInternTest {
         try {
             STRING_M3 = String.class.getDeclaredField("m3");
             STRING_M3.setAccessible(true);
+            STRING_VALUE = String.class.getDeclaredField("value");
+            STRING_VALUE.setAccessible(true);
+            STRING_CODER = String.class.getDeclaredField("coder");
+            STRING_CODER.setAccessible(true);
+            Field compactStrings = String.class.getDeclaredField("COMPACT_STRINGS");
+            compactStrings.setAccessible(true);
+            COMPACT_STRINGS = compactStrings.getBoolean(null);
             Class<?> m3 = Class.forName("java.lang.M3String");
             M3_OWNER = m3.getDeclaredField("owner");
             M3_OWNER.setAccessible(true);
@@ -192,8 +203,52 @@ public class M3StringInternTest {
         check(M3_OWNER.get(STRING_M3.get(forcedUtf16))
                         == M3_OWNER.get(STRING_M3.get(normalizedAsciiPeer)),
                 "incoming UTF16 ASCII normalizes to canonical owner");
-        forcedUtf16Ascii[0] ^= 1;
-        check(forcedUtf16.equals("AB"), "raw compact input snapshots into canonical owner");
+        // This trusted package-private constructor receives ownership of its array.
+        // Decision 50 retains it except when canonical Latin1 conversion needs new bytes.
+        // Never mutate a trusted array after handoff; public constructors below must copy.
+        byte[] retainedAscii = (byte[]) STRING_VALUE.get(forcedUtf16);
+        check((retainedAscii == forcedUtf16Ascii) == !COMPACT_STRINGS,
+                "trusted UTF16 ASCII shares only when no Latin1 conversion is required");
+        check(STRING_CODER.getByte(forcedUtf16) == (COMPACT_STRINGS ? 0 : 1),
+                "trusted UTF16 ASCII retained coder");
+        check(retainedAscii.length == (COMPACT_STRINGS ? 2 : 4),
+                "trusted UTF16 ASCII retained byte length");
+        check(forcedUtf16.equals("AB"), "trusted UTF16 ASCII content");
+        check(forcedUtf16.intern() == normalizedAsciiPeer.intern(),
+                "trusted UTF16 ASCII intern identity");
+
+        char[] trustedWideUnits = {0, '\u0100', '\ud800', 'X', '\udc00'};
+        byte[] trustedWide = (byte[]) UTF16_TO_BYTES.invoke(
+                null, trustedWideUnits, 0, trustedWideUnits.length);
+        String trustedWideString = RAW_STRING.newInstance(trustedWide, (byte) 1);
+        check(STRING_VALUE.get(trustedWideString) == trustedWide,
+                "trusted non-Latin1 UTF16 retains transferred bytes in both compact modes");
+        check(STRING_CODER.getByte(trustedWideString) == 1, "trusted wide retained coder");
+        check(Arrays.equals(trustedWideString.toCharArray(), trustedWideUnits),
+                "trusted wide raw UTF16 preserves NUL and unpaired surrogates");
+        check(trustedWideString.intern() == new String(trustedWideUnits).intern(),
+                "trusted wide intern identity");
+
+        // Public charset construction has a different contract: the caller keeps its
+        // mutable input. Build UTF16BE bytes independently, then poison that input.
+        char[] publicUtf16Units = {'P', 0, '\u00ff', '\u0100', '\ud83d', '\ude42'};
+        byte[] publicUtf16Bytes = new byte[publicUtf16Units.length * 2];
+        for (int i = 0; i < publicUtf16Units.length; i++) {
+            publicUtf16Bytes[2 * i] = (byte) (publicUtf16Units[i] >>> 8);
+            publicUtf16Bytes[2 * i + 1] = (byte) publicUtf16Units[i];
+        }
+        String publicUtf16Snapshot = new String(publicUtf16Bytes, StandardCharsets.UTF_16BE);
+        String publicUtf16Peer = new String(publicUtf16Units);
+        Object publicUtf16Owner = M3_OWNER.get(STRING_M3.get(publicUtf16Snapshot));
+        check(publicUtf16Owner == M3_OWNER.get(STRING_M3.get(publicUtf16Peer)),
+                "public UTF16BE constructor shares equal canonical owner");
+        Arrays.fill(publicUtf16Bytes, (byte) '?');
+        check(Arrays.equals(publicUtf16Snapshot.toCharArray(), publicUtf16Units),
+                "public UTF16BE constructor snapshots caller-owned bytes");
+        check(publicUtf16Owner == M3_OWNER.get(STRING_M3.get(publicUtf16Snapshot)),
+                "public UTF16BE canonical owner survives caller mutation");
+        check(publicUtf16Snapshot.intern() == publicUtf16Peer.intern(),
+                "public UTF16BE intern identity survives caller mutation");
 
         String empty = new String(new char[0]);
         check(empty.intern() == "".intern(), "empty intern identity");

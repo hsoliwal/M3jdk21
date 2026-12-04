@@ -32,17 +32,27 @@ public final class M3StringOsMappedNativeConcatTest {
     private static final String[] PIECES = {
         "ABC", "\u0000", "\u0141", "-", "123", "\ud83d", "\ude00", "xyz", "", "A", "\ud83d", "x", "\ude00"
     };
+    // Independent input and output oracle: never derived through product String operations.
+    private static final char[] EXPECTED_UNITS = {
+        'A', 'B', 'C', 0, '\u0141', '-', '1', '2', '3', '\ud83d', '\ude00',
+        'x', 'y', 'z', 'A', '\ud83d', 'x', '\ude00'
+    };
     private static long checks;
     private static Class<?> valueClass, ownerClass, atomClass, tupleClass;
     private static MethodHandle mappedAtom, whole, range, concatNative, charShadow, hash, sameCoordinate;
-    private static MethodHandle ordinaryStringConstructor, compactValueProjection;
+    private static MethodHandle ordinaryStringConstructor, retainedValueProjection, materialize;
     private static Field valueOwner, atomPayloadOwner, tupleLeft, tupleRight;
-    private static Field stringValueField, stringM3Field;
+    private static Field stringValueField, stringCoderField, stringM3Field;
 
     public static void main(String[] args) throws Throwable {
         bind();
         String expected = String.join("", PIECES);
-        byte[] data = utf16be(expected);
+        check(Arrays.equals(expected.toCharArray(), EXPECTED_UNITS),
+                "joined String agrees with primitive mapped-input oracle");
+        int expectedHash = 0;
+        for (char unit : EXPECTED_UNITS) expectedHash = 31 * expectedHash + unit;
+        check(expected.hashCode() == expectedHash, "ordinary String independent Java hash");
+        byte[] data = utf16be(EXPECTED_UNITS);
         Path file = Files.createTempFile("m3-os-mapped-concat-", ".bin");
         file.toFile().deleteOnExit();
         Files.write(file, data);
@@ -64,9 +74,12 @@ public final class M3StringOsMappedNativeConcatTest {
             check(start == expected.length(), "mapped record offsets");
             Object joined = join(values);
             check(expected.equals(text(joined)), "native multi-owner spelling");
-            check(expected.hashCode() == (int) hash.invoke(joined), "Java hash parity");
+            check(Arrays.equals((char[]) charShadow.invoke(joined), EXPECTED_UNITS),
+                    "native mapped composition agrees with primitive UTF-16 oracle");
+            check(expectedHash == (int) hash.invoke(joined), "independent Java hash parity");
             checkAllLeavesMapped(joined, mapped);
-            checkOrdinaryStringDualView(joined, expected);
+            checkOrdinaryStringDualView(joined, expected, EXPECTED_UNITS);
+            checkAllLeavesMapped(joined, mapped);
 
             for (int trial = 0; trial < 300; trial++) {
                 Random random = new Random(0x4d3L + trial);
@@ -81,6 +94,8 @@ public final class M3StringOsMappedNativeConcatTest {
                 check(at == expected.length(), "complete fixed-map slice coverage");
                 Object rejoined = join(slices);
                 check(expected.equals(text(rejoined)), "native substring seam parity");
+                check(Arrays.equals((char[]) charShadow.invoke(rejoined), EXPECTED_UNITS),
+                        "recombined mapped range agrees with primitive UTF-16 oracle");
                 check((boolean) sameCoordinate.invoke(parent, rejoined),
                     "adjacent ranges should recombine their original owner");
             }
@@ -100,16 +115,23 @@ public final class M3StringOsMappedNativeConcatTest {
     /**
      * The standard java.lang.String object remains the public receiver and keeps its byte[]
      * field, coder and hash fields. Its canonical M3 view owns the actual shared spelling.
-     * Compatibility byte[] and char[] are explicit fresh array snapshots, not cached copies
-     * or a fabricated mutable alias of the operating system's read-only mapping.
+     * String.value retains real bytes for the VM; its private value() accessor exposes that
+     * same trusted array. M3String.materialize(), toCharArray() and public getBytes() return
+     * fresh mutable exports without replacing that array or aliasing the read-only mapping.
      */
-    private static void checkOrdinaryStringDualView(Object mappedView, String expected)
+    private static void checkOrdinaryStringDualView(Object mappedView, String expected, char[] expectedUnits)
             throws Throwable {
         String first = (String) ordinaryStringConstructor.invoke(mappedView);
         String second = (String) ordinaryStringConstructor.invoke(mappedView);
-        byte[] sentinel = (byte[]) stringValueField.get(first);
-        check(sentinel != null && sentinel.length == 0, "M3 String uses empty byte[] sentinel");
-        check(sentinel == stringValueField.get(second), "String wrappers share compatibility sentinel");
+        byte[] retained = (byte[]) stringValueField.get(first);
+        byte[] secondRetained = (byte[]) stringValueField.get(second);
+        byte coder = stringCoderField.getByte(first);
+        verifyBytes(retained, coder, expectedUnits, "first retained byte shadow");
+        verifyBytes(secondRetained, stringCoderField.getByte(second), expectedUnits,
+                "second retained byte shadow");
+        check(retained != secondRetained, "String(M3String) wrappers receive independent real bytes");
+        check(retainedValueProjection.invoke(first) == retained,
+                "private String.value() exposes its retained bytes without a fresh-export promise");
         check(stringM3Field.get(first) == mappedView, "first String retains canonical M3 view");
         check(stringM3Field.get(second) == mappedView, "second String retains same M3 view");
 
@@ -121,18 +143,32 @@ public final class M3StringOsMappedNativeConcatTest {
         char[] charsA = first.toCharArray();
         char[] charsB = first.toCharArray();
         check(charsA != charsB, "toCharArray must return a fresh Java array");
-        check(Arrays.equals(charsA, expected.toCharArray()), "ordinary char[] contents");
-        check(Arrays.equals(charsB, expected.toCharArray()), "repeat char[] contents");
+        check(Arrays.equals(charsA, expectedUnits), "ordinary char[] primitive contents");
+        check(Arrays.equals(charsB, expectedUnits), "repeat char[] primitive contents");
         charsA[0] ^= 1;
         check(first.charAt(0) == expected.charAt(0), "mutable char[] cannot mutate interned text");
 
-        byte[] bytesA = (byte[]) compactValueProjection.invoke(first);
-        byte[] bytesB = (byte[]) compactValueProjection.invoke(first);
-        check(bytesA != bytesB && bytesA != sentinel && bytesB != sentinel,
-                "explicit Compact-String byte[] snapshots");
-        check(bytesA.length == expected.length() * 2, "UTF-16 array byte length");
+        byte[] bytesA = (byte[]) materialize.invoke(mappedView);
+        byte[] bytesB = (byte[]) materialize.invoke(mappedView);
+        check(bytesA != bytesB && bytesA != retained && bytesB != retained
+                        && bytesA != secondRetained && bytesB != secondRetained,
+                "M3 materialize returns independent Compact-String byte[] snapshots");
+        verifyBytes(bytesA, coder, expectedUnits, "first materialized export");
+        verifyBytes(bytesB, coder, expectedUnits, "second materialized export");
         bytesA[0] ^= 1;
-        check(first.equals(expected), "mutating byte[] snapshot leaves String unchanged");
+        verifyBytes(bytesB, coder, expectedUnits, "sibling export survives mutation");
+        verifyBytes(retained, coder, expectedUnits, "retained bytes survive export mutation");
+        check(first.equals(expected) && second.equals(expected),
+                "mutating byte[] export leaves both String wrappers unchanged");
+
+        byte[] utf8A = first.getBytes(StandardCharsets.UTF_8);
+        byte[] utf8B = first.getBytes(StandardCharsets.UTF_8);
+        check(utf8A != utf8B && utf8A != retained && utf8B != retained,
+                "public UTF-8 exports are fresh caller-owned arrays");
+        utf8A[0] ^= 1;
+        check(Arrays.equals(utf8B, expected.getBytes(StandardCharsets.UTF_8)),
+                "sibling public UTF-8 export survives mutation");
+        check(first.equals(expected), "public UTF-8 export mutation leaves String unchanged");
 
         check(Arrays.equals(first.getBytes(StandardCharsets.UTF_8),
                 expected.getBytes(StandardCharsets.UTF_8)), "ordinary String UTF-8 export");
@@ -140,8 +176,25 @@ public final class M3StringOsMappedNativeConcatTest {
                 "ordinary String code points across mapped leaves");
         check(first.substring(1, first.length() - 1)
                 .equals(expected.substring(1, expected.length() - 1)), "ordinary substring view");
-        check(stringValueField.get(first) == sentinel, "projections never replace String sentinel");
+        check(stringValueField.get(first) == retained, "exports never replace retained String bytes");
+        check(stringValueField.get(second) == secondRetained, "second retained bytes stay installed");
+        verifyBytes(retained, coder, expectedUnits, "retained bytes after all exports");
         check(stringM3Field.get(first) == mappedView, "canonical M3 owner remains authoritative");
+    }
+
+    private static void verifyBytes(byte[] bytes, byte coder, char[] expected, String label) {
+        check(coder == 0 || coder == 1, label + " valid coder");
+        check(bytes != null && bytes.length == (expected.length << coder), label + " byte count");
+        boolean littleEndian = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+        for (int i = 0; i < expected.length; i++) {
+            int unit = bytes[i << coder] & 0xff;
+            if (coder == 1) {
+                int other = bytes[2 * i + 1] & 0xff;
+                unit = littleEndian ? unit | (other << 8) : (unit << 8) | other;
+            }
+            checks++;
+            if (unit != expected[i]) throw new AssertionError(label + " UTF-16 unit " + i);
+        }
     }
 
     private static Object mappedValue(MappedByteBuffer mapping, long address, String text) throws Throwable {
@@ -151,9 +204,9 @@ public final class M3StringOsMappedNativeConcatTest {
         return whole.invoke(atom);
     }
 
-    private static byte[] utf16be(String text) {
-        ByteBuffer data = ByteBuffer.allocate(text.length() * 2).order(ByteOrder.BIG_ENDIAN);
-        for (int i = 0; i < text.length(); i++) data.putChar(text.charAt(i));
+    private static byte[] utf16be(char[] units) {
+        ByteBuffer data = ByteBuffer.allocate(units.length * 2).order(ByteOrder.BIG_ENDIAN);
+        for (char unit : units) data.putChar(unit);
         return data.array();
     }
 
@@ -210,7 +263,9 @@ public final class M3StringOsMappedNativeConcatTest {
         MethodHandles.Lookup stringLookup = MethodHandles.privateLookupIn(String.class, base);
         ordinaryStringConstructor = stringLookup.findConstructor(String.class,
                 MethodType.methodType(void.class, valueClass));
-        compactValueProjection = stringLookup.findVirtual(String.class, "value",
+        retainedValueProjection = stringLookup.findVirtual(String.class, "value",
+                MethodType.methodType(byte[].class));
+        materialize = valueLookup.findVirtual(valueClass, "materialize",
                 MethodType.methodType(byte[].class));
         mappedAtom = atomLookup.findStatic(atomClass, "mapped", MethodType.methodType(atomClass,
             Object.class, long.class, byte.class, boolean.class, int.class,
@@ -232,6 +287,8 @@ public final class M3StringOsMappedNativeConcatTest {
         tupleLeft = tupleClass.getDeclaredField("left");
         tupleRight = tupleClass.getDeclaredField("right");
         stringValueField = String.class.getDeclaredField("value");
+        stringCoderField = String.class.getDeclaredField("coder");
+        stringCoderField.setAccessible(true);
         stringM3Field = String.class.getDeclaredField("m3");
         stringValueField.setAccessible(true);
         stringM3Field.setAccessible(true);
