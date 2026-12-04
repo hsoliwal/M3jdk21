@@ -48,7 +48,7 @@ public final class PageGeometry {
 
     /**
      * Returns empty when the actual process page size has not been measured
-     * by the qualified native backend. Android, iOS, Windows and BSD do not
+     * by the qualified native backend. Android, iOS and BSD do not
      * inherit a presumed Linux page size or a caller-supplied planning size.
      */
     public static Optional<PageGeometry> measured(OSCapabilities.Snapshot snapshot) {
@@ -92,7 +92,8 @@ public final class PageGeometry {
 
     /**
      * Plans a nonempty file-backed range without mapping it. The caller MUST
-     * supply the native mapping-offset granularity from a qualified backend.
+     * supply the native mapping-offset granularity from a qualified backend,
+     * e.g. a positive {@link OSCapabilities.Snapshot#mappingOffsetGranularityBytes()} result.
      * On POSIX this is commonly the page size; on Windows it can be 64 KiB
      * when the physical page size is 4 KiB. The actual mapping length is
      * measured from the granularity-aligned start to the logical end, not

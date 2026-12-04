@@ -10489,7 +10489,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": "e8e1e837a640f6b5a92226271a60cc9821d44cc0",
+            "commit": "b5a60fb4e92168ac2d10d56f7f889379e9d44db2",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/m3/arrays/M3Arrays.java",
             "symbol": "jdk.m3.arrays.M3Arrays",
@@ -10499,13 +10499,18 @@
               "chars(CharSequence)",
               "ints(int[])",
               "longs(long[])",
-              "join(M3ByteArrayView...)",
-              "join(M3Utf16ArrayView...)",
-              "join(M3IntArrayView...)",
-              "join(M3LongArrayView...)"
+              "join(ByteArrayView...)",
+              "join(Utf16ArrayView...)",
+              "join(IntArrayView...)",
+              "join(LongArrayView...)",
+              "stringView(String)",
+              "asByteSequenceOperator(ByteArrayView)",
+              "asUtf16SequenceOperator(Utf16ArrayView)",
+              "asIntSequenceOperator(IntArrayView)",
+              "asLongSequenceOperator(LongArrayView)"
             ],
-            "sha256": "d1e9bbf89d41c5008b83cfcbdb47a74d0ce03f7433d7cccdba9b0c5ccdd3c033",
-            "git_blob_sha1": "d38722c3091aaedc62d491b780d6c146a35200cd",
+            "sha256": "b45205d469b0d0e09a1efeaa911901d722b4a11e5094bd210848cb9d0f8a94a6",
+            "git_blob_sha1": "d0754d9b99f340e4bec4b9ccaaa4d6a9ae250416",
             "fingerprint": null,
             "revision_role": "pinned"
           }
@@ -10524,10 +10529,12 @@
             "Keep java.util.Arrays and ordinary Java array identity, fixed length, component type and operations unchanged.",
             "Preserve the existing M3Arrays null, range, overflow, snapshot and encounter-order semantics.",
             "Keep canonical storage/JNI owners internal; companion visibility does not admit internal precompute or native pointers.",
-            "Preserve downward module dependencies; java.base does not require jdk.m3.arrays."
+            "Preserve downward module dependencies; java.base does not require jdk.m3.arrays.",
+            "Keep source() identity, default override dispatch and left-to-right null checks, then delegate to existing ordered segmented join semantics without mutating inputs."
           ],
           "public_surface": [
-            "Existing public final jdk.m3.arrays.M3Arrays and unqualified jdk.m3.arrays export; no new runtime declarations or Java SE API renames."
+            "Existing public final jdk.m3.arrays.M3Arrays and unqualified jdk.m3.arrays export; no new runtime declarations or Java SE API renames.",
+            "Product #3320 adds four public nested functional interfaces: ByteSequenceOperator, Utf16SequenceOperator, IntSequenceOperator and LongSequenceOperator. Each declares source() and default plus(corresponding ArrayView). The four as*SequenceOperator factories snapshot the source reference after a null check. The original ten public static methods remain present."
           ]
         },
         "format": {
@@ -10577,11 +10584,12 @@
         },
         "sync": {
           "source_revision": "b9cc756f726de31af10652b5583d9bba58ba27b2",
-          "target_revision": "b9cc756f726de31af10652b5583d9bba58ba27b2",
+          "target_revision": "b5a60fb4e92168ac2d10d56f7f889379e9d44db2",
           "direction": "traceability-only",
           "target_adaptations": [
             "Register the already-present M3Arrays companion without renaming or changing its module/API.",
-            "Refresh inspected source identities and current jdk.m3 module/package spelling; preserve prior artifacts and all outstanding runtime gates."
+            "Refresh inspected source identities and current jdk.m3 module/package spelling; preserve prior artifacts and all outstanding runtime gates.",
+            "Merged first-party named defaults from ec293e851ea0fcc1e6185d7a6de7d0c1fcb14a9b (product #3320); canonical ArrayOperatorDefaults20261118 replay at com.synexia 33f1fa706f46d34b5fc187b2cb8c47512719e7dd (#18479)."
           ],
           "pending": [
             "String remains the active receiving phase; arrays remains waiting for its predecessor.",
@@ -10687,12 +10695,34 @@
               "git_blob_sha1": "74df0916dd8d20c300ee4f0fa89ffd7f8a1614c2",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": "e8e1e837a640f6b5a92226271a60cc9821d44cc0",
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/m3/arrays/M3Arrays.java",
+              "symbol": "jdk.m3.arrays.M3Arrays",
+              "signatures": [
+                "bytes(byte[])",
+                "chars(char[])",
+                "chars(CharSequence)",
+                "ints(int[])",
+                "longs(long[])",
+                "join(M3ByteArrayView...)",
+                "join(M3Utf16ArrayView...)",
+                "join(M3IntArrayView...)",
+                "join(M3LongArrayView...)"
+              ],
+              "sha256": "d1e9bbf89d41c5008b83cfcbdb47a74d0ce03f7433d7cccdba9b0c5ccdd3c033",
+              "git_blob_sha1": "d38722c3091aaedc62d491b780d6c146a35200cd",
+              "fingerprint": null,
+              "revision_role": "pinned"
             }
           ],
           "supersedes": []
         },
         "source_state": "implemented",
-        "observation": "M3Arrays and its module descriptor were read at the exact target revision; this task validates companion eligibility and mapping, not runtime implementation equivalence. Source pins now refer to inspected current source at b9cc756f726de31af10652b5583d9bba58ba27b2; the Arrays and M3Arrays declarations and module exports were read in full. This is source identity and naming evidence only.",
+        "observation": "M3Arrays and its module descriptor were read at the exact target revision; this task validates companion eligibility and mapping, not runtime implementation equivalence. Source pins now refer to inspected current source at b9cc756f726de31af10652b5583d9bba58ba27b2; the Arrays and M3Arrays declarations and module exports were read in full. This is source identity and naming evidence only. 2026-12-01: The live target now records the merged jdk.m3.collections source. Its old target artifact, including the earlier signature spellings, remains in previous_targets. Java 21 classpath pre/post descriptors retain ten original static methods, including stringView(String); the new factories and four default interfaces are separately inventoried. The original recipe replay and bounded source/runtime checks do not advance installed-image admission.",
         "companion_of": {
           "java_api": {
             "module": "java.base",
@@ -18032,6 +18062,142 @@
         },
         "source_state": "experimental",
         "observation": "Twenty-five current type owners and module-info.java are source-only inventory. SharedRelatedLexemeCatalog remains owned by synexia.lexicons.related-source-range. Existing historical source references, especially m3.p0-view-dependencies, are unchanged. This record establishes a stable inventory ID, not relocation semantics or a completed migration."
+      },
+      {
+        "id": "m3.parallel.backend-registry",
+        "kind": "specialization",
+        "status": "implemented-unverified",
+        "reason": "Existing target-owned service registry; exact draft implementation received bounded module/image testing. Whole-product admission remains open.",
+        "sources": [
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": "ba639bf560aeed2096bad28146d86bbcd2f2ee57",
+            "module": "m3.parallel",
+            "path": "src/m3.parallel/share/classes/jdk/m3/parallel/BackendRegistry.java",
+            "symbol": "jdk.m3.parallel.BackendRegistry",
+            "signatures": [
+              "REFERENCE",
+              "probes()",
+              "byId(String)",
+              "select(Backend.Policy)",
+              "select(Backend.Policy, KernelId)"
+            ],
+            "sha256": "a744a290ed95b20ce7246eceb1b926f8393eb2cfe8a75c8a3015fb77b0190363",
+            "git_blob_sha1": "88a9fe7b52a1d1e75b295087a1182208d686f5d9",
+            "fingerprint": null,
+            "revision_role": "pinned",
+            "visibility": "package-private"
+          }
+        ],
+        "targets": [
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": "5a9c1dff4479aaf15f1163538afac8b8c5c3583f",
+            "module": "m3.parallel",
+            "path": "src/m3.parallel/share/classes/jdk/m3/parallel/BackendRegistry.java",
+            "symbol": "jdk.m3.parallel.BackendRegistry",
+            "signatures": [
+              "REFERENCE",
+              "probes()",
+              "byId(String)",
+              "select(Backend.Policy)",
+              "select(Backend.Policy, KernelId)"
+            ],
+            "sha256": "bd71c4152bcdab4595d12f12089f6c342a67c0769c46705c2a73141b4a832f88",
+            "git_blob_sha1": "b828b30be1497693b0a6f76853586e37b907b28f",
+            "fingerprint": null,
+            "revision_role": "candidate",
+            "visibility": "package-private"
+          }
+        ],
+        "owner": "jdk.m3.parallel.BackendRegistry",
+        "identity": {
+          "namespace": "Existing m3.parallel provider IDs and reference object.",
+          "generation": "One discovery per registry initialization. Immutable preference ordering remains shared."
+        },
+        "contract": {
+          "differences": [
+            "Policy-only selection reuses existing preference ordering. A private helper computes unloadable provider keys."
+          ],
+          "compatibility_obligations": [
+            "Preserve reference identity, selection rank and ties, no-device failure, re-entrant discovery diagnostics and their evaluation order.",
+            "Preserve kernel-aware supports callbacks, exception isolation and ordered evaluation."
+          ],
+          "public_surface": [
+            "Package-private final owner; Backend and provider SPI signatures and module exports remain unchanged."
+          ]
+        },
+        "format": {
+          "schema": null,
+          "abi": "No changes to non-private descriptors or service provider interface. Private reflection and stack-frame identity remain unqualified.",
+          "bootstrap": "Existing m3.parallel module and provider discovery."
+        },
+        "dependencies": [],
+        "materialization": {
+          "admission": "Recipe uses exact incumbent module sources and declared target.",
+          "joins": "Reuse existing immutable rankings.",
+          "outputs": "One existing package-private Java implementation.",
+          "cached_facts": "No new cache or invalidation protocol."
+        },
+        "recipe": {
+          "id": "com.synexia.m3.TornadoAtomPattern20261201BackendRegistry",
+          "version": "m3-tornado-atom-pattern-20261201-backend-registry",
+          "path": null,
+          "sha256": null,
+          "canonical_repository": "hsoliwal/com.synexia",
+          "canonical_path": "synexia-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3-tornado-atom-pattern-20261201-backend-registry.yml",
+          "preconditions": [
+            "Match exact registry and all 21 parser-context source resources. Preserve re-entrant diagnostics and reject stale inputs."
+          ],
+          "rollback": "Restore the recorded incumbent bytes through reviewed source-pinned replay."
+        },
+        "tests": [],
+        "test_descriptions": [
+          "Existing Synexia evidence at 345333f1d3456ba69820f5daa1ad927a7217f234: synexia-openrewrite-recipes/crates/m3-tornado-atom-pattern-20261201-backend-registry/qualification/20261201-sdk/product/result.json (Git 8410ff1852b38dcc8c8af8b46daebfe355db1b00). Covers baseline, candidate/old binaries, rebuilt consumers, jtreg and linked host image."
+        ],
+        "provenance": {
+          "license": "Apache-2.0; retain original file header.",
+          "publication": "Existing public repository implementation.",
+          "copied_code": false,
+          "donor_boundary": "In-place reuse of existing target-owned ranking and diagnostics. No external TornadoVM implementation transplanted."
+        },
+        "sync": {
+          "source_revision": "ba639bf560aeed2096bad28146d86bbcd2f2ee57",
+          "target_revision": "5a9c1dff4479aaf15f1163538afac8b8c5c3583f",
+          "direction": "traceability-only",
+          "target_adaptations": [
+            "Existing package, class, service boundary and exported API retained."
+          ],
+          "pending": [
+            "Full receiving image/platform admission and complete historical/external-consumer inventory remain open."
+          ],
+          "conflicts": []
+        },
+        "lineage": {
+          "previous_sources": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": "ba639bf560aeed2096bad28146d86bbcd2f2ee57",
+              "module": "m3.parallel",
+              "path": "src/m3.parallel/share/classes/jdk/m3/parallel/BackendRegistry.java",
+              "symbol": "jdk.m3.parallel.BackendRegistry",
+              "signatures": [
+                "REFERENCE",
+                "probes()",
+                "byId(String)",
+                "select(Backend.Policy)",
+                "select(Backend.Policy, KernelId)"
+              ],
+              "sha256": "a744a290ed95b20ce7246eceb1b926f8393eb2cfe8a75c8a3015fb77b0190363",
+              "git_blob_sha1": "88a9fe7b52a1d1e75b295087a1182208d686f5d9",
+              "fingerprint": null,
+              "revision_role": "pinned",
+              "visibility": "package-private"
+            }
+          ],
+          "supersedes": []
+        }
       },
       {
         "id": "m3.collections.strategy-entry-generation",

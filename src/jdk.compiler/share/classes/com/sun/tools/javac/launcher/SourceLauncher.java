@@ -26,6 +26,7 @@
 package com.sun.tools.javac.launcher;
 
 import com.sun.tools.javac.resources.LauncherProperties.Errors;
+import com.sun.tools.javac.util.JCDiagnostic;
 
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
@@ -42,6 +43,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import jdk.internal.misc.MainMethodFinder;
+import jdk.internal.misc.PreviewFeatures;
+import jdk.internal.module.Modules;
 import jdk.internal.misc.VM;
 
 /**
@@ -180,6 +183,25 @@ public final class SourceLauncher {
         return file;
     }
 
+    private static Method findMainMethod(Class<?> type) {
+        try {
+            return MainMethodFinder.findMainMethod(type);
+        } catch (NoSuchMethodException noMain) {
+            return null;
+        }
+    }
+
+    private static JCDiagnostic.Error mainMethodError(Class<?> type, Method method) {
+        if (method == null) {
+            return Errors.CantFindMainMethod(type.getName());
+        }
+        int modifiers = method.getModifiers();
+        if (!PreviewFeatures.isEnabled() && (!Modifier.isStatic(modifiers) || !Modifier.isPublic(modifiers))) {
+            return Errors.MainNotPublicStatic;
+        }
+        return method.getReturnType() == void.class ? null : Errors.MainNotVoid;
+    }
+
     /**
      * Invokes the {@code main} method of a program class, using a class loader that
      * will load recently compiled classes from memory.
@@ -190,58 +212,59 @@ public final class SourceLauncher {
      * @throws Fault if there is a problem finding or invoking the {@code main} method
      * @throws InvocationTargetException if the {@code main} method throws an exception
      */
-    private static Method findMainMethod(Class<?> type) {
-        try {
-            return MainMethodFinder.findMainMethod(type);
-        } catch (NoSuchMethodException noMain) {
-            return null;
-        }
-    }
-
     private Class<?> execute(List<String> topLevelClassNames, String[] mainArgs, MemoryContext context)
             throws Fault, InvocationTargetException {
         System.setProperty("jdk.launcher.sourcefile", context.getSourceFileAsString());
         ClassLoader parentLoader = ClassLoader.getSystemClassLoader();
 
         // 1. Find a main method in the first class and if there is one - invoke it
-        Class<?> firstClass;
+        Class<?> mainClass;
         String firstClassName = topLevelClassNames.get(0);
         try {
             ClassLoader loader = context.newClassLoaderFor(parentLoader, firstClassName);
-            firstClass = Class.forName(firstClassName, false, loader);
+            mainClass = Class.forName(firstClassName, false, loader);
         } catch (ClassNotFoundException e) {
             throw new Fault(Errors.CantFindClass(firstClassName));
         }
 
-        Method mainMethod = findMainMethod(firstClass);
-        if (mainMethod == null) {
-            // 2. If the first class doesn't have a main method, look for a class with a matching name
-            var compilationUnitName = context.getProgramDescriptor().fileObject().getFile().getFileName().toString();
-            assert compilationUnitName.endsWith(".java");
-            var expectedName = compilationUnitName.substring(0, compilationUnitName.length() - 5);
-            var actualName = topLevelClassNames.stream()
-                    .filter(name -> name.equals(expectedName))
-                    .findFirst()
-                    .orElseThrow(() -> new Fault(Errors.CantFindClass(expectedName)));
-
-            Class<?> actualClass;
-            try {
-                actualClass = Class.forName(actualName, false, firstClass.getClassLoader());
-            } catch (ClassNotFoundException ignore) {
-                throw new Fault(Errors.CantFindClass(actualName));
+        Method mainMethod = findMainMethod(mainClass);
+        var mainError = mainMethodError(mainClass, mainMethod);
+        if (mainError != null) {
+            // 2. If the first class has no launchable main, try the class named by the file.
+            var program = context.getProgramDescriptor();
+            var fileName = program.fileObject().getFile().getFileName().toString();
+            if (!fileName.endsWith(".java")) {
+                throw new Fault(mainError);
             }
-            mainMethod = findMainMethod(actualClass);
-            if (mainMethod == null) {
-                throw new Fault(Errors.CantFindMainMethod(actualName));
+            var simpleName = fileName.substring(0, fileName.length() - ".java".length());
+            var expectedName = program.packageName().map(pkg -> pkg + '.' + simpleName).orElse(simpleName);
+            if (expectedName.equals(firstClassName)) {
+                throw new Fault(mainError);
+            }
+            if (!topLevelClassNames.contains(expectedName)) {
+                throw new Fault(mainMethod == null ? Errors.CantFindClass(expectedName) : mainError);
+            }
+
+            try {
+                mainClass = Class.forName(expectedName, false, mainClass.getClassLoader());
+            } catch (ClassNotFoundException ignore) {
+                throw new Fault(Errors.CantFindClass(expectedName));
+            }
+            mainMethod = findMainMethod(mainClass);
+            mainError = mainMethodError(mainClass, mainMethod);
+            if (mainError != null) {
+                throw new Fault(mainError);
             }
         }
 
-        // selected main method instance points back to its declaring class
-        Class<?> mainClass = mainMethod.getDeclaringClass();
         String mainClassName = mainClass.getName();
+        boolean isStatic = Modifier.isStatic(mainMethod.getModifiers());
 
-        var isStatic = Modifier.isStatic(mainMethod.getModifiers());
-
+        // The selected class may inherit main from a different package.
+        Class<?> declaringClass = mainMethod.getDeclaringClass();
+        if (declaringClass.getModule().isNamed()) {
+            Modules.addOpens(declaringClass.getModule(), declaringClass.getPackageName(), getClass().getModule());
+        }
         Object instance = null;
 
         if (!isStatic) {
@@ -253,6 +276,9 @@ public final class SourceLauncher {
             }
 
             try {
+                if (Modifier.isPrivate(constructor.getModifiers())) {
+                    throw new Fault(Errors.CantAccessConstructor(mainClassName));
+                }
                 constructor.setAccessible(true);
                 instance = constructor.newInstance();
             } catch (InstantiationException | IllegalAccessException e) {

@@ -60,6 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         test-name:
+          - 'jaxp/transform'
           - 'jdk/tier1 part 1'
           - 'jdk/tier1 part 2'
           - 'jdk/tier1 part 3'
@@ -74,12 +75,17 @@ jobs:
           - 'hs/tier1 serviceability'
           - 'lib-test/tier1'
           - 'm3/native graphics'
+          - 'm3/range deterministic'
+          - 'm3/range randomized'
           - 'm3/array range contracts'
           - 'm3/filtered sorted contracts'
           - 'm3/mask JNI contracts'
           - 'm3/java.base view contracts'
 
         include:
+          - test-name: 'jaxp/transform'
+            test-suite: 'test/jaxp/javax/xml/jaxp/unittest/transform'
+
           - test-name: 'jdk/tier1 part 1'
             test-suite: 'test/jdk/:tier1_part1'
 
@@ -126,6 +132,12 @@ jobs:
 
           - test-name: 'm3/native graphics'
             test-suite: 'test/jdk/jdk/m3/graphics/NativeGraphics.java'
+
+          - test-name: 'm3/range deterministic'
+            test-suite: 'test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java'
+
+          - test-name: 'm3/range randomized'
+            test-suite: 'test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
 
           - test-name: 'm3/array range contracts'
             test-suite: 'test/jdk/jdk/m3/collections/ArrayListStateMaskOffsetTest.java test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
@@ -215,6 +227,43 @@ jobs:
           && bash ./.github/scripts/gen-test-summary.sh "$GITHUB_STEP_SUMMARY" "$GITHUB_OUTPUT"
         env:
           PATH: ${{ steps.path.outputs.value }}
+
+      - name: Confirm selected range JTR executed and passed on the source-built native image
+        if: matrix.test-name == 'm3/range deterministic' || matrix.test-name == 'm3/range randomized'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case '${{ matrix.test-name }}' in
+            'm3/range deterministic')
+              suite=CollectionViewsRangeCompatibilityTest
+              count=46
+              blob=91ec27cbbdd8386f53f7c4596c3771cf45be710b
+              marker='M3_STATIC_RANGE_COMPAT_PASS checks=46'
+              ;;
+            'm3/range randomized')
+              suite=CollectionViewsRangeRandomizedTest
+              count=129024
+              blob=901783a2e532e7454548a34ec4b233af50918c56
+              marker='M3_RANGE_RANDOMIZED_PASS seed=5562880405172340018 assertions=129024'
+              ;;
+            *) echo 'HOLD: unknown range matrix selection' >&2; exit 1 ;;
+          esac
+          owner="test/jdk/jdk/m3/collections/$suite.java"
+          test "$(git hash-object "$owner")" = "$blob"
+          found="$(find build/run-test-prebuilt/test-support -type f -name "$suite.jtr" -print)"
+          if [[ -z "$found" || "$found" == *$'\n'* ]]; then
+            echo "HOLD: missing or multiple native range JTRs for $suite" >&2
+            exit 1
+          fi
+          test "$(grep -Fc "$marker" "$found")" = 1
+          grep -Fq 'execStatus=Passed. Execution successful' "$found"
+          grep -Fq 'modules=jdk.m3.collections' "$found"
+          grep -Fq 'testJDK=' "$found"
+          last="$(awk 'NF {last=$0} END {print last}' "$found" | tr -d '\r')"
+          test "$last" = 'test result: Passed. Execution successful'
+          echo "M3_RANGE_NATIVE_PLATFORM_JTR_PASS suite=$suite assertions=$count" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "$found"
 
         # This is a separate step, since if the markdown from a step gets bigger than
         # 1024 kB it is skipped, but then the short summary above is still generated

@@ -50,14 +50,17 @@ ifeq ($(call isTargetOs, linux), true)
   endif
 endif
 
-# M3 OS capabilities probe: optional read-only kernel admission. The Linux
-# library is built for all target CPUs with suitable syscall/header support;
-# on Windows, Apple, Android and BSD the Java report stays UNPROBED until
-# their independently tested native backends exist. No NIO backend is switched.
-ifeq ($(call isTargetOs, linux), true)
-  M3_OS_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/share/native/libm3osprobe
-  M3_OS_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) -std=c17 \
-      -Wall -Wextra -Wpedantic -Werror
+# OS geometry uses the target's own interfaces. Only Linux implements the
+# optional kernel feature probes; geometry does not select an I/O backend.
+ifeq ($(call isTargetOs, linux macosx windows), true)
+  ifeq ($(call isTargetOs, linux), true)
+    M3_OS_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/share/native/libm3osprobe
+    M3_OS_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) -std=c17 \
+        -Wall -Wextra -Wpedantic -Werror
+  else
+    M3_OS_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/$(OPENJDK_TARGET_OS)/native/libm3osprobe
+    M3_OS_NATIVE_CFLAGS := $(CFLAGS_JDKLIB)
+  endif
 
   $(eval $(call SetupJdkLibrary, BUILD_LIBM3OSPROBE, \
       NAME := m3osprobe, \

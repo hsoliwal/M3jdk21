@@ -103,9 +103,6 @@ public class URI implements Serializable
    */
   private static final String MARK_CHARACTERS = "-_.!~*'() ";
 
-  /** scheme can be composed of alphanumerics and these characters */
-  private static final String SCHEME_CHARACTERS = "+-.";
-
   /**
    * userinfo can be composed of unreserved, escaped and these
    *   characters
@@ -1426,30 +1423,7 @@ public class URI implements Serializable
    */
   public static boolean isConformantSchemeName(String p_scheme)
   {
-
-    if (p_scheme == null || p_scheme.trim().length() == 0)
-    {
-      return false;
-    }
-
-    if (!isAlpha(p_scheme.charAt(0)))
-    {
-      return false;
-    }
-
-    char testChar;
-
-    for (int i = 1; i < p_scheme.length(); i++)
-    {
-      testChar = p_scheme.charAt(i);
-
-      if (!isAlphanum(testChar) && SCHEME_CHARACTERS.indexOf(testChar) == -1)
-      {
-        return false;
-      }
-    }
-
-    return true;
+    return com.sun.org.apache.xerces.internal.util.URI.isConformantSchemeName(p_scheme);
   }
 
   /**
@@ -1473,30 +1447,32 @@ public class URI implements Serializable
       return false;
     }
 
-    String address = p_address.trim();
-    int addrLength = address.length();
-
+    int start = 0;
+    int end = p_address.length();
+    while (start < end && p_address.charAt(start) <= ' ') {
+      start++;
+    }
+    while (start < end && p_address.charAt(end - 1) <= ' ') {
+      end--;
+    }
+    int addrLength = end - start;
     if (addrLength == 0 || addrLength > 255)
     {
       return false;
     }
 
-    if (address.startsWith(".") || address.startsWith("-"))
+    char first = p_address.charAt(start);
+    if (first == '.' || first == '-')
     {
       return false;
     }
 
-    // rightmost domain label starting with digit indicates IP address
-    // since top level domain label can only start with an alpha
-    // see RFC 2396 Section 3.2.2
-    int index = address.lastIndexOf('.');
-
-    if (address.endsWith("."))
-    {
-      index = address.substring(0, index).lastIndexOf('.');
-    }
-
-    if (index + 1 < addrLength && isDigit(p_address.charAt(index + 1)))
+    // A trailing root dot is outside the rightmost label.
+    int lastLabelEnd = p_address.charAt(end - 1) == '.' ? end - 2 : end - 1;
+    int lastDot = p_address.lastIndexOf('.', lastLabelEnd);
+    // The legacy numeric-host test uses a trimmed offset in the original string.
+    int label = lastDot < 0 ? 0 : lastDot + 1 - start;
+    if (label < addrLength && isDigit(p_address.charAt(label)))
     {
       char testChar;
       int numDots = 0;
@@ -1504,14 +1480,14 @@ public class URI implements Serializable
       // make sure that 1) we see only digits and dot separators, 2) that
       // any dot separator is preceded and followed by a digit and
       // 3) that we find 3 dots
-      for (int i = 0; i < addrLength; i++)
+      for (int i = start; i < end; i++)
       {
-        testChar = address.charAt(i);
+        testChar = p_address.charAt(i);
 
         if (testChar == '.')
         {
-          if (!isDigit(address.charAt(i - 1))
-                  || (i + 1 < addrLength &&!isDigit(address.charAt(i + 1))))
+          if (!isDigit(p_address.charAt(i - 1))
+                  || (i + 1 < end &&!isDigit(p_address.charAt(i + 1))))
           {
             return false;
           }
@@ -1536,18 +1512,18 @@ public class URI implements Serializable
       // but must start and end with an alphanumeric
       char testChar;
 
-      for (int i = 0; i < addrLength; i++)
+      for (int i = start; i < end; i++)
       {
-        testChar = address.charAt(i);
+        testChar = p_address.charAt(i);
 
         if (testChar == '.')
         {
-          if (!isAlphanum(address.charAt(i - 1)))
+          if (!isAlphanum(p_address.charAt(i - 1)))
           {
             return false;
           }
 
-          if (i + 1 < addrLength &&!isAlphanum(address.charAt(i + 1)))
+          if (i + 1 < end &&!isAlphanum(p_address.charAt(i + 1)))
           {
             return false;
           }

@@ -37,8 +37,8 @@ public final class PageGeometryTest {
         var unknown=OSCapabilities.inspect("Android", "ART", "Android", stub(true,16384));
         yes(unknown.platform()==OSCapabilities.Platform.ANDROID, "Android classification");
         yes(PageGeometry.measured(unknown).isEmpty(), "Android native probe remains unqualified");
-        var win=OSCapabilities.inspect("Windows 11", "HotSpot", "", stub(true,65536));
-        yes(PageGeometry.measured(win).isEmpty(), "Windows native probe remains unqualified");
+        var win=OSCapabilities.inspect("Windows 11", "HotSpot", "", stub(false,65536));
+        yes(PageGeometry.measured(win).isEmpty(), "unloaded Windows is not measured");
         var noNative=OSCapabilities.inspect("Linux", "HotSpot", "", stub(false,4096));
         yes(PageGeometry.measured(noNative).isEmpty(), "unloaded Linux is not measured");
         var malformed=OSCapabilities.inspect("Linux", "HotSpot", "", stub(true,6000));
@@ -58,21 +58,26 @@ public final class PageGeometryTest {
         catch (NullPointerException expected) { checks++; }
     }
     private static void realReadOnlyMapping() throws Exception {
-        var measured = PageGeometry.measured(OSCapabilities.current());
-        if (measured.isEmpty()) return; // No qualified native page geometry on this OS yet.
+        var host = OSCapabilities.current();
+        var measured = PageGeometry.measured(host);
+        if (measured.isEmpty() || host.mappingOffsetGranularityBytes() == 0) return;
         PageGeometry geometry = measured.orElseThrow();
         Path path = Files.createTempFile("m3-page-geometry-", ".bin");
+        boolean deleteOnClose = false;
         try {
             int length = geometry.pageBytes() * 3 + 31;
             byte[] bytes = new byte[length];
             for (int i=0; i<bytes.length; i++) bytes[i]=(byte)(i*31+7);
             Files.write(path,bytes);
-            try (FileChannel file = FileChannel.open(path, StandardOpenOption.READ)) {
+            try (FileChannel file = FileChannel.open(path, StandardOpenOption.READ,
+                    StandardOpenOption.DELETE_ON_CLOSE)) {
+                // On Windows the mapping may retain the file beyond channel.close().
+                deleteOnClose = true;
                 long[][] ranges={{1,1},{geometry.pageBytes()-1,2},
                         {geometry.pageBytes()+11,121},{length-17,17}};
                 for(long[] range:ranges){
                     PageGeometry.MappingWindow window = geometry.planWindow(
-                            range[0],range[1],geometry.pageBytes());
+                            range[0],range[1],host.mappingOffsetGranularityBytes());
                     // Only map the requested file-backed span, never the rounded virtual span.
                     var mapping=file.map(FileChannel.MapMode.READ_ONLY,
                             window.alignedFileOffset(),window.mapBytes());
@@ -84,7 +89,7 @@ public final class PageGeometryTest {
                 }
             }
         } finally {
-            Files.deleteIfExists(path);
+            if (!deleteOnClose) Files.deleteIfExists(path);
         }
     }
     private static void cases() {

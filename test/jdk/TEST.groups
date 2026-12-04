@@ -48,7 +48,8 @@ tier1_part1 = \
     :jdk_lang
 
 tier1_part2 = \
-    :jdk_util
+    :jdk_util \
+    javax/xml/transform
 
 tier1_part3 = \
     :jdk_math \
@@ -56,9 +57,12 @@ tier1_part3 = \
     :jdk_foreign \
     :jdk_vector_sanity \
     java/nio/Buffer \
+    java/nio/file/Path/PathOps.java \
+    java/nio/file/Path/ResolveVarargsContract.java \
     com/sun/crypto/provider/Cipher \
     jdk/classfile \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
+    jdk/m3/os/HostPageGeometry.java \
     sun/nio/cs/ISO8859x.java
 
 # When adding tests to tier2, make sure they end up in one of the tier2_partX groups
@@ -78,6 +82,8 @@ tier2_part2 = \
     :jdk_io \
     :jdk_nio \
     -java/nio/Buffer \
+    -java/nio/file/Path/PathOps.java \
+    -java/nio/file/Path/ResolveVarargsContract.java \
     -sun/nio/cs/ISO8859x.java \
     :jdk_other \
     :jdk_text \
