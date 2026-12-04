@@ -21,6 +21,7 @@ import jdk.internal.util.ArraysSupport;
  */
 final class M3StringAtom extends M3StringOwner {
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
+    private static final int BULK_COPY_THRESHOLD = 64;
 
     /** Retains mapped ownership. VM-local native blocks are lifetime-managed by M3StringPool. */
     final Object payloadOwner;
@@ -430,6 +431,17 @@ final class M3StringAtom extends M3StringOwner {
                 : (char) (first | (second << 8));
     }
 
+    /** Copy checked, equal-width UTF-16 units to a heap array in native byte order. */
+    private void copyWideUnits(int start, int count, Object destination, long target) {
+        long source = address + ((long) start << 1);
+        long bytes = (long) count << 1;
+        if (bigEndian == UNSAFE.isBigEndian()) {
+            UNSAFE.copyMemory(null, source, destination, target, bytes);
+        } else {
+            UNSAFE.copySwapMemory(null, source, destination, target, bytes, 2L);
+        }
+    }
+
     @Override
     void getChars(int start, int end, char[] destination, int destinationStart) {
         Objects.checkFromToIndex(start, end, length);
@@ -440,6 +452,12 @@ final class M3StringAtom extends M3StringOwner {
                 for (int target = destinationStart; start < end; start++, target++, source++) {
                     destination[target] = (char) (UNSAFE.getByte(source) & 0xff);
                 }
+                return;
+            }
+            int count = end - start;
+            if (count >= BULK_COPY_THRESHOLD) {
+                long target = Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) destinationStart << 1);
+                copyWideUnits(start, count, destination, target);
                 return;
             }
             long source = address + ((long) start << 1);
@@ -469,9 +487,20 @@ final class M3StringAtom extends M3StringOwner {
         try {
             if (storageWidth == 1 && destinationCoder == String.LATIN1) {
                 long source = address + start;
+                if (count >= BULK_COPY_THRESHOLD) {
+                    long target = (long) Unsafe.ARRAY_BYTE_BASE_OFFSET + destinationStart;
+                    UNSAFE.copyMemory(null, source, destination, target, count);
+                    return;
+                }
                 for (int target = destinationStart; start < end; start++, target++, source++) {
                     destination[target] = UNSAFE.getByte(source);
                 }
+                return;
+            }
+
+            if (storageWidth == 2 && destinationCoder == String.UTF16 && count >= BULK_COPY_THRESHOLD) {
+                long target = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) destinationStart << 1);
+                copyWideUnits(start, count, destination, target);
                 return;
             }
 
@@ -535,14 +564,7 @@ final class M3StringAtom extends M3StringOwner {
         if (sourceCoder != String.LATIN1 && sourceCoder != String.UTF16) return false;
         Objects.checkFromIndexSize(sourceOffset, count, source.length >> sourceCoder);
         if (targetCoder != coder || count != length) return false;
-        for (int index = 0; index < count; index++) {
-            char candidate =
-                    sourceCoder == String.LATIN1
-                            ? (char) (source[sourceOffset + index] & 0xff)
-                            : StringUTF16.charAt(source, sourceOffset + index);
-            if (candidate != charAt(index)) return false;
-        }
-        return true;
+        return matchesBytes(source, sourceOffset, count, sourceCoder);
     }
 
     boolean contentEqualsLatin1Bytes(
@@ -550,32 +572,65 @@ final class M3StringAtom extends M3StringOwner {
         Objects.requireNonNull(source, "source");
         Objects.checkFromIndexSize(offset, count, source.length);
         if (valueCoder != coder || count != length) return false;
-        for (int index = 0; index < count; index++) {
-            if ((char) (source[offset + index] & 0xff) != charAt(index)) return false;
-        }
-        return true;
+        return matchesBytes(source, offset, count, String.LATIN1);
     }
 
     boolean contentEquals(char[] source, int offset, int count, byte valueCoder) {
         Objects.requireNonNull(source, "source");
         Objects.checkFromIndexSize(offset, count, source.length);
         if (valueCoder != coder || count != length) return false;
-        for (int index = 0; index < count; index++) {
-            if (source[offset + index] != charAt(index)) return false;
+        try {
+            long origin = Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) offset << 1);
+            int index = matchingHeapPrefix(source, origin, count, String.UTF16);
+            if (index < 0) return false;
+            for (; index < count; index++) {
+                if (source[offset + index] != unitAt(index)) return false;
+            }
+            return true;
+        } finally {
+            Reference.reachabilityFence(this);
         }
-        return true;
     }
 
     boolean contentEquals(byte[] compactValue, byte valueCoder) {
         if (valueCoder != coder || (compactValue.length >> valueCoder) != length) return false;
-        for (int index = 0; index < length; index++) {
-            char candidate =
-                    valueCoder == String.LATIN1
-                            ? StringLatin1.charAt(compactValue, index)
-                            : StringUTF16.charAt(compactValue, index);
-            if (candidate != charAt(index)) return false;
+        if (valueCoder == String.LATIN1 || valueCoder == String.UTF16) {
+            return matchesBytes(compactValue, 0, length, valueCoder);
+        }
+        // A nonstandard coder has no matching raw array layout.
+        for (int i = 0; i < length; i++) {
+            if (StringUTF16.charAt(compactValue, i) != charAt(i)) return false;
         }
         return true;
+    }
+
+    /** Compare a checked heap slice while retaining the native payload through the last read. */
+    private boolean matchesBytes(byte[] source, int offset, int count, byte sourceCoder) {
+        try {
+            long origin = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) offset << sourceCoder);
+            int index = matchingHeapPrefix(source, origin, count, sourceCoder);
+            if (index < 0) return false;
+            for (; index < count; index++) {
+                char candidate = sourceCoder == String.LATIN1
+                        ? (char) (source[offset + index] & 0xff)
+                        : StringUTF16.charAt(source, offset + index);
+                if (candidate != unitAt(index)) return false;
+            }
+            return true;
+        } finally {
+            Reference.reachabilityFence(this);
+        }
+    }
+
+    /** Return a verified equal prefix length, or -1 if the bulk comparison found a mismatch. */
+    private int matchingHeapPrefix(Object source, long origin, int count, int scale) {
+        if (count <= 7 || storageWidth != (1 << scale)
+                || (scale != 0 && bigEndian != UNSAFE.isBigEndian())) {
+            return 0;
+        }
+        int mismatch = ArraysSupport.vectorizedMismatch(null, address, source, origin, count, scale);
+        // A negative value encodes the number of trailing elements the primitive did not inspect.
+        return mismatch >= 0 ? -1 : count - ~mismatch;
     }
 
     @Override
