@@ -245,6 +245,135 @@ final class M3StringBuilderLane {
         return index;
     }
 
+    /**
+     * Count a checked logical range. Count inside each intersecting storage span
+     * with the flat JDK kernel. A high/low pair split across two nonempty spans
+     * counts once across their join. Neither endpoint can pair outside the range.
+     */
+    int codePointCount(byte[] flat, byte flatCoder, int begin, int end) {
+        int count = end - begin;
+        if (count < 2 || logicalCoder(flatCoder) == LATIN1) {
+            return count;
+        }
+        int piece = firstPieceEndingAfter(begin);
+        boolean previousHigh = false;
+        for (int pos = begin; pos < end; ) {
+            byte[] bytes = flat;
+            byte coder = flatCoder;
+            int preparedCount = -1;
+            int offset;
+            int limit;
+            if (piece == pieces) {
+                offset = pos - units;
+                limit = end;
+            } else {
+                long packed = span[piece];
+                int pieceStart = logicalEnd[piece] - (int) packed;
+                if (pos < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - pos);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    limit = Math.min(end, logicalEnd[piece]);
+                    if (pos == limit) {
+                        piece++;
+                        continue;
+                    }
+                    String owner = text[piece++];
+                    bytes = owner.value();
+                    coder = owner.coder();
+                    offset = (int) (packed >>> 32) + (pos - pieceStart);
+                    if (String.M3_JOINED_STRINGS && coder == UTF16) {
+                        preparedCount = preparedWholeCount(owner, offset, limit - pos);
+                    }
+                }
+            }
+            if (coder == UTF16) {
+                int size = limit - pos;
+                int to = offset + size;
+                count -= size - (preparedCount >= 0 ? preparedCount
+                        : StringUTF16.codePointCountSB(bytes, offset, to));
+                if (previousHigh && Character.isLowSurrogate(StringUTF16.getChar(bytes, offset))) {
+                    count--;
+                }
+                previousHigh = Character.isHighSurrogate(StringUTF16.getChar(bytes, to - 1));
+            } else {
+                previousHigh = false;
+            }
+            pos = limit;
+        }
+        return count;
+    }
+
+    /** A complete immutable String may already have a count for its exact M3 descriptor. */
+    private static int preparedWholeCount(String owner, int offset, int size) {
+        if (offset != 0 || size != owner.length()) return -1;
+        M3String storage = owner.m3();
+        if (storage == null) return -1;
+        M3StringFacts facts = storage.factsIfPrepared();
+        return facts == null ? -1 : facts.codePointCount;
+    }
+
+    /** Snapshot a checked range without detaching the builder or copying unrelated units. */
+    String substring(byte[] flat, byte flatCoder, int from, int end) {
+        if (from == end) return "";
+        int size = end - from;
+        int piece = firstPieceEndingAfter(from);
+        if (piece == pieces) {
+            return newRangeString(flat, flatCoder, from - units, size);
+        }
+        long packed = span[piece];
+        int pieceEnd = logicalEnd[piece];
+        int pieceStart = pieceEnd - (int) packed;
+        if (end <= pieceStart) {
+            int offset = flatAt[piece] - (pieceStart - from);
+            return newRangeString(flat, flatCoder, offset, size);
+        }
+        if (from >= pieceStart && end <= pieceEnd) {
+            String owner = text[piece];
+            int offset = (int) (packed >>> 32) + (from - pieceStart);
+            return newRangeString(owner.value(), owner.coder(), offset, size);
+        }
+        byte resultCoder = logicalCoder(flatCoder);
+        byte[] result = resultCoder == LATIN1 ? new byte[size] : StringUTF16.newBytesFor(size);
+        int out = 0;
+        while (from < end) {
+            byte[] source = flat;
+            byte sourceCoder = flatCoder;
+            int offset = from - units;
+            int limit = end;
+            if (piece < pieces) {
+                packed = span[piece];
+                pieceEnd = logicalEnd[piece];
+                pieceStart = pieceEnd - (int) packed;
+                if (from < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - from);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    String owner = text[piece++];
+                    source = owner.value();
+                    sourceCoder = owner.coder();
+                    offset = (int) (packed >>> 32) + (from - pieceStart);
+                    limit = Math.min(end, pieceEnd);
+                }
+            }
+            out = copyFlat(source, sourceCoder, offset, offset + (limit - from),
+                    result, out, resultCoder);
+            from = limit;
+        }
+        if (String.COMPACT_STRINGS && resultCoder == UTF16) {
+            byte[] compressed = new byte[size];
+            if (StringUTF16.compress(result, 0, compressed, 0, size) == size) {
+                return new String(compressed, LATIN1);
+            }
+        }
+        return new String(result, resultCoder);
+    }
+
+    private static String newRangeString(byte[] bytes, byte coder, int offset, int size) {
+        return coder == LATIN1 ? StringLatin1.newString(bytes, offset, size)
+                : StringUTF16.newString(bytes, offset, size);
+    }
+
     /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
     void getChars(byte[] flat, byte flatCoder, int from, int end, char[] dst, int out) {
         if (from == end) {

@@ -512,8 +512,11 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      * {@code beginIndex} is larger than {@code endIndex}.
      */
     public int codePointCount(int beginIndex, int endIndex) {
-        m3EnsureFlat();
         Preconditions.checkFromToIndex(beginIndex, endIndex, length(), null);
+        M3StringBuilderLane lane = m3Lane;
+        if (lane != null) {
+            return lane.codePointCount(value, coder, beginIndex, endIndex);
+        }
         if (isLatin1()) {
             return endIndex - beginIndex;
         }
@@ -1176,8 +1179,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      *             less than zero, or greater than the length of this object.
      */
     public String substring(int start) {
-        m3EnsureFlat();
-        return substring(start, count);
+        return substring(start, length());
     }
 
     /**
@@ -1225,8 +1227,12 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      *             greater than {@code end}.
      */
     public String substring(int start, int end) {
-        m3EnsureFlat();
-        Preconditions.checkFromToIndex(start, end, count, Preconditions.SIOOBE_FORMATTER);
+        M3StringBuilderLane lane = m3Lane;
+        int length = lane == null ? count : count + lane.units;
+        Preconditions.checkFromToIndex(start, end, length, Preconditions.SIOOBE_FORMATTER);
+        if (lane != null) {
+            return lane.substring(value, coder, start, end);
+        }
         if (isLatin1()) {
             return StringLatin1.newString(value, start, end - start);
         }
