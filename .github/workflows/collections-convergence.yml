@@ -52,14 +52,14 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check origin/master...HEAD
-          test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/IndexedArray.java)" = f3ba337134a4f639438c7e9e4336a34453e2dc59
-          test "$(git hash-object src/java.base/share/classes/java/util/CollectionViews.java)" = 8840da98c37e2af8da36c63f2cacd6bdaf1cb0a8
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java)" = 45ad6df3a51e83c67dc70de7c7acd82bec2305d3
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredLists.java)" = 3c0d4b1629545d54c7519216618ce1a32990f327
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredDeques.java)" = a0ead9565983e95aeae66e48712b02adaba7a7d6
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedLiveView.java)" = 6992c39ca0d540f5de20fe99f68fae8598b72fe6
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3NativeFiveLibrarySdk.java)" = dcba69b51a77a12f45b6ec00995ebe6e5849155f
-          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh
+          test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/IndexedArray.java)" = 0971cfe79047685f79409f4ef711d23ec7fb2cfb
+          test "$(git hash-object src/java.base/share/classes/java/util/CollectionViews.java)" = 4a1fcb4ea517ad7dbb78631e819077dc97993833
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java)" = 67bc838c29ec98d0f4d3d0d66c20af4bb3998d55
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java)" = f158f8f28b06310a0e9ff6a07507ce96a41ad192
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredDeques.java)" = 56c5f94fb6aa5c2f90c2d42bf4c3b6738a21078f
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedLiveView.java)" = 45e4d046ff5b4c43cf9a7038c49090ab84020d72
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/NativeFiveLibrarySdk.java)" = f9250ad8487c22f64ab14f3e3c7d638dc4fe6be6
+          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh --current-source-20261203
       - name: Compile actual java.base array/mask and CollectionViews owners
         shell: bash
         run: |
@@ -85,8 +85,8 @@ jobs:
           java -XX:TieredStopAtLevel=1 --patch-module java.base="$out/patch" jdk.internal.m3.IndexedViewSortedSpliteratorTest
           java -XX:-TieredCompilation -Xbatch --patch-module java.base="$out/patch" jdk.internal.m3.IndexedViewSortedSpliteratorTest
           P=test/jdk/java/util/CollectionViews
-          javac --release 21 -proc:none -Xlint:all -Werror             --patch-module java.base="$out/patch" --add-modules jdk.management             -d "$out/tests"             "$P/RunSearchJni.java"             "$P/CollectionViewsContract.java"             "$P/FilteredBulkMutationContractTest.java"             "$P/FilteredCopyOnWriteBulkTest.java"             "$P/FilteredIsEmptyDirectTest.java"             "$P/FilteredListRemoveContractTest.java"             "$P/FilteredOwnerMembershipTest.java"             "$P/FilteredRepresentativeContractTest.java"             "$P/FilteredSortedSpliteratorMetadataTest.java"
-          for klass in             FilteredBulkMutationContractTest             FilteredCopyOnWriteBulkTest             FilteredIsEmptyDirectTest             FilteredListRemoveContractTest             FilteredOwnerMembershipTest             FilteredRepresentativeContractTest             FilteredSortedSpliteratorMetadataTest             CollectionViewsContract; do
+          javac --release 21 -proc:none -Xlint:all -Werror --patch-module java.base="$out/patch" --add-modules jdk.management -d "$out/tests" "$P/RunSearchJni.java" "$P/CollectionViewsContract.java" "$P/M3CollectionViewsCursorMaskContract.java" "$P/FilteredBulkMutationContractTest.java" "$P/FilteredCopyOnWriteBulkTest.java" "$P/FilteredIsEmptyDirectTest.java" "$P/FilteredListRemoveContractTest.java" "$P/FilteredOwnerMembershipTest.java" "$P/FilteredRepresentativeContractTest.java" "$P/FilteredSortedSpliteratorMetadataTest.java"
+          for klass in             FilteredBulkMutationContractTest             FilteredCopyOnWriteBulkTest             FilteredIsEmptyDirectTest             FilteredListRemoveContractTest             FilteredOwnerMembershipTest             FilteredRepresentativeContractTest             FilteredSortedSpliteratorMetadataTest             CollectionViewsContract M3CollectionViewsCursorMaskContract; do
             java --patch-module java.base="$out/patch"               --add-modules jdk.management               --add-opens java.base/java.util=ALL-UNNAMED               -cp "$out/tests" "$klass"
           done
 
