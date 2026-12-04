@@ -56,6 +56,8 @@ tier1_part3 = \
     :jdk_foreign \
     :jdk_vector_sanity \
     java/nio/Buffer \
+    java/nio/file/Path/PathOps.java \
+    java/nio/file/Path/ResolveVarargsContract.java \
     com/sun/crypto/provider/Cipher \
     jdk/classfile \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
@@ -78,6 +80,8 @@ tier2_part2 = \
     :jdk_io \
     :jdk_nio \
     -java/nio/Buffer \
+    -java/nio/file/Path/PathOps.java \
+    -java/nio/file/Path/ResolveVarargsContract.java \
     -sun/nio/cs/ISO8859x.java \
     :jdk_other \
     :jdk_text \
