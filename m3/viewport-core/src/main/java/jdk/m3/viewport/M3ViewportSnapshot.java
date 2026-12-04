@@ -4,6 +4,7 @@
  */
 package jdk.m3.viewport;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -60,6 +61,45 @@ public final class M3ViewportSnapshot {
     public int topPixel(int residentIndex) { return topPixels[residentIndex]; }
     public int height(int residentIndex) { return heights[residentIndex]; }
     public long stateMask(int residentIndex) { return stateMasks[residentIndex]; }
+
+    /**
+     * Reclaims only optional overscan rows from this immutable snapshot.
+     * The visible row window, model version, logical IDs, coordinates and masks
+     * are preserved exactly. The original snapshot stays immutable and may still
+     * be held by another reader; no SWT/Swing/Android object is touched.
+     * The requested budget counts EXTRA rows, never the mandatory visible rows.
+     *
+     * <p>The cold path allocates exactly four smaller primitive arrays, without
+     * creating Entry/Node/row objects or making a second defensive clone.
+     * With no trimming necessary it returns the original snapshot by identity.</p>
+     */
+    public M3ViewportSnapshot compactOverscan(int maxExtraRows) {
+        if (maxExtraRows < 0) throw new IllegalArgumentException("negative overscan budget");
+        int extras = logicalIds.length - visibleCount;
+        if (extras <= maxExtraRows) return this;
+        int before = visibleOffset;
+        int after = logicalIds.length - visibleOffset - visibleCount;
+        int keepBefore = Math.min(before, (maxExtraRows >>> 1) + (maxExtraRows & 1));
+        int keepAfter = Math.min(after, maxExtraRows - keepBefore);
+        keepBefore = Math.min(before, maxExtraRows - keepAfter);
+        int first = before - keepBefore;
+        int length = keepBefore + visibleCount + keepAfter;
+        return new M3ViewportSnapshot(this, first, length, keepBefore);
+    }
+
+    /** Internal trusted-copy path: immutable owner's arrays never escape. */
+    private M3ViewportSnapshot(M3ViewportSnapshot source, int first, int length,
+                               int retainedBeforeVisible) {
+        this.modelVersion = source.modelVersion;
+        this.firstLogicalRow = Math.addExact(source.firstLogicalRow, first);
+        this.visibleOffset = retainedBeforeVisible;
+        this.visibleCount = source.visibleCount;
+        int end = Math.addExact(first, length);
+        this.logicalIds = Arrays.copyOfRange(source.logicalIds, first, end);
+        this.topPixels = Arrays.copyOfRange(source.topPixels, first, end);
+        this.heights = Arrays.copyOfRange(source.heights, first, end);
+        this.stateMasks = Arrays.copyOfRange(source.stateMasks, first, end);
+    }
 
     /** Fast transfer into caller-owned scratch; no array aliases escape. */
     public void copyRows(int from, int count, long[] ids, int[] y,
