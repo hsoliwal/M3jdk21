@@ -98,12 +98,32 @@ public final class LongBitmapFilterPlan implements LongCollection {
         if (state.length != source.size()) {
             throw new IllegalArgumentException("state must align with logical occurrences");
         }
+        return fromStateWindowChecked(source, state, 0, required, forbidden);
+    }
+
+    /**
+     * Select a logical occurrence window from a larger unsigned byte-state lane.
+     * The caller retains ownership of the source bytes; only the selected BitSet
+     * is materialized. No intermediate byte[] slice or per-occurrence wrapper.
+     */
+    public static LongBitmapFilterPlan fromStates(
+            LongIndexProjection source, byte[] state, int stateOffset,
+            int required, int forbidden) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(state, "state");
+        Objects.checkFromIndexSize(stateOffset, source.size(), state.length);
+        return fromStateWindowChecked(source, state, stateOffset, required, forbidden);
+    }
+
+    private static LongBitmapFilterPlan fromStateWindowChecked(
+            LongIndexProjection source, byte[] state, int stateOffset,
+            int required, int forbidden) {
         if (((required | forbidden) & ~0xff) != 0 || (required & forbidden) != 0) {
             throw new IllegalArgumentException("required and forbidden bits must be disjoint bytes");
         }
         BitSet result = new BitSet();
-        for (int i = 0; i < state.length; i++) {
-            int flags = state[i] & 0xff;
+        for (int i = 0; i < source.size(); i++) {
+            int flags = state[stateOffset + i] & 0xff;
             if ((flags & required) == required && (flags & forbidden) == 0) {
                 result.set(i);
             }
