@@ -1,13 +1,14 @@
 /*
- * Copyright (c) 2026, Hitesh Soliwal. All rights reserved.
- * GPLv2 with the Classpath exception.
+ * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 /*
  * @test
  * @summary Literal split delimiters of an M3-backed String remain views of the receiver owner
  * @modules java.base/java.lang:+open
- * @run main/othervm M3StringSplitDelimiterOwnerTest plain
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:-UseM3StringStorage
+ *      M3StringSplitDelimiterOwnerTest plain
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
  *      M3StringSplitDelimiterOwnerTest m3
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
