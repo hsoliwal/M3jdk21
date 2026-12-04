@@ -182,6 +182,10 @@ public final class ProgressMonitors {
     public static <T> Callable<T> wrap(Callable<T> task, ProgressMonitor monitor) {
         Objects.requireNonNull(task, "task");
         Objects.requireNonNull(monitor, "monitor");
+        if (task instanceof ProgressJob<T> job) {
+            // The scoped call owns both checks. The final job body needs no second template.
+            return () -> call(() -> job.callMonitored(monitor), monitor);
+        }
         return () -> call(task, monitor);
     }
 
