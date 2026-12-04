@@ -41,6 +41,8 @@ import com.sun.org.apache.xml.internal.serializer.NamespaceMappings;
 import com.sun.org.apache.xml.internal.serializer.SerializationHandler;
 import com.sun.org.apache.xml.internal.utils.XML11Char;
 import java.lang.ref.SoftReference;
+import java.security.AccessController;
+import java.security.PrivilegedAction;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.FieldPosition;
@@ -48,10 +50,10 @@ import java.text.MessageFormat;
 import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.xml.transform.dom.DOMSource;
-import jdk.xml.internal.SecuritySupport;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
@@ -1717,6 +1719,28 @@ public final class BasisLibrary {
     public static final String UNALLOWED_EXTENSION_FUNCTION_ERR = "UNALLOWED_EXTENSION_FUNCTION_ERR";
     public static final String UNALLOWED_EXTENSION_ELEMENT_ERR = "UNALLOWED_EXTENSION_ELEMENT_ERR";
 
+    /**
+     * Keep the historical XSLTC bundle lookup contract local to Apache Xalan.
+     * The default locale is captured before entering the privileged action,
+     * with a US-locale retry only when the requested bundle is missing.
+     */
+    @SuppressWarnings("removal")
+    private static ResourceBundle loadXalanResourceBundle(String name) {
+        final Locale locale = Locale.getDefault();
+        return AccessController.doPrivileged((PrivilegedAction<ResourceBundle>) () -> {
+            try {
+                return ResourceBundle.getBundle(name, locale);
+            } catch (MissingResourceException firstMissing) {
+                try {
+                    return ResourceBundle.getBundle(name, Locale.US);
+                } catch (MissingResourceException fallbackMissing) {
+                    throw new MissingResourceException(
+                            "Could not load any resource bundle by " + name, name, "");
+                }
+            }
+        });
+    }
+
     // All error messages are localized and are stored in resource bundles.
     private static ResourceBundle m_bundle;
 
@@ -1724,7 +1748,7 @@ public final class BasisLibrary {
 
     static {
         String resource = "com.sun.org.apache.xalan.internal.xsltc.runtime.ErrorMessages";
-        m_bundle = SecuritySupport.getResourceBundle(resource);
+        m_bundle = loadXalanResourceBundle(resource);
     }
 
     /**
