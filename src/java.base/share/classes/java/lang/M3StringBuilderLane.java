@@ -313,6 +313,67 @@ final class M3StringBuilderLane {
         return facts == null ? -1 : facts.codePointCount;
     }
 
+    /** Snapshot a checked range without detaching the builder or copying unrelated units. */
+    String substring(byte[] flat, byte flatCoder, int from, int end) {
+        if (from == end) return "";
+        int size = end - from;
+        int piece = firstPieceEndingAfter(from);
+        if (piece == pieces) {
+            return newRangeString(flat, flatCoder, from - units, size);
+        }
+        long packed = span[piece];
+        int pieceEnd = logicalEnd[piece];
+        int pieceStart = pieceEnd - (int) packed;
+        if (end <= pieceStart) {
+            int offset = flatAt[piece] - (pieceStart - from);
+            return newRangeString(flat, flatCoder, offset, size);
+        }
+        if (from >= pieceStart && end <= pieceEnd) {
+            String owner = text[piece];
+            int offset = (int) (packed >>> 32) + (from - pieceStart);
+            return newRangeString(owner.value(), owner.coder(), offset, size);
+        }
+        byte resultCoder = logicalCoder(flatCoder);
+        byte[] result = resultCoder == LATIN1 ? new byte[size] : StringUTF16.newBytesFor(size);
+        int out = 0;
+        while (from < end) {
+            byte[] source = flat;
+            byte sourceCoder = flatCoder;
+            int offset = from - units;
+            int limit = end;
+            if (piece < pieces) {
+                packed = span[piece];
+                pieceEnd = logicalEnd[piece];
+                pieceStart = pieceEnd - (int) packed;
+                if (from < pieceStart) {
+                    offset = flatAt[piece] - (pieceStart - from);
+                    limit = Math.min(end, pieceStart);
+                } else {
+                    String owner = text[piece++];
+                    source = owner.value();
+                    sourceCoder = owner.coder();
+                    offset = (int) (packed >>> 32) + (from - pieceStart);
+                    limit = Math.min(end, pieceEnd);
+                }
+            }
+            out = copyFlat(source, sourceCoder, offset, offset + (limit - from),
+                    result, out, resultCoder);
+            from = limit;
+        }
+        if (String.COMPACT_STRINGS && resultCoder == UTF16) {
+            byte[] compressed = new byte[size];
+            if (StringUTF16.compress(result, 0, compressed, 0, size) == size) {
+                return new String(compressed, LATIN1);
+            }
+        }
+        return new String(result, resultCoder);
+    }
+
+    private static String newRangeString(byte[] bytes, byte coder, int offset, int size) {
+        return coder == LATIN1 ? StringLatin1.newString(bytes, offset, size)
+                : StringUTF16.newString(bytes, offset, size);
+    }
+
     /** Copy a checked logical range from the interleaved flat buffer and immutable pieces. */
     void getChars(byte[] flat, byte flatCoder, int from, int end, char[] dst, int out) {
         if (from == end) {

@@ -504,8 +504,7 @@ import jdk.internal.vm.annotation.IntrinsicCandidate;
      */
     @Override
     public synchronized String substring(int start) {
-        m3EnsureFlat();
-        return substring(start, count);
+        return super.substring(start);
     }
 
     /**
