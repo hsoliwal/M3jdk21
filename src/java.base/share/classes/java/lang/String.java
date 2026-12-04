@@ -12577,12 +12577,13 @@ public final class String
         int next;
         int step = literal.length();
         boolean limited = limit > 0;
+        boolean preserveDelimiterOwner = withDelimiters && m3() != null;
         ArrayList<String> list = new ArrayList<>();
         while ((next = indexOf(literal, off)) != -1) {
             if (!limited || matchCount < limit - 1) {
                 list.add(substring(off, next));
                 if (withDelimiters) {
-                    list.add(literal);
+                    list.add(preserveDelimiterOwner ? substring(next, next + step) : literal);
                 }
                 off = next + step;
                 ++matchCount;

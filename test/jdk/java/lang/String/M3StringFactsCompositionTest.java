@@ -4,6 +4,9 @@
  * @test
  * @summary Verify every primitive M3StringFacts lane composes exactly across tuples and ranges
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringFactsCompositionTest
+ * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED
+ *      -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage -Dm3.string.immediate=false
+ *      M3StringFactsCompositionTest
  */
 
 import java.lang.reflect.Field;
@@ -18,7 +21,11 @@ public class M3StringFactsCompositionTest {
     private static final Field M3_OWNER;
     private static final Method FACTS;
     private static final List<Field> FACT_FIELDS;
+    private static final boolean IMMEDIATE_ORACLES_EXPECTED;
     private static long checks;
+    private static long atomOracles;
+    private static long immediateOracles;
+    private static long tupleOwnerComparisons;
 
     static {
         try {
@@ -29,6 +36,17 @@ public class M3StringFactsCompositionTest {
             M3_OWNER.setAccessible(true);
             FACTS = m3.getDeclaredMethod("facts");
             FACTS.setAccessible(true);
+            Field compactStrings = String.class.getDeclaredField("COMPACT_STRINGS");
+            compactStrings.setAccessible(true);
+            Field immediateStrings = Class.forName("java.lang.M3StringPool")
+                    .getDeclaredField("IMMEDIATE_STRINGS");
+            immediateStrings.setAccessible(true);
+            boolean immediateEnabled = immediateStrings.getBoolean(null);
+            if ("false".equals(System.getProperty("m3.string.immediate")) && immediateEnabled) {
+                throw new AssertionError(
+                        "immediate-disabled run did not disable immediate admission");
+            }
+            IMMEDIATE_ORACLES_EXPECTED = compactStrings.getBoolean(null) && immediateEnabled;
             Class<?> facts = Class.forName("java.lang.M3StringFacts");
             ArrayList<Field> fields = new ArrayList<>();
             for (Field field : facts.getDeclaredFields()) {
@@ -49,9 +67,29 @@ public class M3StringFactsCompositionTest {
     public static void main(String[] args) throws Exception {
         deterministic();
         randomized();
+        assertRepresentationCoverage();
         System.out.println(
                 "M3_STRING_FACT_COMPOSITION_PASS|checks=" + checks
-                        + "|fields=" + FACT_FIELDS.size());
+                        + "|fields=" + FACT_FIELDS.size()
+                        + "|atom_oracles=" + atomOracles
+                        + "|immediate_oracles=" + immediateOracles
+                        + "|tuple_owner_comparisons=" + tupleOwnerComparisons);
+    }
+
+    private static void assertRepresentationCoverage() {
+        checks++;
+        if (atomOracles == 0) {
+            throw new AssertionError("no atom scan oracle exercised");
+        }
+        checks++;
+        if (tupleOwnerComparisons == 0) {
+            throw new AssertionError("no tuple-owned fact comparison exercised");
+        }
+        checks++;
+        if (IMMEDIATE_ORACLES_EXPECTED != (immediateOracles != 0)) {
+            throw new AssertionError("immediate scan oracle coverage: expected="
+                    + IMMEDIATE_ORACLES_EXPECTED + " observed=" + immediateOracles);
+        }
     }
 
     private static void deterministic() throws Exception {
@@ -129,8 +167,18 @@ public class M3StringFactsCompositionTest {
         Object flatBody = body(flat);
         Object flatOwner = M3_OWNER.get(flatBody);
         checks++;
-        if (!flatOwner.getClass().getName().equals("java.lang.M3StringAtom")) {
-            throw new AssertionError(label + " flat oracle is not a scalar atom: " + flatOwner.getClass());
+        // Both scalar owners scan their spelling; a tuple oracle would reuse composition.
+        String flatOwnerName = flatOwner.getClass().getName();
+        if (flatOwnerName.equals("java.lang.M3StringAtom")) {
+            atomOracles++;
+        } else if (flatOwnerName.equals("java.lang.M3StringImmediate")) {
+            immediateOracles++;
+        } else {
+            throw new AssertionError(label + " flat oracle is not a scalar owner: "
+                    + flatOwner.getClass());
+        }
+        if (M3_OWNER.get(composedBody).getClass().getName().equals("java.lang.M3StringTuple")) {
+            tupleOwnerComparisons++;
         }
 
         Object composedFacts = FACTS.invoke(composedBody);
