@@ -59,29 +59,30 @@ public final class BitVector {
   }
 
   public static int branchingBit(long[] a, long[] b, int aIdx, int bIdx, int bitOffset, int bitLen) {
-    long mask = maskAbove(bitOffset & 63);
-    int branch = Bits.branchingBit(a[aIdx] & mask, b[bIdx] & mask);
+    if (bitLen <= 0) {
+      return -1;
+    }
 
+    int firstLen = Math.min(bitLen, 64 - bitOffset);
+    long mask = maskAbove(bitOffset & 63) & maskBelow(bitOffset + firstLen);
+    int branch = Bits.branchingBit(a[aIdx] & mask, b[bIdx] & mask);
     if (branch >= 0) {
       return branch;
     }
 
-    aIdx++;
-    bIdx++;
-
+    int remaining = bitLen - firstLen;
     int branchIdx = 64 - bitOffset;
-    int len = ((bitLen - (bitOffset + 1)) >> 6) + 1;
-
-    for (int i = 0; i < len; i++) {
-      branch = Bits.branchingBit(a[aIdx + i], b[bIdx + 1]);
+    for (int i = 1; remaining > 0; i++) {
+      int chunk = Math.min(64, remaining);
+      long wordMask = maskBelow(chunk);
+      branch = Bits.branchingBit(a[aIdx + i] & wordMask, b[bIdx + i] & wordMask);
       if (branch >= 0) {
         return branchIdx + branch;
-      } else {
-        branchIdx += 64;
       }
+      branchIdx += 64;
+      remaining -= chunk;
     }
-
-    return branchIdx > bitLen ? -1 : branchIdx;
+    return -1;
   }
 
   /**
@@ -121,13 +122,14 @@ public final class BitVector {
     int bitIdx = offset & 63;
     int truncatedValLen = Math.min(len, 64 - bitIdx);
 
-    vector[idx] &= ~(maskBelow(truncatedValLen) << bitIdx);
-    vector[idx] |= val << bitIdx;
+    long firstMask = maskBelow(truncatedValLen);
+    vector[idx] &= ~(firstMask << bitIdx);
+    vector[idx] |= (val & firstMask) << bitIdx;
 
     if (len != truncatedValLen) {
       long mask = maskBelow(len - truncatedValLen);
       vector[idx + 1] &= ~mask;
-      vector[idx + 1] |= (val >>> truncatedValLen);
+      vector[idx + 1] |= (val >>> truncatedValLen) & mask;
     }
   }
 
@@ -151,21 +153,22 @@ public final class BitVector {
    */
   public static void copy(long[] src, int srcOffset, long[] dst, int dstOffset, int len) {
 
-    int srcLimit = srcOffset + len;
+    int remaining = len;
 
-    while (srcOffset < srcLimit) {
+    while (remaining > 0) {
 
       int srcIdx = srcOffset & 63;
       int dstIdx = dstOffset & 63;
       int srcRemainder = 64 - srcIdx;
       int dstRemainder = 64 - dstIdx;
 
-      int chunkLen = Math.min(srcRemainder, dstRemainder);
+      int chunkLen = Math.min(remaining, Math.min(srcRemainder, dstRemainder));
       long mask = maskBelow(chunkLen) << srcIdx;
       dst[dstOffset >> 6] |= ((src[srcOffset >> 6] & mask) >>> srcIdx) << dstOffset;
 
       srcOffset += chunkLen;
       dstOffset += chunkLen;
+      remaining -= chunkLen;
     }
   }
 
