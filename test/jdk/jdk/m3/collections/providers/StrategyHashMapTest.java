@@ -76,6 +76,9 @@ public class StrategyHashMapTest {
         entryContract();
         strategyInViews();
         nullRejectingStrategy();
+        entryRemovalDoesNotRevive();
+        liveEntriesSurviveUnrelatedChanges();
+        entryRelocationDoesNotRevive();
         System.out.println("StrategyHashMapTest: " + checks + " checks passed");
     }
 
@@ -272,6 +275,92 @@ public class StrategyHashMapTest {
         } catch (NullPointerException expected) {
             checks++;
         }
+    }
+
+    /** Removal retires a facade even when the identical key (including null) is reused. */
+    static void entryRemovalDoesNotRevive() {
+        for (Object key : new Object[] {null, new Object(), new String("same")}) {
+            for (int removal = 0; removal < 4; removal++) {
+                StrategyHashMap<Object, Integer> map = new StrategyHashMap<>();
+                map.put(key, 10);
+                Iterator<Map.Entry<Object, Integer>> iterator = map.entrySet().iterator();
+                Map.Entry<Object, Integer> stale = iterator.next();
+                switch (removal) {
+                    case 0 -> map.remove(key);
+                    case 1 -> iterator.remove();
+                    case 2 -> map.entrySet().remove(
+                            new java.util.AbstractMap.SimpleImmutableEntry<>(key, 10));
+                    case 3 -> map.clear();
+                    default -> throw new AssertionError(removal);
+                }
+                check(map.isEmpty(), "mapping removed through " + removal);
+                map.put(key, 20);
+                check(stale.getKey() == key && stale.getValue() == 10,
+                        "retired entry keeps its key and last observed value");
+                try {
+                    stale.setValue(99);
+                    check(false, "retired entry must not write into reused slot");
+                } catch (IllegalStateException expected) {
+                    checks++;
+                }
+                check(map.get(key) == 20, "replacement mapping untouched");
+                Map.Entry<Object, Integer> fresh = map.entrySet().iterator().next();
+                check(fresh.setValue(30) == 20 && map.get(key) == 30,
+                        "fresh entry still writes through");
+            }
+        }
+    }
+
+    /** Per-slot retirement must not invalidate live facades on unrelated changes or growth. */
+    static void liveEntriesSurviveUnrelatedChanges() {
+        HashingStrategy<Integer> collisions = new HashingStrategy<>() {
+            private static final long serialVersionUID = 1L;
+            @Override public int computeHashCode(Integer key) { return 0; }
+            @Override public boolean equals(Integer a, Integer b) { return Objects.equals(a, b); }
+        };
+        StrategyHashMap<Integer, Integer> map = new StrategyHashMap<>(collisions);
+        map.put(0, 10);
+        Map.Entry<Integer, Integer> retained = map.entrySet().iterator().next();
+        // A zero-hash first key keeps slot zero across every growth.
+        for (int key = 1; key < 300; key++) {
+            map.put(key, key);
+            check(retained.setValue(key) == (key == 1 ? 10 : key - 1),
+                    "unmoved live entry remains writable across growth");
+            check(map.get(0) == key, "retained entry writes the original mapping");
+        }
+        map.remove(150);
+        map.put(150, -1);
+        check(retained.setValue(1000) == 299 && map.get(0) == 1000,
+                "unrelated remove/reinsert does not retire another facade");
+        map.put(0, 1001);
+        check(retained.getValue() == 1001, "nonstructural update remains visible");
+    }
+
+    /** Same-capacity tombstone cleanup retires moved facades, without losing mappings. */
+    static void entryRelocationDoesNotRevive() {
+        HashingStrategy<Integer> collisions = new HashingStrategy<>() {
+            private static final long serialVersionUID = 1L;
+            @Override public int computeHashCode(Integer key) { return 0; }
+            @Override public boolean equals(Integer a, Integer b) { return Objects.equals(a, b); }
+        };
+        StrategyHashMap<Integer, Integer> map = new StrategyHashMap<>(collisions);
+        for (int key = 0; key < 6; key++) map.put(key, key);
+        Map<Integer, Map.Entry<Integer, Integer>> entries = new HashMap<>();
+        for (Map.Entry<Integer, Integer> entry : map.entrySet()) entries.put(entry.getKey(), entry);
+        for (int key = 0; key < 3; key++) map.remove(key);
+        map.put(6, 6); // Tombstones count against the load limit; surviving keys compact.
+        for (int key = 3; key < 6; key++) {
+            Map.Entry<Integer, Integer> stale = entries.get(key);
+            check(stale.getValue() == key, "moved facade retains its observed value");
+            try {
+                stale.setValue(-1);
+                check(false, "moved facade cannot write a different slot");
+            } catch (IllegalStateException expected) {
+                checks++;
+            }
+            check(map.get(key) == key, "compaction keeps the current mapping");
+        }
+        check(map.size() == 4, "same-capacity compaction keeps all live keys");
     }
 
     /** The mappings as a set of [key, value] lists, nulls kept. */

@@ -76,6 +76,8 @@ jobs:
           - 'm3/native graphics'
           - 'm3/array range contracts'
           - 'm3/filtered sorted contracts'
+          - 'm3/mask JNI contracts'
+          - 'm3/java.base view contracts'
 
         include:
           - test-name: 'jdk/tier1 part 1'
@@ -131,6 +133,12 @@ jobs:
           - test-name: 'lib-test/tier1'
             test-suite: 'test/lib-test/:tier1'
             debug-suffix: -debug
+
+          - test-name: 'm3/java.base view contracts'
+            test-suite: 'test/jdk/jdk/internal/m3/FusedMaskedFilteredSortedViewTest.java test/jdk/jdk/internal/m3/IndexedViewSortedSpliteratorTest.java test/jdk/java/util/CollectionViews/BootstrapViewsTest.java test/jdk/java/util/CollectionViews/CollectionViewsContract.java test/jdk/java/util/CollectionViews/FilteredBulkMutationContractTest.java test/jdk/java/util/CollectionViews/FilteredCopyOnWriteBulkTest.java test/jdk/java/util/CollectionViews/FilteredIsEmptyDirectTest.java test/jdk/java/util/CollectionViews/FilteredListRemoveContractTest.java test/jdk/java/util/CollectionViews/FilteredOnePassCowSupersetTest.java test/jdk/java/util/CollectionViews/FilteredOwnerMembershipTest.java test/jdk/java/util/CollectionViews/FilteredRepresentativeContractTest.java test/jdk/java/util/CollectionViews/FilteredSortedSpliteratorMetadataTest.java test/jdk/java/util/CollectionViews/FilteredSpliteratorReentrantTest.java test/jdk/java/util/CollectionViews/M3CollectionViewsCursorMaskContract.java test/jdk/java/util/CollectionViews/StoredRepresentativeOracle.java'
+
+          - test-name: 'm3/mask JNI contracts'
+            test-suite: 'test/jdk/jdk/m3/collections/IndexMaskNativeCountSelfTest.java test/jdk/jdk/m3/collections/IndexMaskRangeNativeTest.java'
 
           - test-name: 'm3/filtered sorted contracts'
             test-suite: 'test/jdk/jdk/m3/collections/FilteredSortedContractGate20261029.java test/jdk/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java test/jdk/jdk/m3/collections/FilteredSortedEdgesContract.java'

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Hitesh Soliwal and Contributors to the Synexia Project
+# Package the existing CMake mask target through the ordinary JDK library phase.
+# No native algorithm, JNI signature or Java backend selection changes here.
+
+include LibCommon.gmk
+
+ifneq ($(filter linux macosx windows,$(OPENJDK_TARGET_OS)), )
+  M3_MASK_SRC := $(TOPDIR)/src/jdk.m3.collections/share/native/libm3collections/collections
+  M3_MASK_HEADERS := $(SUPPORT_OUTPUTDIR)/headers/$(MODULE)/jdk_m3_collections_IndexMaskCompactor.h \
+      $(SUPPORT_OUTPUTDIR)/headers/$(MODULE)/jdk_m3_collections_IndexMaskWindow.h
+  M3_MASK_CFLAGS := -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic \
+      $(foreach header,$(M3_MASK_HEADERS),-include $(header))
+  ifeq ($(TOOLCHAIN_TYPE), microsoft)
+    M3_MASK_CFLAGS := -std:c17 -W4 -WX $(addprefix -FI,$(M3_MASK_HEADERS))
+  endif
+
+  $(eval $(call SetupJdkLibrary, BUILD_LIBM3_COLLECTIONS_MASK, \
+      NAME := m3_collections_mask, \
+      SRC := $(M3_MASK_SRC), \
+      INCLUDE_FILES := m3_index_mask_compactor.c m3_index_mask_window.c m3_index_mask_search.c, \
+      OPTIMIZATION := HIGH, \
+      CFLAGS := $(CFLAGS_JDKLIB) $(M3_MASK_CFLAGS), \
+      EXTRA_DEPS := $(M3_MASK_HEADERS), \
+      LDFLAGS := $(LDFLAGS_JDKLIB), \
+  ))
+  TARGETS += $(BUILD_LIBM3_COLLECTIONS_MASK)
+endif
