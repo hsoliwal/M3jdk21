@@ -5,10 +5,10 @@
   "sourcePullRequest": 12264,
   "sourcePath": "m3-openrewrite-recipes/recipes/m3-original-mapping-provider-20261017/sdk",
   "receiverCorePath": "m3/migration/original-provider-20261017/sdk",
-  "moduleGitTree": "0d2225996145946737eb5f06f19bed2ffe4b825b",
-  "pinsSha256": "0904fb6218a179edba6e148a612a9cf411b2da672f3cde7d06abed7195bd1adc",
-  "workflowSha256": "cf50454866b05d902ce6712b3152ee1f8217298cd0755b30838e048ba7783742",
-  "workflowGitBlob": "7c4771e658aebf110aa184c7a289e623ac7e3118",
+  "moduleGitTree": "fbdd5a96f87f6bda63077cb97d1c38a4ac153ccf",
+  "pinsSha256": "e648f474bcc0a14dda825a543637e1657bced71729c6dab97f61e77ebcd81f74",
+  "workflowSha256": "9ccb940b77390072f8266ed86ca1bde8d38f2c78f4ce3f1d1d7663faf7f162c0",
+  "workflowGitBlob": "84c8f56462d97b55ef0708faa7f9a4adecb02fee",
   "receiverBase": "2f2beb2eff7a88f1f7c0012fd17a78a6f0a00b49",
   "originalCanonicalPreimageGitBlob": "986147e2df24ef25076d451c49782d8e7e354a11",
   "canonicalRecipePostimageGitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c",
@@ -69,5 +69,336 @@
   ],
   "qualifiedRecipeHead": "613e5ff4385146ee0326ca4a5820fd11bed793e1",
   "qualifiedRun": 39102078256,
-  "qualificationEvidenceSourceCommit": "4a36a64840c3aaa795e15a909dd3885ea64a5b2a"
+  "qualificationEvidenceSourceCommit": "4a36a64840c3aaa795e15a909dd3885ea64a5b2a",
+  "reseal20261204": {
+    "reason": "Checks superset 02 failed with 'exact SDK/workflow binding drift' since the 2026-11-14 naming reseal. Behind it, stale values left by the JDK naming reseals of 2026-10-31 and 2026-11-14 kept the job from passing: the pom.xml byte count in pins.json, two recipe-test constants, two byte counts in the provider lock image, and three recipe digests in the POST name-mapping image that the unchanged original CLI refuses as 'recipe hash drift'.",
+    "superseded": {
+      "moduleGitTree": "0d2225996145946737eb5f06f19bed2ffe4b825b",
+      "pinsSha256": "0904fb6218a179edba6e148a612a9cf411b2da672f3cde7d06abed7195bd1adc",
+      "workflowSha256": "cf50454866b05d902ce6712b3152ee1f8217298cd0755b30838e048ba7783742",
+      "workflowGitBlob": "7c4771e658aebf110aa184c7a289e623ac7e3118"
+    },
+    "driftCommits": [
+      {
+        "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+        "path": "sdk images and recipe test",
+        "change": "JDK_NAMING_RENAME rewrote the recipe images (naming substitutions, digest re-pins), including the emitted recipe images after-020, after-026 and after-031 (path substitutions only); test_migration.py grew 13490 -> 13491 and previous-name-mapping.json shrank 399438 -> 399151 bytes",
+        "class": "LEGITIMATE_EVOLUTION"
+      },
+      {
+        "commit": "d64d47f5e063308aeaa6a8cee09d065a5dd49f92",
+        "path": "sdk recipe test, provider lock image, POST name-mapping image",
+        "change": "JDK_NAMING_RESEAL re-pinned whole-image hashes, including the provider lock's sha256 pins and two recipe digests inside the POST map, but left the lock's byte counts, the test's reviewed migration-value spans and value hashes, and the POST map's recipe digests of prefix-z-v1.tsv, m3-cb/manifest.tsv and m3-vi/manifest.tsv at their pre-rename values",
+        "class": "INCOMPLETE_RESEAL"
+      },
+      {
+        "commit": "caf39c93e4c6471f3b05e731db75416b2e501d2d",
+        "path": "sdk recipe test, provider lock image",
+        "change": "second JDK_NAMING_RESEAL after the product-name pass (e2e9e0d3); same omissions",
+        "class": "INCOMPLETE_RESEAL"
+      },
+      {
+        "commit": "96fcd2d916e9d11466c9aff2d488a5ce64a035a5",
+        "path": "sdk recipe test",
+        "change": "frozen PRE total 795620 -> 795367 in verify.py, the workflow and the test's println, but not in the test's assertion; verified with python only, Maven not run",
+        "class": "INCOMPLETE_RESEAL"
+      },
+      {
+        "commit": "efd8170f11e9146ba0a9ee3dbefcd31469c84a38",
+        "path": "sdk/pom.xml",
+        "change": "groupId com.synexia -> com.m3 (JDK_NAMING_GROUPS); 2986 -> 2981 bytes",
+        "class": "LEGITIMATE_EVOLUTION"
+      },
+      {
+        "commit": "601025a7667999321c6bdc728c3eeee3a0355183",
+        "path": "sdk/pins.json, source-binding.json",
+        "change": "JDK_NAMING_RESEAL carried the pom.xml sha256/gitBlob and pinsSha256 but left the pom.xml byte count (2986) and moduleGitTree stale",
+        "class": "INCOMPLETE_RESEAL"
+      },
+      {
+        "commit": "30324b999e3bfebabc277fcadbde28a52ccfe3fb",
+        "path": ".github/workflows/m3-original-mapping-provider-qualification.yml",
+        "change": "sparse checkout follows the jdk.m3.text move from m3/core to java.base",
+        "class": "LEGITIMATE_EVOLUTION"
+      },
+      {
+        "commit": "7ac2e359f0687b0df6caf8859ec1d577bef9e336",
+        "path": ".github/workflows/m3-original-mapping-provider-qualification.yml",
+        "change": "former triggers commented out; job runs byte for byte in checks-superset-02.yml",
+        "class": "LEGITIMATE_EVOLUTION"
+      }
+    ],
+    "pinsCorrection": [
+      {
+        "path": "pom.xml",
+        "bytesBefore": 2986,
+        "bytesAfter": 2981,
+        "sha256": "19293c5dbc93e96eef22fdfc569f14a5e967ba957b613fc9b8d483294de686e3",
+        "gitBlob": "de49e8f5b958dc1f7bfc4781a4ccefba00668aca",
+        "note": "sha256 and gitBlob were already the actual file; only the byte count moved"
+      },
+      {
+        "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-009.txt",
+        "before": {
+          "gitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c",
+          "sha256": "1c396776ac7313695609384b5ad3abc98f15f4bde48af3bb26915f933d098663",
+          "bytes": 440705
+        },
+        "after": {
+          "gitBlob": "41563cc69fa8ccf4482745f8dd1997434bc7be7b",
+          "sha256": "4f2ee5a66965606ce3dc46cf9f0235d2950e81e9aa0e92919c5e11f4ca995c1f",
+          "bytes": 440705
+        }
+      },
+      {
+        "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-016.txt",
+        "before": {
+          "gitBlob": "ae3b685d8f3731ad38ba59135a9c399c0a416d20",
+          "sha256": "3875e91c82afd6712a3cc50f76cd7f317721839f69870c4c7dce0cfe8f455a34",
+          "bytes": 42501
+        },
+        "after": {
+          "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+          "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+          "bytes": 42501
+        }
+      },
+      {
+        "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt",
+        "before": {
+          "gitBlob": "4a14a37652fc32b5251c9e99387e737b21852ebd",
+          "sha256": "808e9471ebab14659401fd592538df7b0096c166c3410014e43d21747918af50",
+          "bytes": 10099
+        },
+        "after": {
+          "gitBlob": "ae48b5efd67e0a4a1dd8d64893b8d230a77f871d",
+          "sha256": "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca",
+          "bytes": 10099
+        }
+      },
+      {
+        "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/manifest.tsv",
+        "before": {
+          "gitBlob": "6018dc0ad4c1072e74aa270225f44e8cc73d66f5",
+          "sha256": "7225585e0b3e80506458e62cf494a48629152b5fb1b2fc60debafda6f1757302",
+          "bytes": 11989
+        },
+        "after": {
+          "gitBlob": "313a676dce16a6d593dab4d61da71d170bfbec55",
+          "sha256": "780fec9a8dc467fadcc6811d21ea0bdb63b54c00b2a66c9b679ed4b9502382c0",
+          "bytes": 11989
+        }
+      },
+      {
+        "path": "src/test/java/jdk/m3/rewrite/backport/M3OriginalCliProviderRecipeTest.java",
+        "before": {
+          "gitBlob": "8ac35333e121f33a0165b0e6686b6951bfcf291e",
+          "sha256": "be315c58cab9c97d0680540fee50b1ef7aa6fd985b94d12c2c5ba9f6426a1126",
+          "bytes": 44051
+        },
+        "after": {
+          "gitBlob": "3c3419ef6066a7cba29ea65c6c96daa5d89a8d2f",
+          "sha256": "5dfd2081db26ee16bff70423510a6280c1a69f8bc1d4de8f0a88392cc06043f6",
+          "bytes": 50293
+        }
+      }
+    ],
+    "testCorrection": {
+      "frozenPreBytes": {
+        "before": 795620,
+        "after": 795367,
+        "note": "verify.py BASELINE_BYTES and the workflow already require 795367"
+      },
+      "reviewedMigrationValue": {
+        "qualifiedCommit": "bf7fcc7b2c5bb39577539b169470677f857e1d8b",
+        "a56": {
+          "originalSpan": [
+            40771,
+            377326
+          ],
+          "originalSha256": "9ed985fa03ee732c8c9d15c3b6e082764dd1e3c4e258ad4d29188bf008ded449",
+          "renamedSpan": [
+            40952,
+            377099
+          ],
+          "renamedSha256": "d2c7375c1cb86a5fe8d556ab097b377f15f70dbdc9564f434f104a50b7dbe980",
+          "changedLines": 586,
+          "edits": {
+            "DIGEST_REPIN": 84,
+            "NAMING": 871
+          }
+        },
+        "d60": {
+          "originalSpan": [
+            40771,
+            414297
+          ],
+          "originalSha256": "128762e785aa39ac3c9ec7cb8c6fb797f3ed50cd213d9c19323c332930c9bf46",
+          "renamedSpan": [
+            40952,
+            413992
+          ],
+          "renamedSha256": "4fe0a7b66d41b7591837da0fafba5626f6cf5b4579086753861bf836ab54c224",
+          "changedLines": 627,
+          "edits": {
+            "DIGEST_REPIN": 92,
+            "NAMING": 921
+          },
+          "recipeDigestCorrectedSha256": "29ea9e162704df961d1a8e30878ce1d3e311d089884e18642c61bf077fd965a6"
+        },
+        "deltaClassification": "naming substitutions and hex digest re-pins only; equal line counts; no other token edit",
+        "addedAssertion": "each reviewed span must start at the located migration value"
+      },
+      "recordComparison": "54 A56 records preserved whole became 38 preserved whole, 16 changing only recipe.sha256 from the stale bf7fcc7b digest to the emitted image's digest, and the 2 reviewed lineage changes",
+      "addedRegression": "assertPostimageRecipeDigestsBindTheEmittedRecipeImages, called from currentMappingReconciliationPreservesNewFieldsAndReviewedMigration because verify.py admits exactly the eleven named methods: all 24 POST records whose recipe the overlay emits must carry its SHA-256, no implemented record may name an unemitted recipe, and the stale map is refused for its 16 records"
+    },
+    "providerLockCorrection": {
+      "image": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt",
+      "appliedProductCopy": "m3/migration/provider/python312-linux-x86_64/wheels.lock.json",
+      "original.tests": {
+        "path": "m3/migration/test/test_migration.py",
+        "bytesBefore": 13490,
+        "bytesAfter": 13491,
+        "sha256": "9ab63e43c5a72345783a08dd09ee986daf5e688e02a6d50ab17153af41b47955"
+      },
+      "original.previous": {
+        "path": "m3/migration/provider/python312-linux-x86_64/previous-name-mapping.json",
+        "bytesBefore": 399438,
+        "bytesAfter": 399151,
+        "sha256": "15629167d5f6d5f6999225a4ebd9b16b56943477c27701259048ac670d232fc4"
+      },
+      "lock": {
+        "before": {
+          "gitBlob": "4a14a37652fc32b5251c9e99387e737b21852ebd",
+          "sha256": "808e9471ebab14659401fd592538df7b0096c166c3410014e43d21747918af50",
+          "bytes": 10099
+        },
+        "after": {
+          "gitBlob": "ae48b5efd67e0a4a1dd8d64893b8d230a77f871d",
+          "sha256": "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca",
+          "bytes": 10099
+        }
+      },
+      "bootstrap": {
+        "image": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-016.txt",
+        "appliedProductCopy": "m3/migration/provider/python312-linux-x86_64/bootstrap.py",
+        "change": "LOCK_SHA256 follows the corrected lock",
+        "before": {
+          "gitBlob": "ae3b685d8f3731ad38ba59135a9c399c0a416d20",
+          "sha256": "3875e91c82afd6712a3cc50f76cd7f317721839f69870c4c7dce0cfe8f455a34",
+          "bytes": 42501
+        },
+        "after": {
+          "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+          "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+          "bytes": 42501
+        }
+      },
+      "note": "the sha256 pins already named the renamed files; bootstrap.py refused the 13491-byte test_migration.py as over its 13490-byte pin"
+    },
+    "mappingRecipeDigestCorrection": {
+      "image": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-009.txt",
+      "emits": "m3/docs/name-mapping.json",
+      "before": {
+        "gitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c",
+        "sha256": "1c396776ac7313695609384b5ad3abc98f15f4bde48af3bb26915f933d098663",
+        "bytes": 440705
+      },
+      "after": {
+        "gitBlob": "41563cc69fa8ccf4482745f8dd1997434bc7be7b",
+        "sha256": "4f2ee5a66965606ce3dc46cf9f0235d2950e81e9aa0e92919c5e11f4ca995c1f",
+        "bytes": 440705
+      },
+      "repins": [
+        {
+          "recipePath": "m3/migration/recipes/prefix-z-v1.tsv",
+          "emittedBy": "after-020.txt",
+          "records": 1,
+          "staleSha256": "54251ed210b9ed280919968a6ea13f0b6ed6e590fbf92090d13b4495f05f4217",
+          "imageSha256": "c4918ec13f5286739fd74b85fbda17c530d69133c97f751c39aa308b4e71adbc",
+          "imageBytes": 1027
+        },
+        {
+          "recipePath": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
+          "emittedBy": "after-026.txt",
+          "records": 13,
+          "staleSha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "imageSha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
+          "imageBytes": 2451
+        },
+        {
+          "recipePath": "m3/tooling/vi/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-vi/manifest.tsv",
+          "emittedBy": "after-031.txt",
+          "records": 2,
+          "staleSha256": "c47151b5df79d6d2711e6de748bff3fb08e2c01af5e9c6ac0b4b3b91ac97425c",
+          "imageSha256": "75cbf5fb083878153d01b054f1975b77eed8851b1b6053d7a0d953eae78713a3",
+          "imageBytes": 453
+        }
+      ],
+      "records": [
+        "m3.counterpart.MIndexClass",
+        "m3.counterpart.MIndexClassBoundary",
+        "m3.counterpart.MIndexClassFlags",
+        "m3.counterpart.MIndexClassIndex",
+        "m3.counterpart.MIndexConstructor",
+        "m3.counterpart.MIndexField",
+        "m3.counterpart.MIndexLibraryRelease",
+        "m3.counterpart.MIndexMember",
+        "m3.counterpart.MIndexMemberFlags",
+        "m3.counterpart.MIndexMemberKind",
+        "m3.counterpart.MIndexMethod",
+        "m3.counterpart.MIndexRecordComponent",
+        "m3.counterpart.MIndexVersionTable",
+        "m3.counterpart.MIndexVmPrecomputeKey",
+        "m3.counterpart.MIndexVmSession",
+        "m3.prefix-z"
+      ],
+      "observedRefusal": "the unchanged original CLI (migration.py validate/report/complete) refused the emitted overlay with '<id>: recipe hash drift' for these 16 implemented records, so current-validate returned 1 instead of 0",
+      "unchanged": {
+        "frozenPreMap": "before-after-009.txt (A56) keeps the stale digests: it is the frozen PRE that verify.py and the workflow pin (55 files, 795367 bytes), and its CLI run is expected to fail",
+        "previousFixture": "m3/migration/provider/python312-linux-x86_64/previous-name-mapping.json keeps its digests: the CLI compares it for record lineage only"
+      }
+    },
+    "dataOutputsAsRecorded": {
+      "note": "dataOutputs above keep their recorded values; these entries no longer describe the bytes",
+      "m3/docs/name-mapping.json": {
+        "bytesRecorded": 441047,
+        "bytesOfRecordedSha256": 440705,
+        "now": {
+          "gitBlob": "41563cc69fa8ccf4482745f8dd1997434bc7be7b",
+          "sha256": "4f2ee5a66965606ce3dc46cf9f0235d2950e81e9aa0e92919c5e11f4ca995c1f",
+          "bytes": 440705
+        }
+      },
+      "m3/migration/provider/python312-linux-x86_64/previous-name-mapping.json": {
+        "bytesRecorded": 399438,
+        "bytesOfRecordedSha256": 399151
+      },
+      "m3/migration/provider/python312-linux-x86_64/bootstrap.py": {
+        "now": {
+          "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+          "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+          "bytes": 42501
+        }
+      },
+      "m3/migration/provider/python312-linux-x86_64/wheels.lock.json": {
+        "now": {
+          "gitBlob": "ae48b5efd67e0a4a1dd8d64893b8d230a77f871d",
+          "sha256": "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca",
+          "bytes": 10099
+        }
+      }
+    },
+    "imagesChanged": [
+      "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-009.txt",
+      "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-016.txt",
+      "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt"
+    ],
+    "sdkFiles": 74,
+    "sdkBytes": 1961034,
+    "admission": "identities recomputed from the receiving tree; local re-execution dispositions on the identical tree (PASS, FAIL and NOT_RUN per step) are in the Synexia dataset qualification record; the authoritative single-run proof is the receiving pull request's Checks superset 02 run",
+    "synexiaDataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-origprov-reseal-20261204",
+    "runtimeApplied": false,
+    "phaseAdvanced": false
+  }
 }

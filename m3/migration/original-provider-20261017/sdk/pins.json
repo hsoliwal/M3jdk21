@@ -66,7 +66,7 @@
     {
       "path": "m3/docs/name-mapping.json",
       "before": "a28f218198b30d1292d51836c8912d1f69229ef9bef40a4726a2808bcdcb4d46",
-      "after": "1c396776ac7313695609384b5ad3abc98f15f4bde48af3bb26915f933d098663",
+      "after": "4f2ee5a66965606ce3dc46cf9f0235d2950e81e9aa0e92919c5e11f4ca995c1f",
       "resource": "after-009.txt"
     },
     {
@@ -108,7 +108,7 @@
     {
       "path": "m3/migration/provider/python312-linux-x86_64/bootstrap.py",
       "before": "ABSENT",
-      "after": "3875e91c82afd6712a3cc50f76cd7f317721839f69870c4c7dce0cfe8f455a34",
+      "after": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
       "resource": "after-016.txt"
     },
     {
@@ -126,7 +126,7 @@
     {
       "path": "m3/migration/provider/python312-linux-x86_64/wheels.lock.json",
       "before": "ABSENT",
-      "after": "808e9471ebab14659401fd592538df7b0096c166c3410014e43d21747918af50",
+      "after": "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca",
       "resource": "after-019.txt"
     },
     {
@@ -408,7 +408,7 @@
       "path": "pom.xml",
       "gitBlob": "de49e8f5b958dc1f7bfc4781a4ccefba00668aca",
       "sha256": "19293c5dbc93e96eef22fdfc569f14a5e967ba957b613fc9b8d483294de686e3",
-      "bytes": 2986
+      "bytes": 2981
     },
     {
       "path": "src/main/java/jdk/m3/rewrite/backport/M3Jdk21HashPinnedTextSnapshotRecipe.java",
@@ -472,8 +472,8 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-009.txt",
-      "gitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c",
-      "sha256": "1c396776ac7313695609384b5ad3abc98f15f4bde48af3bb26915f933d098663",
+      "gitBlob": "41563cc69fa8ccf4482745f8dd1997434bc7be7b",
+      "sha256": "4f2ee5a66965606ce3dc46cf9f0235d2950e81e9aa0e92919c5e11f4ca995c1f",
       "bytes": 440705
     },
     {
@@ -514,8 +514,8 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-016.txt",
-      "gitBlob": "ae3b685d8f3731ad38ba59135a9c399c0a416d20",
-      "sha256": "3875e91c82afd6712a3cc50f76cd7f317721839f69870c4c7dce0cfe8f455a34",
+      "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+      "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
       "bytes": 42501
     },
     {
@@ -532,8 +532,8 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt",
-      "gitBlob": "4a14a37652fc32b5251c9e99387e737b21852ebd",
-      "sha256": "808e9471ebab14659401fd592538df7b0096c166c3410014e43d21747918af50",
+      "gitBlob": "ae48b5efd67e0a4a1dd8d64893b8d230a77f871d",
+      "sha256": "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca",
       "bytes": 10099
     },
     {
@@ -796,8 +796,8 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/manifest.tsv",
-      "gitBlob": "6018dc0ad4c1072e74aa270225f44e8cc73d66f5",
-      "sha256": "7225585e0b3e80506458e62cf494a48629152b5fb1b2fc60debafda6f1757302",
+      "gitBlob": "313a676dce16a6d593dab4d61da71d170bfbec55",
+      "sha256": "780fec9a8dc467fadcc6811d21ea0bdb63b54c00b2a66c9b679ed4b9502382c0",
       "bytes": 11989
     },
     {
@@ -808,9 +808,9 @@
     },
     {
       "path": "src/test/java/jdk/m3/rewrite/backport/M3OriginalCliProviderRecipeTest.java",
-      "gitBlob": "8ac35333e121f33a0165b0e6686b6951bfcf291e",
-      "sha256": "be315c58cab9c97d0680540fee50b1ef7aa6fd985b94d12c2c5ba9f6426a1126",
-      "bytes": 44051
+      "gitBlob": "3c3419ef6066a7cba29ea65c6c96daa5d89a8d2f",
+      "sha256": "5dfd2081db26ee16bff70423510a6280c1a69f8bc1d4de8f0a88392cc06043f6",
+      "bytes": 50293
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

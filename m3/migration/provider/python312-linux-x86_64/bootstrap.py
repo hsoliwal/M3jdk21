@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-LOCK_SHA256 = "808e9471ebab14659401fd592538df7b0096c166c3410014e43d21747918af50"
+LOCK_SHA256 = "0a67d5b1a9abda39b1776f4d17b7b229927dee991b9d49801525cd8ba71ca3ca"
 MIN_FREE = 8 * 1024 ** 3
 OUTPUT_LIMIT = 64 * 1024 ** 2
 RECEIPT_RESERVE = 1024 ** 2
