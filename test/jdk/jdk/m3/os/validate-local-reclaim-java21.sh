@@ -15,11 +15,21 @@ javac --release 21 -proc:none -Xlint:all,-module -Werror -d "$work/module" \
   test/jdk/jdk/m3/os/OSMemoryPressureTest.java \
   test/jdk/jdk/m3/os/OSMemoryPressureHierarchyTest.java \
   test/jdk/jdk/m3/os/OSMemoryReclaimSmokeTest.java
+# Bash 3.2 on macOS treats an empty array expansion as unbound under set -u.
+# Dispatch directly instead, retaining the exact JIT / -Xint argument order.
+run_java() {
+  local mode="$1"
+  shift
+  case "$mode" in
+    jit) java "$@" ;;
+    interpreter) java -Xint "$@" ;;
+    *) printf 'unknown Java mode: %s\n' "$mode" >&2; return 2 ;;
+  esac
+}
 for mode in jit interpreter; do
-  opts=(); [[ "$mode" == interpreter ]] && opts=(-Xint)
-  java "${opts[@]}" --module-path "$work/module" \
+  run_java "$mode" --module-path "$work/module" \
     -m jdk.m3.io/jdk.m3.os.OSMemoryReclaimSmokeTest > "$work/$mode-reclaim.log"
-  java "${opts[@]}" --module-path "$work/module" \
+  run_java "$mode" --module-path "$work/module" \
     -m jdk.m3.io/jdk.m3.os.OSMemoryPressureHierarchyTest > "$work/$mode-hierarchy.log"
   grep -q 'M3_OS_LOCAL_RECLAIM_SMOKE_PASS checks=4047' "$work/$mode-reclaim.log"
   grep -q 'M3_OS_HIERARCHY_PASS checks=4851' "$work/$mode-hierarchy.log"
