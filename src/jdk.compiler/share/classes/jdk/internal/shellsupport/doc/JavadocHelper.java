@@ -1,5 +1,9 @@
 /*
  * Copyright (c) 2016, 2017, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-04 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * hold parsed source declarations softly per file instead of retaining every
+ * JavacTask until close().
+ *
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -142,6 +146,10 @@ public abstract class JavadocHelper implements AutoCloseable {
      * be resolved from source, if it can be found. Returns the original element if the source for
      * the given element cannot be found.
      *
+     * <p>A helper may parse a source file again after it has released the earlier parse. The
+     * element returned for the same program element can then be a different object, from a
+     * different {@code JavacTask}; compare such elements by name and signature, not by identity.
+     *
      * @param forElement element for which the source element should be searched
      * @return source element if found, the original element otherwise
      * @throws IOException if something goes wrong in the search
@@ -165,7 +173,10 @@ public abstract class JavadocHelper implements AutoCloseable {
         // documented and the supertype it inherits documentation from) stay strongly
         // reachable, so consecutive lookups do not parse them again under memory pressure.
         // A reclaimed file is parsed again on demand from the same JavaFileObject, so lookups
-        // return the same declarations as when every parsed file was retained until close().
+        // find the same declarations, doc comments and source positions as when every parsed
+        // file was retained until close(). The javac objects are new after a re-parse: a fresh
+        // JavacTask, TreePath and source Element, so element identity is not preserved across
+        // a reclamation.
         private static final int RECENT_SOURCES = 2;
         private final Map<String, SourceDeclarations> signature2Source = new HashMap<>();
         private final Set<String> signaturesWithoutSource = new HashSet<>();
@@ -836,6 +847,9 @@ public abstract class JavadocHelper implements AutoCloseable {
 
         @Override
         public void close() throws IOException {
+            recentSources.clear();
+            signature2Source.clear();
+            signaturesWithoutSource.clear();
             fm.close();
         }
 

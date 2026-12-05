@@ -6,13 +6,15 @@
 /*
  * @test
  * @summary JavadocHelper must resolve every doc comment of a package with many
- *          top-level types without pinning one JavacTask per source file, and must
- *          return identical results after its per-source cache entries are reclaimed
+ *          top-level types without pinning one JavacTask per source file, must
+ *          return identical results after all soft references have been cleared, and
+ *          must still resolve every type and method from source
  * @modules jdk.compiler/jdk.internal.shellsupport.doc
  * @run main/othervm/timeout=600 -Xmx128m JavadocHelperLargePackageTest
  */
 
 import java.io.IOException;
+import java.lang.ref.SoftReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
@@ -40,8 +44,10 @@ import jdk.internal.shellsupport.doc.JavadocHelper;
  * retained cache grows with the number of top-level types in that package and
  * exhausted the 1024m testAllDocs heap on the M3 JDK image. Retaining every task for
  * this package needs more than 256m, so with a 128m heap the per-source entries must
- * be reclaimable; the second pass then re-resolves reclaimed entries and must observe
- * exactly the same doc comments.
+ * be reclaimable. Before the second pass the test exhausts the heap, which clears every
+ * soft reference, so the second pass re-parses reclaimed files and must observe exactly the
+ * same doc comments. Element identity is not compared across passes: a re-parse yields new
+ * javac objects for the same declarations.
  */
 public class JavadocHelperLargePackageTest {
     private static final int TYPES = 300;
@@ -80,20 +86,74 @@ public class JavadocHelperLargePackageTest {
                             + first.get("big.T" + i + ".n"));
                 }
                 check(BASE_DOC.equals(first.get("big.Base.n")), "Base.n doc: " + first.get("big.Base.n"));
+                int cleared = reclaimSoftReferences();
                 Map<String, String> second = resolveAll(helper, types);
                 check(first.equals(second), "doc comments changed after cache reclamation");
-                for (TypeElement type : types) {
-                    for (Element member : type.getEnclosedElements()) {
-                        Element source = helper.getSourceElement(member);
-                        check(source.getKind() == member.getKind()
-                                && source.getSimpleName().contentEquals(member.getSimpleName()),
-                                "source element mismatch for " + type + "." + member);
-                    }
-                }
+                reclaimSoftReferences();
+                checkSourceElements(helper, types);
+                System.out.println("PASS: resolved " + (2 * TYPES + 1) + " doc comments twice under "
+                        + (Runtime.getRuntime().maxMemory() >> 20) + "m; soft references cleared after "
+                        + cleared + " MiB of pressure");
             }
         }
-        System.out.println("PASS: resolved " + (2 * TYPES + 1) + " doc comments twice under "
-                + (Runtime.getRuntime().maxMemory() >> 20) + "m");
+    }
+
+    /**
+     * getSourceElement returns its argument when no source is found, so a kind and name
+     * comparison alone cannot fail. The generated classes are compiled without -parameters,
+     * so a class-file parameter is named arg0; only an element resolved from source has the
+     * declared name p.
+     */
+    private static void checkSourceElements(JavadocHelper helper, List<TypeElement> types)
+            throws IOException {
+        for (TypeElement type : types) {
+            Element sourceType = helper.getSourceElement(type);
+            check(sourceType != type && sourceType.getKind() == type.getKind()
+                    && ((TypeElement) sourceType).getQualifiedName().contentEquals(type.getQualifiedName()),
+                    "type " + type + " was not resolved from source");
+            for (ExecutableElement method : ElementFilter.methodsIn(type.getEnclosedElements())) {
+                String classFileName = method.getParameters().get(0).getSimpleName().toString();
+                check(!"p".equals(classFileName), "class-file parameter of " + type + "." + method
+                        + " already has the source name, so the check below would be vacuous");
+                Element source = helper.getSourceElement(method);
+                check(source != method && source.getKind() == ElementKind.METHOD
+                        && source.getSimpleName().contentEquals(method.getSimpleName()),
+                        "method " + type + "." + method + " was not resolved from source");
+                String sourceName = ((ExecutableElement) source).getParameters().get(0).getSimpleName().toString();
+                check("p".equals(sourceName), "source parameter of " + type + "." + method + ": " + sourceName);
+            }
+            for (Element member : type.getEnclosedElements()) {
+                Element source = helper.getSourceElement(member);
+                check(source.getKind() == member.getKind()
+                        && source.getSimpleName().contentEquals(member.getSimpleName()),
+                        "source element mismatch for " + type + "." + member);
+            }
+        }
+    }
+
+    /**
+     * Allocates until the heap is exhausted. All softly reachable objects are cleared before
+     * an OutOfMemoryError is thrown (java.lang.ref.SoftReference), so afterwards the helper
+     * keeps only the source files it holds strongly. A sentinel soft reference confirms it.
+     *
+     * @return the number of MiB allocated
+     */
+    private static int reclaimSoftReferences() {
+        SoftReference<Object> sentinel = new SoftReference<>(new Object());
+        List<byte[]> pressure = new ArrayList<>();
+        int allocated = 0;
+        try {
+            while (true) {
+                pressure.add(new byte[1 << 20]);
+                allocated++;
+            }
+        } catch (OutOfMemoryError expected) {
+            // Every soft reference was cleared before this error was thrown.
+        } finally {
+            pressure.clear();
+        }
+        check(sentinel.get() == null, "sentinel soft reference was not cleared");
+        return allocated;
     }
 
     private static Map<String, String> resolveAll(JavadocHelper helper, List<TypeElement> types)
