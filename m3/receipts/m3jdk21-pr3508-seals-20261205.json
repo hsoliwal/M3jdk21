@@ -10,6 +10,7 @@
   "product_preimage_revision": "1783e0521abb2d7f0248275c2e3f6452ddb0525a",
   "successor_of_product_commit": "e579ea6c0262c39b41f5c1a143803412576f6543",
   "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "d33e917d6ee198ee8de291afd04029ff942516f2",
   "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20270",
   "canonical_dataset_commit": "d33e917d6ee198ee8de291afd04029ff942516f2",
   "dataset": "m3jdk21-pr3508-seals-20261205",
@@ -84,6 +85,7 @@
   ],
   "product_gates_pending": [
     "hosted product CI on the PR head",
-    "current-epoch custody block of Checks superset 08 job m3-filtered-bounded-current-20261018: HOLD_PRE_EXISTING_SOURCE_DRIFT (fails identically on master)"
+    "current-epoch custody block of Checks superset 08 job m3-filtered-bounded-current-20261018: HOLD_PRE_EXISTING_SOURCE_DRIFT (fails identically on master)",
+    "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/pom.xml mirror drift: PROOF_REQUIRED (SOURCE_RECEIPT.json mirror_source_successor_20261205.unreconciled_mirror_drift; needs its own reviewed successor)"
   ]
 }
