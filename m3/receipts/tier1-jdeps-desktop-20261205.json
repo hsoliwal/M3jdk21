@@ -5,6 +5,7 @@
   "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
   "observed_utc": "2026-12-05",
   "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3581",
   "product_preimage_revision": "c5dd7d444ad437dfd22253552f485259024005a4",
   "canonical_recipe_repository": "hsoliwal/com.synexia",
   "canonical_recipe_revision": "567e3f39240376ab8ef55b86805f4d76bf88b31b",
@@ -41,8 +42,7 @@
     }
   ],
   "product_gates_pending": [
-    "make CONF=linux-x64 JOBS=4 images on this pull request's tree",
-    "jtreg test/langtools/tools/jdeps/modules/DotFileTest.java on that image",
+    "langtools tier 1 beyond jdk/jshell and tools/jdeps",
     "hosted product CI on the PR head",
     "review and merge of hsoliwal/com.synexia#20215"
   ]
