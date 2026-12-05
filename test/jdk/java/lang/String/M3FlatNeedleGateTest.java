@@ -27,11 +27,37 @@
  *          are present and whose middle one is not (and the other way round), needles of 0..2
  *          units, needles with surrogates; every search three times on the same source (the
  *          first use registers it, the second builds its trigram facts, the third probes them);
- *          against the flat String on every call.
+ *          against the flat String on every call. -XX:+UseM3StringStorage runs the VM in
+ *          interpreted mode only, so its actions split the same corpus into twelve shards of
+ *          (length, alphabet, shape) cells that together run exactly the 172,125 searches of the
+ *          plain action; M3FlatNeedleGateBudgetTest checks the split and each shard's work.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.misc
  * @run main M3FlatNeedleGateTest
- * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3FlatNeedleGateTest
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 0/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 1/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 2/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 3/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 4/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 5/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 6/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 7/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 8/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 9/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 10/12
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3FlatNeedleGateTest interpreted 11/12
  */
 
 import java.lang.reflect.Field;
@@ -48,6 +74,9 @@ public class M3FlatNeedleGateTest {
     private static final int[] LENGTHS = {0, 1, 2, 3, 8, 255, 256, 257, 1000, 1024, 2047, 2048, 2049, 4096, 20000, 32768, 32769, 40000};
     private static final int[] NEEDLE_LENGTHS = {3, 4, 5, 8, 17, 40};
     private static final long EXPECTED_SEARCH_CHECKS = 172_125L;
+    private static final int KINDS = 5;
+    private static final int REPEATS = 3;
+    private static final int OPERATIONS = 5;
     private static long checks;
     private static long fixtureChecks;
     private static ThreadLocal<Boolean> admitting;
@@ -62,12 +91,55 @@ public class M3FlatNeedleGateTest {
     private static long coderOffset;
     private static long m3Offset;
 
+    /**
+     * No arguments: the whole corpus. {@code interpreted <k>/<n>}: only the cells of shard k of an
+     * n-way split, under -XX:+UseM3StringStorage in interpreted mode; every cell still draws its
+     * random numbers, so each cell sees the same text, needles, shapes and from indexes as in the
+     * whole corpus. {@code plan <n>}: print every cell and its shard without searching.
+     */
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[0].equals("plan")) {
+            plan(Integer.parseInt(args[1]));
+            return;
+        }
+        boolean interpreted = args.length == 2 && args[0].equals("interpreted");
+        if (args.length != 0 && !interpreted) {
+            throw new IllegalArgumentException("usage: [interpreted <k>/<n> | plan <n>]");
+        }
+        int shard = 0;
+        int shards = 1;
+        if (interpreted) {
+            String[] split = args[1].split("/", -1);
+            if (split.length != 2) throw new IllegalArgumentException("shard must be <k>/<n>: " + args[1]);
+            shard = Integer.parseInt(split[0]);
+            shards = Integer.parseInt(split[1]);
+            if (shards < 1 || shard < 0 || shard >= shards) {
+                throw new IllegalArgumentException("no such shard: " + args[1]);
+            }
+        }
+        int[][][] owners = shards(shards);
+        long expectedChecks = 0;
+        for (int l = 0; l < LENGTHS.length; l++) {
+            for (int kind = 0; kind < KINDS; kind++) {
+                for (int s = 0; s < owners[l][kind].length; s++) {
+                    if (owners[l][kind][s] == shard) expectedChecks += cellChecks(LENGTHS[l]);
+                }
+            }
+        }
+        if (!interpreted) {
+            fixture(expectedChecks == EXPECTED_SEARCH_CHECKS, "search corpus plan changed");
+        }
         bind();
+        if (interpreted) {
+            fixture(m3StorageRequested(), "interpreted shards must run with -XX:+UseM3StringStorage");
+            fixture(System.getProperty("java.vm.info", "").startsWith("interpreted mode"),
+                    "-XX:+UseM3StringStorage no longer forces interpreted mode: revisit the split");
+        }
         flatFixtureStates();
         Random random = new Random(0x4e4545444c45L);
-        for (int length : LENGTHS) {
-            for (int kind = 0; kind < 5; kind++) {
+        for (int l = 0; l < LENGTHS.length; l++) {
+            int length = LENGTHS[l];
+            for (int kind = 0; kind < KINDS; kind++) {
                 String text = flat(spell(random, length, kind).toCharArray());
                 List<String> needles = needles(text, random, kind);
                 // Fixture representation must not depend on optional VM admission.
@@ -77,6 +149,10 @@ public class M3FlatNeedleGateTest {
                 Object oracleValue = UNSAFE.getReference(text, valueOffset);
                 Object[] shapes = shapes(text, random);
                 for (int s = 0; s < shapes.length; s++) {
+                    if (owners[l][kind][s] != shard) {
+                        skip(random, length, needles.size());
+                        continue;
+                    }
                     String m3 = shaped(text, shapes[s]);
                     Object sourceValue = UNSAFE.getReference(m3, valueOffset);
                     for (int n = 0; n < needles.size(); n++) {
@@ -87,7 +163,7 @@ public class M3FlatNeedleGateTest {
                         String needle = needles.get(n);
                         Object needleValue = UNSAFE.getReference(needle, valueOffset);
                         int from = length == 0 ? 0 : random.nextInt(length + 1);
-                        for (int repeat = 0; repeat < 3; repeat++) {
+                        for (int repeat = 0; repeat < REPEATS; repeat++) {
                             search(text, m3, needle, from, repeat);
                         }
                         fixture(UNSAFE.getReference(text, m3Offset) == null,
@@ -106,9 +182,93 @@ public class M3FlatNeedleGateTest {
                 }
             }
         }
-        fixture(checks == EXPECTED_SEARCH_CHECKS, "search corpus count changed");
-        System.out.println("M3FlatNeedleGateTest checks=" + checks);
+        fixture(checks == expectedChecks, "search corpus count changed");
+        System.out.println("M3FlatNeedleGateTest checks=" + checks
+                + (interpreted ? " shard=" + shard + "/" + shards : ""));
         System.out.println("M3FlatNeedleGateTest fixtureChecks=" + fixtureChecks);
+    }
+
+    /** A cell of another shard: draw its random numbers as its searches would, and search nothing. */
+    private static void skip(Random random, int length, int needles) {
+        for (int n = 0; n < needles; n++) {
+            if (length != 0) random.nextInt(length + 1);
+        }
+    }
+
+    /** The shapes() count for a text of this length: one slice of an empty text, else three. */
+    static int shapeCount(int length) {
+        return length == 0 ? 1 : 3;
+    }
+
+    /** The needles() count for a text of this length, which does not depend on its units. */
+    static int needleCount(int length) {
+        int count = 3;
+        for (int needleLength : NEEDLE_LENGTHS) {
+            count++;
+            if (needleLength <= length) {
+                count += 6;
+                if (needleLength >= 4 && length >= 2 * needleLength) count++;
+            }
+        }
+        return length >= 3 ? count + 3 : count;
+    }
+
+    /** The search checks of one (length, alphabet, shape) cell. */
+    static long cellChecks(int length) {
+        return (long) needleCount(length) * REPEATS * OPERATIONS;
+    }
+
+    /** At most the source units the cell's checks scan: its source once per check on each side. */
+    static long cellWork(int length) {
+        return 2L * length * cellChecks(length);
+    }
+
+    /**
+     * The shard of every (length, alphabet, shape) cell for an n-way split, longest processing time
+     * first: cells by decreasing cellWork (corpus order among equals, the sort is stable), each to the
+     * least loaded shard (the lowest index among equals). With n = 1 every cell is in shard 0.
+     */
+    static int[][][] shards(int shards) {
+        int[][][] owners = new int[LENGTHS.length][KINDS][];
+        List<int[]> cells = new ArrayList<>();
+        for (int l = 0; l < LENGTHS.length; l++) {
+            for (int kind = 0; kind < KINDS; kind++) {
+                owners[l][kind] = new int[shapeCount(LENGTHS[l])];
+                for (int s = 0; s < owners[l][kind].length; s++) {
+                    cells.add(new int[] {l, kind, s});
+                }
+            }
+        }
+        cells.sort((a, b) -> Long.compare(cellWork(LENGTHS[b[0]]), cellWork(LENGTHS[a[0]])));
+        long[] load = new long[shards];
+        for (int[] cell : cells) {
+            int least = 0;
+            for (int k = 1; k < shards; k++) {
+                if (load[k] < load[least]) least = k;
+            }
+            owners[cell[0]][cell[1]][cell[2]] = least;
+            load[least] += cellWork(LENGTHS[cell[0]]);
+        }
+        return owners;
+    }
+
+    /** Prints every cell with its shard, needles, checks and work for an n-way split; searches nothing. */
+    private static void plan(int shards) {
+        int[][][] owners = shards(shards);
+        for (int l = 0; l < LENGTHS.length; l++) {
+            for (int kind = 0; kind < KINDS; kind++) {
+                for (int s = 0; s < owners[l][kind].length; s++) {
+                    System.out.println("PLAN cell " + LENGTHS[l] + " " + kind + " " + s
+                            + " shard " + owners[l][kind][s] + " needles " + needleCount(LENGTHS[l])
+                            + " repeats " + REPEATS + " operations " + OPERATIONS
+                            + " checks " + cellChecks(LENGTHS[l]) + " work " + cellWork(LENGTHS[l]));
+                }
+            }
+        }
+    }
+
+    private static boolean m3StorageRequested() throws Exception {
+        return (Boolean) accessible(String.class.getDeclaredMethod("m3StorageRequested")).invoke(null);
     }
 
     private static void bind() throws Exception {
