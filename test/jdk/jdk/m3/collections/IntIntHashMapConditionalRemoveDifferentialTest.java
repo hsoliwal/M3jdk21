@@ -80,12 +80,12 @@ final class IntIntHashMapConditionalRemoveDifferentialTest {
     @Test
     void liveConditionalRemoveUsesFoundSlotDirectly() throws Exception {
         java.util.spi.ToolProvider javap = java.util.spi.ToolProvider.findFirst("javap").orElseThrow();
-        Path classFile = Path.of(IntIntHashMap.class.getProtectionDomain().getCodeSource().getLocation().toURI())
-                .resolve("jdk/m3/collections/IntIntHashMap.class");
-        assertTrue(Files.isRegularFile(classFile), classFile.toString());
+        Path owner = Path.of(IntIntHashMap.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI());
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();
-        int rc = javap.run(new PrintWriter(out), new PrintWriter(err), "-c", "-p", classFile.toString());
+        int rc = javap.run(new PrintWriter(out), new PrintWriter(err), "-c", "-p",
+                "-classpath", owner.toString(), IntIntHashMap.class.getName());
         assertEquals(0, rc, err.toString());
         String listing = out.toString().replace("\r\n", "\n");
         int start = listing.indexOf("public boolean remove(int, int);");

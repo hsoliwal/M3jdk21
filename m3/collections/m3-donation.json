@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "current_source_custody_successor_20261205",
+  "source_set_successor_current": "conditional_remove_classfile_successor",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1637,5 +1637,45 @@
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261205",
     "origin": "Exact custody reconciliation of sources that merged pull requests changed or added after the 2026-11-25 receipt. The 2026-11-25 receipt and every earlier receipt stay unchanged. A source hash does not certify the installed module; verify_donation.py executes it afresh."
+  },
+  "linear_list_set_bounds_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv",
+    "successor_receipt_sha256": "c3380e5c607f2b34955d0c93460375bf97901c8d1c8f6e4a27357d83cf3bb758",
+    "inherited_composed_manifest_sha256": "87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b",
+    "inherited_rows": 2213,
+    "successor_rows": 1,
+    "refined_rows": 0,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2214,
+    "exact_java_source_membership": 2208,
+    "resulting_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
+    "predecessor_successor": "current_source_custody_successor_20261205",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
+  },
+  "conditional_remove_classfile_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv",
+    "successor_receipt_sha256": "04a9b279ed866699a2611a2c1a05556d7284304cda9b3581634b2f229a94ca9f",
+    "inherited_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
+    "inherited_rows": 2214,
+    "successor_rows": 1,
+    "refined_rows": 1,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2214,
+    "exact_java_source_membership": 2208,
+    "resulting_composed_manifest_sha256": "286dd0339b8a4d7f63c79a3eb7b707832502a437e934727cdc6a60cf7b903f16",
+    "predecessor_successor": "linear_list_set_bounds_successor",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
   }
 }
