@@ -1394,7 +1394,8 @@
     "resulting_composed_manifest_sha256": "87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b",
     "predecessor_successor": "current_source_custody_successor_20261125",
     "historical_baseline_commit": "cba09d3b6c429749b2a467cfb2b73b47845e9aff",
-    "current_source_commit": "63ce263a68119ad126e1ac2efd13e7ea27ec1077",
+    "current_source_commit": "c5dd7d444ad437dfd22253552f485259024005a4",
+    "current_source_identity": "sources read at 63ce263a68119ad126e1ac2efd13e7ea27ec1077; git diff of m3/collections, src/jdk.m3.collections and test/jdk/jdk/m3/collections between that commit and c5dd7d444ad437dfd22253552f485259024005a4 (the pull request base) is empty",
     "source_changes": [
       {
         "path": "m3/collections/src/main/java/jdk/internal/m3/collections/ExpiringMapView.java",
@@ -1406,25 +1407,25 @@
             "commit": "955a263da10f79063059ae3a5db7e984a8493572",
             "date": "2026-11-28",
             "subject": "collections: preserve Map.putAll(self) in expiring owner and differential test",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3484
           },
           {
             "commit": "f9704e86c71fd3e8490892b03bf57d450c53ca20",
             "date": "2026-11-28",
             "subject": "collections: add full Map-backed projections into canonical ExpiringMapView",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3484
           },
           {
             "commit": "e2fd0478477adca75b394541235ee8422c416f93",
             "date": "2026-11-28",
             "subject": "collections: qualify conservative expiry hint and exact 936684 jtreg source",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3483
           },
           {
             "commit": "808d1f2a3623046e7ce460e5724d485ef595929a",
             "date": "2026-11-28",
             "subject": "collections: implement passive ExpiringMapView by reusing canonical SlotIndex",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3483
           }
         ]
       },
@@ -1466,7 +1467,7 @@
             "commit": "d37fe35626a81f0bcf740ad562e7e2a6dbf1d3e0",
             "date": "2026-12-04",
             "subject": "fix(build): restore missing collections native library hook and jtreg registrations",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3566
           }
         ]
       },
@@ -1480,7 +1481,7 @@
             "commit": "d37fe35626a81f0bcf740ad562e7e2a6dbf1d3e0",
             "date": "2026-12-04",
             "subject": "fix(build): restore missing collections native library hook and jtreg registrations",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3566
           }
         ]
       },
@@ -1536,7 +1537,7 @@
             "commit": "a2a1aa6311e0d579fb01f6e88de31a0e103fe0ad",
             "date": "2026-11-29",
             "subject": "draft(m3): source-sealed randomized range jtreg and real-module test",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3491
           }
         ]
       },
@@ -1556,7 +1557,7 @@
             "commit": "730942a2ce84badfc838efc47b6dda5877816bf5",
             "date": "2026-11-28",
             "subject": "test: passive TTL row index and expiry policy with 932956 Java21 assertions",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3483
           }
         ]
       },
@@ -1576,13 +1577,13 @@
             "commit": "04fe5d8fe7206466ef73592e0a84658602e4027e",
             "date": "2026-11-28",
             "subject": "collections: preserve Map.putAll(self) in expiring owner and differential test",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3484
           },
           {
             "commit": "c056abd114098c80037af66a98ec4f5084fb1d2d",
             "date": "2026-11-28",
             "subject": "test(collections): Map views, expiry and transient cursor differential",
-            "pullRequest": "NOT_RESOLVED_IN_SHALLOW_HISTORY"
+            "pullRequest": 3484
           }
         ]
       },
