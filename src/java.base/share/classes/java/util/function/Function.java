@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2010, 2013, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK21 default method applyScoped.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -101,6 +103,10 @@ public interface Function<T, R> {
     /**
      * Applies this function with a borrowed monitor scoped to the call.
      * The previous binding is restored on exit and the monitor is not completed.
+     * This method is deliberately not an overload of {@link #apply(Object)}:
+     * a second {@code apply} method would make method references such as
+     * {@code function::apply} inexact (JLS 15.13.1) and change Java 21
+     * overload resolution.
      *
      * @param value the input argument
      * @param monitor the borrowed monitor
@@ -110,7 +116,7 @@ public interface Function<T, R> {
      *         observed before or after this operation
      */
     @SuppressWarnings("try")
-    default R apply(T value, java.util.concurrent.ProgressMonitor monitor) {
+    default R applyScoped(T value, java.util.concurrent.ProgressMonitor monitor) {
         java.util.Objects.requireNonNull(monitor, "monitor");
         final java.util.concurrent.ProgressMonitors.Scope scope =
                 java.util.concurrent.ProgressMonitors.bind(monitor);

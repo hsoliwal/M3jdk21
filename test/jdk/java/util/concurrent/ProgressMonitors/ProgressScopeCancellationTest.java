@@ -71,7 +71,7 @@ public class ProgressScopeCancellationTest {
                     require(value == INPUT, "consumer input identity");
                     body.run();
                 };
-                consumer.accept(INPUT, monitor);
+                consumer.acceptScoped(INPUT, monitor);
                 yield RESULT;
             }
             case FUNCTION -> {
@@ -80,14 +80,14 @@ public class ProgressScopeCancellationTest {
                     body.run();
                     return RESULT;
                 };
-                yield function.apply(INPUT, monitor);
+                yield function.applyScoped(INPUT, monitor);
             }
             case SUPPLIER -> {
                 Supplier<Object> supplier = () -> {
                     body.run();
                     return RESULT;
                 };
-                yield supplier.get(monitor);
+                yield supplier.getScoped(monitor);
             }
         };
     }

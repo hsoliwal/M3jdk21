@@ -176,8 +176,8 @@ public final class M3ProgressOverloads {
             check(get(executor.submitMonitored(dual, result, supplied)) == result,
                     "dual-interface task accepted as Runnable by new arity");
             check(dual.runs == 1 && dual.calls == 0, "new overload executes run, not call");
-            check(dual.call(supplied) == dual.value && dual.calls == 1, "Callable default still works");
-            dual.run(supplied);
+            check(dual.callScoped(supplied) == dual.value && dual.calls == 1, "Callable default still works");
+            dual.runScoped(supplied);
             check(dual.runs == 2, "Runnable default still works on dual implementation");
 
             Runnable runnableSam = () -> bodies.incrementAndGet();
