@@ -52,7 +52,7 @@ final class ParallelFor {
             for (long start = next.getAndAdd(chunk); start < size; start = next.getAndAdd(chunk)) {
                 IntStream.range((int) start, (int) Math.min(size, start + chunk)).forEach(body);
             }
-        } catch (RuntimeException | Error failure) {
+        } catch (Throwable failure) {
             next.set(EXHAUSTED);
             // Returning normally from every stream task makes the terminal operation
             // join all active workers before the failure escapes to the caller.
@@ -60,12 +60,11 @@ final class ParallelFor {
         }
     }
 
-    private static void rethrowFailure(Throwable failure) {
-        if (failure instanceof RuntimeException exception) {
-            throw exception;
-        }
-        if (failure instanceof Error error) {
-            throw error;
+    /** Rethrows the original callback failure without changing its type or identity. */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void rethrowFailure(Throwable failure) throws T {
+        if (failure != null) {
+            throw (T) failure;
         }
     }
 }
