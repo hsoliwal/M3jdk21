@@ -63,7 +63,7 @@ public class StringCompareFamilyTest {
         for (String o : OTHERS) {
             out.add(String.compare(s, o));
             out.add(String.compareIgnoreCase(o, s, false));
-            out.add(String.equals(s, o, true));
+            out.add(String.isEqual(s, o, true));
             out.add(s.difference(o));
             out.add(s.equalsAny(o, null));
             out.add(s.equalsAnyIgnoreCase(o));
@@ -105,9 +105,9 @@ public class StringCompareFamilyTest {
         assertTrue(String.compare(null, "a", false) > 0);
         assertEquals("abc".compareTo("ab"), String.compare("abc", "ab"));
         assertTrue(String.compareIgnoreCase("a", "B") < 0);
-        assertTrue(String.equals(null, null, true));
-        assertFalse(String.equals("a", null, false));
-        assertTrue(String.equals("aB", "Ab", true));
+        assertTrue(String.isEqual(null, null, true));
+        assertFalse(String.isEqual("a", null, false));
+        assertTrue(String.isEqual("aB", "Ab", true));
         assertEquals("", String.getCommonPrefix((String[]) null));
         assertEquals("", String.getCommonPrefix("abc", null));
         assertEquals("abc", String.getCommonPrefix("abc"));

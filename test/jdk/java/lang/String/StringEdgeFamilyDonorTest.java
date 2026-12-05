@@ -267,23 +267,23 @@ public class StringEdgeFamilyDonorTest {
 
     @Test
     void stringUtilsStripTest_testStripStringString() {
-        assertThrows(NullPointerException.class, () -> asString("").strip(null));
-        assertThrows(NullPointerException.class, () -> asString("        ").strip(null));
-        assertThrows(NullPointerException.class, () -> asString("  abc  ").strip(null));
+        assertThrows(NullPointerException.class, () -> asString("").stripChars(null));
+        assertThrows(NullPointerException.class, () -> asString("        ").stripChars(null));
+        assertThrows(NullPointerException.class, () -> asString("  abc  ").stripChars(null));
         assertThrows(NullPointerException.class, () -> asString(WHITESPACE + NON_WHITESPACE
-                + WHITESPACE).strip(null));
-        assertEquals("", asString("").strip(""));
-        assertEquals("        ", asString("        ").strip(""));
-        assertEquals("  abc  ", asString("  abc  ").strip(""));
-        assertEquals(WHITESPACE, asString(WHITESPACE).strip(""));
-        assertEquals("", asString("").strip(" "));
-        assertEquals("", asString("        ").strip(" "));
-        assertEquals("abc", asString("  abc  ").strip(" "));
-        assertEquals("", asString("").strip("ab"));
-        assertEquals("        ", asString("        ").strip("ab"));
-        assertEquals("  abc  ", asString("  abc  ").strip("ab"));
-        assertEquals("c", asString("abcabab").strip("ab"));
-        assertEquals(WHITESPACE, asString(WHITESPACE).strip(""));
+                + WHITESPACE).stripChars(null));
+        assertEquals("", asString("").stripChars(""));
+        assertEquals("        ", asString("        ").stripChars(""));
+        assertEquals("  abc  ", asString("  abc  ").stripChars(""));
+        assertEquals(WHITESPACE, asString(WHITESPACE).stripChars(""));
+        assertEquals("", asString("").stripChars(" "));
+        assertEquals("", asString("        ").stripChars(" "));
+        assertEquals("abc", asString("  abc  ").stripChars(" "));
+        assertEquals("", asString("").stripChars("ab"));
+        assertEquals("        ", asString("        ").stripChars("ab"));
+        assertEquals("  abc  ", asString("  abc  ").stripChars("ab"));
+        assertEquals("c", asString("abcabab").stripChars("ab"));
+        assertEquals(WHITESPACE, asString(WHITESPACE).stripChars(""));
     }
 
     @Test
@@ -293,10 +293,10 @@ public class StringEdgeFamilyDonorTest {
         assertEquals(mathA + "abc", asString(mathA + "abc").stripStart(mathB));
         final String clef = "\uD834\uDD1E";
         assertEquals("abc" + clef, asString("abc" + clef).stripEnd(mathA));
-        assertEquals(mathA + "abc" + mathA, asString(mathA + "abc" + mathA).strip(mathB));
+        assertEquals(mathA + "abc" + mathA, asString(mathA + "abc" + mathA).stripChars(mathB));
         assertEquals("abc", asString(mathA + mathA + "abc").stripStart(mathA));
         assertEquals("abc", asString("abc" + mathA + mathA).stripEnd(mathA));
-        assertEquals("abc", asString(mathA + "abc" + mathA).strip(mathA));
+        assertEquals("abc", asString(mathA + "abc" + mathA).stripChars(mathA));
     }
 
     @Test

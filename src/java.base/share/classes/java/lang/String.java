@@ -4645,7 +4645,7 @@ public final class String
      * @throws  NullPointerException if {@code chars} is {@code null}.
      * @since   21
      */
-    public String strip(String chars) {
+    public String stripChars(String chars) {
         return stripped(chars, unitSetOver(chars));
     }
 
@@ -4689,7 +4689,7 @@ public final class String
 
     /**
      * This string without the code points of {@code chars} at its start and its end, as
-     * {@link #strip(String)}: one range, found from both ends with {@code set} (when not
+     * {@link #stripChars(String)}: one range, found from both ends with {@code set} (when not
      * {@code null}, the set of {@code chars} for a set of more than {@link UnitSet#FEW} units).
      */
     private String stripped(String chars, UnitSet set) {
@@ -5504,7 +5504,7 @@ public final class String
      * @return  whether the strings are equal.
      * @since   21
      */
-    public static boolean equals(String a, String b, boolean ignoreCase) {
+    public static boolean isEqual(String a, String b, boolean ignoreCase) {
         if (a == b) return true;
         if (a == null || b == null) return false;
         return ignoreCase ? a.equalsIgnoreCase(b) : a.equals(b);
@@ -6847,7 +6847,7 @@ public final class String
      *          longer than {@link Integer#MAX_VALUE}.
      * @since   21
      */
-    public String repeat(String separator, int count) {
+    public String repeatWithSeparator(String separator, int count) {
         java.util.Objects.requireNonNull(separator, "separator");
         if (count <= 0) return "";
         if (count == 1) return this;
@@ -9647,7 +9647,7 @@ public final class String
      * @throws  NullPointerException if {@code syntax} is {@code null}.
      * @since   21
      */
-    public String translateEscapes(EscapeSyntax syntax) {
+    public String translateEscapesFor(EscapeSyntax syntax) {
         java.util.Objects.requireNonNull(syntax, "syntax");
         int at = firstBackslash();
         if (at < 0) return this;
@@ -9671,7 +9671,7 @@ public final class String
 
     /**
      * The string-literal escape syntaxes of template languages that
-     * {@link String#translateEscapes(EscapeSyntax)} translates.
+     * {@link String#translateEscapesFor(EscapeSyntax)} translates.
      *
      * @apiNote
      * This type is an M3JDK addition to the {@code String} API.
@@ -9698,7 +9698,7 @@ public final class String
 
     /**
      * Appends the translation of the FTL escape at {@code at}, a backslash followed by
-     * {@code next}, as {@link #translateEscapes(EscapeSyntax)} reads it; returns the index after
+     * {@code next}, as {@link #translateEscapesFor(EscapeSyntax)} reads it; returns the index after
      * it.
      */
     private int appendFtlEscape(StringBuilder out, char next, int at, int length) {
