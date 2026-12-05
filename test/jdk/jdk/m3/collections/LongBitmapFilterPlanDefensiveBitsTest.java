@@ -2,8 +2,8 @@
  * @test
  * @summary Verify caller-owned BitSet subclass cannot alias or spoof immutable M3 bitmap filter selection
  * @modules jdk.m3.collections/jdk.m3.collections
- * @run main/othervm LongBitmapFilterPlanDefensiveBitsTest
- * @run main/othervm -Xint LongBitmapFilterPlanDefensiveBitsTest
+ * @run main/othervm -Xmx768m LongBitmapFilterPlanDefensiveBitsTest
+ * @run main/othervm -Xint -Xmx768m LongBitmapFilterPlanDefensiveBitsTest
  */
 // SPDX-License-Identifier: Apache-2.0
 
@@ -157,9 +157,22 @@ public final class LongBitmapFilterPlanDefensiveBitsTest {
         }
     }
 
+    // A real plain BitSet can represent MAX_VALUE even though length() wraps.
+    // Two word arrays need about 512 MiB, hence the explicit test heap.
+    private static void maximumOrdinalRefusal() {
+        var source = LongIndexProjection.snapshot(new long[]{7});
+        BitSet edge = new BitSet();
+        edge.set(Integer.MAX_VALUE);
+        check(edge.get(Integer.MAX_VALUE), "maximum ordinal is actually set");
+        refuses(IndexOutOfBoundsException.class,
+                () -> LongBitmapFilterPlan.fromBits(source, edge));
+        check(edge.get(Integer.MAX_VALUE), "refusal does not mutate the caller");
+    }
+
     public static void main(String[] args) {
         strictCloneAndLengthAttack();
         seededDifferential();
+        maximumOrdinalRefusal();
         System.out.println("PASS M3LongBitmapFilterPlanDefensiveBits checks=" + checks);
     }
 }
