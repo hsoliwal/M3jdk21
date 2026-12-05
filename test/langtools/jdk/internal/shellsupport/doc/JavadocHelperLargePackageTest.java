@@ -4,13 +4,22 @@
  */
 
 /*
+ * The run time depends on the collector, not on the test logic: with -Xmx128m the
+ * slower collectors spend most of it collecting. On a loaded host Serial took 498 s
+ * and Parallel 534 s, too close to the earlier 600 s limit for a lane that runs jtreg
+ * with timeout factor 1, so the limit is 1800 s. Epsilon never reclaims memory, so the
+ * soft references could not be cleared and the test cannot pass under it.
+ */
+
+/*
  * @test
  * @summary JavadocHelper must resolve every doc comment of a package with many
  *          top-level types without pinning one JavacTask per source file, must
  *          return identical results after all soft references have been cleared, and
  *          must still resolve every type and method from source
+ * @requires vm.gc != "Epsilon"
  * @modules jdk.compiler/jdk.internal.shellsupport.doc
- * @run main/othervm/timeout=600 -Xmx128m JavadocHelperLargePackageTest
+ * @run main/othervm/timeout=1800 -Xmx128m JavadocHelperLargePackageTest
  */
 
 import java.io.IOException;
