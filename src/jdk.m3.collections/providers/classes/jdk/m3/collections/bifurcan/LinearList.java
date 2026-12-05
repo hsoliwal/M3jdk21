@@ -167,7 +167,7 @@ public class LinearList<V> extends IList.Mixin<V> implements Cloneable {
   public LinearList<V> set(long idx, V value) {
     if (idx == size) {
       return addLast(value);
-    } else if (idx > Integer.MAX_VALUE) {
+    } else if (idx < 0 || idx > size) {
       throw new IndexOutOfBoundsException();
     }
 

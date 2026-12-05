@@ -222,7 +222,7 @@ class DonationPacketTest(unittest.TestCase):
     def test_current_source_custody_20261205_extends_the_sealed_chain(self):
         packet, previous = self.chain_through_20261125()
         self.assertEqual("current_source_custody_successor_20261205",
-                         packet["source_set_successor_current"])
+                         packet["linear_list_set_bounds_successor"]["predecessor_successor"])
         record = packet["current_source_custody_successor_20261205"]
         self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
         self.assertEqual("current_source_custody_successor_20261125", record["predecessor_successor"])
@@ -238,6 +238,19 @@ class DonationPacketTest(unittest.TestCase):
         encoded = "".join(path + chr(9) + digest + chr(10) for path, digest in result).encode("utf-8")
         self.assertEqual(record["resulting_composed_manifest_sha256"], hashlib.sha256(encoded).hexdigest())
         self.assertEqual([path for path, _ in previous], [path for path, _ in result][:len(previous)])
+
+    def test_linear_list_bounds_adds_only_the_installed_regression(self):
+        packet, rows = self.chain_through_20261125()
+        previous = VERIFIER.include_current_source_custody_successor_20261205(rows)
+        record = packet["linear_list_set_bounds_successor"]
+        self.assertEqual("linear_list_set_bounds_successor", packet["source_set_successor_current"])
+        key = "m3/collections/src/test/java/jdk/m3/collections/providers/LinearListSetBounds.java"
+        received = VERIFIER.include_linear_list_set_bounds_successor(previous)
+        self.assertEqual([*previous, (key, VERIFIER.digest(VERIFIER.located(key)))], received)
+        composed = "".join(f"{path}\t{value}\n" for path, value in received).encode("utf-8")
+        self.assertEqual(record["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            VERIFIER.include_linear_list_set_bounds_successor(received)
 
     def test_current_source_custody_20261205_refuses_drift_and_admits_the_received_sources(self):
         _, previous = self.chain_through_20261125()

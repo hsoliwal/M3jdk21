@@ -476,9 +476,25 @@ def include_current_source_custody_successor_20261205(previous_rows, receipt=_CU
         _CUSTODY_20261205_TRANSITIONS, _CUSTODY_20261205_RESULT_ROWS, _CUSTODY_20261205_RESULT_JAVA)
 
 
+_LINEAR_LIST_BOUNDS_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv'
+_LINEAR_LIST_BOUNDS_SEAL = (
+    _LINEAR_LIST_BOUNDS_RECEIPT,
+    'c3380e5c607f2b34955d0c93460375bf97901c8d1c8f6e4a27357d83cf3bb758',
+    '87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b',
+    1, 2214, 2208,
+)
+
+
+def include_linear_list_set_bounds_successor(previous_rows, receipt=_LINEAR_LIST_BOUNDS_RECEIPT):
+    """Admit the LinearList bounds test over the sealed December 5 source set."""
+    return admit_source_transitions(previous_rows, 'LinearList set bounds', receipt,
+                                    *_LINEAR_LIST_BOUNDS_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
+    'linear_list_set_bounds_successor': _LINEAR_LIST_BOUNDS_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -720,6 +736,7 @@ def main():
     rows = include_longlane_required_native_source_successor(rows)
     rows = include_current_source_custody_successor(rows)
     rows = include_current_source_custody_successor_20261205(rows)
+    rows = include_linear_list_set_bounds_successor(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
