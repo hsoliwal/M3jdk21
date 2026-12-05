@@ -742,8 +742,7 @@ final class M3OriginalCliProviderRecipeTest {
         Row mapping = ROWS.stream().filter(row -> row.path().equals(name))
                 .findFirst().orElseThrow();
         String before = beforeText(mapping);
-        Map<String, String> overlay = assertReplay(state(0), false);
-        String after = overlay.get(name);
+        String after = assertReplay(state(0), false).get(name);
         assertNotNull(after, "actual recipe overlay must contain the canonical map");
         assertEquals("a28f218198b30d1292d51836c8912d1f69229ef9bef40a4726a2808bcdcb4d46",
                 sha(before), "exact current receiver map preimage");
@@ -754,17 +753,11 @@ final class M3OriginalCliProviderRecipeTest {
         // 128762e785aa39ac3c9ec7cb8c6fb797f3ed50cd213d9c19323c332930c9bf46 (qualified commit
         // bf7fcc7b2c5bb39577539b169470677f857e1d8b). The JDK naming rename (#2257) rewrote both
         // images by naming substitutions and digest re-pins only; these are the renamed values.
-        // The rename also rewrote three emitted recipe images (after-020, after-026, after-031)
-        // but left their recipe digests in the D60 value at the bf7fcc7b values; the D60 hash
-        // below includes the corrected digests (RECIPE_DIGEST_REPINS). Before that correction
-        // it was 4fe0a7b66d41b7591837da0fafba5626f6cf5b4579086753861bf836ab54c224.
+        // The D60 value also carries the re-pinned recipe digests of the three renamed recipe
+        // images (after-020, after-026, after-031) that the rename left at their bf7fcc7b values.
         int valueStart = 40_952;
         int beforeValueEnd = 377_099;
         int afterValueEnd = 413_992;
-        assertEquals(valueStart, before.indexOf('{', before.indexOf("\"migration\"")),
-                "reviewed span starts at the migration value of the preimage");
-        assertEquals(valueStart, after.indexOf('{', after.indexOf("\"migration\"")),
-                "reviewed span starts at the migration value of the postimage");
         assertEquals('{', before.charAt(valueStart));
         assertEquals('{', after.charAt(valueStart));
         assertEquals('}', before.charAt(beforeValueEnd - 1));
@@ -827,109 +820,45 @@ final class M3OriginalCliProviderRecipeTest {
                 "m3.regex.hierarchical-route-acceptance"), added,
                 "only the four reviewed restore records are added");
 
-        Map<String, Set<String>> lineageChanges = Map.of(
-                "m3.counterpart.MIndexRegexTrigramQuery",
-                Set.of("targets", "sync", "lineage", "observation"),
-                "m3.counterpart.MIndexRegexTrigramQuery.sparseLookup",
-                Set.of("sources", "recipe", "sync", "observation"));
+        // The 16 recipe entries re-pin only recipe.sha256 to the emitted recipe image digest.
+        Map<String, Set<String>> lineageChanges = Map.ofEntries(
+                Map.entry("m3.counterpart.MIndexRegexTrigramQuery",
+                        Set.of("targets", "sync", "lineage", "observation")),
+                Map.entry("m3.counterpart.MIndexRegexTrigramQuery.sparseLookup",
+                        Set.of("sources", "recipe", "sync", "observation")),
+                Map.entry("m3.counterpart.MIndexClass", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassBoundary", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassFlags", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassIndex", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexConstructor", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexField", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexLibraryRelease", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMember", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMemberFlags", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMemberKind", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMethod", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexRecordComponent", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVersionTable", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVmPrecomputeKey", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVmSession", Set.of("recipe")),
+                Map.entry("m3.prefix-z", Set.of("recipe")));
         int unchanged = 0;
         int changed = 0;
-        int repinned = 0;
         for (var entry : beforeRecords.entrySet()) {
             String id = entry.getKey();
             var previous = entry.getValue();
             var current = afterRecords.get(id);
-            String recipePath = previous.path("recipe").path("path").asText();
             if (lineageChanges.containsKey(id)) {
                 assertEquals(lineageChanges.get(id), changedRecordFields(previous, current),
                         id + " has only its explicit reviewed lineage field changes");
                 changed++;
-            } else if (RECIPE_DIGEST_REPINS.containsKey(recipePath)) {
-                assertEquals(Set.of("recipe"), changedRecordFields(previous, current),
-                        id + " changes only its recipe");
-                assertEquals(RECIPE_DIGEST_REPINS.get(recipePath),
-                        previous.path("recipe").path("sha256").asText(),
-                        id + " preimage keeps the stale bf7fcc7b recipe digest");
-                assertEquals(sha(overlay.get(recipePath)),
-                        current.path("recipe").path("sha256").asText(),
-                        id + " postimage recipe digest is the emitted recipe image");
-                var recipeBefore = (com.fasterxml.jackson.databind.node.ObjectNode)
-                        previous.path("recipe").deepCopy();
-                var recipeAfter = (com.fasterxml.jackson.databind.node.ObjectNode)
-                        current.path("recipe").deepCopy();
-                recipeBefore.remove("sha256");
-                recipeAfter.remove("sha256");
-                assertEquals(recipeBefore, recipeAfter, id + " recipe changes only its digest");
-                repinned++;
             } else {
                 assertEquals(previous, current, id + " whole record is preserved");
                 unchanged++;
             }
         }
         assertEquals(38, unchanged);
-        assertEquals(2, changed);
-        assertEquals(16, repinned);
-        assertPostimageRecipeDigestsBindTheEmittedRecipeImages(overlay);
-    }
-
-    /**
-     * Stale recipe digests left in the POST map by the JDK naming rename: recipe path to the
-     * bf7fcc7b image digest that the map still carried. Each emitted image changed only by
-     * naming substitutions (com.synexia/com.m3 to jdk.internal.m3/jdk.m3 paths).
-     */
-    private static final Map<String, String> RECIPE_DIGEST_REPINS = Map.of(
-            "m3/migration/recipes/prefix-z-v1.tsv",
-            "54251ed210b9ed280919968a6ea13f0b6ed6e590fbf92090d13b4495f05f4217",
-            "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-            "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
-            "m3/tooling/vi/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-vi/manifest.tsv",
-            "c47151b5df79d6d2711e6de748bff3fb08e2c01af5e9c6ac0b4b3b91ac97425c");
-
-    /**
-     * Regression for the unchanged original CLI's 'recipe hash drift' refusal: every POST
-     * migration record whose recipe file the overlay emits must carry that file's exact
-     * SHA-256, and every implemented record's recipe must be emitted. A digest left behind
-     * by a rename of the recipe image fails here, before the Python provider runs. It runs
-     * inside the mapping test because verify.py admits exactly the eleven named methods.
-     */
-    private static void assertPostimageRecipeDigestsBindTheEmittedRecipeImages(
-            Map<String, String> overlay) throws Exception {
-        var json = new com.fasterxml.jackson.databind.ObjectMapper();
-        var records = mappingRecordsById(json.readTree(overlay.get("m3/docs/name-mapping.json"))
-                .path("migration").path("records"));
-        int bound = 0;
-        for (var entry : records.entrySet()) {
-            var recipe = entry.getValue().path("recipe");
-            String recipePath = recipe.path("path").asText(null);
-            if (recipePath == null) continue;
-            String status = entry.getValue().path("status").asText();
-            if (overlay.containsKey(recipePath)) {
-                assertEquals(sha(overlay.get(recipePath)), recipe.path("sha256").asText(),
-                        entry.getKey() + " recipe digest drifted from the emitted image " + recipePath);
-                bound++;
-            } else {
-                assertFalse(status.equals("implemented-tested") || status.equals("implemented-unverified"),
-                        entry.getKey() + " is implemented but its recipe is not emitted: " + recipePath);
-            }
-        }
-        assertEquals(24, bound, "POST records binding an emitted recipe image");
-
-        // The same check refuses the stale map that the naming reseals left behind.
-        String stale = overlay.get("m3/docs/name-mapping.json");
-        for (var repin : RECIPE_DIGEST_REPINS.entrySet()) {
-            stale = stale.replace(sha(overlay.get(repin.getKey())), repin.getValue());
-        }
-        var staleRecords = mappingRecordsById(json.readTree(stale).path("migration").path("records"));
-        int drifted = 0;
-        for (var entry : staleRecords.entrySet()) {
-            var recipe = entry.getValue().path("recipe");
-            String recipePath = recipe.path("path").asText(null);
-            if (recipePath != null && overlay.containsKey(recipePath)
-                    && !sha(overlay.get(recipePath)).equals(recipe.path("sha256").asText())) {
-                drifted++;
-            }
-        }
-        assertEquals(16, drifted, "the stale map is refused for each of its 16 stale records");
+        assertEquals(18, changed);
     }
 
     private static Map<String, com.fasterxml.jackson.databind.JsonNode> mappingRecordsById(

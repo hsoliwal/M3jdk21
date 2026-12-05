@@ -808,9 +808,9 @@
     },
     {
       "path": "src/test/java/jdk/m3/rewrite/backport/M3OriginalCliProviderRecipeTest.java",
-      "gitBlob": "3c3419ef6066a7cba29ea65c6c96daa5d89a8d2f",
-      "sha256": "5dfd2081db26ee16bff70423510a6280c1a69f8bc1d4de8f0a88392cc06043f6",
-      "bytes": 50293
+      "gitBlob": "8b2a13adee9fb9e3a74e78610539ad1d5c3f4d2e",
+      "sha256": "6b0f3576216fe97d87b056523ac2ac9b7791628194d46631d7ea6ce993279bf3",
+      "bytes": 46213
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

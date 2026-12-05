@@ -54,18 +54,20 @@ re-pinned hashes but left three kinds of stale values:
   name them with `recipe hash drift`.
 
 The successor corrects these values and nothing else. The A56 and D60 values now use their
-renamed spans and hashes. The test keeps the reviewed originals in a comment and also checks that
-each span starts at the migration value. Between the qualified commit and today, both values
-differ only by naming substitutions and digest re-pins, with no line added or removed. In the
-D60 value the 16 records change only `recipe.sha256`, to the digest of the emitted image; the
-frozen PRE map and `previous-name-mapping.json` keep their bytes. A new check in the mapping test
-requires every POST record to carry the digest of the recipe image the overlay emits. The
-bootstrap image (`after-016.txt`) and its applied copy take the corrected `LOCK_SHA256`;
-`manifest.tsv` and `sdk/pins.json` follow the changed files.
+renamed spans and hashes; the test keeps the reviewed originals in a comment. Between the
+qualified commit and today, both values differ only by naming substitutions and digest re-pins,
+with no line added or removed. In the D60 value the 16 records change only `recipe.sha256`, to
+the digest of the emitted image; the test's reviewed change table lists them with `recipe` as
+their only changed field. The frozen PRE map and `previous-name-mapping.json` keep their bytes.
+The bootstrap image (`after-016.txt`) and its applied copy take the corrected `LOCK_SHA256`;
+`manifest.tsv` and `sdk/pins.json` follow the changed files. `canonicalRecipePostimageGitBlob`
+names the corrected POST map image.
 
-It rebinds the SDK tree (`fbdd5a96f87f`), the pins (`e648f474bcc0`) and this workflow
+It rebinds the SDK tree (`9a3b5321f9d5`), the pins (`d37febfbdfd2`) and this workflow
 (`9ccb940b7739`, blob `84c8f56462d9`). The superseded values and the drift commits stay in
-`source-binding.json` under `reseal20261204`. No workflow line and no recipe source changed. The
-local re-execution results on this tree are in the Synexia dataset
-`m3jdk21-origprov-reseal-20261204`. The receiving pull request's Checks superset 02 run is the
-single-run proof.
+`source-binding.json` under `reseal20261204`. No workflow line and no recipe Java changed, and no
+check was added here: the check that every POST record carries the digest of the recipe image the
+overlay emits runs in the Synexia dataset qualification. This module's recipe copy is existing,
+inventoried migration debt, to be retired by a separate Synexia cleanup recipe. The local
+re-execution results on this tree are in the Synexia dataset `m3jdk21-origprov-reseal-20261204`.
+The receiving pull request's Checks superset 02 run is the single-run proof.

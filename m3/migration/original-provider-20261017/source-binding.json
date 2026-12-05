@@ -5,13 +5,13 @@
   "sourcePullRequest": 12264,
   "sourcePath": "m3-openrewrite-recipes/recipes/m3-original-mapping-provider-20261017/sdk",
   "receiverCorePath": "m3/migration/original-provider-20261017/sdk",
-  "moduleGitTree": "fbdd5a96f87f6bda63077cb97d1c38a4ac153ccf",
-  "pinsSha256": "e648f474bcc0a14dda825a543637e1657bced71729c6dab97f61e77ebcd81f74",
+  "moduleGitTree": "9a3b5321f9d5ca3b61b284785d598c057d609128",
+  "pinsSha256": "d37febfbdfd2f655fb36b535d918bb7eb63909c6fc8e2f2c9e22d98ce16df1d4",
   "workflowSha256": "9ccb940b77390072f8266ed86ca1bde8d38f2c78f4ce3f1d1d7663faf7f162c0",
   "workflowGitBlob": "84c8f56462d97b55ef0708faa7f9a4adecb02fee",
   "receiverBase": "2f2beb2eff7a88f1f7c0012fd17a78a6f0a00b49",
   "originalCanonicalPreimageGitBlob": "986147e2df24ef25076d451c49782d8e7e354a11",
-  "canonicalRecipePostimageGitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c",
+  "canonicalRecipePostimageGitBlob": "41563cc69fa8ccf4482745f8dd1997434bc7be7b",
   "runtimeApplied": false,
   "phaseAdvanced": false,
   "previousQualifiedBinding": {
@@ -76,7 +76,8 @@
       "moduleGitTree": "0d2225996145946737eb5f06f19bed2ffe4b825b",
       "pinsSha256": "0904fb6218a179edba6e148a612a9cf411b2da672f3cde7d06abed7195bd1adc",
       "workflowSha256": "cf50454866b05d902ce6712b3152ee1f8217298cd0755b30838e048ba7783742",
-      "workflowGitBlob": "7c4771e658aebf110aa184c7a289e623ac7e3118"
+      "workflowGitBlob": "7c4771e658aebf110aa184c7a289e623ac7e3118",
+      "canonicalRecipePostimageGitBlob": "1a441d86ddd17b0d51ba32b9cbf82a2b421a623c"
     },
     "driftCommits": [
       {
@@ -197,9 +198,9 @@
           "bytes": 44051
         },
         "after": {
-          "gitBlob": "3c3419ef6066a7cba29ea65c6c96daa5d89a8d2f",
-          "sha256": "5dfd2081db26ee16bff70423510a6280c1a69f8bc1d4de8f0a88392cc06043f6",
-          "bytes": 50293
+          "gitBlob": "8b2a13adee9fb9e3a74e78610539ad1d5c3f4d2e",
+          "sha256": "6b0f3576216fe97d87b056523ac2ac9b7791628194d46631d7ea6ce993279bf3",
+          "bytes": 46213
         }
       }
     ],
@@ -246,11 +247,11 @@
           },
           "recipeDigestCorrectedSha256": "29ea9e162704df961d1a8e30878ce1d3e311d089884e18642c61bf077fd965a6"
         },
-        "deltaClassification": "naming substitutions and hex digest re-pins only; equal line counts; no other token edit",
-        "addedAssertion": "each reviewed span must start at the located migration value"
+        "deltaClassification": "naming substitutions and hex digest re-pins only; equal line counts; no other token edit"
       },
-      "recordComparison": "54 A56 records preserved whole became 38 preserved whole, 16 changing only recipe.sha256 from the stale bf7fcc7b digest to the emitted image's digest, and the 2 reviewed lineage changes",
-      "addedRegression": "assertPostimageRecipeDigestsBindTheEmittedRecipeImages, called from currentMappingReconciliationPreservesNewFieldsAndReviewedMigration because verify.py admits exactly the eleven named methods: all 24 POST records whose recipe the overlay emits must carry its SHA-256, no implemented record may name an unemitted recipe, and the stale map is refused for its 16 records"
+      "recordComparison": "the reviewed change table gains the 16 records whose only changed field is recipe (recipe.sha256, from the stale bf7fcc7b digest to the emitted image's digest): 54 preserved whole and 2 changed became 38 and 18; constants only, no assertion or method added",
+      "digestBindingCheck": "not in this receiver: the Synexia dataset qualification (binding-gate test_binding_gate.py) checks that all 24 POST records whose recipe the overlay emits carry its SHA-256 and that no implemented record names an unemitted recipe",
+      "migrationDebt": "the recipe copy in this module is existing, inventoried migration debt; a separate Synexia cleanup recipe retires it"
     },
     "providerLockCorrection": {
       "image": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt",
@@ -395,7 +396,7 @@
       "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-019.txt"
     ],
     "sdkFiles": 74,
-    "sdkBytes": 1961034,
+    "sdkBytes": 1956954,
     "admission": "identities recomputed from the receiving tree; local re-execution dispositions on the identical tree (PASS, FAIL and NOT_RUN per step) are in the Synexia dataset qualification record; the authoritative single-run proof is the receiving pull request's Checks superset 02 run",
     "synexiaDataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-origprov-reseal-20261204",
     "runtimeApplied": false,
