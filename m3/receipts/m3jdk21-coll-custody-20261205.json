@@ -1,0 +1,94 @@
+{
+  "schema": "M3_PRODUCT_CUSTODY_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3579",
+  "product_postimage_commit": "93ebbc40b1ff3d07254dde3ee4d08a5f1c77b9d7",
+  "product_preimage_revision": "c5dd7d444ad437dfd22253552f485259024005a4",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "0405179f2deab7a7dfa6d2a3c1ffb225626173f9",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20175",
+  "canonical_dataset_commit": "0405179f2deab7a7dfa6d2a3c1ffb225626173f9",
+  "dataset": "m3jdk21-coll-custody-20261205",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261205",
+  "dataset_tree": "39534e4c985e36d252bfed6b41b00b01875c299f",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "6170768db2cee4238b36cde3261d9ce4db467b03",
+  "recipe_owner_sha256": "6711802c380e9d30f7cd08640cc5483df8e99b5a0a216e57f5b35e55cd46fd22",
+  "manifest_git_blob_sha1": "450b805fcbaa66f9bcd55dc4f562fe7dbec4bf86",
+  "manifest_sha256": "c5a74c88ad485075728ce810bd6fdbab2e35fcbe72794fa563730c979cc26a2b",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/m3jdk21-coll-custody-20261205",
+  "synexia_replay": {
+    "results": 4,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": "m3/collections/m3-donation.json",
+      "before_sha256": "822fb04afa80b0b6f4fc8adbb6ac514ea289492e8e1df532ae0c56c116e46b28",
+      "after_sha256": "e7746103126adb60d8f7f410e25f2f3b52997db8d8e8838a1ba763dcc599f0e2",
+      "before_git_blob_sha1": "332074128d3758567bc11275ba5a6f06fda5d155",
+      "after_git_blob_sha1": "5daed748a074fdeaa0a019e538f9af29de713d06",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    },
+    {
+      "path": "m3/collections/test_verify_donation.py",
+      "before_sha256": "b2e73f4445da3825d52be4d786bb307c3a0ad65830fde554280b48845d31902c",
+      "after_sha256": "1e108caedd8558058efcdce367e5d47eec2295def2455d3912fa24bbda67d936",
+      "before_git_blob_sha1": "c14666ba0f0c14522371175248d5d111538d4104",
+      "after_git_blob_sha1": "c516c9db2f9bb845b1d01096d45e0f0095cc24af",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    },
+    {
+      "path": "m3/collections/verify_donation.py",
+      "before_sha256": "6ca3807e4122de11a47b14181cadb7991422680ae87b047dbc09604d3812fb1c",
+      "after_sha256": "e88790c34dbd1374242817f86c7cc3cb554d91314dd0f4f89b16c5d8f69980f4",
+      "before_git_blob_sha1": "4f8d2bced1600fd76d55343f9ed9de03d2646f39",
+      "after_git_blob_sha1": "f32133b2ced9a46015e067cc3f0f9cd965189733",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    },
+    {
+      "path": "test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv",
+      "before_sha256": "ABSENT",
+      "after_sha256": "a1dfbb2288e59a2d85b6015f6940f5ec373df2b0ee8e313038d011b61d3a0194",
+      "after_git_blob_sha1": "94590d643969b3f2f87b2c8324b6546bfac6fad8",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    }
+  ],
+  "product_head_divergence": {
+    "product_head_commit": "93ebbc40b1ff3d07254dde3ee4d08a5f1c77b9d7",
+    "paths": [
+      {
+        "path": "m3/collections/m3-donation.json",
+        "dataset_after_git_blob_sha1": "5daed748a074fdeaa0a019e538f9af29de713d06",
+        "product_head_git_blob_sha1": "54203a0ccc43c729d183bbabe313619e55f41b9a"
+      },
+      {
+        "path": "m3/collections/test_verify_donation.py",
+        "dataset_after_git_blob_sha1": "c516c9db2f9bb845b1d01096d45e0f0095cc24af",
+        "product_head_git_blob_sha1": "9fc56cc1b476b33d979db374be41222852d5382e"
+      },
+      {
+        "path": "m3/collections/verify_donation.py",
+        "dataset_after_git_blob_sha1": "f32133b2ced9a46015e067cc3f0f9cd965189733",
+        "product_head_git_blob_sha1": "3486f18a558d2d69b8234b735b3c053c7f5aef11"
+      }
+    ],
+    "note": "These dataset postimages were computed on master bytes. This branch also carries hsoliwal/M3jdk21#3580 (stacked on this branch; owner merge 7f3f326c), which appends two further custody successors and changes these files beyond this dataset. The review delta of m3-donation.json was applied to this branch's file by a clean three-way merge; every other difference at the product head is #3580's.",
+    "stacked_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3580",
+    "stacked_merge_commit": "7f3f326cea9c600501707ec4a0d623d17945939e"
+  },
+  "product_gates_pending": [
+    "hosted Checks superset 02 job M3 collection contracts / Installed Java 21 collections and JNI on the PR head: full Java 21 build, JUnit, packaging, JNI parity and cost probe",
+    "hosted product CI on the PR head"
+  ]
+}
