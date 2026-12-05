@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 1994, 2022, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK21 default methods progressMonitor and runScoped.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
