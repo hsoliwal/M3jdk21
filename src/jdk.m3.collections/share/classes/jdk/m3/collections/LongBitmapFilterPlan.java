@@ -88,7 +88,8 @@ public final class LongBitmapFilterPlan implements LongCollection {
         // the actual bit words using a fresh JDK BitSet as the operation owner.
         BitSet owned = new BitSet();
         owned.or(accepted);
-        if (owned.length() > source.size()) {
+        // BitSet.length() wraps at Integer.MAX_VALUE + 1.
+        if (owned.previousSetBit(Integer.MAX_VALUE) >= source.size()) {
             throw new IndexOutOfBoundsException("bit beyond source size");
         }
         return new LongBitmapFilterPlan(source, owned);
