@@ -1,4 +1,12 @@
 # Compiled owner bytes; immutable origins remain in root ENGINE_SOURCES.tsv
+# Additive epochs (Synexia dataset m3jdk21-pr3508-seals-20261205). Every reader of this file skips lines that
+# start with '#'. Each '# epoch-1<TAB>' record is a historical row restored verbatim after the tab.
+# epoch-1 (inactive): compiled owner rows as sealed on 2026-10-18 in the com/synexia spelling (the same identities as root ENGINE_SOURCES.tsv); e579ea6c had replaced them in place.
+# epoch-1	src/main/java/com/synexia/rewrite/M3HashPinnedJavaSnapshotRecipe.java	3bdeeaea9a212fe0c7d1f544510f87c4cd49eb40	67f7b81126e4736c7b61b444fa6545153a61e23c012975ca796fcee623ab6625
+# epoch-1	src/main/java/com/synexia/rewrite/M3HashPinnedTextSnapshotRecipe.java	9d0788d3717e017d58345c5c3e62022c2915a3c8	fbf1ea9efad784afef5ac201ff7fc324551f77a099ebfe2f79b70c3a17c731ef
+# epoch-1	src/main/java/com/synexia/rewrite/M3ScopeInference.java	d24729950508857280ea1b56d4e930f05137ec85	13660b59f60ec2941ec19e9bc8964ffd4b04689cdc33cd19711fba14b8da09a4
+# epoch-1	src/main/java/com/synexia/rewrite/M3EditScope.java	274360816db1e44a2f1796a3bc5cdeff6b0ce6db	962d37d62d740c3e8055c365a048ae7ee0479c26a9f6bbfe741e540d6c1134ab
+# epoch-2 (active): the same four owners after fe35ea98 (JDK_NAMING_RENAME) respelled their package and three module-path strings; Synexia dataset m3jdk21-filtered-navigation-seals-20261202 (hsoliwal/com.synexia 2aa978e00473, #19826), applied by M3jdk21 e579ea6c0262; receipt m3/receipts/m3jdk21-filtered-navigation-seals-20261202.json.
 src/main/java/jdk/internal/m3/rewrite/M3HashPinnedJavaSnapshotRecipe.java	f8333d24cf245d1d549ab7e1c2d4799adf5aa719	afa974a8468a3c89ceba8ea5cb157b53fefd2185b6e97d9cecc50813c5f8f358
 src/main/java/jdk/internal/m3/rewrite/M3HashPinnedTextSnapshotRecipe.java	ed73fd7271f51e975feb77be46147cd051b7bb76	7a5c701696f36150fea35adebe2dd3906f3c4cea9808c805caa390a2b90ca0cd
 src/main/java/jdk/internal/m3/rewrite/M3ScopeInference.java	043a87239313ba3239fd04b216b359e4a6368a3b	88072e9fd87747fcb8291c0456a3f6c6d95ffe0ace6236ce6c1efd5e6d4e8b24
