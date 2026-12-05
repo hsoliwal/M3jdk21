@@ -28,8 +28,8 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check origin/master...HEAD
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java)" = 1aae5035bc6734afaec9904bbac46b4b1ec2525a
-          test "$(git hash-object test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java)" = afc6e994ea7a9961034e63f80209e70fb3ba50ad
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java)" = 49796f9c33f48552d1fe27b538a9c06e59052788
+          test "$(git hash-object test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java)" = e2d9fdbe7efb68dda4c531ab5396babeeb1f57aa
       - name: Java21 strict actual product-owner compilation and anti-alias regression
         shell: bash
         run: |
@@ -49,9 +49,9 @@ jobs:
             "$pkg/LongBitmapFilterPlan.java" \
             test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java \
             test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java
-          java -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
+          java -Xmx768m -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
             | tee "$out/jit.txt"
-          java -Xint -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
+          java -Xint -Xmx768m -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
             | tee "$out/interpreted.txt"
           diff -u "$out/jit.txt" "$out/interpreted.txt"
           grep -Eq '^PASS M3LongBitmapFilterPlanDefensiveBits checks=[1-9][0-9]+$' "$out/jit.txt"
