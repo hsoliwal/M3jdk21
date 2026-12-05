@@ -67,7 +67,7 @@ public class StringEdgeFamilyTest {
         out.add(s.isNotBlank());
         out.add(s.isNotEmpty());
         for (String chars : new String[] {"", " ", "a", "\r\n", NBSP + "\t"}) {
-            out.add(s.strip(chars));
+            out.add(s.stripChars(chars));
             out.add(s.stripStart(chars));
             out.add(s.stripEnd(chars));
         }
@@ -128,10 +128,10 @@ public class StringEdgeFamilyTest {
         assertEquals("a", ((char) 0x01 + "a").normalizeSpace(),
                 "control characters at the ends go");
         assertEquals("a b", ("a" + (char) 0x2000 + "b").normalizeSpace());
-        assertEquals("b", "aaba".strip("a"));
+        assertEquals("b", "aaba".stripChars("a"));
         assertEquals("ba", "aaba".stripStart("a"));
         assertEquals("aab", "aaba".stripEnd("a"));
-        assertEquals("xa", "xa".strip(""));
+        assertEquals("xa", "xa".stripChars(""));
     }
 
     @Test
@@ -160,7 +160,7 @@ public class StringEdgeFamilyTest {
 
     @Test
     void nullCharactersThrow() {
-        assertThrows(NullPointerException.class, () -> "a".strip((String) null));
+        assertThrows(NullPointerException.class, () -> "a".stripChars((String) null));
         assertThrows(NullPointerException.class, () -> "a".stripStart(null));
         assertThrows(NullPointerException.class, () -> "a".stripEnd(null));
     }

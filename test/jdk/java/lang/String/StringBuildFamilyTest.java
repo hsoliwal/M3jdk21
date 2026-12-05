@@ -64,7 +64,7 @@ public class StringBuildFamilyTest {
             out.add(s.center(n, '*'));
             out.add(s.zeroFill(n));
             out.add(s.rotate(n));
-            out.add(s.repeat(",", n));
+            out.add(s.repeatWithSeparator(",", n));
             for (String pad : PADS) {
                 out.add(s.leftPad(n, pad));
                 out.add(s.rightPad(n, pad));
@@ -179,11 +179,11 @@ public class StringBuildFamilyTest {
 
     @Test
     void repeatAndOverlayRules() {
-        assertEquals("?, ?, ?", "?".repeat(", ", 3));
-        assertEquals("xx", "".repeat("x", 3));
-        assertEquals("", "ab".repeat(",", 0));
-        assertThrows(IllegalArgumentException.class, () -> "?".repeat(", ", 1_073_741_824));
-        assertThrows(NullPointerException.class, () -> "".repeat(null, 2));
+        assertEquals("?, ?, ?", "?".repeatWithSeparator(", ", 3));
+        assertEquals("xx", "".repeatWithSeparator("x", 3));
+        assertEquals("", "ab".repeatWithSeparator(",", 0));
+        assertThrows(IllegalArgumentException.class, () -> "?".repeatWithSeparator(", ", 1_073_741_824));
+        assertThrows(NullPointerException.class, () -> "".repeatWithSeparator(null, 2));
         assertEquals("aZZc", "abc".overlay("ZZ", 1, 2));
         assertEquals("aZZc", "abc".overlay("ZZ", 2, 1), "the ends are swapped");
         assertEquals("abcZZ", "abc".overlay("ZZ", 4, 9), "the ends are clamped");
