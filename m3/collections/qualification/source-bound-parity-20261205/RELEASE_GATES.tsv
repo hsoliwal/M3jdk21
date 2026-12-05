@@ -1,0 +1,13 @@
+gate	status	evidence_or_blocker
+Product original source blob readback	PASS	Five original Git blob IDs verified after Google Doc export normalization
+Java21 exact product source javac with -Xlint:all -Werror	PASS	Five original sources compile together without native shared library
+Existing deque contract on exact owner source	PASS	9636 scenarios 3526968 checks
+New Java selector/offset/refusal parity JIT	PASS	9600 scenarios 75182 checks, nativeLoaded=false
+New Java selector/offset/refusal parity -Xint	PASS	9600 scenarios 75182 checks, nativeLoaded=false
+Previously archived Eclipse scanner	PASS_STANDALONE_ONLY	25 synthetic checks, not full Eclipse aggregator scan
+Previously archived executor bulk oracle	PASS_STANDALONE_ONLY	52 checks, not java.base rebuilt JDK runtime
+Previously archived native ordinal model oracle	PASS_STANDALONE_ONLY	7321600 Java cases, no JNI binary tested
+Canonical Maven/OpenRewrite Recipe.run	PENDING	mvn unavailable in execution environment
+jtreg / Java SE / source-built JDK runtime	PENDING	Full M3JDK21 build and built-image classpath not available
+Native JNI -Xcheck:jni + ABI + multi-platform	PENDING	No libm3_collections_mask native binary available; NATIVE_REQUIRED refusal validated
+Equinox OSGi Tycho JDT SWT PDE p2 release	PENDING	Unbuilt full Eclipse aggregator native matrix
