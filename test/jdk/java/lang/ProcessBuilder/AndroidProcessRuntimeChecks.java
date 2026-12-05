@@ -164,7 +164,7 @@ public class AndroidProcessRuntimeChecks {
         }
         throw new AssertionError("UTF-8 child JVM exited with " + exit
                 + (exit == UTF8_LOCALE_UNAVAILABLE
-                        ? ": C.UTF-8 did not give it UTF-8, but locale -a did not confirm that the"
+                        ? ": its locale did not give it UTF-8, but locale -a did not confirm that the"
                                 + " platform has no C.UTF-8 locale"
                         : ""));
     }
@@ -215,8 +215,10 @@ public class AndroidProcessRuntimeChecks {
         NativeText text = NativeText.current();
         boolean utf8Child = System.getenv(UTF8_CHILD) != null;
         if (utf8Child && !text.utf8()) {
-            System.out.println("LC_ALL=C.UTF-8 did not select a UTF-8 sun.jnu.encoding: "
-                    + System.getProperty("sun.jnu.encoding"));
+            // Name the locale this child was actually given: C.UTF-8 normally, or the
+            // test.androidProcess.utf8ChildLocale override.
+            System.out.println("LC_ALL=" + System.getenv("LC_ALL")
+                    + " did not select a UTF-8 sun.jnu.encoding: " + System.getProperty("sun.jnu.encoding"));
             System.exit(UTF8_LOCALE_UNAVAILABLE);
         }
         System.out.println("sun.jnu.encoding=" + text.charset() + " sample="

@@ -48,11 +48,11 @@ public class AndroidProcessNativeEncodingTest {
     private static void sampleSelection() {
         Map<String, String> expected = Map.of(
                 "US-ASCII", "ascii",
-                "ISO-8859-1", "é",
-                "ISO-8859-7", "λ",
-                "UTF-8", "λ 中",
-                "GB18030", "λ 中",
-                "EUC-JP", "λ 中");
+                "ISO-8859-1", "\u00e9",
+                "ISO-8859-7", "\u03bb",
+                "UTF-8", "\u03bb \u4e2d",
+                "GB18030", "\u03bb \u4e2d",
+                "EUC-JP", "\u03bb \u4e2d");
         for (var entry : expected.entrySet()) {
             if (!Charset.isSupported(entry.getKey())) {
                 System.out.println("Charset not supported, skipping sample check: " + entry.getKey());
@@ -108,7 +108,8 @@ public class AndroidProcessNativeEncodingTest {
                 Map.of("LC_ALL", "C", AndroidProcessRuntimeChecks.UTF8_CHILD, "1"));
         check(child.exit == AndroidProcessRuntimeChecks.UTF8_LOCALE_UNAVAILABLE,
                 "unexpected exit " + child.exit + ": " + child.output);
-        check(child.output.contains("did not select a UTF-8 sun.jnu.encoding"), "missing diagnostic: " + child.output);
+        check(child.output.contains("LC_ALL=C did not select a UTF-8 sun.jnu.encoding"),
+                "missing diagnostic naming the locale the child was given: " + child.output);
         check(!child.output.contains("PASS:"), "process checks must not run in a non-UTF-8 UTF-8 child: " + child.output);
     }
 
@@ -123,7 +124,8 @@ public class AndroidProcessNativeEncodingTest {
         check(note.output.contains("NOTE: locale -a lists no C.UTF-8 locale"), "missing NOTE: " + note.output);
         check(note.output.contains("process checks (" + cCharset + ", "),
                 "parent checks did not run in the inherited encoding: " + note.output);
-        check(note.output.contains("did not select a UTF-8 sun.jnu.encoding"), "child diagnostic missing: " + note.output);
+        check(note.output.contains("LC_ALL=C did not select a UTF-8 sun.jnu.encoding"),
+                "child diagnostic naming LC_ALL=C missing: " + note.output);
 
         Path withUtf8 = Files.writeString(Path.of("locales-with-utf8.txt"), "C\nC.utf8\nPOSIX\n");
         Result failure = parent(withUtf8);
