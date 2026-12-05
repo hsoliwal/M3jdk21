@@ -136,8 +136,12 @@ public interface Executor {
     void execute(Runnable command);
 
     /**
-     * An overload for monitored dispatch. Captures the caller-selected monitor
+     * Monitored dispatch. Captures the caller-selected monitor
      * before switching threads. Existing execute(Runnable) is unchanged.
+     * This method is deliberately not an overload of
+     * {@link #execute(Runnable)}: a second {@code execute} method would make
+     * method references such as {@code executor::execute} inexact
+     * (JLS 15.13.1) and change Java 21 overload resolution.
      * The monitor is borrowed and is not completed by the dispatched task.
      *
      * @param command the runnable task
@@ -145,7 +149,7 @@ public interface Executor {
      * @throws NullPointerException if {@code command} or {@code monitor} is null
      * @throws RejectedExecutionException if this task cannot be accepted
      */
-    default void execute(Runnable command, ProgressMonitor monitor) {
+    default void executeMonitored(Runnable command, ProgressMonitor monitor) {
         java.util.Objects.requireNonNull(command, "command");
         java.util.Objects.requireNonNull(monitor, "monitor");
         execute(() -> ProgressMonitors.run(command, monitor));
@@ -160,7 +164,7 @@ public interface Executor {
      */
     default void executeWithProgress(Runnable command) {
         java.util.Objects.requireNonNull(command, "command");
-        execute(command, ProgressMonitors.current());
+        executeMonitored(command, ProgressMonitors.current());
     }
 
 }

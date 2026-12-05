@@ -30,11 +30,15 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.MonitoredCallable;
 import java.util.concurrent.MonitoredRunnable;
 import java.util.concurrent.ProgressJob;
 import java.util.concurrent.ProgressMonitor;
 import java.util.concurrent.ProgressMonitors;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
@@ -153,6 +157,19 @@ public class ProgressDefaultEvolutionTest {
             public class NewApiProbe {
                 void invoke(Runnable runnable, java.util.concurrent.Callable<?> callable)
                         throws Exception {
+                    runnable.runScoped(null);
+                    callable.callScoped(null);
+                }
+            }
+            """;
+
+    // A progress overload of a functional method name makes method references such as
+    // body::run and body::call inexact (JLS 15.13.1) and changes Java 21 overload
+    // resolution, so the scoped defaults use distinct names and these calls stay invalid.
+    private static final String OLD_NAME_PROBE = """
+            public class OldNameProbe {
+                void invoke(Runnable runnable, java.util.concurrent.Callable<?> callable)
+                        throws Exception {
                     runnable.run(null);
                     callable.call(null);
                 }
@@ -198,7 +215,13 @@ public class ProgressDefaultEvolutionTest {
         Compilation present = compile(root.resolve("current-probe-source"),
                 root.resolve("current-probe-classes"), Map.of("NewApiProbe", NEW_API_PROBE),
                 actualApi);
-        require(present.success(), "exact runtime API supplies progress overloads: " + present);
+        require(present.success(), "exact runtime API supplies scoped progress defaults: " + present);
+        Compilation absent = compile(root.resolve("old-name-probe-source"),
+                root.resolve("old-name-probe-classes"), Map.of("OldNameProbe", OLD_NAME_PROBE),
+                actualApi);
+        require(!absent.success() && absent.diagnostics().equals(List.of(
+                "compiler.err.cant.apply.symbol", "compiler.err.cant.apply.symbol")),
+                "functional method names carry no progress overload: " + absent);
 
         signatures();
         exercise(stock);
@@ -239,11 +262,32 @@ public class ProgressDefaultEvolutionTest {
                     .filter(method -> Modifier.isAbstract(method.getModifiers())).count();
             require(count == 1, "single abstract contract retained for " + type.getName());
         }
-        require(Runnable.class.getMethod("run", ProgressMonitor.class).isDefault(),
-                "Runnable progress overload is a default");
-        require(Callable.class.getMethod("call", ProgressMonitor.class).isDefault(),
-                "Callable progress overload is a default");
+        requireDefault(Runnable.class, "runScoped", ProgressMonitor.class);
+        requireDefault(Callable.class, "callScoped", ProgressMonitor.class);
+        requireDefault(Consumer.class, "acceptScoped", Object.class, ProgressMonitor.class);
+        requireDefault(Function.class, "applyScoped", Object.class, ProgressMonitor.class);
+        requireDefault(Supplier.class, "getScoped", ProgressMonitor.class);
+        requireDefault(Executor.class, "executeMonitored", Runnable.class, ProgressMonitor.class);
+        requireUnoverloaded(Runnable.class, "run");
+        requireUnoverloaded(Callable.class, "call");
+        requireUnoverloaded(Consumer.class, "accept");
+        requireUnoverloaded(Function.class, "apply");
+        requireUnoverloaded(Supplier.class, "get");
+        requireUnoverloaded(Executor.class, "execute");
         require(Modifier.isAbstract(ProgressJob.class.getModifiers()), "ProgressJob stays optional base");
+    }
+
+    private static void requireDefault(Class<?> type, String name, Class<?>... parameters)
+            throws Exception {
+        require(type.getMethod(name, parameters).isDefault(),
+                type.getSimpleName() + "." + name + " progress method is a default");
+    }
+
+    private static void requireUnoverloaded(Class<?> type, String name) {
+        long count = Arrays.stream(type.getMethods())
+                .filter(method -> method.getName().equals(name)).count();
+        require(count == 1, type.getSimpleName() + "." + name
+                + " has no overload, so its method references stay exact");
     }
 
     private static void exercise(Path clients) throws Exception {
@@ -290,13 +334,13 @@ public class ProgressDefaultEvolutionTest {
         require(supplied.checks == 0, "old operations acquire no implicit cancellation checks");
 
         supplied.events.clear();
-        runnable.run(supplied);
+        runnable.runScoped(supplied);
         events(supplied, "check", "run", "check");
-        require(ProgressMonitors.current() == outer, "new Runnable overload restores old outer scope");
+        require(ProgressMonitors.current() == outer, "new Runnable scoped default restores old outer scope");
         supplied.events.clear();
-        require(callable.call(supplied) == RESULT, "new Callable overload keeps original result");
+        require(callable.callScoped(supplied) == RESULT, "new Callable scoped default keeps original result");
         events(supplied, "check", "call", "check");
-        require(ProgressMonitors.current() == outer, "new Callable overload restores old outer scope");
+        require(ProgressMonitors.current() == outer, "new Callable scoped default restores old outer scope");
         require(supplied.completions == 0, "new defaults borrow monitor lifecycle");
 
         require(clientType.getMethod("overloads", dualType).invoke(null, implementation).equals(21),
@@ -310,7 +354,7 @@ public class ProgressDefaultEvolutionTest {
             supplied.events.add("lambda-run");
         };
         Runnable runnable = (Runnable) clients.getMethod("runnable", Runnable.class).invoke(null, body);
-        runnable.run(supplied);
+        runnable.runScoped(supplied);
         events(supplied, "check", "lambda-run", "check");
         supplied.events.clear();
         Callable<Object> bodyCall = () -> {
@@ -320,7 +364,7 @@ public class ProgressDefaultEvolutionTest {
         };
         Callable<?> callable = (Callable<?>) clients.getMethod("callable", Callable.class)
                 .invoke(null, bodyCall);
-        require(callable.call(supplied) == RESULT, "old lambda result identity");
+        require(callable.callScoped(supplied) == RESULT, "old lambda result identity");
         events(supplied, "check", "lambda-call", "check");
         require(ProgressMonitors.current() == outer, "old lambdas restore outer scope");
         require(supplied.completions == 0, "old lambdas retain borrowed ownership");
@@ -335,22 +379,22 @@ public class ProgressDefaultEvolutionTest {
                 () -> { supplied.events.add("call"); throw checked; });
         Runnable runnable = (Runnable) implementation;
         Callable<?> callable = (Callable<?>) implementation;
-        require(expect(RuntimeException.class, () -> runnable.run(supplied)) == unchecked,
+        require(expect(RuntimeException.class, () -> runnable.runScoped(supplied)) == unchecked,
                 "old Runnable failure identity");
         events(supplied, "check", "run");
         supplied.events.clear();
-        require(expect(Exception.class, () -> callable.call(supplied)) == checked,
+        require(expect(Exception.class, () -> callable.callScoped(supplied)) == checked,
                 "old Callable checked failure identity");
         events(supplied, "check", "call");
         require(ProgressMonitors.current() == outer, "old failures restore outer scope");
 
         supplied.events.clear();
         supplied.cancelAt = supplied.checks + 1;
-        require(expect(CancellationException.class, () -> runnable.run(supplied)) == supplied.cancellation,
+        require(expect(CancellationException.class, () -> runnable.runScoped(supplied)) == supplied.cancellation,
                 "pre-cancellation identity through old implementation");
         events(supplied, "check");
         supplied.events.clear();
-        expect(NullPointerException.class, () -> callable.call(null));
+        expect(NullPointerException.class, () -> callable.callScoped(null));
         require(supplied.events.isEmpty(), "null monitor rejects before invoking old body");
         require(ProgressMonitors.current() == outer, "validation and cancellation restore outer scope");
         require(supplied.completions == 0, "failure paths never complete borrowed monitor");
@@ -363,7 +407,7 @@ public class ProgressDefaultEvolutionTest {
         String value = new String(new char[] {'v', 'a', 'l', 'u', 'e'});
         Callable<?> task = (Callable<?>) type.getConstructor(String.class).newInstance(value);
         Probe supplied = new Probe();
-        require(task.call(supplied) == value, "new default dispatches through old bridge unchanged");
+        require(task.callScoped(supplied) == value, "new default dispatches through old bridge unchanged");
         events(supplied, "check", "check");
         require(ProgressMonitors.current() == outer, "bridge dispatch restores outer scope");
     }
@@ -385,7 +429,7 @@ public class ProgressDefaultEvolutionTest {
         }
         events(supplied, "check", "hook", "check");
         supplied.events.clear();
-        require(job.call(supplied) == RESULT, "inherited overload preserves protected hook result");
+        require(job.callScoped(supplied) == RESULT, "inherited scoped default preserves protected hook result");
         events(supplied, "check", "check", "hook", "check", "check");
         require(ProgressMonitors.current() == outer, "skeletal template restores outer scope");
         require(supplied.completions == 0, "skeletal template borrows lifecycle");

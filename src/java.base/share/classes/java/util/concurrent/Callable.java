@@ -67,6 +67,10 @@ public interface Callable<V> {
     /**
      * Computes this task's result with a borrowed monitor scoped to this call.
      * The no-argument {@link #call()} remains the sole abstract method.
+     * This method is deliberately not an overload of {@link #call()}: a
+     * second {@code call} method would make method references such as
+     * {@code task::call} inexact (JLS 15.13.1) and change Java 21 overload
+     * resolution.
      *
      * @param monitor the borrowed monitor to bind during this call
      * @return the computed result
@@ -75,7 +79,7 @@ public interface Callable<V> {
      *         after this call
      * @throws Exception if this task cannot compute a result
      */
-    default V call(ProgressMonitor monitor) throws Exception {
+    default V callScoped(ProgressMonitor monitor) throws Exception {
         return ProgressMonitors.call(this, monitor);
     }
 

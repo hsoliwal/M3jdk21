@@ -68,6 +68,10 @@ public interface Consumer<T> {
     /**
      * Performs this operation with a borrowed monitor scoped to the call.
      * The previous binding is restored on exit and the monitor is not completed.
+     * This method is deliberately not an overload of {@link #accept(Object)}:
+     * a second {@code accept} method would make method references such as
+     * {@code consumer::accept} inexact (JLS 15.13.1) and change Java 21
+     * overload resolution.
      *
      * @param value the input argument
      * @param monitor the borrowed monitor
@@ -76,7 +80,7 @@ public interface Consumer<T> {
      *         observed before or after this operation
      */
     @SuppressWarnings("try")
-    default void accept(T value, java.util.concurrent.ProgressMonitor monitor) {
+    default void acceptScoped(T value, java.util.concurrent.ProgressMonitor monitor) {
         java.util.Objects.requireNonNull(monitor, "monitor");
         final java.util.concurrent.ProgressMonitors.Scope scope =
                 java.util.concurrent.ProgressMonitors.bind(monitor);

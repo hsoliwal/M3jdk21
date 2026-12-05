@@ -50,6 +50,10 @@ public interface Supplier<T> {
     /**
      * Gets a result with a borrowed monitor scoped to the call.
      * The previous binding is restored on exit and the monitor is not completed.
+     * This method is deliberately not an overload of {@link #get()}: a
+     * second {@code get} method would make method references such as
+     * {@code supplier::get} inexact (JLS 15.13.1) and change Java 21 overload
+     * resolution.
      *
      * @param monitor the borrowed monitor
      * @return the supplied result
@@ -58,7 +62,7 @@ public interface Supplier<T> {
      *         observed before or after this operation
      */
     @SuppressWarnings("try")
-    default T get(java.util.concurrent.ProgressMonitor monitor) {
+    default T getScoped(java.util.concurrent.ProgressMonitor monitor) {
         java.util.Objects.requireNonNull(monitor, "monitor");
         final java.util.concurrent.ProgressMonitors.Scope scope =
                 java.util.concurrent.ProgressMonitors.bind(monitor);

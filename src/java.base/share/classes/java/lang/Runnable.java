@@ -54,14 +54,17 @@ public interface Runnable {
 
     /**
      * Run under a borrowed monitor without completing its parent.
-     * Existing run() remains the sole abstract method.
+     * Existing run() remains the sole abstract method. This method is
+     * deliberately not an overload of {@link #run()}: a second {@code run}
+     * method would make method references such as {@code task::run}
+     * inexact (JLS 15.13.1) and change Java 21 overload resolution.
      *
      * @param monitor the borrowed monitor to bind during this operation
      * @throws NullPointerException if {@code monitor} is {@code null}
      * @throws java.util.concurrent.CancellationException if cancellation is
      *         observed before or after this operation
      */
-    default void run(java.util.concurrent.ProgressMonitor monitor) {
+    default void runScoped(java.util.concurrent.ProgressMonitor monitor) {
         java.util.concurrent.ProgressMonitors.run(this, monitor);
     }
 
