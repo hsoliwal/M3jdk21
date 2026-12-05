@@ -41,6 +41,10 @@ jobs:
             "$pkg/LongCollection.java" \
             "$pkg/LongIterator.java" \
             "$pkg/IndexMaskCompactor.java" \
+            "$pkg/LongAddressKernel.java" \
+            "$pkg/IndexPathMasks.java" \
+            "$pkg/PrimitiveKind.java" \
+            "$pkg/DenseHash.java" \
             "$pkg/LongIndexProjection.java" \
             "$pkg/LongBitmapFilterPlan.java" \
             test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java \
