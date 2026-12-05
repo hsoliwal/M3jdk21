@@ -4,6 +4,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: select the current exact additive successor inventory named by source_set_successor_current.
 # Modified 2026 by Hitesh Soliwal and contributors: accept the sealed transition-receipt successor shape next to the additive-manifest shape.
 # Modified 2026 by Hitesh Soliwal and contributors: check the seals of whichever transition-receipt successor is current; unit-test the shared transition atom.
+# Modified 2026 by Hitesh Soliwal and contributors: keep the 2026-11-25 custody record by name; regression-test the 2026-12-05 custody successor and its drift refusals.
 """Prove current collections manifest custody and reject ambiguous donation JSON."""
 import hashlib
 import importlib.util
@@ -19,6 +20,32 @@ SPEC.loader.exec_module(VERIFIER)
 
 
 class DonationPacketTest(unittest.TestCase):
+
+    def test_standalone_compile_boundary(self):
+        root = VERIFIER.REPO / "test/jdk/jdk/m3/collections"
+        for name in ("providers/LinearListSetBounds.java", "providers/nested/Fixture.java",
+                     "vavr/collection/BitSetPrefixAllocationTest.java"):
+            self.assertTrue(VERIFIER.requires_collection_providers(root / name), name)
+        for name in ("ObjectStreamTest.java", "providers2/Fixture.java",
+                     "vavr/collection/OtherTest.java", "nested/BitSetPrefixAllocationTest.java"):
+            self.assertFalse(VERIFIER.requires_collection_providers(root / name), name)
+
+    def test_provider_sources_have_product_test_owners(self):
+        repo = VERIFIER.REPO
+        root = repo / "test/jdk/jdk/m3/collections/providers"
+        moves = (HERE / "qualification/provider-tests-20261123.tsv").read_text().splitlines()
+        relocated = {repo / line.split("\t")[1] for line in moves if line and not line.startswith("#")}
+        junit = (repo / "make/m3/collections/test-provider-junit.sh").read_text()
+        jtreg = (repo / ".github/workflows/m3-object-stream-native-proof-20261118.yml").read_text()
+        sources = set(root.rglob("*.java"))
+        self.assertTrue(relocated and relocated <= sources, "Missing relocated provider sources")
+        for source in sorted(sources - relocated):
+            data = source.read_bytes()
+            header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+            binding = f"'{source.name}:{hashlib.sha1(header + data).hexdigest()}'"
+            owner = jtreg if b"@test" in data else junit
+            self.assertTrue(binding in owner, f"Missing provider test binding: {source.name}")
+
     def test_current_packet_selects_a_sha256_sealed_manifest(self):
         packet = VERIFIER.read_donation_packet()
         self.assertEqual(
@@ -159,9 +186,7 @@ class DonationPacketTest(unittest.TestCase):
 
     def test_current_source_custody_preserves_the_complete_predecessor_chain(self):
         packet = VERIFIER.read_donation_packet()
-        self.assertEqual("current_source_custody_successor_20261125",
-                         packet["source_set_successor_current"])
-        record = packet[packet["source_set_successor_current"]]
+        record = packet["current_source_custody_successor_20261125"]
         self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
         self.assertEqual("INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
                          record["qualification_status"])
@@ -198,6 +223,115 @@ class DonationPacketTest(unittest.TestCase):
                          VERIFIER._FULL_VERIFIER_SHA256)
         owner = VERIFIER.REPO / record["full_verifier_source_successor"]["path"]
         self.assertEqual(VERIFIER._FULL_VERIFIER_SHA256, VERIFIER.digest(owner))
+
+    def chain_through_20261125(self):
+        packet = VERIFIER.read_donation_packet()
+        manifest = HERE / packet["installed_source_manifest"]
+        rows = [line.split(chr(9)) for line in manifest.read_text().splitlines()
+                if line and not line.startswith("#")]
+        for step in (VERIFIER.include_filtered_view_successor,
+                     VERIFIER.include_stored_representative_successor,
+                     VERIFIER.include_path_mask_successor,
+                     VERIFIER.include_object_state_offset_successor,
+                     VERIFIER.include_tools4j_refinement_successor,
+                     VERIFIER.include_superset_source_successor,
+                     VERIFIER.include_master_source_successor,
+                     VERIFIER.include_module_source_successor,
+                     VERIFIER.include_current_context_source_successor,
+                     VERIFIER.include_current_receiver_source_successor,
+                     VERIFIER.include_current_probe_source_successor,
+                     VERIFIER.include_longlane_required_native_source_successor,
+                     VERIFIER.include_current_source_custody_successor):
+            rows = step(rows)
+        return packet, [tuple(row) for row in rows]
+
+    def test_current_source_custody_20261205_extends_the_sealed_chain(self):
+        packet, previous = self.chain_through_20261125()
+        self.assertEqual("current_source_custody_successor_20261205",
+                         packet["linear_list_set_bounds_successor"]["predecessor_successor"])
+        record = packet["current_source_custody_successor_20261205"]
+        self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
+        self.assertEqual("current_source_custody_successor_20261125", record["predecessor_successor"])
+        self.assertEqual(packet["current_source_custody_successor_20261125"]
+                         ["resulting_composed_manifest_sha256"],
+                         record["inherited_composed_manifest_sha256"])
+        self.assertEqual(2207, len(previous))
+        result = VERIFIER.include_current_source_custody_successor_20261205(list(previous))
+        self.assertEqual(2213, len(result))
+        self.assertEqual(2207, sum(path.endswith(".java") and "/src/" in path for path, _ in result))
+        received = dict(result)
+        self.assertEqual(len(previous) - 8, sum(received.get(path) == digest for path, digest in previous))
+        encoded = "".join(path + chr(9) + digest + chr(10) for path, digest in result).encode("utf-8")
+        self.assertEqual(record["resulting_composed_manifest_sha256"], hashlib.sha256(encoded).hexdigest())
+        self.assertEqual([path for path, _ in previous], [path for path, _ in result][:len(previous)])
+
+    def test_linear_list_bounds_adds_only_the_installed_regression(self):
+        packet, rows = self.chain_through_20261125()
+        previous = VERIFIER.include_current_source_custody_successor_20261205(rows)
+        record = packet["linear_list_set_bounds_successor"]
+        self.assertEqual("linear_list_set_bounds_successor",
+                         packet["conditional_remove_classfile_successor"]["predecessor_successor"])
+        key = "m3/collections/src/test/java/jdk/m3/collections/providers/LinearListSetBounds.java"
+        received = VERIFIER.include_linear_list_set_bounds_successor(previous)
+        self.assertEqual([*previous, (key, VERIFIER.digest(VERIFIER.located(key)))], received)
+        composed = "".join(f"{path}\t{value}\n" for path, value in received).encode("utf-8")
+        self.assertEqual(record["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            VERIFIER.include_linear_list_set_bounds_successor(received)
+
+    def test_conditional_remove_refines_only_its_installed_test(self):
+        packet, rows = self.chain_through_20261125()
+        rows = VERIFIER.include_current_source_custody_successor_20261205(rows)
+        prior = VERIFIER.include_linear_list_set_bounds_successor(rows)
+        name = "conditional_remove_classfile_successor"
+        self.assertEqual(name, packet["source_set_successor_current"])
+        key = "m3/collections/src/test/java/jdk/m3/collections/IntIntHashMapConditionalRemoveDifferentialTest.java"
+        expected = VERIFIER.digest(VERIFIER.located(key))
+        self.assertNotEqual(dict(prior)[key], expected)
+        received = VERIFIER.include_conditional_remove_classfile_successor(prior)
+        self.assertEqual([(path, expected if path == key else digest) for path, digest in prior], received)
+        composed = "".join(f"{path}\t{digest}\n" for path, digest in received).encode("utf-8")
+        self.assertEqual(packet[name]["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            VERIFIER.include_conditional_remove_classfile_successor(received)
+
+    def test_current_source_custody_20261205_refuses_drift_and_admits_the_received_sources(self):
+        _, previous = self.chain_through_20261125()
+        receipt = VERIFIER._CUSTODY_20261205_RECEIPT
+        entries = [line.split(chr(9)) for line in receipt.read_text(encoding="utf-8").splitlines()]
+        recorded = dict(previous)
+        drifted = [path for path, inherited, _ in entries if inherited != "ABSENT"]
+        self.assertEqual(8, len(drifted))
+        self.assertIn("m3/collections/src/main/java/jdk/internal/m3/collections/ExpiringMapView.java", drifted)
+        self.assertIn("m3/collections/src/main/java/jdk/m3/collections/ObjectStream.java", drifted)
+        for path, inherited, after in entries:
+            with self.subTest(path=path):
+                source = VERIFIER.located(path)
+                # The received bytes are exactly the sealed final digest ...
+                self.assertEqual(after, VERIFIER.digest(source))
+                # ... which the 2026-11-25 chain alone refuses as installed-source drift.
+                self.assertEqual(inherited, recorded.get(path, "ABSENT"))
+                self.assertNotEqual(recorded.get(path), VERIFIER.digest(source))
+
+        def seal(rows):
+            return hashlib.sha256("".join(p + chr(9) + e + chr(10) for p, e in rows).encode("utf-8")).hexdigest()
+
+        stale = "m3/collections/src/main/java/jdk/m3/collections/ObjectStream.java"
+        counterfeit = [(path, "f" * 64 if path == stale else expected) for path, expected in previous]
+        with self.assertRaisesRegex(SystemExit, "inherited source preimage drift: " + stale):
+            VERIFIER.admit_source_transitions(
+                counterfeit, "Current source custody 20261205", receipt,
+                VERIFIER._CUSTODY_20261205_RECEIPT_SHA256, seal(counterfeit),
+                VERIFIER._CUSTODY_20261205_TRANSITIONS, VERIFIER._CUSTODY_20261205_RESULT_ROWS,
+                VERIFIER._CUSTODY_20261205_RESULT_JAVA)
+        with self.assertRaisesRegex(SystemExit, "Current source custody 20261205 predecessor receipt chain drift"):
+            VERIFIER.include_current_source_custody_successor_20261205(counterfeit)
+        with tempfile.TemporaryDirectory() as directory:
+            tampered = Path(directory) / receipt.name
+            text = receipt.read_text(encoding="utf-8")
+            tampered.write_text(text.replace(entries[0][2], "e" * 64, 1), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                VERIFIER.include_current_source_custody_successor_20261205(list(previous), tampered)
 
     def test_source_transitions_refuse_resealed_membership_counterfeits(self):
         path = "m3/collections/src/main/java/jdk/m3/collections/A.java"

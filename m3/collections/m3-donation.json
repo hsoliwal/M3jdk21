@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "current_source_custody_successor_20261125",
+  "source_set_successor_current": "conditional_remove_classfile_successor",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1371,5 +1371,312 @@
     },
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "Exact custody reconciliation of already landed sources and rename destinations. Historical receipts, runtime implementations, dependency guards and test requirements remain protected. A source hash or historical owning-suite result does not certify the unexecuted installed module or provider/JDK-image closure."
+  },
+  "current_source_custody_successor_20261205": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv",
+    "successor_receipt_sha256": "a1dfbb2288e59a2d85b6015f6940f5ec373df2b0ee8e313038d011b61d3a0194",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "9b04f49d24c441cc34cd4fafe1540b543595529c00e569869f3dab696d8c2973",
+    "inherited_rows": 2207,
+    "successor_rows": 14,
+    "refined_rows": 8,
+    "added_rows": 6,
+    "removed_rows": 0,
+    "resulting_rows": 2213,
+    "exact_java_source_membership": 2207,
+    "resulting_composed_manifest_sha256": "87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b",
+    "predecessor_successor": "current_source_custody_successor_20261125",
+    "historical_baseline_commit": "cba09d3b6c429749b2a467cfb2b73b47845e9aff",
+    "current_source_commit": "c5dd7d444ad437dfd22253552f485259024005a4",
+    "current_source_identity": "sources read at 63ce263a68119ad126e1ac2efd13e7ea27ec1077; git diff of m3/collections, src/jdk.m3.collections and test/jdk/jdk/m3/collections between that commit and c5dd7d444ad437dfd22253552f485259024005a4 (the pull request base) is empty",
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/ExpiringMapView.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ExpiringMapView.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "955a263da10f79063059ae3a5db7e984a8493572",
+            "date": "2026-11-28",
+            "subject": "collections: preserve Map.putAll(self) in expiring owner and differential test",
+            "pullRequest": 3484
+          },
+          {
+            "commit": "f9704e86c71fd3e8490892b03bf57d450c53ca20",
+            "date": "2026-11-28",
+            "subject": "collections: add full Map-backed projections into canonical ExpiringMapView",
+            "pullRequest": 3484
+          },
+          {
+            "commit": "e2fd0478477adca75b394541235ee8422c416f93",
+            "date": "2026-11-28",
+            "subject": "collections: qualify conservative expiry hint and exact 936684 jtreg source",
+            "pullRequest": 3483
+          },
+          {
+            "commit": "808d1f2a3623046e7ce460e5724d485ef595929a",
+            "date": "2026-11-28",
+            "subject": "collections: implement passive ExpiringMapView by reusing canonical SlotIndex",
+            "pullRequest": 3483
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/LongBitmapFilterPlan.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "55eab7abcdc549d6f21e7b75ed3a181fc96ff252",
+            "date": "2026-12-03",
+            "subject": "feat(collections): compact aligned mask windows without copying state bytes",
+            "pullRequest": 3551
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/ObjectStream.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectStream.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "4289c9a76def621ed8881d338054732fa2131248",
+            "date": "2026-12-02",
+            "subject": "feat(collections): receive bounded batchFold into existing ObjectStream",
+            "pullRequest": 3550
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/IndexMaskNativeCountSelfTest.java",
+        "located": "test/jdk/jdk/m3/collections/IndexMaskNativeCountSelfTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "d37fe35626a81f0bcf740ad562e7e2a6dbf1d3e0",
+            "date": "2026-12-04",
+            "subject": "fix(build): restore missing collections native library hook and jtreg registrations",
+            "pullRequest": 3566
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/IndexMaskRangeNativeTest.java",
+        "located": "test/jdk/jdk/m3/collections/IndexMaskRangeNativeTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "d37fe35626a81f0bcf740ad562e7e2a6dbf1d3e0",
+            "date": "2026-12-04",
+            "subject": "fix(build): restore missing collections native library hook and jtreg registrations",
+            "pullRequest": 3566
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/IndexPathMasksSelfTest.java",
+        "located": "test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "73358b20aa6d86f0308349c263861a12c6d953c5",
+            "date": "2026-12-04",
+            "subject": "fix(build): receive existing source-sealed path-mask JNI packaging successor",
+            "pullRequest": 3566
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/providers/StrategyHashMapTest.java",
+        "located": "test/jdk/jdk/m3/collections/providers/StrategyHashMapTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "bf916d7d9e6f07e532b991de582a0ce161a5a0b1",
+            "date": "2026-12-04",
+            "subject": "Prevent retired StrategyHashMap entries from writing to replacement mappings",
+            "pullRequest": 3561
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/providers/eclipse/impl/map/sorted/mutable/MapGetLastEdgeTest.java",
+        "located": "test/jdk/jdk/m3/collections/providers/eclipse/impl/map/sorted/mutable/MapGetLastEdgeTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "c5bbe1dc2a41ca8190937b2f538c61dc1579cc5b",
+            "date": "2026-11-26",
+            "subject": "Remove allocation from provider map test measurement",
+            "pullRequest": 3465
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java",
+        "located": "test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "a2a1aa6311e0d579fb01f6e88de31a0e103fe0ad",
+            "date": "2026-11-29",
+            "subject": "draft(m3): source-sealed randomized range jtreg and real-module test",
+            "pullRequest": 3491
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/ExpiringMapArrayContractTest.java",
+        "located": "test/jdk/jdk/m3/collections/ExpiringMapArrayContractTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "4bdf41f475e786e0391c952bf4c0bbee5ced3000",
+            "date": "2026-11-28",
+            "subject": "collections: qualify conservative expiry hint and exact 936684 jtreg source",
+            "pullRequest": 3483
+          },
+          {
+            "commit": "730942a2ce84badfc838efc47b6dda5877816bf5",
+            "date": "2026-11-28",
+            "subject": "test: passive TTL row index and expiry policy with 932956 Java21 assertions",
+            "pullRequest": 3483
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/ExpiringMapProviderViewsTest.java",
+        "located": "test/jdk/jdk/m3/collections/ExpiringMapProviderViewsTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "5d719eef21f7c3df07c3b8381a95cfbe43b5eb0f",
+            "date": "2026-11-28",
+            "subject": "test: Map defaults including replaceAll expiry and compute methods",
+            "pullRequest": 3484
+          },
+          {
+            "commit": "04fe5d8fe7206466ef73592e0a84658602e4027e",
+            "date": "2026-11-28",
+            "subject": "collections: preserve Map.putAll(self) in expiring owner and differential test",
+            "pullRequest": 3484
+          },
+          {
+            "commit": "c056abd114098c80037af66a98ec4f5084fb1d2d",
+            "date": "2026-11-28",
+            "subject": "test(collections): Map views, expiry and transient cursor differential",
+            "pullRequest": 3484
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongBitmapStateWindowTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongBitmapStateWindowTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "55eab7abcdc549d6f21e7b75ed3a181fc96ff252",
+            "date": "2026-12-03",
+            "subject": "feat(collections): compact aligned mask windows without copying state bytes",
+            "pullRequest": 3551
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/ObjectStreamBatchFoldTest.java",
+        "located": "test/jdk/jdk/m3/collections/ObjectStreamBatchFoldTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "4289c9a76def621ed8881d338054732fa2131248",
+            "date": "2026-12-02",
+            "subject": "feat(collections): receive bounded batchFold into existing ObjectStream",
+            "pullRequest": 3550
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/providers/BitVectorRanges.java",
+        "located": "test/jdk/jdk/m3/collections/providers/BitVectorRanges.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "commits": [
+          {
+            "commit": "7fba22c9ae76e757daa9b57c64c85a9d683d0405",
+            "date": "2026-12-04",
+            "subject": "Respect packed bit-vector ranges across word boundaries",
+            "pullRequest": 3571
+          }
+        ]
+      }
+    ],
+    "refused_before": "Installed source drift: m3/collections/src/main/java/jdk/internal/m3/collections/ExpiringMapView.java (first of the refined rows in chain order)",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "full_verifier_source_successor": "UNCHANGED (current_sha256 of current_source_custody_successor_20261125)",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD",
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261205",
+    "origin": "Exact custody reconciliation of sources that merged pull requests changed or added after the 2026-11-25 receipt. The 2026-11-25 receipt and every earlier receipt stay unchanged. A source hash does not certify the installed module; verify_donation.py executes it afresh."
+  },
+  "linear_list_set_bounds_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv",
+    "successor_receipt_sha256": "c3380e5c607f2b34955d0c93460375bf97901c8d1c8f6e4a27357d83cf3bb758",
+    "inherited_composed_manifest_sha256": "87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b",
+    "inherited_rows": 2213,
+    "successor_rows": 1,
+    "refined_rows": 0,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2214,
+    "exact_java_source_membership": 2208,
+    "resulting_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
+    "predecessor_successor": "current_source_custody_successor_20261205",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
+  },
+  "conditional_remove_classfile_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv",
+    "successor_receipt_sha256": "04a9b279ed866699a2611a2c1a05556d7284304cda9b3581634b2f229a94ca9f",
+    "inherited_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
+    "inherited_rows": 2214,
+    "successor_rows": 1,
+    "refined_rows": 1,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2214,
+    "exact_java_source_membership": 2208,
+    "resulting_composed_manifest_sha256": "286dd0339b8a4d7f63c79a3eb7b707832502a437e934727cdc6a60cf7b903f16",
+    "predecessor_successor": "linear_list_set_bounds_successor",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
   }
 }
