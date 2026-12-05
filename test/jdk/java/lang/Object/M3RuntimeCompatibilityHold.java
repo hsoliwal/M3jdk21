@@ -197,12 +197,41 @@ public class M3RuntimeCompatibilityHold {
         } catch (InvocationTargetException failure) {
             require(failure.getCause() instanceof NullPointerException, "null Class must retain NPE");
         }
-        long virtual = java.util.Arrays.stream(Object.class.getDeclaredMethods())
+        Method alias = Object.class.getDeclaredMethod("toAdpater", Class.class);
+        require(Modifier.isPublic(alias.getModifiers()) && !Modifier.isFinal(alias.getModifiers()),
+                "Object adaptation alias must retain its overridable public entry point");
+        require(alias.invoke(receiver, Object.class) == receiver, "alias assignable adaptation must return self");
+        require(alias.invoke(receiver, String.class) == null, "alias unsupported adaptation must return null");
+        require(alias.invoke(receiver, int.class) == null, "alias primitive Class must not match an Object");
+        try {
+            alias.invoke(receiver, (Object) null);
+            throw new AssertionError("alias accepted a null Class");
+        } catch (InvocationTargetException failure) {
+            require(failure.getCause() instanceof NullPointerException, "alias null Class must retain NPE");
+        }
+        // HotSpot's ClassLoader::compute_Object_vtable reserves exactly seven Object vtable
+        // entries before array klasses exist: five legacy methods plus toAdapter and the
+        // toAdpater alias (fe1887763c4, 99de32d34b3). Seal the exact names and descriptors,
+        // not a count.
+        List<String> virtual = java.util.Arrays.stream(Object.class.getDeclaredMethods())
                 .filter(method -> !Modifier.isStatic(method.getModifiers())
                         && !Modifier.isPrivate(method.getModifiers())
-                        && !Modifier.isFinal(method.getModifiers())).count();
-        require(virtual == 6, "Object virtual-method inventory no longer matches the sealed VM repair");
+                        && !Modifier.isFinal(method.getModifiers()))
+                .map(method -> method.getName() + java.lang.invoke.MethodType.methodType(
+                        method.getReturnType(), method.getParameterTypes()).toMethodDescriptorString())
+                .sorted().toList();
+        require(virtual.equals(OBJECT_VTABLE),
+                "Object virtual-method inventory no longer matches the sealed VM repair: " + virtual);
     }
+
+    private static final List<String> OBJECT_VTABLE = List.of(
+            "clone()Ljava/lang/Object;",
+            "equals(Ljava/lang/Object;)Z",
+            "finalize()V",
+            "hashCode()I",
+            "toAdapter(Ljava/lang/Class;)Ljava/lang/Object;",
+            "toAdpater(Ljava/lang/Class;)Ljava/lang/Object;",
+            "toString()Ljava/lang/String;");
 
     private static Path source(Path root, String name, String contents) throws IOException {
         return Files.writeString(root.resolve(name), contents, StandardCharsets.UTF_8);
