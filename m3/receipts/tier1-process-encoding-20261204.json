@@ -5,6 +5,7 @@
   "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
   "observed_utc": "2026-12-05",
   "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3575",
   "product_preimage_revision": "63ce263a68119ad126e1ac2efd13e7ea27ec1077",
   "canonical_recipe_repository": "hsoliwal/com.synexia",
   "canonical_recipe_revision": "ffa22d4ce99e0ace348099800c67fb84c5b4a65d",
