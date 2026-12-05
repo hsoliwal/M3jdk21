@@ -1,0 +1,49 @@
+{
+  "schema": "M3_PRODUCT_MERGE_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_preimage_revision": "c5dd7d444ad437dfd22253552f485259024005a4",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "567e3f39240376ab8ef55b86805f4d76bf88b31b",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20215",
+  "canonical_dataset_commit": "567e3f39240376ab8ef55b86805f4d76bf88b31b",
+  "dataset": "tier1-jdeps-desktop-20261205",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/tier1-jdeps-desktop-20261205",
+  "dataset_tree": "e9d9810154c49091b371a11ce220a355e37e57d6",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "2b9101270ed954e4785a033d41e2df195ab62999",
+  "recipe_owner_sha256": "8bf26aa2268b686bd98fa6ff63582af46f8dfbc4146f5fb7e4b8eb74dd5b293e",
+  "manifest_git_blob_sha1": "b89b43c54a7c0d816c3983f1c45cc96170674f60",
+  "manifest_sha256": "d8f6b6d0e1c898f3ae97ae53c06b7f82d5414e78f9c78a57785c81d897b4d35f",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/tier1-jdeps-desktop-20261205",
+  "synexia_replay": {
+    "results": 1,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": "test/langtools/tools/jdeps/modules/DotFileTest.java",
+      "before_sha256": "7fc67c8e96b1ad7e9a79b3b2493d9cb317dbf7cdfc0acf976d61f05a049ff16c",
+      "after_sha256": "bb5c493eabc3de6673bdff8bf5f0c5cb945366d0c5b0b551a64ecef9f0ccd2b6",
+      "before_git_blob_sha1": "f4e8da9bef8b99deabffb71e0d00ae20585a400c",
+      "after_git_blob_sha1": "1dec59ce123477a7c4acfa1870b5f751f9565b0b",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    }
+  ],
+  "product_gates_pending": [
+    "make CONF=linux-x64 JOBS=4 images on this pull request's tree",
+    "jtreg test/langtools/tools/jdeps/modules/DotFileTest.java on that image",
+    "hosted product CI on the PR head",
+    "review and merge of hsoliwal/com.synexia#20215"
+  ]
+}
