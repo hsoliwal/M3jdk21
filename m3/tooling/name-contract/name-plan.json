@@ -1,7 +1,7 @@
 {
   "schema": "M3JDK21_NAME_CONTRACT_PLAN_V1",
   "authority": "m3/docs/name-mapping.json",
-  "authority_blob": "914bf4eac1758ecd8dad8f713af08c8b522988ad",
+  "authority_blob": "a83961378b80fbb44c102f0124e8a62c614e10ae",
   "operations": [
     {
       "mapping_id": "synexia.counterpart.MIndexClass",

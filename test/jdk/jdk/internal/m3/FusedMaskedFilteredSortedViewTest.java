@@ -1,4 +1,12 @@
 /*
+ * @test
+ * @summary Fused live predicate/state/sort views preserve identity, order and invalidation
+ * @modules java.base/jdk.internal.m3
+ * @compile --patch-module java.base=${test.src} FusedMaskedFilteredSortedViewTest.java
+ * @run main/othervm --patch-module java.base=${test.classes} jdk.internal.m3.FusedMaskedFilteredSortedViewTest
+ * @run main/othervm -Xint --patch-module java.base=${test.classes} jdk.internal.m3.FusedMaskedFilteredSortedViewTest
+ */
+/*
  * Copyright (c) 2026.
  * SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
  */
