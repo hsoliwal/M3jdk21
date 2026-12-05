@@ -68,6 +68,11 @@ public final class PrimitiveDirectIntMap {
 
     public long putBits(int key, long valueBits, long absentBits) {
         if (key < 0) throw new IllegalArgumentException("key < 0");
+        // MAX_VALUE + 1 wraps to a negative capacity, bypassing array growth
+        // before the write attempts an unaddressable index. Reject first.
+        if (key == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("key exceeds direct-array index range");
+        }
         ensureKeyCapacity(key + 1);
         if (present.get(key)) {
             long old = valueKind.readBits(values, key);
