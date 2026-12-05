@@ -6,12 +6,17 @@
 # Modified 2026 by Hitesh Soliwal and contributors: check the seals of whichever transition-receipt successor is current; unit-test the shared transition atom.
 # Modified 2026 by Hitesh Soliwal and contributors: keep the 2026-11-25 custody record by name; regression-test the 2026-12-05 custody successor and its drift refusals.
 """Prove current collections manifest custody and reject ambiguous donation JSON."""
+import contextlib
+import copy
 import hashlib
 import importlib.util
+import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("verify_donation", HERE / "verify_donation.py")
@@ -371,6 +376,141 @@ class DonationPacketTest(unittest.TestCase):
                     self.assertEqual([(path, old)], prior)
                     self.assertEqual(before, receipt.read_bytes())
 
+class SourceAuditTest(unittest.TestCase):
+    """Keep historical consumers stable while checking every current source."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location(
+            "installed_source_drift_audit", HERE / "qualification/installed_source_drift_audit.py")
+        cls.audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.audit)
+
+    def test_historical_chain_retains_the_mat_proof_identity(self):
+        rows = self.audit.exact_rows()
+        self.assertEqual(1957, len(rows))
+        self.assertEqual(12, len(self.audit.TRANSITIONS))
+        text = "".join(path + "\t" + digest + "\n" for path, digest in rows)
+        self.assertEqual("10a8b59ab6bf9d48365e89f38c03c244b301ad5e9488d0a8864442b3a2697425",
+                         hashlib.sha256(text.encode("utf-8")).hexdigest())
+
+    def test_current_chain_admits_the_complete_source_inventory(self):
+        rows = self.audit.current_rows()
+        self.assertEqual(2214, len(rows))
+        self.assertEqual(2208, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        for path, expected in rows:
+            self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
+
+    def test_current_chain_refuses_stale_or_changed_packet(self):
+        audit = self.audit
+        packet = audit.verifier.read_donation_packet()
+        final = "conditional_remove_classfile_successor"
+        changes = (
+            (None, "source_set_successor_current", "linear_list_set_bounds_successor"),
+            (None, "installed_source_manifest", None),
+            (None, "installed_source_manifest", 7),
+            (None, "installed_source_manifest", []),
+            (final, "predecessor_successor", "current_source_custody_successor_20261205"),
+            (final, "successor_receipt_sha256", "a" * 64),
+            (final, "inherited_composed_manifest_sha256", "a" * 64),
+            (final, "resulting_composed_manifest_sha256", "a" * 64),
+            (final, "resulting_rows", 2213),
+            (final, "exact_java_source_membership", 2207),
+        )
+        for record, field, value in changes:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(packet)
+                target = changed[record] if record else changed
+                target[field] = value
+                with mock.patch.object(audit.verifier, "read_donation_packet", return_value=changed):
+                    with self.assertRaises((ValueError, SystemExit)):
+                        audit.current_rows()
+
+    def test_current_cli_refuses_metadata_changes_during_inventory(self):
+        audit = self.audit
+        packet = audit.verifier.read_donation_packet()
+        changed = copy.deepcopy(packet)
+        changed["source_set_successor_current"] = "linear_list_set_bounds_successor"
+        for reads in ((packet, changed, changed), (packet, packet, packet, changed)):
+            with self.subTest(reads=len(reads)):
+                with mock.patch.object(audit.verifier, "read_donation_packet", side_effect=reads):
+                    with mock.patch.object(sys, "argv", ["audit", "--current"]):
+                        stdout, stderr = io.StringIO(), io.StringIO()
+                        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                            status = audit.main()
+                        self.assertEqual(2, status)
+                        self.assertEqual("", stdout.getvalue())
+                        self.assertIn("M3_COLLECTION_SOURCE_INVENTORY_REFUSED", stderr.getvalue())
+
+    def test_current_chain_refuses_omitted_or_reordered_successors(self):
+        audit = self.audit
+        steps = audit.CURRENT_TRANSITIONS
+        cases = (steps[:-1], steps[1:], steps[:1] + steps[2:],
+                 (steps[1], steps[0]) + steps[2:])
+        for changed in cases:
+            with self.subTest(steps=changed):
+                with mock.patch.object(audit, "CURRENT_TRANSITIONS", changed):
+                    with self.assertRaises((ValueError, SystemExit)):
+                        audit.current_rows()
+
+    def test_current_chain_refuses_tampered_receipts(self):
+        audit = self.audit
+        original = audit.verifier.include_conditional_remove_classfile_successor
+        receipt = audit.verifier._CONDITIONAL_REMOVE_RECEIPT
+        with tempfile.TemporaryDirectory() as directory:
+            changed = Path(directory) / receipt.name
+            changed.write_bytes(receipt.read_bytes() + b"unqualified change\n")
+            with mock.patch.object(audit.verifier, "include_conditional_remove_classfile_successor",
+                                   side_effect=lambda rows: original(rows, changed)):
+                with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                    audit.current_rows()
+
+    def test_current_cli_refuses_changed_missing_extra_and_aliased_sources(self):
+        audit = self.audit
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            collections = root / "m3/collections"
+            source = collections / "src/main/java/A.java"
+            source.parent.mkdir(parents=True)
+            original = b"class A {}\n"
+            source.write_bytes(original)
+            identity = source.relative_to(root).as_posix()
+            rows = [(identity, hashlib.sha256(original).hexdigest())]
+            extra = source.with_name("B.java")
+            outside = root / "alias.java"
+            outside.write_bytes(original)
+            cases = ("good", "changed", "missing", "extra", "aliased")
+            with contextlib.ExitStack() as patches:
+                patches.enter_context(mock.patch.object(audit, "COLLECTIONS", collections))
+                patches.enter_context(mock.patch.object(audit, "current_rows", return_value=rows))
+                patches.enter_context(mock.patch.object(audit.verifier, "REPO", root))
+                patches.enter_context(mock.patch.object(audit.verifier, "MOVED_JAVA_ROOTS", ()))
+                patches.enter_context(mock.patch.object(audit.verifier, "located", side_effect=lambda p: root / p))
+                patches.enter_context(mock.patch.object(audit.verifier, "recorded",
+                                                       side_effect=lambda p: p.relative_to(root).as_posix()))
+                patches.enter_context(mock.patch.object(sys, "argv", ["audit", "--current"]))
+                for case in cases:
+                    with self.subTest(case=case):
+                        source.unlink(missing_ok=True)
+                        extra.unlink(missing_ok=True)
+                        source.write_bytes(original)
+                        if case == "changed":
+                            source.write_bytes(original + b"// drift\n")
+                        if case == "missing":
+                            source.unlink()
+                        if case == "extra":
+                            extra.write_text("class B {}\n", encoding="utf-8")
+                        if case == "aliased":
+                            source.unlink()
+                            source.symlink_to(outside)
+                        stdout = io.StringIO()
+                        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                            status = audit.main()
+                        report = json.loads(stdout.getvalue())
+                        self.assertEqual(0 if case == "good" else 1, status)
+                        self.assertEqual("PASS" if case == "good" else "HOLD", report["status"])
+                        if case == "aliased":
+                            self.assertEqual([identity], report["aliased_paths"])
 
 
 if __name__ == "__main__":
