@@ -1,0 +1,36 @@
+{
+  "schema": "m3jdk21-eclipse-postmerge-audit-v1",
+  "date": "2026-12-05",
+  "product": "M3JDK21 integrated Java21/HotSpot/JNI",
+  "original_full_archive_sha256": "2ce711553c5936b341e1203fc8041fd661e53c7c0b99f44f036dc677e9ea6bdf",
+  "original_manifest_pass": 16,
+  "original_pr_ledger": {
+    "rows": 20,
+    "merged_direct": 18,
+    "merged_to_feature": 1,
+    "closed_unmerged": 1
+  },
+  "added_archival_prs": [
+    {
+      "repository": "M3jdk21",
+      "pr": 3557,
+      "merged": true
+    },
+    {
+      "repository": "com.synexia",
+      "pr": 20095,
+      "merged": true
+    }
+  ],
+  "reconciled_total": 22,
+  "frozen_eclipse_gap_matrix": {
+    "canonical_source_blob": "670920ca2e875cb4fad0f53775438c350466e3d1",
+    "candidate_rows": 109,
+    "google_doc": "https://docs.google.com/document/d/1QPVn3T8ZYUM4hWWZNUHJAUHtE8GdOFTxIGMx1SpKSos/edit",
+    "text_reconstruction_exact": true
+  },
+  "drive_folder": "https://drive.google.com/drive/folders/1nvQM7C7lBBBsiIkjqpcCXXSgmBix9NHN",
+  "release_status": "PENDING",
+  "full_chat_verbatim_export": false,
+  "production_code_changed_in_audit": false
+}
