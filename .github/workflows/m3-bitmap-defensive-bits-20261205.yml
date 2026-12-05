@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3JDK21 immutable indexed bitmap BitSet ownership Java21 JNI
+on:
+  pull_request:
+    paths:
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java'
+      - 'test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java'
+      - 'm3/receipts/bitmap-defensive-bits-20261205.md'
+      - '.github/workflows/m3-bitmap-defensive-bits-20261205.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-owner-java21-and-jni:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Actual M3JDK21 receiver source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check origin/master...HEAD
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java)" = 49796f9c33f48552d1fe27b538a9c06e59052788
+          test "$(git hash-object test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java)" = e2d9fdbe7efb68dda4c531ab5396babeeb1f57aa
+      - name: Java21 strict actual product-owner compilation and anti-alias regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-bitmap-owner"
+          mkdir -p "$out/classes" "$out/native"
+          pkg=src/jdk.m3.collections/share/classes/jdk/m3/collections
+          javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
+            "$pkg/LongCollection.java" \
+            "$pkg/LongIterator.java" \
+            "$pkg/IndexMaskCompactor.java" \
+            "$pkg/LongAddressKernel.java" \
+            "$pkg/IndexPathMasks.java" \
+            "$pkg/PrimitiveKind.java" \
+            "$pkg/DenseHash.java" \
+            "$pkg/LongIndexProjection.java" \
+            "$pkg/LongBitmapFilterPlan.java" \
+            test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java \
+            test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java
+          java -Xmx768m -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
+            | tee "$out/jit.txt"
+          java -Xint -Xmx768m -ea -cp "$out/classes" LongBitmapFilterPlanDefensiveBitsTest \
+            | tee "$out/interpreted.txt"
+          diff -u "$out/jit.txt" "$out/interpreted.txt"
+          grep -Eq '^PASS M3LongBitmapFilterPlanDefensiveBits checks=[1-9][0-9]+$' "$out/jit.txt"
+      - name: Retain actual C17 checked-JNI primitive mask parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-bitmap-owner"
+          cc -std=c17 -O1 -g -Wall -Wextra -Werror -fPIC -shared \
+            -fsanitize=undefined -fno-sanitize-recover=all \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
+            -o "$out/native/libm3_collections_mask.so"
+          java -ea -Xcheck:jni -Djava.library.path="$out/native" \
+            -cp "$out/classes" jdk.m3.collections.LongBitmapFilterPlanSelfTest \
+            | tee "$out/native.txt"
+          grep -Eq '^PASS M3LongBitmapFilterPlanSelfTest checks=[1-9][0-9]+ native=true$' "$out/native.txt"
