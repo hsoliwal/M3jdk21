@@ -57,6 +57,12 @@ public final class IntSparseSet {
 
     public boolean add(int value) {
         if (value < 0) throw new IllegalArgumentException("value < 0");
+        // A sparse lane for MAX_VALUE would require 2^31 entries; value + 1
+        // overflows to negative, causing a late failure after dense growth.
+        // Reject before touching either backing array.
+        if (value == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("value exceeds addressable sparse range");
+        }
         if (contains(value)) return false;
         ensureSparse(value + 1);
         ensureDense(size + 1);
