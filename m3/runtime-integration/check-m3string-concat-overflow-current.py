@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Hitesh Soliwal and contributors.
 # Modified 2026-11-15: reconcile canonical Pool and workflow qualification seals.
+# Modified 2026-12-05: receive the #3564 jtreg rewrite and the current Pool and workflow seals.
 """Fail-closed current-tree JDK21 M3 String concat size-limit and jtreg handoff proof.
 
 This is a read-only target receiver proof, not a new canonical recipe engine.
@@ -18,9 +19,9 @@ POOL = "src/java.base/share/classes/java/lang/M3StringPool.java"
 JTREG = "test/jdk/java/lang/String/M3StringConcatLengthOverflowTest.java"
 WORKFLOW = ".github/workflows/mindex-string-backing.yml"
 DIGESTS = {
-    POOL: "f88617254d47f00ee66f9ed41d6d723336d7c1f64c20cab3e64e0a9a914798f6",
-    JTREG: "a07590946ce9330772bb30a21dc35f1f1da0b87b671fdcf30c8630db33a91ac3",
-    WORKFLOW: "1f0841caaa895f304e9034146ba32d4f0e42f2ea973434cef7700b28dd1da410",
+    POOL: "0994fd1daa6b01650ac77474e4fae9b0d7ef8f74c179dc9469002a85ab4ad263",
+    JTREG: "1633054221138942bb1673941c7286ec57c023bfbe30811105f9b19e23ffa140",
+    WORKFLOW: "c4ac9e9650ac0bd43404419e0e2ffea166c5f1d39bc034548320032618d98672",
 }
 JTREG_SELECTORS = 53
 GUARD = (
@@ -78,10 +79,10 @@ def verify(root: Path) -> dict[str, int]:
         "-XX:+UseM3StringStorage",
         "-XX:-CompactStrings",
         "-Xmx512m",
-        "expectOutOfMemory(() -> joiner.add(billion)",
+        "expectOutOfMemory(() -> joiner.add(block)",
         '"Requested array size exceeds VM limit"',
-        'billion.concat(billion)',
-        'String.join("", billion, billion)',
+        "concatBody(billion, billion)",
+        'String.join("", many)',
     ):
         if condition not in test:
             raise SourceRefusal("M3JDK21_REFUSE|jtreg_contract:" + condition)

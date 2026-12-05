@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,36 +19,21 @@ RECEIPT_FIELDS = (
     "schema", "target_path", "sha256", "role", "synexia_recipe_path",
     "synexia_recipe_blob", "synexia_develop_base", "target_master_base", "state",
 )
-CURRENT_BINDINGS = (
-    ("src/java.base/share/classes/java/lang/M3StringPrecomputeBridge.java",
-     "077551004bf8f47428b63579433959d88a7e0ee31a89a0df4a51eb6dc82b5e5a",
-     "STATELESS_INTERNAL_BRIDGE"),
-    ("src/java.base/share/classes/java/lang/String.java",
-     "f981017334c1e9c0f537988aa988cb91f6196fbc6e4c8b0114b305dd4f748872",
-     "BRIDGE_ROUTED_PUBLIC_OWNER"),
-    ("test/jdk/java/lang/String/M3StringPrecomputeBridgeTest.java",
-     "23e0c63917172012cb1a49e55346d1a29c35fb5c254f8a010ad684358d7932a6",
-     "PUBLIC_CONTRACT_JTREG"),
+TARGETS = (
+    ("src/java.base/share/classes/java/lang/M3StringPrecomputeBridge.java", "STATELESS_INTERNAL_BRIDGE"),
+    ("src/java.base/share/classes/java/lang/String.java", "BRIDGE_ROUTED_PUBLIC_OWNER"),
+    ("test/jdk/java/lang/String/M3StringPrecomputeBridgeTest.java", "PUBLIC_CONTRACT_JTREG"),
 )
-CURRENT_RECIPE_PATH = (
-    "synexia-openrewrite-recipes/crates/m3-string-consumers/"
-    "precompute-bridge-receiver-successor-20261202/src/main/resources/"
-    "META-INF/rewrite/m3jdk21-string-precompute-bridge-inline-receipt-20261204.yml"
-)
-CURRENT_RECIPE_BLOB = "f04b0194143f5e34de8f0b26ed218095a3e9c29e"
-CURRENT_PRIVATE_BASE = "954a3dcfdebb35296cac3e019c14d57b906b8ccb"
-CURRENT_TARGET_BASE = "8e9fad77ab97ede3277803ead003fab69726f600"
-
-# Later source postimages received after the V2 receipt rows above. The receipt
-# stays exact history; each successor names the digest it replaces, so a source
-# can advance only along this recorded chain and never by an unrelated repin.
-# String.java gained the Java 21 String.repeat UTF-16 limit in #3564, whose
-# recipe evidence is hsoliwal/com.synexia#20125.
-SOURCE_SUCCESSORS = (
-    ("src/java.base/share/classes/java/lang/String.java",
-     "f981017334c1e9c0f537988aa988cb91f6196fbc6e4c8b0114b305dd4f748872",
-     "5ce9ec9e441a9d0985d3a75c0fc765cfa0ed6b371aa8f403aa640dd7df0fa5db"),
-)
+# The header, the three V1 rows and the three V2 rows are exact history. Their bytes are
+# pinned here; the current binding is never a code constant and is read from the V3 rows.
+HISTORY_LINES = 7
+HISTORY_BYTES = 3038
+HISTORY_SHA256 = "d4e1b299ab11aab93a34990ff192bdbac363058ad54af3e1ff17f2f0ef89c7b5"
+CURRENT_SCHEMA = "M3JDK21_STRING_PRECOMPUTE_BRIDGE_V3"
+CURRENT_STATE = "SOURCE_SEALED_CANDIDATE"
+RECIPE_PATH = re.compile(r"synexia-openrewrite-recipes/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]yml")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+GIT_OBJECT = re.compile(r"[0-9a-f]{40}")
 
 
 def sha256(path: Path) -> str:
@@ -59,13 +45,36 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("M3_STRING_PRECOMPUTE_BRIDGE_FAIL|" + message)
 
 
-def expected_source_digests() -> dict[str, str]:
-    """V2 receipt digests advanced through the recorded successor chain."""
-    expected = {path: digest for path, digest, _ in CURRENT_BINDINGS}
-    for path, predecessor, successor in SOURCE_SUCCESSORS:
-        require(expected.get(path) == predecessor, "successor-chain-break=" + path)
-        require(predecessor != successor, "successor-not-advanced=" + path)
-        expected[path] = successor
+def current_binding(rows: list[list[str]]) -> dict[str, str]:
+    """Validate the V3 rows against the pinned history and return their exact digests."""
+    history = rows[1:HISTORY_LINES]
+    current = rows[HISTORY_LINES:]
+    require(len(current) == len(TARGETS), "receipt-cardinality")
+    for row in current:
+        require(len(row) == len(RECEIPT_FIELDS), "receipt-format")
+    # One Synexia recipe output: every V3 row names the same recipe and base revisions.
+    binding = {tuple(row[4:8]) for row in current}
+    require(len(binding) == 1, "receipt-current-binding-drift")
+    recipe_path, recipe_blob, develop_base, target_base = binding.pop()
+    require(RECIPE_PATH.fullmatch(recipe_path) is not None
+            and ".." not in recipe_path.split("/")
+            and GIT_OBJECT.fullmatch(recipe_blob) is not None
+            and GIT_OBJECT.fullmatch(develop_base) is not None
+            and GIT_OBJECT.fullmatch(target_base) is not None,
+            "receipt-current-binding-drift")
+    require([(row[0], row[1], row[3], row[8]) for row in current]
+            == [(CURRENT_SCHEMA, path, role, CURRENT_STATE) for path, role in TARGETS]
+            and all(SHA256.fullmatch(row[2]) is not None for row in current),
+            "receipt-current-binding-drift")
+    expected = {row[1]: row[2] for row in current}
+    # The pinned history holds one V1 and one V2 row per target, in that order.
+    earlier = {path: [row[2] for row in history if row[1] == path] for path, _ in TARGETS}
+    # A successor never returns a source to a digest an earlier receipt version replaced.
+    for path, _ in TARGETS:
+        if expected[path] != earlier[path][-1]:
+            require(expected[path] not in earlier[path], "successor-rollback=" + path)
+    require(any(expected[path] != earlier[path][-1] for path, _ in TARGETS),
+            "successor-not-advanced=" + CURRENT_SCHEMA)
     return expected
 
 
@@ -114,43 +123,33 @@ def main() -> None:
             "cached-hash-helper-missing")
     require("M3_STRING_PRECOMPUTE_BRIDGE_PASS" in test, "jtreg-marker")
 
-    # The original header and three V1 rows remain byte-for-byte historical evidence.
     receipt_bytes = RECEIPT.read_bytes()
     physical_lines = receipt_bytes.splitlines(keepends=True)
-    require(len(physical_lines) == 7 and receipt_bytes.endswith(b"\n"),
+    require(len(physical_lines) == HISTORY_LINES + len(TARGETS) and receipt_bytes.endswith(b"\n"),
             "receipt-cardinality")
-    historical_bytes = b"".join(physical_lines[:4])
-    require(len(historical_bytes) == 1447
-            and hashlib.sha256(historical_bytes).hexdigest()
-            == "27690cde3c6a12d0e81c7db7387f0c214e04ad8d47c546d194302ef0687a622f",
+    historical_bytes = b"".join(physical_lines[:HISTORY_LINES])
+    require(len(historical_bytes) == HISTORY_BYTES
+            and hashlib.sha256(historical_bytes).hexdigest() == HISTORY_SHA256,
             "historical-receipt-hash-drift")
     try:
         rows = list(csv.reader(io.StringIO(receipt_bytes.decode("utf-8"), newline=""),
                                delimiter="\t", strict=True))
     except (UnicodeError, csv.Error):
         require(False, "receipt-format")
-    require(len(rows) == 7, "receipt-cardinality")
+    require(len(rows) == HISTORY_LINES + len(TARGETS), "receipt-cardinality")
     require(rows[0] == list(RECEIPT_FIELDS), "receipt-header")
-    current_rows = rows[4:]
-    expected_rows = [
-        ["M3JDK21_STRING_PRECOMPUTE_BRIDGE_V2", path, digest, role,
-         CURRENT_RECIPE_PATH, CURRENT_RECIPE_BLOB, CURRENT_PRIVATE_BASE,
-         CURRENT_TARGET_BASE, "SOURCE_SEALED_CANDIDATE"]
-        for path, digest, role in CURRENT_BINDINGS
-    ]
-    # Exact rows reject duplicates, missing paths, renamed roles and arbitrary repins.
-    require(current_rows == expected_rows, "receipt-current-binding-drift")
-    expected = expected_source_digests()
+    expected = current_binding(rows)
     actual = {
         BRIDGE.relative_to(ROOT).as_posix(): sha256(BRIDGE),
         STRING.relative_to(ROOT).as_posix(): sha256(STRING),
         TEST.relative_to(ROOT).as_posix(): sha256(TEST),
     }
+    # Byte-exact: each target, String.java included, has exactly one accepted digest.
     require(expected == actual, "receipt-hash-drift")
 
     print(
         "M3_STRING_PRECOMPUTE_BRIDGE_SOURCE_PASS|"
-        f"targets={len(current_rows)}|routes={len(required_routes) + 2}|runtimeDependency=0|bridgeFields=0"
+        f"targets={len(expected)}|routes={len(required_routes) + 2}|runtimeDependency=0|bridgeFields=0"
     )
 
 

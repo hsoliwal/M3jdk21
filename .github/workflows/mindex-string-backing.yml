@@ -1,4 +1,5 @@
 # Modified 2026-11-15: select current String, owner, charset and RX7 regressions.
+# Modified 2026-12-05: run the String precompute bridge receipt refusal tests.
 name: M3JDK String owner-coordinate runtime
 # Former triggers (below, as of the move) now start job(s) 'mindex-string-backing__*' in
 # .github/workflows/checks-superset-01.yml, gated by the same filters (.github/checks-superset/filters.json).
@@ -155,6 +156,8 @@ jobs:
         run: python3 m3/runtime-integration/check-m3string-literal-matches.py
       - name: Check centralized M3 String precompute bridge
         run: python3 m3/runtime-integration/check-m3string-precompute-bridge.py
+      - name: Verify String precompute bridge receipt refusal controls
+        run: python3 m3/runtime-integration/test_check_m3string_precompute_bridge.py -v
       - name: Check prepared M3 builder range bulk receiver
         run: python3 m3/runtime-integration/check-m3string-builder-range-bulk.py
       - name: Check byte-source canonical M3 needle receiver
