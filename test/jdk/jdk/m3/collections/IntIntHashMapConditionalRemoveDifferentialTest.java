@@ -80,7 +80,8 @@ final class IntIntHashMapConditionalRemoveDifferentialTest {
     @Test
     void liveConditionalRemoveUsesFoundSlotDirectly() throws Exception {
         java.util.spi.ToolProvider javap = java.util.spi.ToolProvider.findFirst("javap").orElseThrow();
-        Path owner = Path.of(IntIntHashMap.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path owner = Path.of(IntIntHashMap.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI());
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();
         int rc = javap.run(new PrintWriter(out), new PrintWriter(err), "-c", "-p",

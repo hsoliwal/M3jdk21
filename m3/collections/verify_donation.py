@@ -501,7 +501,7 @@ def include_linear_list_set_bounds_successor(previous_rows, receipt=_LINEAR_LIST
 _CONDITIONAL_REMOVE_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
 _CONDITIONAL_REMOVE_SEAL = (
     _CONDITIONAL_REMOVE_RECEIPT,
-    'a95824486c9a005f20bd176a0914b98adabd765918ab48c29662dc4bff0251c0',
+    '04a9b279ed866699a2611a2c1a05556d7284304cda9b3581634b2f229a94ca9f',
     '9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766',
     1, 2214, 2208,
 )
