@@ -4626,6 +4626,8 @@ jobs:
         run: python3 m3/runtime-integration/check-m3string-literal-matches.py
       - name: Check centralized M3 String precompute bridge
         run: python3 m3/runtime-integration/check-m3string-precompute-bridge.py
+      - name: Verify String precompute bridge receipt refusal controls
+        run: python3 m3/runtime-integration/test_check_m3string_precompute_bridge.py -v
       - name: Check prepared M3 builder range bulk receiver
         run: python3 m3/runtime-integration/check-m3string-builder-range-bulk.py
       - name: Check byte-source canonical M3 needle receiver

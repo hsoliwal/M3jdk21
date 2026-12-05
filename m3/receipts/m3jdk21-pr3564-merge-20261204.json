@@ -1,0 +1,227 @@
+{
+  "schema": "M3_PRODUCT_MERGE_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3564",
+  "product_merge_commit": "57f81de5efb850bff588792e3f57bc975d3ceec8",
+  "product_merge_parents": [
+    "6100a02503deb832a65ff29c74fc09c2be03c1e1",
+    "6c3ba29def58546583b64c3a1b29f0c50d8f6241"
+  ],
+  "product_successor_commit": "a7a53c76f947dabbdb369104ae59f3eebb2e747f",
+  "product_replaced_head": "5040c0e309954fa4489a8a2a551c7d6c68b4143f",
+  "product_preimage_revision": "6c3ba29def58546583b64c3a1b29f0c50d8f6241",
+  "product_paths_changed_vs_preimage_revision": [
+    ".github/checks-superset/MAPPING.tsv",
+    ".github/checks-superset/filters.json",
+    ".github/workflows/checks-superset-01.yml",
+    ".github/workflows/mindex-string-backing.yml",
+    "m3/compatibility/m3string-precompute-bridge-receiver.tsv",
+    "m3/receipts/m3jdk21-pr3564-merge-20261204.json",
+    "m3/runtime-integration/check-m3string-concat-overflow-current.py",
+    "m3/runtime-integration/check-m3string-precompute-bridge.py",
+    "m3/runtime-integration/test_check_m3string_precompute_bridge.py",
+    "m3/runtime-integration/test_m3string_concat_overflow_current.py",
+    "src/java.base/share/classes/java/lang/String.java",
+    "test/jdk/java/lang/String/M3CommonRegexProductTest.java",
+    "test/jdk/java/lang/String/M3StringConcatLengthOverflowTest.java",
+    "test/jdk/java/lang/String/M3StringPrecomputeSearchTest.java"
+  ],
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "5058df6063b56d09a1fac01732395c37052c2fbd",
+  "canonical_recipe_branch": "claude/m3jdk21-pr3564-merge-dataset-20261205",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20212",
+  "canonical_pull_request_state": "OPEN_NOT_MERGED",
+  "canonical_dataset_commit": "5058df6063b56d09a1fac01732395c37052c2fbd",
+  "synexia_owner_base": "e6205faa9a32a85991a3714e2a39db2820d04e7b",
+  "dataset": "m3jdk21-pr3564-merge-20261204",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-pr3564-merge-20261204",
+  "dataset_tree": "9f07488f48adbab4753347eca23eb418b72e0071",
+  "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204",
+  "recipe_descriptor_git_blob_sha1": "7394047745ba3dd5c5d8b6395053dd226ef060df",
+  "java_text_bootstrap": [
+    "src/java.base/share/classes/java/lang/String.java"
+  ],
+  "recipe_owners": {
+    "java": {
+      "recipe_owner": "com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe",
+      "recipe_owner_git_blob_sha1": "2b9101270ed954e4785a033d41e2df195ab62999",
+      "recipe_owner_sha256": "8bf26aa2268b686bd98fa6ff63582af46f8dfbc4146f5fb7e4b8eb74dd5b293e"
+    },
+    "text": {
+      "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+      "recipe_owner_git_blob_sha1": "6170768db2cee4238b36cde3261d9ce4db467b03",
+      "recipe_owner_sha256": "6711802c380e9d30f7cd08640cc5483df8e99b5a0a216e57f5b35e55cd46fd22"
+    }
+  },
+  "manifests": {
+    "java": {
+      "manifest_git_blob_sha1": "b08d8955cf75bfde61c19b13fa5d415876094392",
+      "manifest_sha256": "c96cf4cdd86c996e607ef980999fbcb2afc1c3d0f5c5d7f8c1c661fe5818a03f"
+    },
+    "text": {
+      "manifest_git_blob_sha1": "5d60b8913f22eb9b6cb41d8c8943e5f136be2613",
+      "manifest_sha256": "261a2e45d612232999d9df9874d04063c5be74dbf7d81eb327acd49270d7bc0e"
+    }
+  },
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/m3jdk21-pr3564-merge-20261204",
+  "synexia_execution_evidence_sha256sums_git_blob_sha1": "b607ad270a0a75c9451b7abf3f8ab4661af7f5cf",
+  "synexia_replay": {
+    "results": 12,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "superseded_binding": {
+    "product_successor_commit": "d362dbdff2afe8aaafa22f32ca5b05a0519d6b5c",
+    "receipt_commit": "5040c0e309954fa4489a8a2a551c7d6c68b4143f",
+    "canonical_recipe_revision": "8a34ea686ed86109ada9baddb24918b3b6b86000",
+    "recipe_descriptor_git_blob_sha1": "94a0db6fcc87deaa523561a41c20d9e560f95692",
+    "receipt_git_blob_sha1": "d81270d3898f03d5d119fcffe6ffe5dc8a44ee09"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": ".github/checks-superset/MAPPING.tsv",
+      "lane": "text",
+      "before_sha256": "8b292499998dad6095a2e6d8e5a4d529a926a29ba9bff9cbc8574a9f27345fe0",
+      "after_sha256": "5e1d2b70a2b05480b2d9969ef394355de019c578a03f12fcfd3fc93ec95a02a0",
+      "before_git_blob_sha1": "8ba688c928a1de748fe1220cd2dadf28fb4d2d5b",
+      "after_git_blob_sha1": "10c33250499419b46f60de4a2c6954fbc3c3d245",
+      "merge_commit_git_blob_sha1": "8ba688c928a1de748fe1220cd2dadf28fb4d2d5b",
+      "replaced_head_git_blob_sha1": "8ba688c928a1de748fe1220cd2dadf28fb4d2d5b",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": ".github/checks-superset/filters.json",
+      "lane": "text",
+      "before_sha256": "402db94f8f7a111d3c1e719a9fbbed2cc13a4373c00b8515599ddf3593ed6619",
+      "after_sha256": "467521786cb99b89fddd15b1cfeee6b82c23107b8c2e843575839fdcd366a38d",
+      "before_git_blob_sha1": "275786c428b10a1b33e52a3f3fbcd2213267f0d3",
+      "after_git_blob_sha1": "59cc04302ddd9888fb6789399dc01da21e8ab968",
+      "merge_commit_git_blob_sha1": "275786c428b10a1b33e52a3f3fbcd2213267f0d3",
+      "replaced_head_git_blob_sha1": "275786c428b10a1b33e52a3f3fbcd2213267f0d3",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": ".github/workflows/checks-superset-01.yml",
+      "lane": "text",
+      "before_sha256": "6e52132a7129accb7784c72cca1a70c9853ca2f7dc41e1674e0b0c6ec6e74fed",
+      "after_sha256": "e51225623c87f0f4ca2454fa80240277f6c17a1ccaca8e32a243a4d1d381c791",
+      "before_git_blob_sha1": "7a4ee27ee3010de926d0f067b477a1336c7c7931",
+      "after_git_blob_sha1": "26a8c7d63b9eb38804bd1d90d18546f1bc7034c1",
+      "merge_commit_git_blob_sha1": "7a4ee27ee3010de926d0f067b477a1336c7c7931",
+      "replaced_head_git_blob_sha1": "26a8c7d63b9eb38804bd1d90d18546f1bc7034c1",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": ".github/workflows/mindex-string-backing.yml",
+      "lane": "text",
+      "before_sha256": "8fc27c821f47bc1b4f9824860816d4735179ee1c76f86c53adbbaab8c88051f1",
+      "after_sha256": "c3c47d6af80436e2882757eed8851eed9a86c8c80a5a610935566f21b7ca5aa2",
+      "before_git_blob_sha1": "322ee23dae4eee726e5a62696d33008056692da9",
+      "after_git_blob_sha1": "149a13e0adb204d3f6011aac99e90a26811cb15f",
+      "merge_commit_git_blob_sha1": "322ee23dae4eee726e5a62696d33008056692da9",
+      "replaced_head_git_blob_sha1": "cf94b70cdcf4e3a103ddf9632fcaadf84e7ff0b0",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "m3/compatibility/m3string-precompute-bridge-receiver.tsv",
+      "lane": "text",
+      "before_sha256": "d4e1b299ab11aab93a34990ff192bdbac363058ad54af3e1ff17f2f0ef89c7b5",
+      "after_sha256": "e83e9f66c3157cf3683c1d79298155c78c0a916a482291b63c8deb982587940d",
+      "before_git_blob_sha1": "e43ea7db4b0fccf80a50a179446db4376b13d33a",
+      "after_git_blob_sha1": "5a404f5ff495e01221cfdd5f71975ede09572a73",
+      "merge_commit_git_blob_sha1": "e43ea7db4b0fccf80a50a179446db4376b13d33a",
+      "replaced_head_git_blob_sha1": "f0b02d29aa8dfe62475c752bc7f9e7da7e0d79a4",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "m3/runtime-integration/check-m3string-concat-overflow-current.py",
+      "lane": "text",
+      "before_sha256": "c7c9b0b7ea03595ac70dd7bc33e2b6365576e40affdf5b3b518367cbe67029cf",
+      "after_sha256": "df8ebc7e9caefd7a61947be2b057390bf70cffd6b5ed4494893511b448bd7822",
+      "before_git_blob_sha1": "d16f40c4b1577f14e8f6e212e65de56b619ef00a",
+      "after_git_blob_sha1": "2e3c3c4bfc2e183635f4d5ed5c8bdeb2d9f42220",
+      "merge_commit_git_blob_sha1": "d16f40c4b1577f14e8f6e212e65de56b619ef00a",
+      "replaced_head_git_blob_sha1": "b4eec86ef1d8991f960a8d87f1f5fabe03c4de30",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "m3/runtime-integration/check-m3string-precompute-bridge.py",
+      "lane": "text",
+      "before_sha256": "8941472f03e2bb4c3f0cbf18078095b8dc37e96bf0fba414b2f54dfb6bbcf13e",
+      "after_sha256": "fbfe2b3e4107c05c2dc1232e523b50d2b1f121532d250da27c28d6e85686801d",
+      "before_git_blob_sha1": "c9810b8559d537dd418ad72a9aa5eddc6e50f838",
+      "after_git_blob_sha1": "ea2d07a7481cc631fc17a762d9c77a2e2a26928a",
+      "merge_commit_git_blob_sha1": "576ddade5d544cba8537058186b4840c33399b6c",
+      "replaced_head_git_blob_sha1": "3ec0e9a90d1d5488b34bc3fb563f9baed4db81b8",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "m3/runtime-integration/test_check_m3string_precompute_bridge.py",
+      "lane": "text",
+      "before_sha256": "ABSENT",
+      "after_sha256": "3c16770dbab9ef1d9bad3d56a25b59a12e8b0ef3179baa5e5fe0a4b76cfeef1e",
+      "before_git_blob_sha1": "ABSENT",
+      "after_git_blob_sha1": "d234bf896e60ebc882cb87f439aed95c63f41f52",
+      "merge_commit_git_blob_sha1": "309fd98eb2bc83a3e731c6df574de0bafe57b09d",
+      "replaced_head_git_blob_sha1": "801880c34241c7670dbfbd43966559cf307c5d8c",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "m3/runtime-integration/test_m3string_concat_overflow_current.py",
+      "lane": "text",
+      "before_sha256": "8e6187dcbcbf57094e665909e4219e134669f0dc7d2077d83971341bb5b1b3d1",
+      "after_sha256": "9c2e3ee05eb5c361ff6ae0019b4df50f7c5b4bfce100d8cfe2539a9dc3a38991",
+      "before_git_blob_sha1": "8d2b8ec5fdb4af92c2aa96b97e62e7050f1d2372",
+      "after_git_blob_sha1": "a2a8f12dacb1f067719e0923cbb3687b14ec14bc",
+      "merge_commit_git_blob_sha1": "8d2b8ec5fdb4af92c2aa96b97e62e7050f1d2372",
+      "replaced_head_git_blob_sha1": "a2a8f12dacb1f067719e0923cbb3687b14ec14bc",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "src/java.base/share/classes/java/lang/String.java",
+      "lane": "text",
+      "before_sha256": "f981017334c1e9c0f537988aa988cb91f6196fbc6e4c8b0114b305dd4f748872",
+      "after_sha256": "5ce9ec9e441a9d0985d3a75c0fc765cfa0ed6b371aa8f403aa640dd7df0fa5db",
+      "before_git_blob_sha1": "7ad84873dadc459d529de9b0300f5bbabe5f5884",
+      "after_git_blob_sha1": "cd099354127f955e6c80d94932a607a25152996e",
+      "merge_commit_git_blob_sha1": "cd099354127f955e6c80d94932a607a25152996e",
+      "replaced_head_git_blob_sha1": "cd099354127f955e6c80d94932a607a25152996e",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "test/jdk/java/lang/String/M3StringConcatLengthOverflowTest.java",
+      "lane": "java",
+      "before_sha256": "a07590946ce9330772bb30a21dc35f1f1da0b87b671fdcf30c8630db33a91ac3",
+      "after_sha256": "1633054221138942bb1673941c7286ec57c023bfbe30811105f9b19e23ffa140",
+      "before_git_blob_sha1": "9584076244e2de107d9851d61b77cfb9f730717f",
+      "after_git_blob_sha1": "797fd63b5bb4a390f1bdd3ae4ac7513b553ff7b2",
+      "merge_commit_git_blob_sha1": "797fd63b5bb4a390f1bdd3ae4ac7513b553ff7b2",
+      "replaced_head_git_blob_sha1": "797fd63b5bb4a390f1bdd3ae4ac7513b553ff7b2",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    },
+    {
+      "path": "test/jdk/java/lang/String/M3StringPrecomputeSearchTest.java",
+      "lane": "java",
+      "before_sha256": "902d973e48ae0e379dd11eb6daa5c426cb3fadf10255c5ba33d726e911fc527d",
+      "after_sha256": "46d6f2987824c5d6ac7263b09968acd85d6e465640d8c87fb1cb26ceaa6217b0",
+      "before_git_blob_sha1": "8b650a907c111b4958c5a071f5bd8265830efe1d",
+      "after_git_blob_sha1": "4c0f4ba480e9511d1b21da8ed67d49620fdce5f7",
+      "merge_commit_git_blob_sha1": "4c0f4ba480e9511d1b21da8ed67d49620fdce5f7",
+      "replaced_head_git_blob_sha1": "4c0f4ba480e9511d1b21da8ed67d49620fdce5f7",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3564Merge20261204"
+    }
+  ],
+  "product_gates_pending": [
+    "hosted product CI on the PR head",
+    "the test/jdk/java/lang/String jtreg tests, including the two this dataset seals (no built M3JDK21 image on the executing host)",
+    "review and merge of the canonical Synexia pull request"
+  ]
+}
