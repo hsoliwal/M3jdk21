@@ -5,6 +5,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: accept the sealed transition-receipt successor shape next to the additive-manifest shape.
 # Modified 2026 by Hitesh Soliwal and contributors: check the seals of whichever transition-receipt successor is current; unit-test the shared transition atom.
 # Modified 2026 by Hitesh Soliwal and contributors: keep the 2026-11-25 custody record by name; regression-test the 2026-12-05 custody successor and its drift refusals.
+# Modified 2026 by Hitesh Soliwal and contributors: regression-test the LinearList index-bounds successor; the conditional-remove test reads its successor by name; the current source audit ends at the new successor.
 """Prove current collections manifest custody and reject ambiguous donation JSON."""
 import contextlib
 import copy
@@ -289,7 +290,7 @@ class DonationPacketTest(unittest.TestCase):
         rows = VERIFIER.include_current_source_custody_successor_20261205(rows)
         prior = VERIFIER.include_linear_list_set_bounds_successor(rows)
         name = "conditional_remove_classfile_successor"
-        self.assertEqual(name, packet["source_set_successor_current"])
+        self.assertEqual(name, packet["linear_list_index_bounds_successor"]["predecessor_successor"])
         key = "m3/collections/src/test/java/jdk/m3/collections/IntIntHashMapConditionalRemoveDifferentialTest.java"
         expected = VERIFIER.digest(VERIFIER.located(key))
         self.assertNotEqual(dict(prior)[key], expected)
@@ -299,6 +300,29 @@ class DonationPacketTest(unittest.TestCase):
         self.assertEqual(packet[name]["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             VERIFIER.include_conditional_remove_classfile_successor(received)
+
+    def test_linear_list_index_bounds_adds_only_the_installed_regression(self):
+        packet, rows = self.chain_through_20261125()
+        rows = VERIFIER.include_current_source_custody_successor_20261205(rows)
+        rows = VERIFIER.include_linear_list_set_bounds_successor(rows)
+        prior = VERIFIER.include_conditional_remove_classfile_successor(rows)
+        name = "linear_list_index_bounds_successor"
+        self.assertEqual(name, packet["source_set_successor_current"])
+        key = "m3/collections/src/test/java/jdk/m3/collections/providers/LinearListIndexBounds.java"
+        self.assertNotIn(key, dict(prior))
+        received = VERIFIER.include_linear_list_index_bounds_successor(prior)
+        self.assertEqual([*prior, (key, VERIFIER.digest(VERIFIER.located(key)))], received)
+        self.assertEqual(packet[name]["exact_java_source_membership"],
+                         sum(path.endswith(".java") and "/src/" in path for path, _ in received))
+        composed = "".join(f"{path}\t{digest}\n" for path, digest in received).encode("utf-8")
+        self.assertEqual(packet[name]["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            VERIFIER.include_linear_list_index_bounds_successor(received)
+        with tempfile.TemporaryDirectory() as directory:
+            tampered = Path(directory) / "receipt.tsv"
+            tampered.write_bytes(VERIFIER._LINEAR_LIST_INDEX_BOUNDS_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                VERIFIER.include_linear_list_index_bounds_successor(prior, tampered)
 
     def test_current_source_custody_20261205_refuses_drift_and_admits_the_received_sources(self):
         _, previous = self.chain_through_20261125()
@@ -396,17 +420,17 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2214, len(rows))
-        self.assertEqual(2208, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2215, len(rows))
+        self.assertEqual(2209, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
     def test_current_chain_refuses_stale_or_changed_packet(self):
         audit = self.audit
         packet = audit.verifier.read_donation_packet()
-        final = "conditional_remove_classfile_successor"
+        final = "linear_list_index_bounds_successor"
         changes = (
-            (None, "source_set_successor_current", "linear_list_set_bounds_successor"),
+            (None, "source_set_successor_current", "conditional_remove_classfile_successor"),
             (None, "installed_source_manifest", None),
             (None, "installed_source_manifest", 7),
             (None, "installed_source_manifest", []),
@@ -414,8 +438,8 @@ class SourceAuditTest(unittest.TestCase):
             (final, "successor_receipt_sha256", "a" * 64),
             (final, "inherited_composed_manifest_sha256", "a" * 64),
             (final, "resulting_composed_manifest_sha256", "a" * 64),
-            (final, "resulting_rows", 2213),
-            (final, "exact_java_source_membership", 2207),
+            (final, "resulting_rows", 2214),
+            (final, "exact_java_source_membership", 2208),
         )
         for record, field, value in changes:
             with self.subTest(field=field):
@@ -430,7 +454,7 @@ class SourceAuditTest(unittest.TestCase):
         audit = self.audit
         packet = audit.verifier.read_donation_packet()
         changed = copy.deepcopy(packet)
-        changed["source_set_successor_current"] = "linear_list_set_bounds_successor"
+        changed["source_set_successor_current"] = "conditional_remove_classfile_successor"
         for reads in ((packet, changed, changed), (packet, packet, packet, changed)):
             with self.subTest(reads=len(reads)):
                 with mock.patch.object(audit.verifier, "read_donation_packet", side_effect=reads):

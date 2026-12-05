@@ -39,6 +39,7 @@ CURRENT_TRANSITIONS = (
     ("current_source_custody_successor_20261205", "include_current_source_custody_successor_20261205"),
     ("linear_list_set_bounds_successor", "include_linear_list_set_bounds_successor"),
     ("conditional_remove_classfile_successor", "include_conditional_remove_classfile_successor"),
+    ("linear_list_index_bounds_successor", "include_linear_list_index_bounds_successor"),
 )
 
 

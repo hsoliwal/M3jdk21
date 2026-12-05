@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "conditional_remove_classfile_successor",
+  "source_set_successor_current": "linear_list_index_bounds_successor",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1675,6 +1675,26 @@
     "exact_java_source_membership": 2208,
     "resulting_composed_manifest_sha256": "286dd0339b8a4d7f63c79a3eb7b707832502a437e934727cdc6a60cf7b903f16",
     "predecessor_successor": "linear_list_set_bounds_successor",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
+  },
+  "linear_list_index_bounds_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-linear-list-index-bounds.tsv",
+    "successor_receipt_sha256": "8835fdeea2c5da30a15b486d6d58b9ec7619800d610a3a13414d0037ad14fcb7",
+    "inherited_composed_manifest_sha256": "286dd0339b8a4d7f63c79a3eb7b707832502a437e934727cdc6a60cf7b903f16",
+    "inherited_rows": 2214,
+    "successor_rows": 1,
+    "refined_rows": 0,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2215,
+    "exact_java_source_membership": 2209,
+    "resulting_composed_manifest_sha256": "0bbdca57985fcd9a567bd83f92055c066411f922c7e504490fd021c7c75d4625",
+    "predecessor_successor": "conditional_remove_classfile_successor",
     "phase_advance": false,
     "active_phase": "STRING",
     "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
