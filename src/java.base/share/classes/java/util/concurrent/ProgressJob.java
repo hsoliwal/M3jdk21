@@ -18,7 +18,7 @@ package java.util.concurrent;
  * the body has returned a value representing cancellation.
  *
  * <p>For an explicitly supplied monitor, the inherited
- * {@link Callable#call(ProgressMonitor) call(monitor)} method binds that borrowed
+ * {@link Callable#callScoped(ProgressMonitor) callScoped(monitor)} method binds that borrowed
  * monitor during the call and restores the previous binding on exit. Neither
  * template completes the borrowed monitor. Binding is local to the executing
  * thread and is not automatically captured when a task is submitted elsewhere.
@@ -26,7 +26,7 @@ package java.util.concurrent;
  * <p>An ordinary {@link Executor} can execute the task through a
  * {@link FutureTask} whose Callable binds the monitor:
  * <pre>{@code
- * FutureTask<S> future = new FutureTask<>(() -> job.call(monitor));
+ * FutureTask<S> future = new FutureTask<>(() -> job.callScoped(monitor));
  * executor.execute(future);
  * S result = future.get();
  * }</pre>
@@ -36,9 +36,7 @@ package java.util.concurrent;
  *
  * <p>This class has no task state, scheduler, or monitor field. Subclasses and
  * monitor implementations determine whether their state supports concurrent
- * calls. It is a Callable base: its value-returning progress hook is
- * incompatible with the void progress overload in {@link Runnable}, so a
- * subclass cannot also implement Runnable.
+ * calls. It is a Callable base.
  *
  * @param <S> the result type, including an application-defined status type
  */
@@ -63,7 +61,7 @@ public abstract class ProgressJob<S> implements MonitoredCallable<S> {
      * Dispatches directly to {@link #run(ProgressMonitor)} with the supplied
      * argument. This body entry point does not bind a monitor or check
      * cancellation. Use {@link #call()} or the inherited
-     * {@link Callable#call(ProgressMonitor) call(monitor)} for template execution.
+     * {@link Callable#callScoped(ProgressMonitor) callScoped(monitor)} for template execution.
      *
      * @param monitor the argument passed unchanged to the body
      * @return the body's result, unchanged
