@@ -21,6 +21,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -37,6 +38,8 @@ public class AndroidProcessRuntimeChecks {
         checks++;
     }
 
+    // Waits before any stream is read, so the timeout bounds a hung child. Every child here
+    // writes far less than a pipe buffer, so it cannot block on a full pipe while it runs.
     private static int finish(Process process) throws Exception {
         if (!process.waitFor(20, TimeUnit.SECONDS)) {
             process.destroyForcibly();
@@ -63,10 +66,16 @@ public class AndroidProcessRuntimeChecks {
     // sun.jnu.encoding. Android's native encoding is always UTF-8, but jtreg runs tests with
     // LC_ALL=C, where it is ASCII. The checks run first in the inherited locale with the
     // richest sample text that encoding can represent, and then, when that encoding is not
-    // UTF-8, again in a child JVM under C.UTF-8 so the full non-ASCII coverage still runs
-    // wherever the platform provides a UTF-8 locale.
+    // UTF-8, again in a child JVM under C.UTF-8 so the full non-ASCII coverage still runs.
+    // The child must exit 0. Only when it reports that C.UTF-8 did not give it UTF-8 (exit 95)
+    // and `locale -a` confirms that the platform lists no C.UTF-8 locale is the missing
+    // non-ASCII coverage reported as a NOTE instead of a failure.
     static final String UTF8_CHILD = "ANDROID_PROCESS_RUNTIME_CHECKS_UTF8_CHILD";
     static final int UTF8_LOCALE_UNAVAILABLE = 95;
+    // Test-only overrides, used by AndroidProcessNativeEncodingTest to drive the NOTE branch:
+    // the locale given to the UTF-8 child, and a file that replaces the output of `locale -a`.
+    static final String CHILD_LOCALE_PROPERTY = "test.androidProcess.utf8ChildLocale";
+    static final String LOCALE_LIST_PROPERTY = "test.androidProcess.localeList";
     private static final List<String> SAMPLES = List.of("\u03bb \u4e2d", "\u03bb", "\u00e9", "ascii");
 
     /** Sample text and the native charset that converts it; pipes always carry UTF-8 bytes. */
@@ -124,19 +133,82 @@ public class AndroidProcessRuntimeChecks {
         command.add(System.getProperty("java.class.path"));
         command.add(AndroidProcessRuntimeChecks.class.getName());
         ProcessBuilder builder = new ProcessBuilder(command).inheritIO();
-        builder.environment().put("LC_ALL", "C.UTF-8");
+        builder.environment().put("LC_ALL", System.getProperty(CHILD_LOCALE_PROPERTY, "C.UTF-8"));
         builder.environment().put(UTF8_CHILD, "1");
         Process child = builder.start();
         if (!child.waitFor(300, TimeUnit.SECONDS)) {
             child.destroyForcibly();
             throw new AssertionError("UTF-8 child JVM did not finish");
         }
-        if (child.exitValue() == UTF8_LOCALE_UNAVAILABLE) {
-            System.out.println("NOTE: this platform has no C.UTF-8 locale; non-ASCII process checks"
+        int exit = child.exitValue();
+        boolean confirmed = exit == UTF8_LOCALE_UNAVAILABLE && noUtf8LocaleConfirmed();
+        if (utf8LocaleLimitation(exit, confirmed)) {
+            System.out.println("NOTE: locale -a lists no C.UTF-8 locale; non-ASCII process checks"
                     + " were limited to what the inherited native encoding can represent");
             return;
         }
-        equal(child.exitValue(), 0);
+        equal(exit, 0);
+    }
+
+    /**
+     * Classifies the exit status of the UTF-8 child. Returns false when the child passed and
+     * true when the parent may report a NOTE: the child could not get a UTF-8 native encoding
+     * and the platform was confirmed to have no C.UTF-8 locale. Any other status fails.
+     */
+    static boolean utf8LocaleLimitation(int exit, boolean noUtf8LocaleConfirmed) {
+        if (exit == 0) {
+            return false;
+        }
+        if (exit == UTF8_LOCALE_UNAVAILABLE && noUtf8LocaleConfirmed) {
+            return true;
+        }
+        throw new AssertionError("UTF-8 child JVM exited with " + exit
+                + (exit == UTF8_LOCALE_UNAVAILABLE
+                        ? ": C.UTF-8 did not give it UTF-8, but locale -a did not confirm that the"
+                                + " platform has no C.UTF-8 locale"
+                        : ""));
+    }
+
+    /** True if a line of {@code locale -a} output names C.UTF-8 (spelled C.UTF-8 or C.utf8). */
+    static boolean listsUtf8Locale(String localeList) {
+        for (String line : localeList.split("\\R")) {
+            String name = line.strip().toLowerCase(Locale.ROOT).replace("-", "");
+            if (name.equals("c.utf8")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns true only if {@code locale -a} ran, exited 0 and lists no C.UTF-8 locale. A
+     * missing or failing {@code locale} command cannot confirm anything and returns false.
+     */
+    private static boolean noUtf8LocaleConfirmed() throws Exception {
+        String override = System.getProperty(LOCALE_LIST_PROPERTY);
+        if (override != null) {
+            return !listsUtf8Locale(Files.readString(Path.of(override), StandardCharsets.ISO_8859_1));
+        }
+        Path list = Files.createTempFile("locale-a-", ".txt");
+        try {
+            Process locale;
+            try {
+                locale = new ProcessBuilder("locale", "-a").redirectOutput(list.toFile())
+                        .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            } catch (IOException unavailable) {
+                System.out.println("locale -a could not run: " + unavailable.getMessage());
+                return false;
+            }
+            locale.getOutputStream().close();
+            int exit = finish(locale);
+            if (exit != 0) {
+                System.out.println("locale -a exited with " + exit);
+                return false;
+            }
+            return !listsUtf8Locale(Files.readString(list, StandardCharsets.ISO_8859_1));
+        } finally {
+            Files.deleteIfExists(list);
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -165,29 +237,33 @@ public class AndroidProcessRuntimeChecks {
             builder.environment().put("PROCESS_TEST_VALUE", "environment " + sample);
             Process child = builder.start();
             child.getOutputStream().close();
+            int exit = finish(child);
             equal(text.decode(child.getInputStream().readAllBytes()),
                     "argument " + sample + "\nenvironment " + sample + "\n");
             equal(text.decode(child.getErrorStream().readAllBytes()), "error");
-            equal(finish(child), 37);
+            equal(exit, 37);
 
             child = new ProcessBuilder(SHELL, "-c", "pwd").directory(directory.toFile()).start();
             child.getOutputStream().close();
+            exit = finish(child);
             equal(text.decode(child.getInputStream().readAllBytes()).strip(), directory.toRealPath().toString());
-            equal(finish(child), 0);
+            equal(exit, 0);
 
             // Pipe contents are bytes chosen by the caller, independent of the native encoding.
             child = new ProcessBuilder(SHELL, "-c", "IFS= read -r value; printf '%s' \"$value\"").start();
             child.getOutputStream().write("pipe \u03bb\n".getBytes(StandardCharsets.UTF_8));
             child.getOutputStream().close();
+            exit = finish(child);
             equal(new String(child.getInputStream().readAllBytes(), StandardCharsets.UTF_8), "pipe \u03bb");
-            equal(finish(child), 0);
+            equal(exit, 0);
 
             child = new ProcessBuilder(SHELL, "-c", "printf out; printf err >&2")
                     .redirectErrorStream(true).start();
             child.getOutputStream().close();
+            exit = finish(child);
             equal(text.decode(child.getInputStream().readAllBytes()), "outerr");
             equal(text.decode(child.getErrorStream().readAllBytes()), "");
-            equal(finish(child), 0);
+            equal(exit, 0);
 
             Path input = Files.writeString(directory.resolve("input"), "redirect-input\n");
             Path output = directory.resolve("output");
@@ -209,16 +285,18 @@ public class AndroidProcessRuntimeChecks {
             Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwx------"));
             child = new ProcessBuilder(script.toString(), "script " + sample).start();
             child.getOutputStream().close();
+            exit = finish(child);
             equal(text.decode(child.getInputStream().readAllBytes()), "script " + sample);
-            equal(finish(child), 19);
+            equal(exit, 19);
 
             // Executable lookup uses the launching parent's PATH, not the child's.
             builder = new ProcessBuilder("sh", "-c", "printf path");
             builder.environment().put("PATH", directory.resolve("absent-path").toString());
             child = builder.start();
             child.getOutputStream().close();
+            exit = finish(child);
             equal(text.decode(child.getInputStream().readAllBytes()), "path");
-            equal(finish(child), 0);
+            equal(exit, 0);
 
             failure(new ProcessBuilder(directory.resolve("missing-command").toString()));
             failure(new ProcessBuilder(SHELL, "-c", "exit 0")
