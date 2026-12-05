@@ -50,6 +50,13 @@ MOVED_JAVA_ROOTS = ('src/jdk.m3.collections/share/classes/jdk/m3/collections',
                     'test/jdk/jdk/m3/collections', 'test/jdk/jdk/internal/m3/collections')
 
 
+def requires_collection_providers(path):
+    """Match the complete-module tests owned by the product-image and Vavr jobs."""
+    root = REPO / 'test/jdk/jdk/m3/collections'
+    return (path.is_relative_to(root / 'providers')
+            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java')
+
+
 def located(path):
     """The file of a recorded custody path, at its home after the module move."""
     for old, new in MOVED_PREFIXES:
@@ -491,9 +498,25 @@ def include_linear_list_set_bounds_successor(previous_rows, receipt=_LINEAR_LIST
                                     *_LINEAR_LIST_BOUNDS_SEAL[1:])
 
 
+_CONDITIONAL_REMOVE_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
+_CONDITIONAL_REMOVE_SEAL = (
+    _CONDITIONAL_REMOVE_RECEIPT,
+    'a95824486c9a005f20bd176a0914b98adabd765918ab48c29662dc4bff0251c0',
+    '9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766',
+    1, 2214, 2208,
+)
+
+
+def include_conditional_remove_classfile_successor(previous_rows, receipt=_CONDITIONAL_REMOVE_RECEIPT):
+    """Admit the packaged-classfile differential test over the LinearList source set."""
+    return admit_source_transitions(previous_rows, 'Conditional remove classfile', receipt,
+                                    *_CONDITIONAL_REMOVE_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
+    'conditional_remove_classfile_successor': _CONDITIONAL_REMOVE_SEAL,
     'linear_list_set_bounds_successor': _LINEAR_LIST_BOUNDS_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
@@ -699,9 +722,9 @@ def main():
     evidence = target / 'evidence'
     evidence.mkdir(parents=True)
 
-    def run(name, command, *, env=None):
+    def run(name, command, *, env=None, cwd=REPO):
         command = [str(x) for x in command]
-        result = subprocess.run(command, cwd=REPO, capture_output=True, text=True, env=env)
+        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, env=env)
         output = result.stdout + result.stderr
         (evidence / (name + '.log')).write_text(
             '$ ' + repr(command) + '\n' + output + '\nEXIT=' + str(result.returncode) + '\n')
@@ -737,6 +760,7 @@ def main():
     rows = include_current_source_custody_successor(rows)
     rows = include_current_source_custody_successor_20261205(rows)
     rows = include_linear_list_set_bounds_successor(rows)
+    rows = include_conditional_remove_classfile_successor(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
@@ -768,8 +792,11 @@ def main():
     test_classes.mkdir()
     common = [java_home / 'bin/javac', '--release', '21', '-Xlint:all,-module', '-Werror', '-Xpkginfo:always']
     run('02-module-compile', common + ['--module-path', array_jar, '-d', classes] + mains)
+    # The standalone jar contains share/classes. Keep every provider test in the
+    # sealed inventory above, and compile it in its owning product test job.
+    standalone_tests = [test for test in tests if not requires_collection_providers(test)]
     run('03-test-compile', common + ['-cp', os.pathsep.join(map(str, (classes, junit, array_jar))),
-                                   '-d', test_classes] + tests + probes)
+                                   '-d', test_classes] + standalone_tests + probes)
     test_resource_root = REPO / 'test/jdk/jdk/m3/collections/resources'
     for resource in test_resource_root.rglob('*'):
         if resource.is_file():
@@ -778,9 +805,13 @@ def main():
             shutil.copyfile(resource, destination)
     runtime_classpath = os.pathsep.join(map(str, (jar, test_classes, array_jar)))
     reports = target / 'junit-reports'
-    run('04-all-contract-tests', [java_home / 'bin/java', *native_vm, '-jar', junit, 'execute',
-                                '--disable-banner', '--class-path', runtime_classpath,
-                                '--scan-class-path', '--fail-if-no-tests', '--reports-dir', reports])
+    # Forked probes inherit java.class.path and module-relative source paths.
+    junit_classpath = os.pathsep.join((runtime_classpath, str(junit)))
+    run('04-all-contract-tests', [java_home / 'bin/java', *native_vm, '-cp', junit_classpath,
+                                  'org.junit.platform.console.ConsoleLauncher', 'execute',
+                                  '--disable-banner', '--scan-class-path', test_classes,
+                                  '--include-classname=.*', '--fail-if-no-tests',
+                                  '--reports-dir', reports], cwd=HERE)
     totals = {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
     for report in reports.glob('TEST-*.xml'):
         suite = ET.parse(report).getroot()
@@ -829,6 +860,8 @@ def main():
                'scope': 'SEPARATELY_BUILT_COLLECTION_MODULE',
                'installed_source_manifest_sha256': digest(manifest),
                'java_sources': len(mains), 'test_sources': len(tests), 'junit': totals,
+               'standalone_test_sources': len(standalone_tests),
+               'provider_test_sources': len(tests) - len(standalone_tests),
                'main_self_tests': ['LazyTreeMapSelfTest:PASS', 'LazyValueStateSelfTest:PASS'],
                'java_compile': '--release 21 -Xlint:all,-module -Werror -Xpkginfo:always; arrays module path',
                'full_build_head_sha': full['head_sha'],

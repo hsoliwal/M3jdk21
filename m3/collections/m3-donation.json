@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "linear_list_set_bounds_successor",
+  "source_set_successor_current": "conditional_remove_classfile_successor",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1654,6 +1654,26 @@
     "exact_java_source_membership": 2208,
     "resulting_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
     "predecessor_successor": "current_source_custody_successor_20261205",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
+  },
+  "conditional_remove_classfile_successor": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv",
+    "successor_receipt_sha256": "a95824486c9a005f20bd176a0914b98adabd765918ab48c29662dc4bff0251c0",
+    "inherited_composed_manifest_sha256": "9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766",
+    "inherited_rows": 2214,
+    "successor_rows": 1,
+    "refined_rows": 1,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2214,
+    "exact_java_source_membership": 2208,
+    "resulting_composed_manifest_sha256": "d3d433d20ff852b90c6866d300e0b460474bf2205d4ee7a3844e1cc034f590e6",
+    "predecessor_successor": "linear_list_set_bounds_successor",
     "phase_advance": false,
     "active_phase": "STRING",
     "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
