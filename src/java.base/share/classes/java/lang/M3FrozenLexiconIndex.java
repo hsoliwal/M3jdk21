@@ -15,6 +15,12 @@
 
 package java.lang;
 
+import java.lang.ref.Reference;
+import java.nio.ByteBuffer;
+import java.util.Objects;
+import jdk.internal.misc.Unsafe;
+import sun.nio.ch.DirectBuffer;
+
 /**
  * Precomputed one-candidate address geometry for an immutable M3 lexicon.
  *
@@ -28,6 +34,14 @@ package java.lang;
  * <p>The older Java-hash-plus-length builder remains package-private because
  * historical qualification tests exercise that geometry directly. The actual
  * M3String lexicon uses {@link #buildExact(int, ExactKeySource)}.</p>
+ *
+ * <p>The same geometry may instead stay in an immutable mapped lexicon image
+ * ({@link #mapped}). The mapped form keeps no heap row or displacement mirror:
+ * its two big-endian {@code int} lanes are read from the mapping, which this
+ * index retains so the mapping outlives every lookup. Restored from the
+ * unmerged M3jdk21 commit 1650d46495cbbcefb0597ae8a267d0568618beeb (blob
+ * 97c7831efb2b75b8e3fded30004d37561b02825e), with the raw-address factory
+ * replaced by a bounds-checked mapping-owned factory.</p>
  */
 final class M3FrozenLexiconIndex {
     static final int MAX_SLOTS = 1 << 22;
@@ -40,21 +54,98 @@ final class M3FrozenLexiconIndex {
     private static final long EXACT_OFFSET = 0xcbf29ce484222325L;
     private static final long EXACT_PRIME = 0x100000001b3L;
     private static final long EXACT_DOMAIN = 0x4d33455841435431L; // M3EXACT1
+    private static final Unsafe UNSAFE = Unsafe.getUnsafe();
+    private static final int[] NO_INTS = new int[0];
     private static final M3FrozenLexiconIndex EMPTY =
             new M3FrozenLexiconIndex(0L, new int[0], new int[0]);
 
     private final long seed;
     private final int[] displacements;
     private final int[] rows;
+    /** Immutable mapping that owns the geometry lanes; null for heap geometry. */
+    private final ByteBuffer mapping;
+    private final long mappedDisplacements;
+    private final long mappedRows;
+    private final int mappedDisplacementCount;
+    private final int mappedRowSlotCount;
 
     private M3FrozenLexiconIndex(long seed, int[] displacements, int[] rows) {
         this.seed = seed;
         this.displacements = displacements;
         this.rows = rows;
+        this.mapping = null;
+        this.mappedDisplacements = 0L;
+        this.mappedRows = 0L;
+        this.mappedDisplacementCount = 0;
+        this.mappedRowSlotCount = 0;
+    }
+
+    private M3FrozenLexiconIndex(
+            long seed,
+            ByteBuffer mapping,
+            long mappedDisplacements,
+            int mappedDisplacementCount,
+            long mappedRows,
+            int mappedRowSlotCount) {
+        this.seed = seed;
+        this.displacements = NO_INTS;
+        this.rows = NO_INTS;
+        this.mapping = mapping;
+        this.mappedDisplacements = mappedDisplacements;
+        this.mappedRows = mappedRows;
+        this.mappedDisplacementCount = mappedDisplacementCount;
+        this.mappedRowSlotCount = mappedRowSlotCount;
     }
 
     static M3FrozenLexiconIndex empty() {
         return EMPTY;
+    }
+
+    /**
+     * Opens lookup geometry that remains owned by an immutable direct mapping.
+     *
+     * <p>The displacement and row lanes are big-endian {@code int} arrays at the
+     * given byte offsets of {@code mapping}, so one image is portable across host
+     * byte order. Only shape and bounds are checked here: the caller must still
+     * prove that every row value is in range and that every row selects itself
+     * before lookups use the geometry.</p>
+     *
+     * @throws IllegalArgumentException if the mapping is not a read-only direct
+     *         buffer or the geometry is not a valid power-of-two shape inside it
+     */
+    static M3FrozenLexiconIndex mapped(
+            ByteBuffer mapping,
+            long seed,
+            int displacementOffset,
+            int displacementCount,
+            int rowOffset,
+            int rowSlotCount) {
+        Objects.requireNonNull(mapping, "mapping");
+        if (!mapping.isDirect()
+                || !mapping.isReadOnly()
+                || !(mapping instanceof DirectBuffer direct)
+                || displacementCount <= 0
+                || rowSlotCount < 2
+                || Integer.bitCount(displacementCount) != 1
+                || Integer.bitCount(rowSlotCount) != 1
+                || rowSlotCount > MAX_SLOTS
+                || displacementOffset < 0
+                || rowOffset < 0
+                || displacementOffset + ((long) displacementCount << 2) > mapping.capacity()
+                || rowOffset + ((long) rowSlotCount << 2) > mapping.capacity()) {
+            throw new IllegalArgumentException("invalid mapped M3 frozen index geometry");
+        }
+        long base = direct.address();
+        if (base == 0L) {
+            throw new IllegalArgumentException("invalid mapped M3 frozen index geometry");
+        }
+        return new M3FrozenLexiconIndex(
+                seed,
+                mapping,
+                base + displacementOffset,
+                displacementCount,
+                base + rowOffset,
+                rowSlotCount);
     }
 
     @FunctionalInterface
@@ -161,10 +252,11 @@ final class M3FrozenLexiconIndex {
     }
 
     boolean available() {
-        return rows.length != 0;
+        return rows.length != 0 || mapping != null;
     }
 
     int candidate(int hash, int length) {
+        if (mapping != null) return mappedCandidate(mix64(key(hash, length) ^ seed));
         if (rows.length == 0) return 0;
         long mixed = mix64(key(hash, length) ^ seed);
         int bucket = ((int) mixed) & (displacements.length - 1);
@@ -181,6 +273,7 @@ final class M3FrozenLexiconIndex {
      * this is pure primitive address arithmetic plus two array reads.</p>
      */
     int candidateExact(long exactHash) {
+        if (mapping != null) return mappedCandidate(mix64(exactHash));
         if (rows.length == 0) return 0;
         long mixed = mix64(exactHash);
         int bucket = ((int) mixed) & (displacements.length - 1);
@@ -190,16 +283,54 @@ final class M3FrozenLexiconIndex {
         return rows[slot];
     }
 
+    /** Heap row lane; empty for mapped geometry, which keeps no heap mirror. */
     int[] rows() {
         return rows;
     }
 
+    /** Heap displacement lane; empty for mapped geometry. */
     int[] displacements() {
         return displacements;
     }
 
     long seed() {
         return seed;
+    }
+
+    /** True when the geometry lanes are owned by an immutable mapping. */
+    boolean mapped() {
+        return mapping != null;
+    }
+
+    int rowSlotCount() {
+        return mapping != null ? mappedRowSlotCount : rows.length;
+    }
+
+    /** Encoded row ({@code row + 1}, or 0 for an empty slot) stored at one slot. */
+    int rowAtSlot(int slot) {
+        Objects.checkIndex(slot, rowSlotCount());
+        if (mapping == null) return rows[slot];
+        try {
+            return UNSAFE.getIntUnaligned(null, mappedRows + ((long) slot << 2), true);
+        } finally {
+            Reference.reachabilityFence(mapping);
+        }
+    }
+
+    /** Same address arithmetic as the heap lanes, reading the mapped big-endian lanes. */
+    private int mappedCandidate(long mixed) {
+        try {
+            int bucket = ((int) mixed) & (mappedDisplacementCount - 1);
+            int displacement = UNSAFE.getIntUnaligned(
+                    null, mappedDisplacements + ((long) bucket << 2), true);
+            int slot =
+                    (((int) (mixed >>> Integer.SIZE)) + displacement)
+                            & (mappedRowSlotCount - 1);
+            return UNSAFE.getIntUnaligned(null, mappedRows + ((long) slot << 2), true);
+        } finally {
+            // The mapping must stay reachable until both raw reads have completed.
+            Reference.reachabilityFence(mapping);
+        }
     }
 
     private static Groups group(int[] hashes, int[] lengths) {
