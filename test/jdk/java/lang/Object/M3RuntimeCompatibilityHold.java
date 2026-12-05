@@ -202,6 +202,7 @@ public class M3RuntimeCompatibilityHold {
                 "Object adaptation alias must retain its overridable public entry point");
         require(alias.invoke(receiver, Object.class) == receiver, "alias assignable adaptation must return self");
         require(alias.invoke(receiver, String.class) == null, "alias unsupported adaptation must return null");
+        require(alias.invoke(receiver, int.class) == null, "alias primitive Class must not match an Object");
         try {
             alias.invoke(receiver, (Object) null);
             throw new AssertionError("alias accepted a null Class");
