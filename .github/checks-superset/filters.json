@@ -1579,6 +1579,7 @@
      "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java",
      "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java",
      "test/jdk/jdk/internal/m3/IndexedArrayTest.java",
+     "m3/compatibility/m3string-precompute-bridge-receiver.tsv",
      ".github/workflows/mindex-string-backing.yml"
     ]
    },

@@ -14138,28 +14138,25 @@ public final class String
         if (count == 1) {
             return this;
         }
-        final int charLength = length();
-        if (charLength == 0 || count == 0) {
+        final byte[] currentValue = value();
+        final int len = currentValue.length;
+        if (len == 0 || count == 0) {
             return "";
         }
-        if (Integer.MAX_VALUE / count < charLength) {
-            throw new OutOfMemoryError("Required length exceeds implementation limit");
-        }
-        M3String storage = m3();
-        if (storage != null) {
-            return new String(storage.repeat(count));
-        }
-        byte[] currentValue = value();
-        final int len = currentValue.length;
         if (Integer.MAX_VALUE / count < len) {
             throw new OutOfMemoryError("Required length exceeds implementation limit");
+        }
+        final int limit = len * count;
+        M3String storage = m3();
+        // At the UTF-16 ceiling, use the ordinary array allocation and its VM diagnostic.
+        if (storage != null && (isLatin1() || (limit >>> 1) < StringUTF16.MAX_LENGTH)) {
+            return new String(storage.repeat(count));
         }
         if (len == 1) {
             final byte[] single = new byte[count];
             Arrays.fill(single, currentValue[0]);
             return new String(single, coder);
         }
-        final int limit = len * count;
         final byte[] multiple = new byte[limit];
         System.arraycopy(currentValue, 0, multiple, 0, len);
         repeatCopyRest(multiple, 0, limit, len);
