@@ -8,9 +8,9 @@ review PR https://github.com/hsoliwal/com.synexia/pull/20316.
 Source preimage Git blob:
 `1c43face133903af66e6d7c217f2c6d7847f09f8`
 Source postimage Git blob:
-`1aae5035bc6734afaec9904bbac46b4b1ec2525a`
+`49796f9c33f48552d1fe27b538a9c06e59052788`
 New original-owner jtreg Git blob:
-`afc6e994ea7a9961034e63f80209e70fb3ba50ad`
+`e2d9fdbe7efb68dda4c531ab5396babeeb1f57aa`
 
 Problem: virtual `BitSet.clone()` can return the caller's same mutable object.
 Virtual `BitSet.length()` can hide out-of-domain bit ordinals. The
@@ -19,7 +19,7 @@ contract violation even with no race or concurrency.
 
 Fix: allocate a fresh plain JDK `BitSet`, use `owned.or(accepted)` to
 copy underlying words without virtual caller clone/get/length/iterator
-calls, validate `owned.length()` against the original logical domain
+calls, validate `owned.previousSetBit(Integer.MAX_VALUE)` against the original logical domain
 before publication. No per-entry nodes, second value payload, public API
 change, JNI callback, new backend or method renaming.
 
@@ -50,3 +50,8 @@ String delimiter ownership. No existing PR is silently superseded or merged.
 Algorithm category: logical-occurrence bitmap source ownership, primitive
 slot masks, stable indexed filtering, and negative tests against hostile
 virtual methods. External challenge sites are taxonomy only.
+
+2026-12-05 correction: a real BitSet at Integer.MAX_VALUE has negative
+length() due to int overflow. The highest-ordinal check refuses it.
+The source and oracle seals above are revised candidates; the receiver
+must not be updated until canonical SDK and real-owner verification pass.
