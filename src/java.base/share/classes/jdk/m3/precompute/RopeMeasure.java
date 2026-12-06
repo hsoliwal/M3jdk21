@@ -7,10 +7,10 @@ package jdk.m3.precompute;
 /**
  * A monoid measure over UTF-16 text whose summaries live in fixed-width {@code long} lanes.
  *
- * <p>Every node of an {@link M3MeasuredRope} carries one summary per registered measure. A summary is
+ * <p>Every node of an {@link MeasuredRope} carries one summary per registered measure. A summary is
  * {@link #width()} consecutive {@code long} slots in an arena lane, so no summary object is stored.</p>
  *
- * <p>Laws, checked by {@link M3MeasuredRope#verifyInvariants()} for every node and by the measure tests
+ * <p>Laws, checked by {@link MeasuredRope#verifyInvariants()} for every node and by the measure tests
  * for every split point: {@link #identity} is neutral on both sides of {@link #combine}; {@code combine} is
  * associative; and the leaf measure is a homomorphism,
  * {@code leaf(t, a, c) == combine(leaf(t, a, b), leaf(t, b, c))} for every {@code a <= b <= c}, including a
