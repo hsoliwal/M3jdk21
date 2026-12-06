@@ -42,42 +42,69 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
-          base = Path('m3/eclipse/core-runtime/recipe/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/eclipse-m3-progress-forward')
-          rows = [s.split('\t') for s in (base / 'manifest.tsv').read_text().splitlines() if s and not s.startswith('#')]
-          assert len(rows) == 2
-          for relative, before, digest, name in rows:
-              assert before == 'ABSENT'
-              for candidate in (Path(relative), base / name):
+          base = Path("m3/eclipse/core-runtime/recipe/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/eclipse-m3-progress-forward")
+          # Preserve the original absent-before recipe and its historical templates.
+          manifest = base / "manifest.tsv"
+          assert manifest.is_file() and not manifest.is_symlink(), manifest
+          manifest_bytes = manifest.read_bytes()
+          assert hashlib.sha256(manifest_bytes).hexdigest() == "b1c0757937c5571cf47578dfda28dbfbbef7d2a1365ac21bc28a5593dbe3c220", manifest
+          rows = [line.split("\t") for line in manifest_bytes.decode("utf-8").splitlines()
+                  if line and not line.startswith("#")]
+          # Exact current source succession, version 20261115; no template repinning.
+          current_sources = {
+              "m3/eclipse/core-runtime/src/main/java/jdk/m3/eclipse/runtime/M3EclipseProgressMonitor.java": (
+                  "526edc5c2a9c6640fa9e266b1f46ac747b92ee1662da2b95f9565c54f7966058",
+                  "a10696f8a957f2626086503f4b4a7f545b01e443aff4f35802340f439fd6b0e6"),
+              "m3/eclipse/core-runtime/src/test/java/jdk/m3/eclipse/runtime/M3EclipseProgressMonitorTest.java": (
+                  "f4b9be7ac510346d18f01ca7cd622a43e70b82396929db1fb6e64407ca8a2571",
+                  "15b8f73d0ed06a609dd44f173668b80db8caea1054e1d7cf94fe61ec0ca16321"),
+          }
+          assert len(rows) == 2 and all(len(row) == 4 for row in rows), rows
+          assert [row[0] for row in rows] == sorted(current_sources), rows
+          for relative, before, template_digest, name in rows:
+              assert before == "ABSENT", relative
+              expected_template, current_digest = current_sources[relative]
+              assert template_digest == expected_template, relative
+              for candidate, expected in ((base / name, template_digest), (Path(relative), current_digest)):
                   assert candidate.is_file() and not candidate.is_symlink(), candidate
-                  assert hashlib.sha256(candidate.read_bytes()).hexdigest() == digest, candidate
-          print('ADMITTED_TWO_EXACT_POSTIMAGES')
+                  assert hashlib.sha256(candidate.read_bytes()).hexdigest() == expected, candidate
+          print("M3_ECLIPSE_PROGRESS_CURRENT_SOURCE_SEALED", len(rows))
           PY
       - name: Verify scheduled-task recipe custody
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib
           from pathlib import Path
-          root = Path("m3/eclipse/core-runtime/recipe/src/test/resources/jdk/internal/m3/rewrite/hash-pinned-java/eclipse-m3-scheduled-tasks-20261021")
-          rows = [line.split("\t") for line in (root / "manifest.tsv").read_text(encoding="utf-8").splitlines()
+          import hashlib
+          base = Path("m3/eclipse/core-runtime/recipe/src/test/resources/jdk/internal/m3/rewrite/hash-pinned-java/eclipse-m3-scheduled-tasks-20261021")
+          # Preserve the original absent-before recipe and its historical templates.
+          manifest = base / "manifest.tsv"
+          assert manifest.is_file() and not manifest.is_symlink(), manifest
+          manifest_bytes = manifest.read_bytes()
+          assert hashlib.sha256(manifest_bytes).hexdigest() == "e1652392e0522f1289a56b5320f71164cef35753ba60165846f240bc6a5a18b4", manifest
+          rows = [line.split("\t") for line in manifest_bytes.decode("utf-8").splitlines()
                   if line and not line.startswith("#")]
-          assert len(rows) == 2, rows
-          assert [row[0] for row in rows] == sorted(row[0] for row in rows)
-          for relative, before, expected, template in rows:
+          # Exact current source succession, version 20261115; no template repinning.
+          current_sources = {
+              "m3/eclipse/core-runtime/src/main/java/jdk/m3/eclipse/runtime/M3EclipseScheduledTasks.java": (
+                  "a2b7b9de97adec0cd1c1e0d0454aad80451354516c79bbb003922817c5028ded",
+                  "d16821b3867ddfa62dea75fd89bef76789ab37156a7f9e5a87f9b42980976115"),
+              "m3/eclipse/core-runtime/src/test/java/jdk/m3/eclipse/runtime/M3EclipseScheduledTasksTest.java": (
+                  "74090fdfa3b391dcc73b878a278d0cd5790f7f0b8e10e4f744465a1e14cb868a",
+                  "a1a50d5ef71eb0fe16ebc1fcfa4dfd1427609f99904b2281a7e4062c2f03f7db"),
+          }
+          assert len(rows) == 2 and all(len(row) == 4 for row in rows), rows
+          assert [row[0] for row in rows] == sorted(current_sources), rows
+          for relative, before, template_digest, name in rows:
               assert before == "ABSENT", relative
-              assert len(expected) == 64, expected
-              for item in (Path(relative), root / template):
-                  assert item.is_file() and not item.is_symlink(), item
-                  actual = hashlib.sha256(item.read_bytes()).hexdigest()
-                  assert actual == expected, (item, expected, actual)
-          print("M3_ECLIPSE_SCHEDULED_TASKS_SEALED", len(rows))
+              expected_template, current_digest = current_sources[relative]
+              assert template_digest == expected_template, relative
+              for candidate, expected in ((base / name, template_digest), (Path(relative), current_digest)):
+                  assert candidate.is_file() and not candidate.is_symlink(), candidate
+                  assert hashlib.sha256(candidate.read_bytes()).hexdigest() == expected, candidate
+          print("M3_ECLIPSE_SCHEDULED_CURRENT_SOURCE_SEALED", len(rows))
           PY
-      - name: Run hash-pinned Java LST recipe and refusal/fixed-point tests
-        shell: bash
-        run: |
-          set -euxo pipefail
-          mvn -B -ntp -f m3/eclipse/core-runtime/recipe/pom.xml test 2>&1 | tee proof/recipe.txt
       - name: Compile original arrays and collections as named Java 21 modules
         shell: bash
         run: |
@@ -111,26 +138,100 @@ jobs:
           set -euxo pipefail
           mvn -B -ntp -f m3/eclipse/core-runtime/pom.xml verify 2>&1 | tee proof/maven-bridge.txt
           git diff --exit-code -- src/jdk.m3.collections/share m3/collections/src/main/java m3/eclipse/core-runtime/src
-      - name: Require scheduled-task product and recipe JUnit receipts
+      - name: Require complete current product JUnit receipts
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          cases = {
-              Path("m3/eclipse/core-runtime/recipe/target/surefire-reports/"
-                   "TEST-jdk.internal.m3.rewrite.M3EclipseScheduledTasksRecipeTest.xml"): 4,
-              Path("m3/eclipse/core-runtime/target/surefire-reports/"
-                   "TEST-jdk.m3.eclipse.runtime.M3EclipseScheduledTasksTest.xml"): 9
+
+          # Preserve all 37 current product contracts; additional passing tests are valid.
+          # Canonical recipe execution and its receipts belong to the paired Synexia proof.
+          required_methods = {
+              'M3EclipseProgressMonitorTest': {
+                  'rejectsReentrantBeginWithoutBeginningTheOwnerTwice',
+                  'reentrantCompletionDoesNotCompleteTwiceOrAcceptMoreWork',
+                  'publishesFractionalRemainderBeforeReentrantWork',
+                  'lifecycleOwnerExceptionsPropagateAndPermitRetry',
+                  'ordinaryWorkFailureRestoresFractionForRetry',
+                  'reentrantWorkFailureDoesNotDiscardNestedFraction',
+                  'fullyFailedNestedDeliveryRestoresOuterFractionForRetry',
+                  'saturatedDeliveryPublishesItsResetBeforeNestedFractions',
+                  'workErrorPropagatesUnchangedAndRestoresOrdinaryFraction',
+                  'realSubMonitorSequentialChildrenPreserveBudgetAndBorrowedCompletion',
+                  'realSlicesReportParallelWorkAndKeepCancellationLocal',
+                  'ownedModePreservesEclipseLifecycleAndFractionalProgress',
+                  'borrowedModeDoesNotChangeParentLifecycle',
+                  'ignoresNonFiniteAndNegativeWorkAndKeepsUnknownTotal',
+                  'rejectsIllegalLifecycleAndDoesNotStartOnInvalidWork',
+                  'preservesM3LongOverflowSaturationAndSingleOwner',
+              },
+              'M3EclipseScheduledTasksTest': {
+                  'scheduledCallableReturnsValueAndCompletesOneOwner',
+                  'runnableResultIsNullAndNegativeDelayUsesJdkImmediateSemantics',
+                  'scheduledStatusRetainsEclipseErrorAndCancelSemantics',
+                  'cancelBeforeStartLeavesProgressUnbegun',
+                  'cancelRunningTaskInterruptsWorkerAndCompletesOwner',
+                  'standardCallableFailureRetainsFutureExecutionException',
+                  'ordinaryRunnableAndCallableUseTheCallerExecutor',
+                  'rejectionAndInvalidArgumentsDoNotBeginProgress',
+                  'exceptionAndCooperativeCancellationKeepDistinctCompletionContracts',
+              },
+              'M3EclipseJobsTest': {
+                  'borrowedProgressAndCompletedStatus',
+                  'childProgressSharesOneParentWithoutCompletingIt',
+                  'exceptionBecomesErrorStatusWithOriginalCause',
+                  'cooperativeCancellationProducesCancelStatus',
+                  'futureCancellationPropagatesToMonitorAndInterruptsWorker',
+                  'executorRejectionLeavesProgressUnstarted',
+                  'invalidInputsFailBeforeScheduling',
+              },
+              'M3EclipseJobSchedulerTest': {
+                  'originalSchedulingRuleAndBothProgressOwners',
+                  'taskCancellationUpdatesBothOriginalJobAndM3',
+                  'externalJobCancellationReachesSharedMonitor',
+                  'failedTaskRetainsOriginalException',
+                  'invalidWorkIsRejectedBeforeNativeSchedule',
+              },
           }
-          for path, count in cases.items():
-              assert path.is_file(), f"missing execution receipt {path}"
-              root = ET.parse(path).getroot()
-              actual = {k: int(root.attrib.get(k, "0"))
-                        for k in ("tests", "errors", "failures", "skipped")}
-              assert actual == dict(tests=count, errors=0, failures=0, skipped=0), (path, actual)
-          print("M3_ECLIPSE_SCHEDULED_TASKS_RECEIPTS_PASS")
+          required = {('jdk.m3.eclipse.runtime.' + cls, method)
+                      for cls, methods in required_methods.items() for method in methods}
+          reports = sorted(Path('m3/eclipse/core-runtime/target/surefire-reports').glob('TEST-*.xml'))
+          if not reports:
+              raise ValueError('no executed Eclipse product JUnit reports')
+          observed = set()
+          for report in reports:
+              if report.is_symlink() or not report.is_file():
+                  raise ValueError('missing or aliased JUnit report: ' + str(report))
+              suite = ET.parse(report).getroot()
+              cases = suite.findall('testcase')
+              counts = {}
+              for field in ('tests', 'errors', 'failures', 'skipped'):
+                  value = suite.get(field, '')
+                  if not value or any(char not in '0123456789' for char in value):
+                      raise ValueError('invalid JUnit counter ' + field + ': ' + str(report))
+                  counts[field] = int(value)
+              if suite.tag != 'testsuite' or not cases or counts['tests'] != len(cases):
+                  raise ValueError('invalid JUnit suite/count: ' + str(report))
+              if len(list(suite.iter('testcase'))) != len(cases):
+                  raise ValueError('nested JUnit testcase: ' + str(report))
+              if any(counts[field] != 0 for field in ('errors', 'failures', 'skipped')):
+                  raise ValueError('failed or skipped Eclipse test: ' + str(report))
+              if any(node.tag in ('error', 'failure', 'skipped', 'flakyFailure', 'flakyError',
+                                  'rerunFailure', 'rerunError') for node in suite.iter()):
+                  raise ValueError('hidden failure, skip or rerun: ' + str(report))
+              for case in cases:
+                  identity = (case.get('classname', ''), case.get('name', ''))
+                  if any(not part.strip() for part in identity) or identity in observed:
+                      raise ValueError('missing or duplicate JUnit identity: ' + repr(identity))
+                  observed.add(identity)
+          missing = required - observed
+          if missing:
+              raise ValueError('missing required Eclipse tests: ' + repr(sorted(missing)))
+          print('M3_ECLIPSE_PROGRESS_PRODUCT_JUNIT_TESTS',
+                {'required': len(required), 'executed': len(observed), 'suites': len(reports),
+                 'errors': 0, 'failures': 0, 'skipped': 0})
           PY
       - name: Preserve receipts and JUnit reports
         if: always()
@@ -140,5 +241,4 @@ jobs:
           retention-days: 30
           path: |
             proof/
-            m3/eclipse/core-runtime/recipe/target/surefire-reports/
             m3/eclipse/core-runtime/target/surefire-reports/
