@@ -3,6 +3,7 @@
  * One bounded page from a caller-owned decision mask. Java remains the oracle.
  */
 /* Lineage: com.synexia 537b10a9de1f synexia-common/src/main/native/collections/packed_long_mask_page.c blob b65f8a0aaae4 (com.synexia.common.collections.PackedLongMaskPageNative -> jdk.internal.m3.collections.packed.PackedLongMaskPageNative, 1 symbols). JNI names relocated by NATIVE_SYMBOL_RELOCATE v1. */
+#include <string.h>
 #include "packed_selection_jni.h"
 #include "jdk_internal_m3_collections_packed_PackedLongMaskPageNative.h"
 
@@ -47,6 +48,11 @@ Java_jdk_internal_m3_collections_packed_PackedLongMaskPageNative_copyPage0(
     }
     jint remaining = skip, written = 0;
     jint words = (jint)(((int64_t)range + 63) / 64);
+    /* A fully admitted range is one contiguous source span. */
+    if (accepted == range) {
+        memmove(out + offset, a + from + skip, (size_t)needed * sizeof(*out));
+        written = needed;
+    }
     for (jint word = 0; word < words && written < needed; word++) {
         uint64_t lane = (uint64_t)bits[word];
         jint width = range - (word << 6);
