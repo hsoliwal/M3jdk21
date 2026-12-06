@@ -38,6 +38,10 @@ import javax.tools.ToolProvider;
  * Sources are decoded as UTF-8. Syntax errors do not stop the scan: the compiler's error-recovered tree is used.
  */
 public final class JavacAtomScanner implements AtomScanner {
+    /** A scanner. It holds no state, so one instance may scan any number of shards concurrently. */
+    public JavacAtomScanner() {
+    }
+
     @Override
     public String name() {
         return "javac-tree";
