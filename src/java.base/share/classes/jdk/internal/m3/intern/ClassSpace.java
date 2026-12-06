@@ -136,7 +136,7 @@ public final class ClassSpace {
         int[] stagedCp = new int[count];
         int[] stagedNext = new int[count];
         int stageSize = 16;
-        while (stageSize < count) stageSize <<= 1;
+        if (stageSize < count) stageSize = Integer.highestOneBit(count - 1) << 1;
         int[] stagedHeads = new int[stageSize];
         int additional = 0;
         int additionalBytes = 0;
