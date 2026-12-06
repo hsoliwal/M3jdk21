@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
  * <p>Strategy chosen at compile time: {@link #STRATEGY_LITERAL} (pure literal, literal search is
  * the engine), {@link #STRATEGY_DFA} (assertion-free subset: lazy DFA, PikeVM for groups),
  * {@link #STRATEGY_PIKEVM} (subset with {@code ^ $ \A \z \Z}), {@link #STRATEGY_STOCK} (refused
- * syntax: stock {@code java.util.regex} over {@link M3CursorCharSequence}). Immutable and
- * shareable; per-search caches live in {@link M3CursorMatcher}.</p>
+ * syntax: stock {@code java.util.regex} over {@link CursorCharSequence}). Immutable and
+ * shareable; per-search caches live in {@link CursorMatcher}.</p>
  */
 public final class CursorRegex {
     public static final int STRATEGY_LITERAL = 1;
