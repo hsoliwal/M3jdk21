@@ -16,7 +16,7 @@ import java.util.List;
  * x 4 cores x 4 suffixes). Any drift in cardinality, uniqueness or ordering throws, so every
  * consumer that cites {@link #MATRIX_ROOT} is talking about byte-identical inputs. The corpus
  * carries no regex semantics of its own: {@link java.util.regex.Pattern} stays the oracle (see
- * {@link M3RegexOracleHarness}).</p>
+ * {@link RegexOracleHarness}).</p>
  */
 public final class RegexOracleCorpus {
     public static final int REGEX_COUNT = 10_000;
