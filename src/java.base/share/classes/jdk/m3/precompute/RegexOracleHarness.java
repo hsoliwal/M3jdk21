@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Stock {@link java.util.regex.Pattern} outcomes over the frozen {@link M3RegexOracleCorpus},
- * held in {@link M3RegexStringTrialImage} shards, plus a soundness check for match-pruning
+ * Stock {@link java.util.regex.Pattern} outcomes over the frozen {@link RegexOracleCorpus},
+ * held in {@link RegexStringTrialImage} shards, plus a soundness check for match-pruning
  * candidates.
  *
  * <p>The oracle is the JDK: every {@code matches}, {@code lookingAt} and {@code find} cell comes
@@ -81,7 +81,7 @@ public final class RegexOracleHarness {
         this.oracleRoot = oracleRoot;
     }
 
-    /** Compiles the corpus into {@link M3RegexOracleCorpus#SHARD_COUNT} trial images (Java signal provider). */
+    /** Compiles the corpus into {@link RegexOracleCorpus#SHARD_COUNT} trial images (Java signal provider). */
     public static RegexOracleHarness compile(Progress monitor) {
         List<String> expressions = RegexOracleCorpus.expressions();
         List<String> inputs = RegexOracleCorpus.strings();
@@ -197,7 +197,7 @@ public final class RegexOracleHarness {
     }
 
     /**
-     * Prunes through {@link M3RegexShape}: a provable literal, strict prefix, strict suffix or
+     * Prunes through {@link RegexShape}: a provable literal, strict prefix, strict suffix or
      * strict exact shape cannot {@code find} an input that lacks the literal in that position;
      * every general shape is {@code MAY_MATCH}.
      */
