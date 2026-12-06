@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: Apache-2.0
+# Exact #3624 review gate. It builds the pinned product head, not this workflow branch.
+name: 'M3JDK21 #3624 installed mask-window jtreg'
+"on":
+  push:
+    branches: [codex/m3jdk21-hosted-gate-3624-20261206]
+    paths:
+      - '.github/workflows/build-linux.yml'
+      - '.github/workflows/m3-mask-window-installed-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-pinned-jtreg:
+    if: github.repository == 'hsoliwal/M3jdk21' && github.ref == 'refs/heads/codex/m3jdk21-hosted-gate-3624-20261206'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      jar-sha256: ${{ steps.engine.outputs.jar-sha256 }}
+    steps:
+      - name: Checkout original OpenJDK JTReg 8.2.1+1 at its peeled commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: openjdk/jtreg
+          ref: 5afa26a21f06e3f231982f0d0abc50c33d68167c
+          path: jtreg-src
+          persist-credentials: false
+      - name: Build and fingerprint the original engine, with no version-cache substitution
+        id: engine
+        shell: bash
+        working-directory: jtreg-src
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5afa26a21f06e3f231982f0d0abc50c33d68167c
+          CODE_TOOLS_URL_BASE=https://github.com/openjdk bash make/build.sh --jdk "$JAVA_HOME_17_X64"
+          engine=build/images/jtreg
+          "$JAVA_HOME_17_X64/bin/java" -jar "$engine/lib/jtreg.jar" -version
+          test -f "$engine/lib/jtreg.jar"
+          (cd "$engine" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/jtreg-files.sha256"
+          mv "$RUNNER_TEMP/jtreg-files.sha256" "$engine/JTREG_FILES.sha256"
+          printf 'jar-sha256=%s\n' "$(sha256sum "$engine/lib/jtreg.jar" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Upload the engine under the canonical provider's same-run artifact name
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: bundles-jtreg-8.2.1+1
+          path: jtreg-src/build/images/jtreg/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 5
+
+  source-built-linux:
+    needs: prepare-pinned-jtreg
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      source-sha: 513d0e5d3927e3eb6fdad2dc1fef696fb55320fc
+      platform: linux-x64
+      gcc-major-version: '10'
+      debug-levels: '["debug"]'
+      make-target: 'product-bundles test-bundles'
+
+  installed-jtreg:
+    needs: [prepare-pinned-jtreg, source-built-linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      EXPECTED_SOURCE_SHA: 513d0e5d3927e3eb6fdad2dc1fef696fb55320fc
+      JDK_JAVA_SOURCE: src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskWindow.java
+      JDK_C_SOURCE: src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_window.c
+      REGRESSION_PATH: test/jdk/jdk/m3/collections/IndexMaskWindowTwoMaskTest.java
+      JTREG_JAR_SHA256: ${{ needs.prepare-pinned-jtreg.outputs.jar-sha256 }}
+    steps:
+      - name: Checkout the exact #3624 product head
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ env.EXPECTED_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Refuse drift before loading product actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$(git hash-object --no-filters "$JDK_JAVA_SOURCE")" = e5fb8222897777ce84c94196a69a7ad472002389
+          test "$(git hash-object --no-filters "$JDK_C_SOURCE")" = 6a0986fb9619ef79e8a8814a831c4da2e9cdd8d3
+          grep -Fx 'JTREG_VERSION=8.2.1+1' make/conf/github-actions.conf
+          test ! -e "$REGRESSION_PATH"
+      - name: Get original Boot JDK
+        uses: ./.github/actions/get-bootjdk
+        id: bootjdk
+        with:
+          platform: linux-x64
+      - name: Get this run's pinned JTReg
+        uses: ./.github/actions/get-jtreg
+        id: jtreg
+      - name: Get the original source-built debug JDK and test bundles from this run
+        uses: ./.github/actions/get-bundles
+        id: bundles
+        with:
+          platform: linux-x64
+          debug-suffix: '-debug'
+      - name: Verify image identity and execute both checked-JNI modes on the installed JDK
+        shell: bash
+        env:
+          BOOT_JDK: ${{ steps.bootjdk.outputs.path }}
+          JT_HOME: ${{ steps.jtreg.outputs.path }}
+          JDK_IMAGE_DIR: ${{ steps.bundles.outputs.jdk-path }}
+          SYMBOLS_IMAGE_DIR: ${{ steps.bundles.outputs.symbols-path }}
+          TEST_IMAGE_DIR: ${{ steps.bundles.outputs.tests-path }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          unset CLASSPATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS LD_LIBRARY_PATH LD_PRELOAD
+          evidence="$RUNNER_TEMP/m3-mask-window-installed"
+          mkdir "$evidence"
+          [[ "$JTREG_JAR_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          (cd "$JT_HOME" && sha256sum --check JTREG_FILES.sha256) > "$evidence/jtreg-engine-files.log"
+          printf '%s  %s\n' "$JTREG_JAR_SHA256" "$JT_HOME/lib/jtreg.jar" | sha256sum --check > "$evidence/jtreg-engine.log"
+          jdk="$JDK_IMAGE_DIR"
+          native="$jdk/lib/libm3_collections_mask.so"
+          test -x "$jdk/bin/java"
+          test -f "$native"
+          test -d "$TEST_IMAGE_DIR"
+          test -d "$SYMBOLS_IMAGE_DIR"
+          "$jdk/bin/java" --version > "$evidence/java-version.txt" 2> "$evidence/java-version.stderr"
+          grep -Fq "$EXPECTED_SOURCE_SHA" "$evidence/java-version.txt"
+          "$jdk/bin/java" --list-modules > "$evidence/java-modules.txt" 2> "$evidence/java-modules.stderr"
+          grep -Eq '^jdk\.m3\.collections(@|$)' "$evidence/java-modules.txt"
+          sha256sum "$jdk/bin/java" "$jdk/release" "$jdk/lib/modules" "$native" > "$evidence/image.sha256"
+          cp -- "$jdk/release" "$evidence/image-release"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$evidence/source-head-and-tree.txt"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://raw.githubusercontent.com/hsoliwal/M3jdk21/acbc803c529ee9c17f4f5f08e7c84faf687ecf53/$REGRESSION_PATH" \
+            --output "$REGRESSION_PATH"
+          test "$(git hash-object --no-filters "$REGRESSION_PATH")" = 78db74f6cce4a8f834f8fbd8628ee710ff1a80d0
+          printf '%s  %s\n' 9f54eacbf85b9060838af31f4e180fab31685c29f6cec29132ae5b67b3aa829b "$REGRESSION_PATH" \
+            | sha256sum --check > "$evidence/overlay.log"
+          make test-prebuilt "TEST=$REGRESSION_PATH" "BOOT_JDK=$BOOT_JDK" "JT_HOME=$JT_HOME" \
+            "JDK_IMAGE_DIR=$jdk" "SYMBOLS_IMAGE_DIR=$SYMBOLS_IMAGE_DIR" "TEST_IMAGE_DIR=$TEST_IMAGE_DIR" \
+            'JTREG=JAVA_OPTIONS=-XX:-CreateCoredumpOnCrash;VERBOSE=fail,error,time;KEYWORDS=!headful' \
+            > "$evidence/jtreg.stdout" 2> "$evidence/jtreg.stderr"
+          mapfile -d '' reports < <(find build/run-test-prebuilt/test-support -type f -name IndexMaskWindowTwoMaskTest.jtr -print0)
+          test "${#reports[@]}" = 1
+          cp -- "${reports[0]}" "$evidence/IndexMaskWindowTwoMaskTest.jtr"
+          python3 - "$evidence" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path(sys.argv[1])
+          jtr = (root / "IndexMaskWindowTwoMaskTest.jtr").read_text(encoding="utf-8")
+          if not jtr.rstrip().endswith("test result: Passed. Execution successful"):
+              raise SystemExit("Missing successful jtreg result")
+          runs = re.split(r"(?m)^#section:main[ \t]*$", jtr)[1:]
+          if len(runs) != 2:
+              raise SystemExit("Expected one mixed and one interpreted jtreg action")
+          for interpreted, run in zip((False, True), runs):
+              if not re.search(r"(?m)^execStatus=Passed\. Execution successful[ \t]*$", run):
+                  raise SystemExit("jtreg main action failed")
+              if len(re.findall(r"(?m)^INDEX_MASK_TWO_MASK_PASS comparisons=393222[ \t]*$", run)) != 1:
+                  raise SystemExit("Missing or ambiguous genuine comparison result")
+              if "-Xcheck:jni" not in run or ("-Xint" in run) != interpreted:
+                  raise SystemExit("Wrong checked-JNI runtime mode")
+          flags = (r"WARNING[^\n]*(?:JNI|native method)|JNI DETECTED ERROR|"
+                   r"FATAL ERROR in native method|UnsatisfiedLinkError|SIGSEGV|"
+                   r"A fatal error has been detected")
+          diagnostic = root / "jtreg.stderr"
+          errors = [jtr, diagnostic.read_text(encoding="utf-8")]
+          errors += [p.read_text(encoding="utf-8") for p in root.glob("java-*.stderr")]
+          if any(re.search(flags, text, re.I) for text in errors):
+              raise SystemExit("Native/JNI diagnostic detected")
+          PY
+          sha256sum --check "$evidence/image.sha256" > "$evidence/image-recheck.log"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          git diff --quiet HEAD --
+          sha256sum "$evidence/IndexMaskWindowTwoMaskTest.jtr" > "$evidence/jtreg.sha256"
+          printf '%s\n' 'PASS_EXACT_INSTALLED_HEAD_TARGETED_JTREG modes=2 general_release=NOT_PROVEN' | tee "$evidence/status.txt"
+      - name: Retain raw targeted acceptance or failure evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: m3-mask-window-installed-513d0e5
+          path: ${{ runner.temp }}/m3-mask-window-installed/
+          if-no-files-found: ignore
+          retention-days: 14
