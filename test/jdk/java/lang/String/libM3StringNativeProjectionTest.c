@@ -58,3 +58,30 @@ JNIEXPORT jint JNICALL Java_M3StringNativeProjectionTest_projectionMask(
     free(region);
     return result;
 }
+
+JNIEXPORT jboolean JNICALL Java_M3StringNativeProjectionTest_utfRegionEquals(
+        JNIEnv *env, jclass ignored, jstring value, jint start, jint length, jbyteArray expected) {
+    enum { MAX_EXPECTED = 24, GUARD = 0x7e };
+    jbyte wanted[MAX_EXPECTED];
+    char region[MAX_EXPECTED + 3];
+    jsize expected_length = (*env)->GetArrayLength(env, expected);
+    if (expected_length > MAX_EXPECTED) return JNI_FALSE;
+    (*env)->GetByteArrayRegion(env, expected, 0, expected_length, wanted);
+    if ((*env)->ExceptionCheck(env)) return JNI_FALSE;
+
+    memset(region, GUARD, sizeof(region));
+    (*env)->GetStringUTFRegion(env, value, start, length, region + 1);
+    // Let a pending StringIndexOutOfBoundsException reach the Java assertion.
+    if ((*env)->ExceptionCheck(env)) return JNI_FALSE;
+    if (region[0] != GUARD || memcmp(region + 1, wanted, (size_t) expected_length) != 0) {
+        return JNI_FALSE;
+    }
+    // JNI permits an optional trailing NUL; all other guard bytes must remain untouched.
+    if (region[expected_length + 1] != GUARD && region[expected_length + 1] != '\0') {
+        return JNI_FALSE;
+    }
+    for (size_t i = (size_t) expected_length + 2; i < sizeof(region); i++) {
+        if (region[i] != GUARD) return JNI_FALSE;
+    }
+    return JNI_TRUE;
+}
