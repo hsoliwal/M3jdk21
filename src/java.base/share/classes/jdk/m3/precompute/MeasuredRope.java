@@ -10,8 +10,8 @@ import java.util.Objects;
  * Immutable UTF-16 text as a balanced persistent rope whose nodes carry pluggable monoid measures.
  *
  * <p>This is the measured-node contract of the M3 String composition (REGEX_PRECOMPUTE_DESIGN 2b/2d):
- * every node of the tree holds one summary per {@link M3RopeMeasure} registered in its
- * {@link M3RopeArena}, computed once when the node is created. A query over the whole text reads the root
+ * every node of the tree holds one summary per {@link RopeMeasure} registered in its
+ * {@link RopeArena}, computed once when the node is created. A query over the whole text reads the root
  * summary; a range query composes at most two partial leaves with complete subtree summaries; a metric
  * query ({@link #seek}) descends one path. Concatenation, slicing, insertion, removal and replacement are
  * persistent: the receiver is never changed and shares all untouched nodes with the result.</p>
@@ -112,7 +112,7 @@ public final class MeasuredRope implements CharSequence {
 
     /**
      * The smallest UTF-16 offset {@code p} with {@code metric.size(prefix(p)) > target}, or {@link #length()}
-     * when no prefix exceeds it. For {@link M3RopeMeasures#CODE_POINTS}, {@code seek(k) - 1} is the offset of
+     * when no prefix exceeds it. For {@link RopeMeasures#CODE_POINTS}, {@code seek(k) - 1} is the offset of
      * code point {@code k}.
      */
     public int seek(RopeMetric metric, long target) {
