@@ -9,6 +9,14 @@ on:
       - 'm3/collections/qualification/mat_history_source_proof.py'
       - 'm3/collections/qualification/installed_source_drift_audit.py'
       - 'm3/collections/verify_donation.py'
+      - 'm3/collections/m3-donation.json'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261125.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-linear-list-index-bounds.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-bitmap-snapshot-oracle-20261206.tsv'
   workflow_dispatch:
 
 permissions:
@@ -40,12 +48,41 @@ jobs:
             --self-test | tee "$RUNNER_TEMP/m3-mat-public-selftest.log"
           grep -Fx 'M3_PUBLIC_MAT_HISTORY_SELF_TEST_PASS cases=17' \
             "$RUNNER_TEMP/m3-mat-public-selftest.log"
+      - name: Verify the sealed historical proof and its frozen source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          historical_head=e48f465bd1050834e53ad699e1e45c181f867660
+          audit_head=4d3f7fecd57102880bba0086f58a142fb691c8c2
+          historical="$RUNNER_TEMP/m3-mat-public-historical"
+          printf '%s\n' "M3_PRODUCT_HEAD=$(git rev-parse HEAD)" \
+            "M3_HISTORICAL_PROOF_HEAD=$historical_head" \
+            "M3_SOURCE_AUDIT_HEAD=$audit_head" \
+            | tee "$RUNNER_TEMP/m3-mat-public-head.txt"
+          git merge-base --is-ancestor "$historical_head" HEAD
+          git diff --exit-code --no-ext-diff "$audit_head" "$historical_head" -- \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections \
+            test/jdk/jdk/m3/collections test/jdk/jdk/internal/m3/collections
+          git worktree add --detach "$historical" "$historical_head"
+          (
+            cd "$historical"
+            printf '%s\n' \
+              '7a57a4e32ef56d52e3868e746fdbde50e6f9300f349b2a59bbdb978158e42367  m3/collections/qualification/mat_history_source_proof.py' \
+              'cb913d2ab0380a03c2f4ecd102b39a35fd7752552ff82e19897b1fc0f9d06630  m3/collections/qualification/installed_source_drift_audit.py' \
+              '7672a5181f3b70ca51af5faeb82135666250754be090f74342ff7a9daa589482  m3/collections/verify_donation.py' \
+              | sha256sum --strict --check
+          )
+          cmp m3/collections/qualification/mat_history_source_proof.py \
+            "$historical/m3/collections/qualification/mat_history_source_proof.py"
+          sha256sum m3/collections/qualification/installed_source_drift_audit.py \
+            m3/collections/verify_donation.py m3/collections/m3-donation.json \
+            | tee "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Compare reviewed original PR history against exact installed-source inventory
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' "M3_PRODUCT_HEAD=$(git rev-parse HEAD)" \
-            | tee "$RUNNER_TEMP/m3-mat-public-head.txt"
+          cd "$RUNNER_TEMP/m3-mat-public-historical"
           python3 m3/collections/qualification/mat_history_source_proof.py \
             | tee "$RUNNER_TEMP/m3-mat-public-lineage.json"
           grep -Fx 'M3_PUBLIC_MAT_HISTORY_PASS pairs=106 special=3 unresolvedOld=5 otherUnlisted=255 unchangedOriginalVerifier=YES installedAcceptance=HOLD allHistoricalExplained=111 plainRenames=4 providerTransfers=1 residualUnlisted=251 completeUnapproved=592 sourcePreviewJava=2201' \
@@ -68,6 +105,80 @@ jobs:
             "$RUNNER_TEMP/m3-mat-public-lineage.json"
           grep -F '"sourceSetMatchesCurrentCheckout": true' \
             "$RUNNER_TEMP/m3-mat-public-lineage.json"
+      - name: Verify current source custody and its exact historical transition bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 m3/collections/qualification/installed_source_drift_audit.py --current \
+            > "$RUNNER_TEMP/m3-mat-public-current.json" \
+            2> "$RUNNER_TEMP/m3-mat-public-current.log"
+          cat "$RUNNER_TEMP/m3-mat-public-current.log"
+          grep -Fx 'M3_COLLECTION_SOURCE_INVENTORY_PASS source_digest_drift=0 source_missing_or_aliased=0 java_unlisted_in_receipts=0 java_declared_not_in_source_roots=0' \
+            "$RUNNER_TEMP/m3-mat-public-current.log"
+          python3 - "$RUNNER_TEMP" <<'PY' \
+            | tee "$RUNNER_TEMP/m3-mat-public-bridge.log"
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          reports = Path(sys.argv[1])
+          history, _ = json.JSONDecoder().raw_decode(
+              (reports / "m3-mat-public-lineage.json").read_text(encoding="utf-8"))
+          current = json.loads((reports / "m3-mat-public-current.json").read_text(encoding="utf-8"))
+          packet = json.loads(Path("m3/collections/m3-donation.json").read_text(encoding="utf-8"))
+          first = packet["current_source_custody_successor_20261125"]
+          historical_head = "e48f465bd1050834e53ad699e1e45c181f867660"
+          assert history["head"] == first["current_source_commit"] == historical_head
+          assert history["sourceAuditHead"] == "4d3f7fecd57102880bba0086f58a142fb691c8c2"
+          assert history["originalPredecessorRows"] == first["inherited_rows"] == 1957
+          assert history["originalPredecessorSha256"] == first["inherited_composed_manifest_sha256"]
+          assert history["originalPredecessorSha256"] == "10a8b59ab6bf9d48365e89f38c03c244b301ad5e9488d0a8864442b3a2697425"
+          receipt_path = "test/jdk/jdk/m3/collections/installed-source-successor-20261125.tsv"
+          assert first["successor_receipt_root"] == "repository"
+          assert first["successor_receipt"] == receipt_path
+          receipt = Path(receipt_path).read_bytes()
+          receipt_sha = hashlib.sha256(receipt).hexdigest()
+          assert receipt_sha == first["successor_receipt_sha256"]
+          assert receipt_sha == "0fb095162860b18b96a0235c86c1cead116e93759f0fb33940594ffacebcbec3"
+          rows = [line.split("\t") for line in receipt.decode("utf-8").splitlines()]
+          assert len(rows) == len({row[0] for row in rows}) == 592
+          assert all(len(row) == 3 for row in rows)
+          normalized = "".join("\t".join(row) + "\n" for row in sorted(rows))
+          transition_sha = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+          preview = history["sourceOnlyCompletePreview"]
+          assert transition_sha == preview["transitionSha256"]
+          assert transition_sha == "bb73012d7048837517389b327fb562ea16f1930b30b73bcc585c013d3620c4ed"
+          assert preview["unapprovedTransitions"] == first["successor_rows"] == 592
+          assert preview["proposedSourceRows"] == first["resulting_rows"] == 2207
+          assert preview["proposedJavaSourceRows"] == first["exact_java_source_membership"] == 2201
+          assert preview["sha256"] == first["resulting_composed_manifest_sha256"]
+          assert preview["sha256"] == "9b04f49d24c441cc34cd4fafe1540b543595529c00e569869f3dab696d8c2973"
+          assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
+          assert preview["status"] == "UNAPPROVED_DRY_RUN"
+          assert current["status"] == "PASS"
+          assert current["expected"] == current["observed"] == 2220
+          assert current["declared_java"] == 2214
+          assert len(current["source_receipt_chain"]) == 19
+          assert current["source_receipt_chain"][-7:] == [
+              "include_current_source_custody_successor",
+              "include_current_source_custody_successor_20261205",
+              "include_linear_list_set_bounds_successor",
+              "include_conditional_remove_classfile_successor",
+              "include_linear_list_index_bounds_successor",
+              "include_current_source_custody_successor_20261206",
+              "include_bitmap_snapshot_oracle_successor_20261206",
+          ]
+          assert current["source_set_successor_current"] == packet["source_set_successor_current"]
+          assert current["source_set_successor_current"] == "bitmap_snapshot_oracle_successor_20261206"
+          assert current["composed_manifest_sha256"] == packet["bitmap_snapshot_oracle_successor_20261206"]["resulting_composed_manifest_sha256"]
+          assert current["composed_manifest_sha256"] == "72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4"
+          assert not any(current["counts"].values())
+          assert not current["aliased_paths"]
+          print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
+                "currentSourceRows=2220 currentJavaSources=2214 installedAcceptance=HOLD")
+          PY
+          sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,4 +188,8 @@ jobs:
             ${{ runner.temp }}/m3-mat-public-head.txt
             ${{ runner.temp }}/m3-mat-public-selftest.log
             ${{ runner.temp }}/m3-mat-public-lineage.json
+            ${{ runner.temp }}/m3-mat-public-current-inputs.sha256
+            ${{ runner.temp }}/m3-mat-public-current.json
+            ${{ runner.temp }}/m3-mat-public-current.log
+            ${{ runner.temp }}/m3-mat-public-bridge.log
           if-no-files-found: warn

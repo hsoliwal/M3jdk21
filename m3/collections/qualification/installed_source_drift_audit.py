@@ -34,6 +34,16 @@ TRANSITIONS = (
     "include_longlane_required_native_source_successor",
 )
 
+CURRENT_TRANSITIONS = (
+    ("current_source_custody_successor_20261125", "include_current_source_custody_successor"),
+    ("current_source_custody_successor_20261205", "include_current_source_custody_successor_20261205"),
+    ("linear_list_set_bounds_successor", "include_linear_list_set_bounds_successor"),
+    ("conditional_remove_classfile_successor", "include_conditional_remove_classfile_successor"),
+    ("linear_list_index_bounds_successor", "include_linear_list_index_bounds_successor"),
+    ("current_source_custody_successor_20261206", "include_current_source_custody_successor_20261206"),
+    ("bitmap_snapshot_oracle_successor_20261206", "include_bitmap_snapshot_oracle_successor_20261206"),
+)
+
 
 def exact_rows():
     """Replay the same historical source chain and refusal order as the real verifier."""
@@ -66,6 +76,51 @@ def exact_rows():
                 "\\" in path or not path.startswith("m3/collections/") or
                 len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest)):
             raise ValueError("unsafe source identity in sealed receipt chain: " + path)
+    return rows
+
+
+def current_rows(packet=None):
+    """Replay the approved successors over the independent historical ledger."""
+    if packet is None:
+        packet = verifier.read_donation_packet()
+    if (not isinstance(packet, dict) or
+            packet.get("source_set_successor_current") != CURRENT_TRANSITIONS[-1][0]):
+        raise ValueError("current source successor selector drift")
+    if not isinstance(packet.get("installed_source_manifest",
+                                 "qualification/installed-source-enum-set-20261008.tsv"), str):
+        raise ValueError("malformed current source manifest location")
+    rows = exact_rows()
+    previous = "longlane_required_native_source_successor_20261113"
+    composed = hashlib.sha256("".join(path + "\t" + digest + "\n"
+                                      for path, digest in rows).encode("utf-8")).hexdigest()
+    for name, step in CURRENT_TRANSITIONS:
+        record = packet[name]
+        if not isinstance(record, dict):
+            raise ValueError("malformed current source successor: " + name)
+        receipt, receipt_sha, inherited_sha, transitions, result_rows, result_java = (
+            verifier.SOURCE_TRANSITION_SEALS[name])
+        if (record["predecessor_successor"] != previous or
+                record["inherited_rows"] != len(rows) or
+                record["inherited_composed_manifest_sha256"] != composed or
+                composed != inherited_sha):
+            raise ValueError("current source predecessor metadata drift: " + name)
+        if (record["successor_receipt_root"] != "repository" or
+                record["successor_receipt"] != receipt.relative_to(verifier.REPO).as_posix() or
+                record["successor_receipt_sha256"] != receipt_sha or
+                record["successor_rows"] != transitions or
+                record["resulting_rows"] != result_rows or
+                record["exact_java_source_membership"] != result_java):
+            raise ValueError("current source receipt metadata drift: " + name)
+        rows = getattr(verifier, step)(rows)
+        composed = hashlib.sha256("".join(path + "\t" + digest + "\n"
+                                          for path, digest in rows).encode("utf-8")).hexdigest()
+        java_rows = sum(path.endswith(".java") and "/src/" in path for path, _ in rows)
+        if (composed != record["resulting_composed_manifest_sha256"] or
+                len(rows) != result_rows or java_rows != result_java):
+            raise ValueError("current source result metadata drift: " + name)
+        previous = name
+    if verifier.read_donation_packet() != packet:
+        raise ValueError("current source packet changed during replay")
     return rows
 
 
@@ -188,12 +243,15 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--current", action="store_true",
+                        help="compare the approved current successor ledger with installed sources")
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return 0
     try:
-        rows = exact_rows()
+        packet = verifier.read_donation_packet() if args.current else None
+        rows = current_rows(packet) if args.current else exact_rows()
         observed = {}
         aliases = []
         missing = []
@@ -224,7 +282,13 @@ def main():
         report["unlisted_java_postimages"] = unlisted_postimages(
             report["java_unlisted_in_receipts"], guarded_source)
         report["source_receipt_chain"] = list(TRANSITIONS)
-        report["source_manifest_sha256"] = verifier.read_donation_packet()[
+        if args.current:
+            report["source_receipt_chain"].extend(step for _, step in CURRENT_TRANSITIONS)
+            report["source_set_successor_current"] = CURRENT_TRANSITIONS[-1][0]
+            report["composed_manifest_sha256"] = hashlib.sha256(
+                "".join(path + "\t" + digest + "\n" for path, digest in rows).encode("utf-8")
+            ).hexdigest()
+        report["source_manifest_sha256"] = (packet if args.current else verifier.read_donation_packet())[
             "installed_source_manifest_sha256"]
         counts = {
             "source_digest_drift": len(report["source_digest_drift"]),
@@ -235,6 +299,8 @@ def main():
         }
         report["counts"] = counts
         report["status"] = "PASS" if not any(counts.values()) else "HOLD"
+        if args.current and verifier.read_donation_packet() != packet:
+            raise ValueError("current source packet changed during source audit")
         print(json.dumps(report, indent=2, sort_keys=True))
         print("M3_COLLECTION_SOURCE_INVENTORY_" + report["status"] +
               " " + " ".join(k + "=" + str(v) for k, v in counts.items()),

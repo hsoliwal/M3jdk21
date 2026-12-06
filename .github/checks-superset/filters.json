@@ -9944,14 +9944,19 @@
    "key": "m3-index-path-masks-receiver",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java",
-     "test/jdk/jdk/m3/collections/M3IndexPathMasks*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
+     "test/jdk/jdk/m3/collections/IndexPathMasks*",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c",
      "m3/collections/recipe/index-path-masks-20261017/**",
      "m3/collections/verify_donation.py",
      "m3/collections/test_verify_index_path_masks.py",
      "m3/collections/qualification/INDEX_PATH_MASKS_RECEIVER_20261017.md",
-     ".github/workflows/m3-index-path-masks-receiver.yml"
+     ".github/workflows/m3-index-path-masks-receiver.yml",
+     "m3/native/include/m3_jni_core.h",
+     "m3/collections/pom.xml",
+     "m3/arrays/pom.xml",
+     "m3/arrays/src/**",
+     "src/jdk.m3.collections/share/classes/jdk/m3/arrays/**"
     ]
    },
    "push": {
