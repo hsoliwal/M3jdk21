@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Primitive int-to-int linear-probing map with parallel key/value lanes and no entry objects.
@@ -395,15 +396,7 @@ public final class IntIntHashMap {
     }
 
     private static int capacityFor(int expectedSize) {
-        long needed = Math.max(MIN_CAPACITY, (long) Math.ceil(expectedSize / (double) LOAD_FACTOR));
-        if (needed > (1L << 30)) {
-            throw new IllegalArgumentException("expectedSize too large");
-        }
-        int capacity = 1;
-        if (capacity < needed) {
-            capacity = (int) (Long.highestOneBit(needed - 1) << 1);
-        }
-        return capacity;
+        return HashCapacityAtoms.capacityForLoad065(expectedSize);
     }
 
     private static int thresholdFor(int capacity) {

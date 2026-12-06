@@ -16,6 +16,7 @@ package jdk.m3.collections;
 
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Sorted exact-width primitive map with aligned key/value lanes and one movable sparse gap.
@@ -228,8 +229,6 @@ public final class PrimitiveSortedGapMap {
     }
 
     private int capacityFor(int elementCount) {
-        long required = Math.max(2L, (long) Math.ceil(elementCount / (double) loadFactor));
-        if (required > Integer.MAX_VALUE) throw new IllegalArgumentException("collection too large");
-        return (int) required;
+        return HashCapacityAtoms.capacityForLoadFactor(elementCount, loadFactor);
     }
 }

@@ -7,6 +7,7 @@ package jdk.m3.collections;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.NoSuchElementException;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Primitive-int linear-probing hash set with backward-shift deletion and no entry objects.
@@ -241,15 +242,7 @@ public final class IntHashSet implements IntCollection {
     }
 
     private static int capacityFor(int expectedSize) {
-        long needed = Math.max(MIN_CAPACITY, (long) Math.ceil(expectedSize / (double) LOAD_FACTOR));
-        if (needed > (1L << 30)) {
-            throw new IllegalArgumentException("expectedSize too large");
-        }
-        int capacity = 1;
-        if (capacity < needed) {
-            capacity = (int) (Long.highestOneBit(needed - 1) << 1);
-        }
-        return capacity;
+        return HashCapacityAtoms.capacityForLoad065(expectedSize);
     }
 
     private static int thresholdFor(int capacity) {

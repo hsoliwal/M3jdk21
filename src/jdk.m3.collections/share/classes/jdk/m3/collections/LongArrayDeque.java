@@ -11,6 +11,7 @@ import java.util.ConcurrentModificationException;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.function.LongPredicate;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Primitive-long circular deque with JDK-shaped double-ended queue semantics.
@@ -439,13 +440,6 @@ public final class LongArrayDeque implements LongDeque {
     }
 
     private static int tableSizeFor(int requested) {
-        if (requested >= (1 << 30)) {
-            return 1 << 30;
-        }
-        int normalized = Math.max(MIN_CAPACITY, requested);
-        if ((normalized & (normalized - 1)) == 0) {
-            return normalized;
-        }
-        return Integer.highestOneBit(normalized) << 1;
+        return HashCapacityAtoms.tableSizeForMin8(requested);
     }
 }

@@ -7,6 +7,7 @@ package jdk.m3.collections;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.NoSuchElementException;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Primitive-long open-addressed hash set with JDK-shaped set semantics.
@@ -248,15 +249,7 @@ public final class LongHashSet implements LongCollection {
     }
 
     private static int capacityFor(int expectedSize) {
-        if (expectedSize == 0) {
-            return MIN_CAPACITY;
-        }
-        long needed = ((long) expectedSize * LOAD_DENOMINATOR + LOAD_NUMERATOR - 1)
-                / LOAD_NUMERATOR;
-        if (needed > (1L << 30)) {
-            throw new IllegalArgumentException("expectedSize too large");
-        }
-        return tableSizeFor((int) Math.max(MIN_CAPACITY, needed));
+        return HashCapacityAtoms.capacityForLoadTwoThirds(expectedSize);
     }
 
     private static boolean needsGrowth(int occupied, int capacity) {
@@ -264,14 +257,7 @@ public final class LongHashSet implements LongCollection {
     }
 
     private static int tableSizeFor(int requested) {
-        if (requested >= (1 << 30)) {
-            return 1 << 30;
-        }
-        int normalized = Math.max(MIN_CAPACITY, requested);
-        if ((normalized & (normalized - 1)) == 0) {
-            return normalized;
-        }
-        return Integer.highestOneBit(normalized) << 1;
+        return HashCapacityAtoms.tableSizeForMin8(requested);
     }
 
     private static int mix(long value) {

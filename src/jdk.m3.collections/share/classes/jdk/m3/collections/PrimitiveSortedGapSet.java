@@ -17,6 +17,7 @@ package jdk.m3.collections;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.function.LongConsumer;
+import jdk.internal.m3.collections.bits.HashCapacityAtoms;
 
 /**
  * Sorted primitive set with one movable sparse gap.
@@ -201,8 +202,6 @@ public final class PrimitiveSortedGapSet {
     }
 
     private int capacityFor(int elementCount) {
-        long required = Math.max(2L, (long) Math.ceil(elementCount / (double) loadFactor));
-        if (required > Integer.MAX_VALUE) throw new IllegalArgumentException("collection too large");
-        return (int) required;
+        return HashCapacityAtoms.capacityForLoadFactor(elementCount, loadFactor);
     }
 }
