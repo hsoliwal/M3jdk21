@@ -6,7 +6,7 @@
  * @test
  * @summary Preserve dense and pending JNI mask windows, bounds and resumable cursors
  * @modules java.base/jdk.internal.m3
- * @compile --patch-module java.base=${test.src} M3MaskFullWindowTest.java
+ * @compile --patch-module java.base=${test.src} MaskFullWindowTest.java
  * @run main/othervm --patch-module java.base=${test.classes} -Xcheck:jni jdk.internal.m3.MaskFullWindowTest
  * @run main/othervm --patch-module java.base=${test.classes} -Xint -Xcheck:jni jdk.internal.m3.MaskFullWindowTest
  */
