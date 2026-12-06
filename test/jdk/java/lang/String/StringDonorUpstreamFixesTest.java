@@ -5,7 +5,7 @@
 
 /*
  * @test
- * @summary Donor fixes made after commons-lang 3.22.0 and commons-text 1.15.0: repeat(String, int)
+ * @summary Donor fixes made after commons-lang 3.22.0 and commons-text 1.15.0: repeatWithSeparator(String, int)
  *          counts the result exactly, unwrap(String) does not overflow, capitalizeFully and
  *          toCamelCase lower-case in Locale.ROOT (values from the donors' own new tests)
  * @run main/othervm -Xmx256m StringDonorUpstreamFixesTest small
@@ -56,7 +56,7 @@ public class StringDonorUpstreamFixesTest {
             String separator = (String) row[1];
             int count = (Integer) row[2];
             expectThrown("repeat rejects " + count, IllegalArgumentException.class,
-                    () -> text.repeat(separator, count));
+                    () -> text.repeatWithSeparator(separator, count));
         }
         // testRepeatWithSeparatorLengthBoundaries: lengths that fit are no longer rejected (3.22.0
         // rejected the last two). With a small heap the allocation itself fails, which shows the
@@ -64,11 +64,11 @@ public class StringDonorUpstreamFixesTest {
         String separator = "\0".repeat(100);
         for (int count : new int[] {21262213, 21262214, 21262215}) {
             expectThrown("repeat accepts " + count, OutOfMemoryError.class,
-                    () -> "x".repeat(separator, count));
+                    () -> "x".repeatWithSeparator(separator, count));
         }
-        expect("repeat small", "a-a-a", "a".repeat("-", 3));
-        expect("repeat empty this", "--", "".repeat("-", 3));
-        expect("repeat empty separator", "aaa", "a".repeat("", 3));
+        expect("repeat small", "a-a-a", "a".repeatWithSeparator("-", 3));
+        expect("repeat empty this", "--", "".repeatWithSeparator("-", 3));
+        expect("repeat empty separator", "aaa", "a".repeatWithSeparator("", 3));
         // testUnwrapLengthBoundaries
         expect("unwrap ababa", "ababa", "ababa".unwrap("aba"));
         expect("unwrap abaaba", "", "abaaba".unwrap("aba"));
