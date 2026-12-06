@@ -44,7 +44,7 @@ public final class LongLazySegmentTree {
         this.mapping=Objects.requireNonNull(mapping,"mapping");this.compose=Objects.requireNonNull(compose,"compose");
         size=values.length;if(size>(1<<29)) throw new IllegalArgumentException("capacity");
         this.identity=identity;this.actionIdentity=actionIdentity;
-        int b=1;while(b<size)b<<=1;base=b;
+        int b=1;if(b<size)b = Integer.highestOneBit(size - 1) << 1;base=b;
         tree=new long[base*2];tags=new long[base];Arrays.fill(tree,identity);Arrays.fill(tags,actionIdentity);
         System.arraycopy(values,0,tree,base,size);
         for(int i=base-1;i>0;i--)tree[i]=combine.applyAsLong(tree[i*2],tree[i*2+1]);
