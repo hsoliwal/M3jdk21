@@ -231,6 +231,6 @@ public final class OSCapabilities {
     }
 
     private static int checkedPowerOfTwo(int value, int min, int max) {
-        return value >= min && value <= max && (value & (value - 1)) == 0 ? value : 0;
+        return value >= min && value <= max && Integer.bitCount(value) <= 1 ? value : 0;
     }
 }
