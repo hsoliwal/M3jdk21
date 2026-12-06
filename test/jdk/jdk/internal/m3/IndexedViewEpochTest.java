@@ -7,8 +7,8 @@
  * @test
  * @summary Lazy filtered/sorted view binding, index ranges and backing epochs
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3IndexedViewEpochTest
- * @run main/othervm -Xint M3IndexedViewEpochTest
+ * @run main/othervm IndexedViewEpochTest
+ * @run main/othervm -Xint IndexedViewEpochTest
  */
 
 import jdk.internal.m3.IndexedArray;
