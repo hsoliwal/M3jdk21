@@ -1,0 +1,176 @@
+{
+  "schema": "M3_PRODUCT_MERGE_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3582",
+  "product_preimage_revision": "c5dd7d444ad437dfd22253552f485259024005a4",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "699deb201fa9d407c8f346d3a1014a3d1de24004",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20216",
+  "canonical_dataset_commit": "699deb201fa9d407c8f346d3a1014a3d1de24004",
+  "dataset": "tier1-sam-name-compat-20261205",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/tier1-sam-name-compat-20261205",
+  "dataset_tree": "79cd24881c4f54b6f48d6d308ce353355cc7c9ae",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "2b9101270ed954e4785a033d41e2df195ab62999",
+  "recipe_owner_sha256": "8bf26aa2268b686bd98fa6ff63582af46f8dfbc4146f5fb7e4b8eb74dd5b293e",
+  "manifest_git_blob_sha1": "e135edb9d1b93abf09a8fd626624000d5937021b",
+  "manifest_sha256": "eaef8841228a30c788895378e6532bcc0340b0b348599c95bf21268388b13939",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/tier1-sam-name-compat-20261205",
+  "synexia_replay": {
+    "results": 15,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": "src/java.base/share/classes/java/lang/Runnable.java",
+      "before_sha256": "3fb345c86aab0a61fcac191fa861a7281491e3d877dfd8747a89c2c53a347606",
+      "after_sha256": "ab21eb04c059bce292608df3ef3af711ca2f2a8fe5b0d255ed33f231e1bc311f",
+      "before_git_blob_sha1": "76b96085e7c37e6e4fb1cdca1e14c67489190fd1",
+      "after_git_blob_sha1": "a59f08285597ce442c3dd686f12ca99de43e873d",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/concurrent/Callable.java",
+      "before_sha256": "6b1ecf702a9e59b171efcaa28dd18fb72265d2bedbfeb2b8bc9d831a74d4892f",
+      "after_sha256": "a34d20afd039c6d47674f90a585eed8a4b0c6f59ef6c7222a308bc851450afd3",
+      "before_git_blob_sha1": "7cd9b5d7d538b4dffe426cacc9a03651f635e005",
+      "after_git_blob_sha1": "05695f84bbf22a5710ab3d4ef1ab35f3012fcf18",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/concurrent/Executor.java",
+      "before_sha256": "55c76298646cf2498517ee45cbd9bd74b23afcb6c46d0e93553c770922b4361f",
+      "after_sha256": "c2c83239aa6e52b808d2d3653b2cddd5af5108cef429fb3eef4d6738dd4acae5",
+      "before_git_blob_sha1": "932cee9953f2f8ad46c37161fd84abfdd83300f7",
+      "after_git_blob_sha1": "c089e8858f08e4b1b3be6e752065a65dbbfa8935",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/concurrent/ProgressJob.java",
+      "before_sha256": "d2734bcc607b1af8a593387040da53886530a310685a26965a5aa77609aaefc8",
+      "after_sha256": "acd1a06bb16514789978799d4a1c684f3ec03359f040e2eb59920b5c240a8e94",
+      "before_git_blob_sha1": "ea5d302f454e094b5b1ed346104987c7c037b7f8",
+      "after_git_blob_sha1": "66c8006f89827e77f72ba41222ee99466fb16fdf",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/function/Consumer.java",
+      "before_sha256": "df6a6473729f5ea043eef4c367653b6df3879aa9878f8baf7164c1ac28b20070",
+      "after_sha256": "5056225b2bdc5c1d5b59e3cd962abac689c3cc092110d33ad496482d02072877",
+      "before_git_blob_sha1": "ce70c948c156cec71f2280f13a9fb3df2dc8fb9d",
+      "after_git_blob_sha1": "6ed6a8373e047add4865a0279588dbeeb5dee29b",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/function/Function.java",
+      "before_sha256": "d2ce36996dc954f482c016c3938c24277f4b7f3bce5a7467dd50145332c29209",
+      "after_sha256": "d39d9865005719adf184b347969dd4ca95fc23891a102e5aaefa2787b671c57f",
+      "before_git_blob_sha1": "f507d77db8a86fd1678f78b04f16f9251cd7b718",
+      "after_git_blob_sha1": "602caef5dfe30a891b9b9da07445ebc540275827",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "src/java.base/share/classes/java/util/function/Supplier.java",
+      "before_sha256": "c531e6ae0095bf7c3a439a940b352014819a82a642064c39e26315e552ae42e3",
+      "after_sha256": "0dc247775eb34776cdbaa8b4266fbc9a7192b2fb383785c67773681ee3442cab",
+      "before_git_blob_sha1": "9106e38d9cab7a2806690f34f37723854a723316",
+      "after_git_blob_sha1": "fb9787977b401deac5bc998675fb6d5e09490b2c",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/lang/Object/M3AdapterProgress.java",
+      "before_sha256": "8bd6da7debf43c81e55b55dd6399404027f098e96be96c46afc0a7969a9453b5",
+      "after_sha256": "b1d81bb8cd437e49679efd719aa5c5f14d39f38a4dd06854e721700eb7ed4c1d",
+      "before_git_blob_sha1": "17c0e4f83c3142bbede6523058f40d09ebfe4a02",
+      "after_git_blob_sha1": "ff05e2068bd61c4b207c2ac9c5b2d1427eca2c86",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/util/concurrent/ProgressJob/M3ProgressJob.java",
+      "before_sha256": "c8a20e2143ab2a1ab4ca3437ca2bf79c1ab486596247e0aecd6c1cde3b0dd609",
+      "after_sha256": "350b8ea854d159196f8ca49236376d14c1666eea75471121bf31f6654c55b512",
+      "before_git_blob_sha1": "9d8ae731f8b69e7217349a6981ad84ae8c89f863",
+      "after_git_blob_sha1": "16ac083621b1af99bdae4b46e1581fbba0a94152",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/util/concurrent/ProgressJob/M3ProgressOverloads.java",
+      "before_sha256": "9655bd0b4c619cf0e974884f2d1a2a2858ee15d81e05b6e69736313104eb7c44",
+      "after_sha256": "d83f77f379c9a8f6e6d8b351c11c9777012280a3c793434dbda0815b53b5db24",
+      "before_git_blob_sha1": "746c7859abbf2671234a8aeded9816d43dcf07ec",
+      "after_git_blob_sha1": "c6f6dba6697a826c61fed3716ca356eff5676d56",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/util/concurrent/ProgressJob/ProgressDefaultEvolutionTest.java",
+      "before_sha256": "fab992fd5ec280018c96d51d4eac78ce598f76250b844e5dbc856f80a51b3fb5",
+      "after_sha256": "c967007f57690cdfc5e4f0be4071341b0e7ac14384c7654321c10d390049ba26",
+      "before_git_blob_sha1": "97090d44efba68fdc21352b95dcf8dcfc63dcb55",
+      "after_git_blob_sha1": "3b9803ea8cd4ac675bdc00283b1d42949b27ae30",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/util/concurrent/ProgressMonitors/ExecutorProgressCaptureValidation.java",
+      "before_sha256": "542f75bd33a47deafd3f6d999ba4b30723e528cbc7945d543b52b0d8c8312703",
+      "after_sha256": "50ba13c5fb409eddbd17b0283844cb6ebe1e4bfc8a455570ef64028eb82a8e7c",
+      "before_git_blob_sha1": "b199f886edeb5b307160e14f9287916919990663",
+      "after_git_blob_sha1": "9c45f47509c0802edd7d3acea667269af3095af1",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/jdk/java/util/concurrent/ProgressMonitors/ProgressScopeCancellationTest.java",
+      "before_sha256": "3c31ca5334bc503390d1b30ddf6d912a2ef98f7af05c9263dfbe3950ac9a80b2",
+      "after_sha256": "b70d5496d9899abeae88dec81730d330cb6811acaf45cbcca384de5b1412c8ed",
+      "before_git_blob_sha1": "8e4c00306b4b45dd630306bf615d49b006f1e8a6",
+      "after_git_blob_sha1": "0f81f0afe7b8eee5f3699f071ad677a545bfc282",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/langtools/jdk/jshell/CompletionSuggestionTest.java",
+      "before_sha256": "d1c1c198a505a35e93a52a8b1c73e1349e1cf48c92be8b59de9fa7f4336641d6",
+      "after_sha256": "0b4d811dbd496a066df56b9cf0711e67e4350069e54bf5b155dcfb4857a39cef",
+      "before_git_blob_sha1": "73b06a045d1615d9034f7518ef8a40bd32697f14",
+      "after_git_blob_sha1": "a964fded916deed868b525e5b03224c1bde8954b",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    },
+    {
+      "path": "test/langtools/tools/javac/lambda/methodReference/M3MethodRefExactnessCompat.java",
+      "before_sha256": "ABSENT",
+      "after_sha256": "06cf151ea8ba1b4dd1ed5d4376ee79c62676f2542cbe39f61820177185cae1b5",
+      "after_git_blob_sha1": "1784c1a17814ac6afae76677225b5583b05cdbc3",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "recipe_lane": "M3HashPinnedJavaSnapshotRecipe"
+    }
+  ],
+  "product_gates_pending": [
+    "make CONF=linux-x64 JOBS=4 images on this head: the incremental image of the earlier head 727a67c6d3d7 with tier1-jdeps-desktop-20261205 passed; the later heads add or change only the six two-line header notices (comments)",
+    "jtreg test/jdk/java/lang/Object/M3RuntimeCompatibilityHold.java: expected to FAIL (Object declares 7 virtual methods, the test requires 6) until M3jdk21 #3574 (com.synexia dataset #20165) merges; this change does not touch Object",
+    "langtools tier 1 beyond jdk/jshell, tools/javac/lambda and tools/jdeps; jdk tier 1",
+    "hosted product CI on the PR head",
+    "review and merge of hsoliwal/com.synexia#20216"
+  ]
+}

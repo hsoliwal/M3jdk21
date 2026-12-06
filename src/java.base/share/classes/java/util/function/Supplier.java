@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2012, 2013, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-10-17, 2026-10-19, 2026-10-28 and 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK21 default method getScoped.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -50,6 +52,10 @@ public interface Supplier<T> {
     /**
      * Gets a result with a borrowed monitor scoped to the call.
      * The previous binding is restored on exit and the monitor is not completed.
+     * This method is deliberately not an overload of {@link #get()}: a
+     * second {@code get} method would make method references such as
+     * {@code supplier::get} inexact (JLS 15.13.1) and change Java 21 overload
+     * resolution.
      *
      * @param monitor the borrowed monitor
      * @return the supplied result
@@ -58,7 +64,7 @@ public interface Supplier<T> {
      *         observed before or after this operation
      */
     @SuppressWarnings("try")
-    default T get(java.util.concurrent.ProgressMonitor monitor) {
+    default T getScoped(java.util.concurrent.ProgressMonitor monitor) {
         java.util.Objects.requireNonNull(monitor, "monitor");
         final java.util.concurrent.ProgressMonitors.Scope scope =
                 java.util.concurrent.ProgressMonitors.bind(monitor);

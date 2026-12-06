@@ -7,6 +7,7 @@
  */
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
@@ -217,7 +218,8 @@ public class M3StringPrecomputeSearchTest {
         check(coldAfter.owner() == coldBefore.owner(), "cold case source owner unchanged");
         check(coldAfter.coordinate() == coldBefore.coordinate(),
                 "cold case source coordinate unchanged");
-        check(coldAfter.flat() == coldBefore.flat(), "cold case source flat sentinel unchanged");
+        check(coldAfter.flat() == coldBefore.flat(),
+                "cold case source compatibility bytes retain their identity");
         canonicalState(coldLowercase, "cold ROOT ASCII result");
 
         String asciiCase = String.join("", "AbC", "-xYz-123");
@@ -505,6 +507,12 @@ public class M3StringPrecomputeSearchTest {
     }
 
     private static void randomizedCompositions() {
+        char[] leftBoundary = {'\ud83d', '\ud83d', '\ude42', 'a', '\u2003', '\u2003'};
+        char[] rightBoundary = {'\ud83d', '\ud83d', '\ude42', 'a', '\u2003', '\u2002'};
+        check(naiveRegionMatches(leftBoundary, 1, rightBoundary, 0, 5, true),
+                "stock Java 21 surrogate-boundary oracle");
+        check(new String(leftBoundary).regionMatches(true, 1, new String(rightBoundary), 0, 5),
+                "stock Java 21 region parity with an unmatched leading high surrogate");
         Random random = new Random(0x4d33535452494e47L);
         String[] atoms = {
                 "", "a", "bc", " ", "\t", "\n", "\u2003", "\u2002", "\u00e9",
@@ -757,12 +765,24 @@ public class M3StringPrecomputeSearchTest {
     private static CanonicalState canonicalState(String value, String label) throws Exception {
         Field storageField = String.class.getDeclaredField("m3");
         Field flatField = String.class.getDeclaredField("value");
+        Field coderField = String.class.getDeclaredField("coder");
         storageField.setAccessible(true);
         flatField.setAccessible(true);
+        coderField.setAccessible(true);
         Object storage = storageField.get(value);
         check(storage != null, label + " remains canonically backed");
         byte[] flat = (byte[]) flatField.get(value);
-        check(flat.length == 0, label + " has no retained flat payload");
+        int coder = coderField.getByte(value);
+        check(coder == 0 || coder == 1, label + " has a supported compatibility coder");
+        CharSequence spelling = (CharSequence) storage;
+        check(flat != null && flat.length == (spelling.length() << coder),
+                label + " retains exact compatibility storage");
+        ByteBuffer retained = ByteBuffer.wrap(flat).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < spelling.length(); i++) {
+            int unit = coder == 0 ? Byte.toUnsignedInt(retained.get()) : retained.getChar();
+            check(unit == spelling.charAt(i),
+                    label + " retained bytes agree with the canonical unit");
+        }
         Field ownerField = storage.getClass().getDeclaredField("owner");
         Field coordinateField = storage.getClass().getDeclaredField("value");
         ownerField.setAccessible(true);
@@ -942,39 +962,41 @@ public class M3StringPrecomputeSearchTest {
             return true;
         }
 
+        int leftEnd = leftOffset + length;
+        int rightEnd = rightOffset + length;
         int l = leftOffset;
         int r = rightOffset;
-        int remaining = length;
-        while (remaining > 0) {
-            int lc = left[l];
-            int rc = right[r];
-            int lcp = lc;
-            int rcp = rc;
-            int lw = 1;
-            int rw = 1;
-            if (Character.isHighSurrogate((char) lc) && remaining > 1
-                    && Character.isLowSurrogate(left[l + 1])) {
-                lcp = Character.toCodePoint((char) lc, left[l + 1]);
-                lw = 2;
+        while (l < leftEnd && r < rightEnd) {
+            char leftUnit = left[l];
+            char rightUnit = right[r];
+            // A matching code unit advances by one. Only a mismatch consults a
+            // neighboring surrogate, and only within the requested region.
+            if (sameFold(leftUnit, rightUnit)) {
+                l++;
+                r++;
+                continue;
             }
-            if (Character.isHighSurrogate((char) rc) && remaining > 1
-                    && Character.isLowSurrogate(right[r + 1])) {
-                rcp = Character.toCodePoint((char) rc, right[r + 1]);
-                rw = 2;
-            }
-            if (lcp != rcp) {
-                int lu = Character.toUpperCase(lcp);
-                int ru = Character.toUpperCase(rcp);
-                if (lu != ru && Character.toLowerCase(lu) != Character.toLowerCase(ru)) {
-                    return false;
-                }
-            }
-            if (lw != rw) return false;
-            l += lw;
-            r += rw;
-            remaining -= lw;
+            int leftPoint = regionCodePoint(left, leftOffset, leftEnd, l);
+            int rightPoint = regionCodePoint(right, rightOffset, rightEnd, r);
+            if (!sameFold(leftPoint, rightPoint)) return false;
+            l += Character.isHighSurrogate(leftUnit) ? Character.charCount(leftPoint) : 1;
+            r += Character.isHighSurrogate(rightUnit) ? Character.charCount(rightPoint) : 1;
         }
         return true;
+    }
+
+    private static int regionCodePoint(char[] units, int start, int end, int index) {
+        return Character.isLowSurrogate(units[index])
+                ? Character.codePointBefore(units, index + 1, start)
+                : Character.codePointAt(units, index, end);
+    }
+
+    private static boolean sameFold(int left, int right) {
+        if (left == right) return true;
+        int upperLeft = Character.toUpperCase(left);
+        int upperRight = Character.toUpperCase(right);
+        return upperLeft == upperRight
+                || Character.toLowerCase(upperLeft) == Character.toLowerCase(upperRight);
     }
 
     private static char[] naiveReplaceEmpty(char[] source, char[] replacement) {

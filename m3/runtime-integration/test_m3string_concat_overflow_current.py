@@ -62,7 +62,7 @@ class M3StringConcatOverflowCurrentTest(unittest.TestCase):
             verify(self.root)
 
     def test_old_jtreg_to_string_false_boundary_refuses(self) -> None:
-        self.change(JTREG, "expectOutOfMemory(() -> joiner.add(billion)",
+        self.change(JTREG, "expectOutOfMemory(() -> joiner.add(block)",
                     "expectOutOfMemory(joiner::toString")
         with self.assertRaisesRegex(SourceRefusal, "sha256_drift"):
             verify(self.root)

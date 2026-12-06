@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2017, 2018, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * the java.desktop graphs include the M3JDK21 java.management edges.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -71,10 +73,14 @@ public class DotFileTest {
     @DataProvider(name = "modules")
     public Object[][] modules() {
         return new Object[][]{
-            // the edges for each module are printed in lexicographical order
+            // the edges for each module are printed in lexicographical order;
+            // M3JDK21 java.desktop requires transitive java.management for the
+            // native Swing widget viewport (#3313), adding its two edges
             {"java.desktop", List.of("java.datatransfer -> java.base",
                                      "java.desktop -> java.datatransfer",
+                                     "java.desktop -> java.management",
                                      "java.desktop -> java.prefs",
+                                     "java.management -> java.base",
                                      "java.prefs -> java.xml",
                                      "java.xml -> java.base" )
             },
@@ -90,10 +96,13 @@ public class DotFileTest {
     @DataProvider(name = "specVersion")
     public Object[][] specVersion() {
         return new Object[][]{
-             // the edges for each module are printed in lexicographical order
+             // the edges for each module are printed in lexicographical order;
+             // java.management is an M3JDK21 java.desktop API dependency (#3313)
              {"java.desktop", List.of("java.datatransfer -> java.base",
                                       "java.desktop -> java.datatransfer",
+                                      "java.desktop -> java.management",
                                       "java.desktop -> java.xml",
+                                      "java.management -> java.base",
                                       "java.xml -> java.base")
             },
             { "java.sql",    List.of("java.logging -> java.base",

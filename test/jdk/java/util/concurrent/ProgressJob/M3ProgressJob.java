@@ -98,7 +98,7 @@ public final class M3ProgressJob {
                     return status;
                 }
             };
-            check(job.call(supplied) == status, "result identity");
+            check(job.callScoped(supplied) == status, "result identity");
             check(ProgressMonitors.current() == outer, "outer scope restored after success");
             check(supplied.work.get() == 3, "body can report progress");
             check(supplied.begins.get() == 0 && supplied.finishes.get() == 0, "borrowed lifecycle retained");
@@ -140,7 +140,7 @@ public final class M3ProgressJob {
             }
         };
         try {
-            failure.call(monitor);
+            failure.callScoped(monitor);
             throw new AssertionError("expected checked exception");
         } catch (IOException actual) {
             check(actual == checked, "checked exception retained even if body cancels then throws");
@@ -157,7 +157,7 @@ public final class M3ProgressJob {
                 }
             };
             try {
-                task.call(ProgressMonitor.NONE);
+                task.callScoped(ProgressMonitor.NONE);
                 throw new AssertionError("expected throwable");
             } catch (Throwable actual) {
                 check(actual == expected, "unchecked throwable identity");
@@ -168,7 +168,7 @@ public final class M3ProgressJob {
             @Override protected Object run(ProgressMonitor ignored) { bodies.incrementAndGet(); return new Object(); }
         };
         try {
-            success.call(monitor);
+            success.callScoped(monitor);
             throw new AssertionError("expected pre-cancellation");
         } catch (CancellationException actual) {
             check(actual == monitor.marker, "pre-cancellation exception identity");
@@ -181,7 +181,7 @@ public final class M3ProgressJob {
             }
         };
         try {
-            cancels.call(after);
+            cancels.callScoped(after);
             throw new AssertionError("expected post-cancellation");
         } catch (CancellationException actual) {
             check(actual == after.marker, "post-cancellation replaces returned value by existing contract");
@@ -190,14 +190,14 @@ public final class M3ProgressJob {
         check(after.finishes.get() == 0, "cancellation does not finish borrowed monitor");
         check(ProgressMonitors.current() == global, "scope restored after cancellations");
         try {
-            success.call(null);
+            success.callScoped(null);
             throw new AssertionError("expected null-monitor rejection");
         } catch (NullPointerException expected) {
             check(bodies.get() == 1, "null monitor rejected before body");
         }
         Thread.currentThread().interrupt();
         try {
-            success.call(ProgressMonitor.NONE);
+            success.callScoped(ProgressMonitor.NONE);
             throw new AssertionError("expected interruption cancellation");
         } catch (CancellationException expected) {
             check(Thread.currentThread().isInterrupted(), "interrupt status preserved");
@@ -223,7 +223,7 @@ public final class M3ProgressJob {
         Object result = new Object();
         Monitor monitor = new Monitor();
         ProgressJob<Object> job = constant(result);
-        FutureTask<Object> future = new FutureTask<>(() -> job.call(monitor));
+        FutureTask<Object> future = new FutureTask<>(() -> job.callScoped(monitor));
         executor.execute(future);
         check(future.get(15, TimeUnit.SECONDS) == result, "ordinary Executor/FutureTask result identity");
         IOException failure = new IOException("future checked identity");
@@ -233,18 +233,18 @@ public final class M3ProgressJob {
                 throw failure;
             }
         };
-        FutureTask<Object> failed = new FutureTask<>(() -> throwsChecked.call(monitor));
+        FutureTask<Object> failed = new FutureTask<>(() -> throwsChecked.callScoped(monitor));
         executor.execute(failed);
         expectedFutureFailure(failed, failure);
         monitor.cancel();
-        FutureTask<Object> preCancelled = new FutureTask<>(() -> job.call(monitor));
+        FutureTask<Object> preCancelled = new FutureTask<>(() -> job.callScoped(monitor));
         executor.execute(preCancelled);
         expectedFutureFailure(preCancelled, monitor.marker);
         check(ProgressMonitors.current() == global, "direct Executor scope restored");
 
         FutureTask<Object> outside = new FutureTask<>(job);
         try {
-            executor.execute(outside, monitor);
+            executor.executeMonitored(outside, monitor);
             throw new AssertionError("expected outer-wrapper cancellation");
         } catch (CancellationException actual) {
             check(actual == monitor.marker, "outer-wrapper counterexample observed");
