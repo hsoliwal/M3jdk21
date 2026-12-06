@@ -571,9 +571,23 @@ public final class RowTree extends AbstractList<RowTreeItem> implements RowIndex
 		items[slot] = null;
 		weights[slot] = 0;
 		if (freeCount == free.length) {
-			free = Arrays.copyOf(free, Math.max(8, free.length * 2));
+			free = Arrays.copyOf(free, Math.max(8, newLength(free.length, 1, free.length)));
 		}
 		free[freeCount++] = slot;
+	}
+
+	//FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+	private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+		int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+		if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+			return prefLength;
+		}
+		int minLength = oldLength + minGrowth;
+		if (minLength < 0) { // overflow
+			throw new OutOfMemoryError(
+					"Required array length " + oldLength + " + " + minGrowth + " is too large");
+		}
+		return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
 	}
 
 	private void ensureCapacity(final int slots) {
