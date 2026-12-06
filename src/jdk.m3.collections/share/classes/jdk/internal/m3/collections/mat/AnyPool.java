@@ -140,7 +140,7 @@ public final class AnyPool {
         long required = Math.max(2L, 2L * hashes.length);
         if (required > (1L << 30)) throw new IllegalArgumentException("pool too large");
         int capacity = 2;
-        while (capacity < required) capacity <<= 1;
+        if (capacity < required) capacity = (int) (Long.highestOneBit(required - 1) << 1);
         int[] slots = new int[capacity];
         for (int id = 0; id < hashes.length; id++) {
             int slot = Hash.mix(Hash.fold32(hashes[id])) & (capacity - 1);
