@@ -27,8 +27,8 @@ final class PackedSupport {
             throw new IllegalArgumentException("capacity too large");
         }
         int capacity = 2;
-        while (capacity < needed) {
-            capacity <<= 1;
+        if (capacity < needed) {
+            capacity = (int) (Long.highestOneBit(needed - 1) << 1);
         }
         return capacity;
     }
