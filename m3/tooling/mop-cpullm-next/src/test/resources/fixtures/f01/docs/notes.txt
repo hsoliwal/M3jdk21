@@ -1,0 +1,3 @@
+Retrieval uses BM25. The index is persistent.
+
+Synthesis is deterministic and never calls a model.

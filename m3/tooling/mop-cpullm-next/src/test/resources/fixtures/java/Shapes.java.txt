@@ -1,0 +1,40 @@
+package a.b;
+
+import java.util.*;
+import static java.util.Objects.requireNonNull;
+
+/**
+ * Sealed shapes.
+ * @since 1
+ */
+public sealed interface Shapes permits Shapes.Circle, Shapes.Square {
+    double PI_ISH = 3.14f;
+
+    /** Circle record. */
+    record Circle(double r) implements Shapes {
+        public Circle {
+            if (r < 0) throw new IllegalArgumentException("negative: " + r);
+        }
+        double area() { return Math.PI * r * r; }
+    }
+
+    final class Square implements Shapes, Comparable<Square> {
+        private final int side, other = 0x1F_FF;
+        static { System.loadLibrary("x"); }
+        { init(); }
+        private void init() { }
+        @Override @SuppressWarnings({"unchecked", "rawtypes"})
+        public int compareTo(Square o) { return Integer.compare(side, o.side); }
+        Square(int side) { this.side = side; Runnable r = new Runnable() { public void run() { } }; }
+        String text() { return """
+            text block "quoted" \u00e9
+            """; }
+        <T extends Comparable<? super T>> List<Map<String, List<T>>> generic(T... values) throws java.io.IOException { return null; }
+    }
+
+    enum Color { RED, GREEN("g"), BLUE { int x() { return 1; } };
+        Color() { } Color(String s) { }
+    }
+
+    @interface Marker { String value() default "m"; int[] ids() default {1, 2}; }
+}
