@@ -34,7 +34,7 @@ import static jdk.internal.m3.hash.Util.*;
  * Hash function producing {@code long}-valued result from byte sequences of any length and
  * a plenty of different sources which "feels like byte sequences". Except {@link
  * #hashBytes(byte[])}, {@link #hashBytes(ByteBuffer)} (with their "sliced" versions) and
- * {@link #hashMemory(long, long)} methods, which actually accept byte sequences, notion of byte
+ * {@code hashMemory(long, long)} methods, which actually accept byte sequences, notion of byte
  * sequence is defined as follows:
  * <ul>
  *     <li>For methods accepting arrays of Java primitives, {@code String}s and
@@ -461,7 +461,7 @@ public abstract class LongHashFunction implements Serializable {
      * Returns the hash code for the specified subsequence of the given {@code byte} array.
      *
      * <p>Default implementation delegates to {@link #hash(Object, Access, long, long)} method
-     * using {@linkplain Access#unsafe() unsafe} {@code Access}.
+     * using {@code unsafe} {@code Access}.
      *
      * @param input the array to read bytes from
      * @param off index of the first {@code byte} in the subsequence to hash
@@ -528,7 +528,7 @@ public abstract class LongHashFunction implements Serializable {
      * underlying {@code char} array.
      *
      * <p>Default implementation could either delegate to {@link #hash(Object, Access, long, long)}
-     * using {@link Access#toNativeCharSequence()}, or to {@link #hashChars(char[], int, int)}.
+     * using {@link Access#toNativeCharSequence()}, or to {@code hashChars(char[], int, int)}.
      *
      * @param input the string which bytes to hash
      * @param off index of the first {@code char} in the subsequence to hash
@@ -555,7 +555,7 @@ public abstract class LongHashFunction implements Serializable {
      * {@code StringBuilder}'s underlying {@code char} array.
      *
      * <p>Default implementation could either delegate to {@link #hash(Object, Access, long, long)}
-     * using {@link Access#toNativeCharSequence()}, or to {@link #hashChars(char[], int, int)}.
+     * using {@link Access#toNativeCharSequence()}, or to {@code hashChars(char[], int, int)}.
      *
      * @param input the string builder which bytes to hash
      * @param off index of the first {@code char} in the subsequence to hash
