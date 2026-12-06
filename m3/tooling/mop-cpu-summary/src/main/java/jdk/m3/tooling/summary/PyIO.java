@@ -4,9 +4,7 @@ package jdk.m3.tooling.summary;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
-import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,15 +34,45 @@ public final class PyIO {
         return in.readAllBytes();
     }
 
-    /** @return UTF-8 decoded text under the policy */
+    /**
+     * CPython's UTF-8 decoder: each maximal invalid subpart (Unicode Table 3-7 ranges) becomes one
+     * U+FFFD ({@code replace}), is dropped ({@code ignore}) or fails ({@code strict}).
+     *
+     * @param bytes encoded text
+     * @param errors error policy
+     * @return decoded text
+     * @throws CharacterCodingException for invalid input under {@link Errors#STRICT}
+     */
     public static String decode(byte[] bytes, Errors errors) throws CharacterCodingException {
-        CodingErrorAction action = switch (errors) {
-            case STRICT -> CodingErrorAction.REPORT;
-            case REPLACE -> CodingErrorAction.REPLACE;
-            case IGNORE -> CodingErrorAction.IGNORE;
-        };
-        return StandardCharsets.UTF_8.newDecoder().onMalformedInput(action).onUnmappableCharacter(action)
-                .replaceWith("�").decode(ByteBuffer.wrap(bytes)).toString();
+        StringBuilder out = new StringBuilder(bytes.length);
+        int i = 0;
+        while (i < bytes.length) {
+            int lead = bytes[i] & 0xff;
+            int need = lead < 0x80 ? 0 : lead >= 0xc2 && lead <= 0xdf ? 1 : lead >= 0xe0 && lead <= 0xef ? 2
+                    : lead >= 0xf0 && lead <= 0xf4 ? 3 : -1;
+            int cp = need <= 0 ? lead : lead & (0x3f >> need);
+            int j = i + 1;
+            boolean valid = need >= 0;
+            for (int k = 0; valid && k < need; k++, j++) {
+                int lo = k == 0 && lead == 0xe0 ? 0xa0 : k == 0 && lead == 0xf0 ? 0x90 : 0x80;
+                int hi = k == 0 && lead == 0xed ? 0x9f : k == 0 && lead == 0xf4 ? 0x8f : 0xbf;
+                valid = j < bytes.length && (bytes[j] & 0xff) >= lo && (bytes[j] & 0xff) <= hi;
+                cp = valid ? cp << 6 | bytes[j] & 0x3f : cp;
+            }
+            if (valid) {
+                out.appendCodePoint(cp);
+                i = j;
+                continue;
+            }
+            if (errors == Errors.STRICT) {
+                throw new CharacterCodingException();
+            }
+            if (errors == Errors.REPLACE) {
+                out.append('\uFFFD');
+            }
+            i = Math.max(i + 1, j - 1);
+        }
+        return out.toString();
     }
 
     /**

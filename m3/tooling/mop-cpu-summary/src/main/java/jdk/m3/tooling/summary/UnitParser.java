@@ -28,7 +28,7 @@ public final class UnitParser {
     static final Pattern TABLE_RULE_RE = PyRegex.compile("^" + S + "*\\|?" + S + "*:?-{3,}:?" + S + "*(?:\\|" + S
             + "*:?-{3,}:?" + S + "*)+\\|?" + S + "*$");
     static final Pattern RULE_RE = PyRegex.compile("^" + S + "*[-=]{3,}" + S + "*$");
-    static final Pattern SENTENCE_END_RE = PyRegex.compile("[.!?](?=(?:[\"')\\]}»”’]*)(?:" + S
+    static final Pattern SENTENCE_END_RE = PyRegex.compile("[.!?](?=(?:[\"')\\]}\u00bb\u201d\u2019]*)(?:" + S
             + "+|$))");
 
     private final String text;

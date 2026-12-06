@@ -19,9 +19,9 @@ public final class TextUnits {
     static final Pattern TITLE_HEADER = PyRegex.compile("^" + S + "{0,3}(?<hashes>#{1,6})" + S + "+(?<title>.*)");
     static final Pattern NUMBERED_ITEM = PyRegex.compile("^" + S + "*(?<marker>(?:" + D + "+[.)]|" + D
             + "+\\)|[A-Za-z]\\.|[ivxIVX]+\\.)" + S + "+)(?<text>.+)");
-    static final Pattern BULLET_ITEM = PyRegex.compile("^" + S + "*(?<marker>[-*+•])" + S + "+(?<text>.+)");
+    static final Pattern BULLET_ITEM = PyRegex.compile("^" + S + "*(?<marker>[-*+\u2022])" + S + "+(?<text>.+)");
     static final Pattern LIST_MARKER = PyRegex.compile("^" + S + "*(?<marker>(?:\\[[^\\]]+\\]|[0-9]+[.)]|" + D
-            + "+\\)|[a-zA-Z]\\.|[-*+•])" + S + "+)(?<text>.+)");
+            + "+\\)|[a-zA-Z]\\.|[-*+\u2022])" + S + "+)(?<text>.+)");
     static final Pattern TAG_START = PyRegex.compile("\\[(?<name>[^\\]\\r\\n]+)\\]");
     static final Pattern SENTENCE = PyRegex.compile("(?<=[.!?])" + S + "+(?=[A-Z0-9])");
     static final Pattern WS_RUN = PyRegex.compile(S + "+");

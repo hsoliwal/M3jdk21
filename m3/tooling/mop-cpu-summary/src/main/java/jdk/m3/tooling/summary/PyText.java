@@ -124,7 +124,7 @@ public final class PyText {
 
     /**
      * {@code s.splitlines(keepends)}: breaks at {@code \n \r \r\n \x0b \x0c \x1c \x1d \x1e \x85
-     *    }.
+     * \u2028 \u2029}.
      */
     public static List<String> splitlines(String s, boolean keepends) {
         List<String> out = new ArrayList<>();
