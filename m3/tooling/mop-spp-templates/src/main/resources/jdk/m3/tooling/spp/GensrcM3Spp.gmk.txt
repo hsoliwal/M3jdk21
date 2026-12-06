@@ -1,0 +1,132 @@
+#
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Hitesh Soliwal and contributors
+#
+
+# PROPOSAL (TmOP lane @LANE@; not applied). Spp primitive specialisation for M3
+# modules, modelled on make/modules/java.base/gensrc/GensrcBuffer.gmk (type table and variable
+# names) and make/modules/java.base/gensrc/GensrcVarHandles.gmk (TOOL_SPP -nel: lines outside the
+# selected #if branch are dropped, so a template reproduces a hand-written file byte for byte).
+#
+# Behavioural neutrality is source identity: every class generated through this file was proven
+# sha256-identical to the hand-written source it replaces (REGEN_PROOF.tsv), so javac compiles the
+# same bytes as before.
+
+################################################################################
+# Type table. GensrcBuffer.gmk names: type, Type, fulltype, Fulltype, x, Streamtype, streamtype,
+# keys <type>, integralType, floatingPointType; GensrcVarHandles.gmk key ShorterThanInt.
+# M3 additions: TYPE (PrimitiveKind constant spelling) and key ArraysStream
+# (java.util.Arrays.stream($type$[]) exists, i.e. int, long, double).
+# Param 1 - Variable prefix
+# Param 2 - Primitive type
+define M3SppTypeTable
+  $1_type := $2
+  ifeq ($2, byte)
+    $1_x := b
+    $1_Type := Byte
+    $1_fulltype := byte
+    $1_Fulltype := Byte
+    $1_TYPE := BYTE
+    $1_Streamtype := Int
+    $1_keys := byte integralType ShorterThanInt
+  endif
+  ifeq ($2, short)
+    $1_x := s
+    $1_Type := Short
+    $1_fulltype := short
+    $1_Fulltype := Short
+    $1_TYPE := SHORT
+    $1_Streamtype := Int
+    $1_keys := short integralType ShorterThanInt
+  endif
+  ifeq ($2, char)
+    $1_x := c
+    $1_Type := Char
+    $1_fulltype := character
+    $1_Fulltype := Character
+    $1_TYPE := CHAR
+    $1_Streamtype := Int
+    $1_keys := char integralType ShorterThanInt
+  endif
+  ifeq ($2, int)
+    $1_x := i
+    $1_Type := Int
+    $1_fulltype := integer
+    $1_Fulltype := Integer
+    $1_TYPE := INT
+    $1_Streamtype := Int
+    $1_keys := int integralType ArraysStream
+  endif
+  ifeq ($2, long)
+    $1_x := l
+    $1_Type := Long
+    $1_fulltype := long
+    $1_Fulltype := Long
+    $1_TYPE := LONG
+    $1_Streamtype := Long
+    $1_keys := long integralType ArraysStream
+  endif
+  ifeq ($2, float)
+    $1_x := f
+    $1_Type := Float
+    $1_fulltype := float
+    $1_Fulltype := Float
+    $1_TYPE := FLOAT
+    $1_Streamtype := Double
+    $1_keys := float floatingPointType
+  endif
+  ifeq ($2, double)
+    $1_x := d
+    $1_Type := Double
+    $1_fulltype := double
+    $1_Fulltype := Double
+    $1_TYPE := DOUBLE
+    $1_Streamtype := Double
+    $1_keys := double floatingPointType ArraysStream
+  endif
+  ifeq ($$($1_Type), )
+    $$(error M3SppTypeTable: unsupported primitive type '$2')
+  endif
+endef
+
+################################################################################
+# Setup a rule that generates one class of $(MODULE) from one Spp template.
+# Param 1 - Unique rule name
+# Param 2 - Template, relative to $(MODULE_SRC)/share/classes
+# Param 3 - Generated class, relative to the package root of the module gensrc directory
+# Param 4 - Primitive type
+# Param 5 - Per-file Spp data arguments (e.g. -Dblob=<lineage blob>), may be empty
+#
+# The gensrc root precedes share/classes in FindModuleSrcDirs and SetupJavaCompilation keeps the
+# first duplicate, so a stale hand-written copy would be silently shadowed: fail instead.
+# (EXCLUDE_FILES cannot be used to drop the copy: its %<file> pattern also drops the generated one.)
+define SetupM3SppGen
+  $(call M3SppTypeTable,$1,$(strip $4))
+  $1_SRC := $(MODULE_SRC)/share/classes/$(strip $2)
+  $1_DST := $(SUPPORT_OUTPUTDIR)/gensrc/$(MODULE)/$(strip $3)
+
+  ifneq ($(wildcard $(MODULE_SRC)/share/classes/$(strip $3)), )
+    $$(error $(MODULE): $(strip $3) is generated from $(strip $2); remove the hand-written copy)
+  endif
+
+  $$($1_DST): $$($1_SRC) $(BUILD_TOOLS_JDK)
+	$$(call LogInfo, Generating $(strip $3))
+	$$(call MakeTargetDir)
+	$(RM) $$@ $$@.tmp
+	$(TOOL_SPP) -nel -i$$($1_SRC) -o$$@.tmp \
+	    $$(addprefix -K, $$($1_keys)) \
+	    -Dtype=$$($1_type) -DType=$$($1_Type) -Dfulltype=$$($1_fulltype) \
+	    -DFulltype=$$($1_Fulltype) -Dx=$$($1_x) -DTYPE=$$($1_TYPE) \
+	    -DStreamtype=$$($1_Streamtype) $(strip $5)
+        # Spp writes line.separator; keep LF on Windows build hosts so the output stays
+        # byte-identical to the proven sources everywhere.
+        ifeq ($(OPENJDK_BUILD_OS), windows)
+	  $(TR) -d '\r' < $$@.tmp > $$@.lf
+	  $(MV) $$@.lf $$@.tmp
+        endif
+	$(MV) $$@.tmp $$@
+
+  GENSRC_M3_SPP += $$($1_DST)
+endef
+
+################################################################################
