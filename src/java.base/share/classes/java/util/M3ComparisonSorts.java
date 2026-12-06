@@ -73,8 +73,8 @@ final class M3ComparisonSorts {
             case BITONIC -> bitonicSort(a, 0, a.length, true, c);
             case ODD_EVEN_MERGE -> {
                 long wires = 1;
-                while (wires < a.length) {
-                    wires <<= 1;
+                if (wires < a.length) {
+                    wires = Long.highestOneBit(a.length - 1) << 1;
                 }
                 oddEvenMergeSort(a, 0, wires, c);
             }
