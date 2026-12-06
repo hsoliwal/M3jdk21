@@ -4,10 +4,10 @@
  * @test
  * @summary M3JDK 21 JDK-owned primitive row/state-mask JNI scanner retains Java scalar behavior
  * @modules java.base/jdk.internal.m3
- * @run main/othervm -Xint M3IndexMaskWindowJniTest
- * @run main/othervm -Xint M3IndexMaskWindowJniTest native
- * @run main/othervm -Xmixed M3IndexMaskWindowJniTest
- * @run main/othervm -Xmixed M3IndexMaskWindowJniTest native
+ * @run main/othervm -Xint IndexMaskWindowJniTest
+ * @run main/othervm -Xint IndexMaskWindowJniTest native
+ * @run main/othervm -Xmixed IndexMaskWindowJniTest
+ * @run main/othervm -Xmixed IndexMaskWindowJniTest native
  */
 import jdk.internal.m3.IndexMaskWindow;
 

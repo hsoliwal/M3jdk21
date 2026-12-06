@@ -2,7 +2,7 @@
  * @test
  * @summary Immutable byte atoms share private backing through array offsets
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3ByteSlicesTest
+ * @run main/othervm ByteSlicesTest
  */
 
 import jdk.internal.m3.ByteSlices;

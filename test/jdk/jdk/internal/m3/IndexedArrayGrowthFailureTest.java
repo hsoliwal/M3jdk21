@@ -7,10 +7,10 @@
  * @modules java.base/jdk.internal.m3:+open
  *          java.base/jdk.internal.org.objectweb.asm
  *          java.instrument
- * @build M3IndexedArrayGrowthAgent M3IndexedArrayGrowthFault
- * @run driver M3IndexedArrayGrowthFailureTest build-agent
- * @run main/othervm -Xint --add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED -javaagent:M3IndexedArrayGrowthAgent.jar=M3IndexedArrayGrowthHook.jar M3IndexedArrayGrowthFailureTest
- * @run main/othervm -Xmixed --add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED -javaagent:M3IndexedArrayGrowthAgent.jar=M3IndexedArrayGrowthHook.jar M3IndexedArrayGrowthFailureTest
+ * @build IndexedArrayGrowthAgent IndexedArrayGrowthFault
+ * @run driver IndexedArrayGrowthFailureTest build-agent
+ * @run main/othervm -Xint --add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED -javaagent:M3IndexedArrayGrowthAgent.jar=M3IndexedArrayGrowthHook.jar IndexedArrayGrowthFailureTest
+ * @run main/othervm -Xmixed --add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED -javaagent:M3IndexedArrayGrowthAgent.jar=M3IndexedArrayGrowthHook.jar IndexedArrayGrowthFailureTest
  */
 
 import java.io.InputStream;
@@ -219,20 +219,20 @@ public final class IndexedArrayGrowthFailureTest {
         Path classes = Path.of(System.getProperty("test.classes", "."));
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
-        manifest.getMainAttributes().putValue("Premain-Class", "M3IndexedArrayGrowthAgent");
+        manifest.getMainAttributes().putValue("Premain-Class", "IndexedArrayGrowthAgent");
         try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(
                 Path.of("M3IndexedArrayGrowthAgent.jar")), manifest);
              Stream<Path> entries = Files.list(classes)) {
             for (Path entry : entries.filter(path -> path.getFileName().toString()
-                    .startsWith("M3IndexedArrayGrowthAgent") && path.toString().endsWith(".class")).sorted().toList()) {
+                    .startsWith("IndexedArrayGrowthAgent") && path.toString().endsWith(".class")).sorted().toList()) {
                 jar.putNextEntry(new JarEntry(entry.getFileName().toString()));
                 Files.copy(entry, jar);
                 jar.closeEntry();
             }
         }
         try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(Path.of("M3IndexedArrayGrowthHook.jar")))) {
-            jar.putNextEntry(new JarEntry("M3IndexedArrayGrowthFault.class"));
-            try (InputStream bytes = Files.newInputStream(classes.resolve("M3IndexedArrayGrowthFault.class"))) {
+            jar.putNextEntry(new JarEntry("IndexedArrayGrowthFault.class"));
+            try (InputStream bytes = Files.newInputStream(classes.resolve("IndexedArrayGrowthFault.class"))) {
                 bytes.transferTo(jar);
             }
             jar.closeEntry();
