@@ -671,9 +671,9 @@ public final class MIndexClassPool {
   private static int tableCapacity(int expected) {
     long required = Math.max(2L, (long) Math.ceil(Math.max(1, expected) / LOAD));
     int capacity = 2;
-    while (capacity < required) {
-      if (capacity >= MAX_TABLE_CAPACITY) throw new IllegalStateException("class table too large");
-      capacity <<= 1;
+    if (capacity < required) {
+      if (required > MAX_TABLE_CAPACITY) throw new IllegalStateException("class table too large");
+      capacity = (int) (Long.highestOneBit(required - 1) << 1);
     }
     return capacity;
   }
