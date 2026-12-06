@@ -155,8 +155,8 @@ public final class LongLongIndexedSortedView {
         Objects.requireNonNull(backend, "backend");
         IndexMaskCompactor.validate(alignedStates, size(), requiredMask);
         if (backend == IndexMaskCompactor.Backend.NATIVE_REQUIRED) {
-            int[] selected = IndexMaskCompactor.select(
-                    Arrays.copyOfRange(order, from, to), alignedStates, requiredMask, backend);
+            int[] selected = IndexMaskCompactor.selectNativeRange(
+                    order, from, size(), alignedStates, requiredMask);
             return new LongLongIndexedSortedView(keys, values, selected, 0, selected.length);
         }
         int n = IndexMaskCompactor.selectedCount(alignedStates, requiredMask);
