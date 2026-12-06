@@ -154,11 +154,15 @@ public final class IndexMaskWindow {
     /** Single primitive scan atom used by the legacy and bounded Java paths. */
     private static long scanRangeJava(int[] rows, byte[] states, int first, int end,
             int required, int excluded, int[] output, int outputOffset, int limit) {
+        // Public entry points already dispatch overlap; retain scanJava's direct
+        // callers' no-match semantics too. Combine only disjoint constraints.
+        if ((required & excluded) != 0) return pack(limit > 0 ? end : first, 0);
+        int constrained = required | excluded;
         int next = first;
         int copied = 0;
         while (next < end && copied < limit) {
             int flags = states[next] & 0xff;
-            if ((flags & required) == required && (flags & excluded) == 0) {
+            if ((flags & constrained) == required) {
                 output[outputOffset + copied++] = rows[next];
             }
             next++;
