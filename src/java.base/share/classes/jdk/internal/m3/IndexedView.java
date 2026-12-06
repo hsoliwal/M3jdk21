@@ -29,7 +29,8 @@ import java.util.function.Predicate;
  * index window and backing version without copying or pinning an old index
  * array after the root view refreshes.
  */
-final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
+final class IndexedView<E> extends AbstractList<E>
+        implements RandomAccess, ReverseIndexSpliteratorSource<E> {
     private final IndexedArray<E> backing;
     private final Predicate<? super E> predicate;
     private final Comparator<? super E> comparator;
@@ -84,7 +85,12 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
 
     @Override
     public Spliterator<E> spliterator() {
-        return new IndexSpliterator();
+        return new IndexSpliterator(false);
+    }
+
+    @Override
+    public Spliterator<E> reverseIndexSpliterator() {
+        return new IndexSpliterator(true);
     }
 
     @Override
@@ -195,7 +201,8 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
     }
 
     /** One API range facade; nested ranges retain only absolute root coordinates. */
-    private final class IndexRange extends AbstractList<E> implements RandomAccess {
+    private final class IndexRange extends AbstractList<E>
+            implements RandomAccess, ReverseIndexSpliteratorSource<E> {
         private final long expected;
         private final int origin;
         private final int count;
@@ -306,22 +313,35 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
 
         @Override
         public Spliterator<E> spliterator() {
-            return new IndexSpliterator(expected, origin, origin + count);
+            return new IndexSpliterator(expected, origin, origin + count, false, 0);
+        }
+
+        @Override
+        public Spliterator<E> reverseIndexSpliterator() {
+            return new IndexSpliterator(expected, 0, count, true, origin + count - 1);
         }
     }
 
     /** Split cursors reuse the root index directory and allocate no element buffer. */
     private final class IndexSpliterator implements Spliterator<E> {
+        private final boolean reversed;
         private long expected;
         private int cursor;
         private int end = -1;
+        // For reverse traversal, logical cursor zero maps to this directory index.
+        private int reverseOrigin;
 
-        private IndexSpliterator() { }
+        private IndexSpliterator(boolean reversed) {
+            this.reversed = reversed;
+        }
 
-        private IndexSpliterator(long expected, int cursor, int end) {
+        private IndexSpliterator(long expected, int cursor, int end,
+                                 boolean reversed, int reverseOrigin) {
             this.expected = expected;
             this.cursor = cursor;
             this.end = end;
+            this.reversed = reversed;
+            this.reverseOrigin = reverseOrigin;
         }
 
         /** Called with the backing monitor held, after any lazy index rebuild. */
@@ -330,6 +350,7 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
                 refresh();
                 expected = indexedVersion;
                 end = indexes.length;
+                reverseOrigin = end - 1;
             }
             checkVersion(expected);
         }
@@ -341,7 +362,7 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
                 final int middle = (cursor + end) >>> 1;
                 if (middle == cursor) return null;
                 final Spliterator<E> prefix =
-                        new IndexSpliterator(expected, cursor, middle);
+                        new IndexSpliterator(expected, cursor, middle, reversed, reverseOrigin);
                 cursor = middle;
                 return prefix;
             }
@@ -354,7 +375,9 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
             synchronized (backing) {
                 bind();
                 if (cursor == end) return false;
-                value = viewValue(expected, indexes[cursor++]);
+                final int index = reversed ? reverseOrigin - cursor : cursor;
+                cursor++;
+                value = viewValue(expected, indexes[index]);
             }
             action.accept(value);
             synchronized (backing) {
@@ -374,12 +397,12 @@ final class IndexedView<E> extends AbstractList<E> implements RandomAccess {
         @Override
         public int characteristics() {
             return Spliterator.ORDERED | Spliterator.SIZED | Spliterator.SUBSIZED
-                    | (comparator != null ? Spliterator.SORTED : 0);
+                    | (!reversed && comparator != null ? Spliterator.SORTED : 0);
         }
 
         @Override
         public Comparator<? super E> getComparator() {
-            if (comparator == null) {
+            if (reversed || comparator == null) {
                 throw new IllegalStateException("M3 indexed view is not sorted");
             }
             return comparator;

@@ -1,6 +1,6 @@
 /*
  * @test
- * @summary Indexed array sorted views retain original comparator through splits and ranges
+ * @summary Indexed array sorted views retain ordering, comparator and binding through forward and reverse splits
  * @modules java.base/jdk.internal.m3
  * @compile --patch-module java.base=${test.src} IndexedViewSortedSpliteratorTest.java
  * @run main/othervm --patch-module java.base=${test.classes} jdk.internal.m3.IndexedViewSortedSpliteratorTest
@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
 import java.util.List;
+import java.util.RandomAccess;
 import java.util.Spliterator;
 
 public final class IndexedViewSortedSpliteratorTest {
@@ -47,6 +48,76 @@ public final class IndexedViewSortedSpliteratorTest {
                 | Spliterator.SIZED | Spliterator.SUBSIZED), "sorted metadata");
         check(!cursor.hasCharacteristics(Spliterator.DISTINCT), "not distinct");
         check(cursor.getComparator() == comparator, "original comparator identity");
+    }
+
+    private static void reversedViews() {
+        IndexedArray<Item> owner = new IndexedArray<>();
+        Item a = new Item(2, 0), b = new Item(1, 1);
+        Item c = new Item(2, 2), d = new Item(3, 3), late = new Item(4, 4);
+        long ha = owner.append(a);
+        owner.append(b);
+        owner.append(c);
+        owner.append(d);
+        int[] predicates = {0};
+        List<Item> root = owner.filteredSorted(x -> {
+            predicates[0]++;
+            return x.key() >= 2;
+        }, Comparator.comparingInt(Item::key));
+        List<Item> reversed = root.reversed();
+        check(reversed.reversed() == root && reversed instanceof RandomAccess,
+                "root reversal identity and access marker");
+        Spliterator<Item> suffix = reversed.spliterator();
+        check(suffix.characteristics() == (Spliterator.ORDERED | Spliterator.SIZED
+                | Spliterator.SUBSIZED), "reverse wrapper retains its original metadata");
+        expect(IllegalStateException.class, suffix::getComparator, "reverse comparator contract");
+        check(predicates[0] == 0, "creating and inspecting reverse cursor does not bind");
+        owner.append(late);
+        Spliterator<Item> prefix = suffix.trySplit();
+        check(prefix != null, "reverse split exists");
+        check(prefix.estimateSize() + suffix.estimateSize() == 4, "late-bound reverse size");
+        check(predicates[0] == 5, "split reuses exactly one filtered directory");
+
+        List<Item> result = drain(prefix);
+        result.addAll(drain(suffix));
+        check(result.equals(List.of(late, d, c, a)), "reverse prefix and suffix preserve ties");
+        List<Item> range = root.subList(1, 4);
+        check(range.reversed().reversed() == range, "reverse range identity");
+        List<Item> nested = reversed.subList(1, 4).subList(1, 3);
+        check(drain(nested.spliterator()).equals(List.of(c, a)), "nested reverse range");
+        check(drain(range.reversed().spliterator()).equals(List.of(late, d, c)),
+                "bounded forward range reversed");
+        check(!reversed.addAll(List.of()) && !reversed.removeIf(x -> false),
+                "read-only reverse no-op mutators");
+        expect(UnsupportedOperationException.class, () -> reversed.set(0, a),
+                "reverse write refused");
+        expect(IndexOutOfBoundsException.class, () -> reversed.subList(2, 1),
+                "reverse subList exception unchanged");
+        Spliterator<Item> empty = reversed.subList(2, 2).spliterator();
+        check(empty.estimateSize() == 0 && empty.trySplit() == null, "empty reverse split");
+        check(!empty.tryAdvance(v -> { throw new AssertionError("empty callback"); }),
+                "empty reverse traversal");
+
+        Spliterator<Item> staleSuffix = reversed.spliterator();
+        Spliterator<Item> stalePrefix = staleSuffix.trySplit();
+        Spliterator<Item> staleNested = nested.spliterator();
+        owner.append(new Item(5, 5));
+        expect(ConcurrentModificationException.class,
+                () -> stalePrefix.tryAdvance(x -> { throw new AssertionError("stale prefix delivered " + x); }),
+                "reverse split prefix fails before callback");
+        expect(ConcurrentModificationException.class, staleSuffix::estimateSize,
+                "reverse suffix checks its epoch");
+        expect(ConcurrentModificationException.class, staleNested::trySplit,
+                "nested reverse range checks its epoch");
+
+        owner.retain(ha);
+        long hb = owner.append(new Item(2, 6));
+        owner.retain(hb);
+        List<Item> mask = owner.maskedSortedStates(IndexedArray.LIVE | IndexedArray.LEASED,
+                0, Comparator.comparingInt(Item::key)).reversed();
+        Spliterator<Item> maskedPrefix = mask.spliterator().trySplit();
+        owner.release(ha);
+        expect(ConcurrentModificationException.class, maskedPrefix::estimateSize,
+                "reverse masked split checks state epoch");
     }
 
     public static void main(String[] ignored) {
@@ -98,6 +169,7 @@ public final class IndexedViewSortedSpliteratorTest {
         owner.append(new Item(0, 4));
         expect(ConcurrentModificationException.class, boundValues::trySplit,
                 "structural fail-fast");
+        reversedViews();
         System.out.println("IndexedViewSortedSpliteratorTest PASS checks=" + checks);
     }
 
