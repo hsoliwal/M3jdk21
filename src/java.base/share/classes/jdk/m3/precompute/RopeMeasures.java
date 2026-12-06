@@ -7,12 +7,12 @@ package jdk.m3.precompute;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Built-in text measures for {@link M3MeasuredRope}, each a monoid whose {@code combine} repairs the seam
+ * Built-in text measures for {@link MeasuredRope}, each a monoid whose {@code combine} repairs the seam
  * between two adjacent pieces.
  *
  * <p>Lineage: the hash, code point and UTF-8 seams adapt the first-party Synexia
  * {@code jdk.internal.m3.indexstring.IndexTextMetrics.combine} (blob 043e68f6), whose value-level port in this
- * module is {@link M3TextMetrics} (these measures are its allocation-free node-lane form and are tested
+ * module is {@link TextMetrics} (these measures are its allocation-free node-lane form and are tested
  * equal to it), and the composed hash of {@code java.lang.M3StringTuple}; the CR|LF seam matches the
  * in-flight {@code M3BigString} summary; the
  * whitespace monoid and the DFA transfer element are REGEX_PRECOMPUTE_DESIGN 2d and 2b. Edge-aware
@@ -213,7 +213,7 @@ public final class RopeMeasures {
         }
     }
 
-    /** A packed DFA transfer measure; see {@link M3RopeMeasures#dfa}. */
+    /** A packed DFA transfer measure; see {@link RopeMeasures#dfa}. */
     public static final class Dfa implements RopeMeasure {
         private final int states;
         private final int start;
