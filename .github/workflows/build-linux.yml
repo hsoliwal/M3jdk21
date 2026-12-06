@@ -34,6 +34,11 @@ on:
       platform:
         required: true
         type: string
+      source-sha:
+        description: 'Optional exact JDK source commit for a separate workflow branch'
+        required: false
+        type: string
+        default: ''
       extra-conf-options:
         required: false
         type: string
@@ -86,6 +91,17 @@ jobs:
     steps:
       - name: 'Checkout the JDK source'
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source-sha }}
+
+      - name: 'Verify explicitly requested JDK source'
+        if: ${{ inputs.source-sha != '' }}
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.source-sha }}
+        shell: bash
+        run: |
+          [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
 
       - name: 'Get the BootJDK'
         id: bootjdk
@@ -142,11 +158,13 @@ jobs:
           printf 'ninja=%s\n' "$ninja" >> "$GITHUB_OUTPUT"
 
       - name: 'Configure'
+        env:
+          VERSION_SOURCE_SHA: ${{ inputs.source-sha || github.sha }}
         run: >
           bash configure
           --with-conf-name=${{ inputs.platform }}
           ${{ matrix.flags }}
-          --with-version-opt=${GITHUB_ACTOR}-${GITHUB_SHA}
+          --with-version-opt=${GITHUB_ACTOR}-${VERSION_SOURCE_SHA}
           --with-boot-jdk=${{ steps.bootjdk.outputs.path }}
           --with-jtreg=${{ steps.jtreg.outputs.path }}
           --with-gtest=${{ steps.gtest.outputs.path }}
