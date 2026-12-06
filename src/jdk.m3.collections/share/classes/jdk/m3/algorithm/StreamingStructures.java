@@ -9,6 +9,20 @@ import java.util.Arrays;
 public final class StreamingStructures {
     private StreamingStructures() {}
 
+    //FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+    private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+        int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+        if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+            return prefLength;
+        }
+        int minLength = oldLength + minGrowth;
+        if (minLength < 0) { // overflow
+            throw new OutOfMemoryError(
+                    "Required array length " + oldLength + " + " + minGrowth + " is too large");
+        }
+        return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
+    }
+
     public static final class IntMinStack {
         //FLLDCIM: RELOCATE - explicit constructor inserted by the INSERT_AFTER row of m3/algorithms/recipe/algorithm-extras-20261106/RELOCATION_MAP.tsv: the donor relies on the implicit public constructor, which -Xlint:all (missing-explicit-ctor) refuses for a public class of the exported package jdk.m3.algorithm; same contract
         public IntMinStack() {
@@ -45,8 +59,8 @@ public final class StreamingStructures {
 
         private void ensure() {
             if (size < values.length) return;
-            values = Arrays.copyOf(values, values.length << 1);
-            minima = Arrays.copyOf(minima, minima.length << 1);
+            values = Arrays.copyOf(values, newLength(values.length, 1, values.length));
+            minima = Arrays.copyOf(minima, newLength(minima.length, 1, minima.length));
         }
     }
 
@@ -200,7 +214,7 @@ public final class StreamingStructures {
 
         private void ensure() {
             if (size < values.length) return;
-            values = Arrays.copyOf(values, values.length << 1);
+            values = Arrays.copyOf(values, newLength(values.length, 1, values.length));
         }
     }
 }
