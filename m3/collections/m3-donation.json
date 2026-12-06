@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "current_source_custody_successor_20261206",
+  "source_set_successor_current": "bitmap_snapshot_oracle_successor_20261206",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1926,5 +1926,133 @@
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261206",
     "origin": "Exact custody successor for merged PRs #3588, #3590, #3593 and #3594, preserving the complete LinearList predecessor chain and all earlier receipt bytes. The historical chain rejects the observed merge because three source hashes changed and five Java tests were added; no Java runtime source or admission guard is weakened."
+  },
+  "bitmap_snapshot_oracle_successor_20261206": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-bitmap-snapshot-oracle-20261206.tsv",
+    "successor_receipt_sha256": "95b9983a026d3973082b9fd80d2582d0ea32bbbbef6b656d92e46b3bc63ce812",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f",
+    "inherited_rows": 2220,
+    "successor_rows": 1,
+    "refined_rows": 1,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2220,
+    "exact_java_source_membership": 2214,
+    "resulting_composed_manifest_sha256": "72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4",
+    "predecessor_successor": "current_source_custody_successor_20261206",
+    "current_source_identity": {
+      "receiver_preimage_commit": "5185f98356a7944e188e19a11519dd55ef6dae9a",
+      "receiver_preimage_tree": "90c06c8d12333d2753731a02ecfabe88757ccfbe",
+      "scope": "One test-only refinement after the already sealed eight-row custody successor; the production LongBitmapFilterPlan owner and every earlier receipt remain unchanged."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java",
+        "located": "test/jdk/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8",
+        "after_sha256": "6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c",
+        "before_git_blob": "dcff33925631868d8f4c2ae48aed353d654aad52",
+        "after_git_blob": "0278bf4447e6c1d26a6815a587b833d156e66857",
+        "origin": "Correct the old alias-mutation expectation to the documented immutable bitmap-snapshot contract; retain the independent occurrence/stability oracle and strengthen all hostile clone-origin checks.",
+        "unchanged_production_owner": {
+          "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
+          "sha256": "fcf537a4b8e70bf92391f084c04642b39ebc126e8af08b4a25896b6cc79208e7",
+          "merged_pull_request": 3593,
+          "merge_commit": "250a43658a5caa6a140b5d5a4be2189a09c92f69"
+        }
+      }
+    ],
+    "failure_evidence": {
+      "original_gate": "m3/collections/qualification/full-java-jni-20261018/verify.py",
+      "failing_test": "LongIndexProjectionUnionTest.originalOpaqueBitmapOriginContractRemainsExecutable",
+      "diagnostic": "direct-after-mutation changed-cardinality admission",
+      "tests_run": 3221,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 152,
+      "scope": "The pre-successor full module gate stopped at a stale test expectation. This record does not assert that the full gate subsequently passed."
+    },
+    "focused_oracle_evidence": {
+      "current_java_checks": 444895,
+      "current_actual_jni_checks": 444895,
+      "opaque_transcript": "0fc8863687acc1cc8f20b66431ad91726b5cc26b0e0a192a77718e8193c01e2c",
+      "old_clone_owner": "REFUSED: direct-after-mutation projection cardinality",
+      "unchanged_defensive_test_checks": 42201,
+      "unchanged_defensive_test_modes": [
+        "normal",
+        "-Xint"
+      ],
+      "scope": "Focused executions of the exact test postimage against the current Java and actual JNI owners, with the old clone-based implementation retained as a failing counterexample; not installed-JDK qualification.",
+      "sealed_artifacts": [
+        {
+          "name": "full-product-stale-oracle-detail.log",
+          "bytes": 243541,
+          "sha256": "d54b28b437a54b2d792e96ca9002164f11c8a014a46b77a01a232077ae32f757"
+        },
+        {
+          "name": "bitmap-oracle-tests/RESULT.json",
+          "bytes": 5185,
+          "sha256": "60238643c7b30a63f4796af7454c78224f415881985000e354b0fd7dd5e912d1"
+        },
+        {
+          "name": "bitmap-oracle-tests/COMMANDS.json",
+          "bytes": 16133,
+          "sha256": "c4f2fa059c96c570c9eb9c7f7200d130256e815b29ad1149c4f759fade037643"
+        },
+        {
+          "name": "bitmap-oracle-tests/04-oracle-current-java.log",
+          "bytes": 167,
+          "sha256": "2134d79ee5abcfd62aa7bdbf95f5e4c9673c8450240efb7f5ffced1236b48b49"
+        },
+        {
+          "name": "bitmap-oracle-tests/05-oracle-current-jni.log",
+          "bytes": 166,
+          "sha256": "2d72204a37fcf56a6273401c031d8a43a39a1f9e69f18100f76ae99e91f654fc"
+        },
+        {
+          "name": "bitmap-oracle-tests/06-oracle-old-owner.log",
+          "bytes": 525,
+          "sha256": "81c3c25cf4d0d514110613eb3a231800cf5a6183302ebf02522717d34ea727ac"
+        },
+        {
+          "name": "bitmap-oracle-tests/07-defensive-current.log",
+          "bytes": 54,
+          "sha256": "585d87cc9fec460b165e64f5a76a1166d0b21abd12a2927ad819742e1f2709b6"
+        },
+        {
+          "name": "bitmap-oracle-tests/08-defensive-current-xint.log",
+          "bytes": 54,
+          "sha256": "585d87cc9fec460b165e64f5a76a1166d0b21abd12a2927ad819742e1f2709b6"
+        },
+        {
+          "name": "bitmap-oracle-tests/09-defensive-old-owner.log",
+          "bytes": 435,
+          "sha256": "36229176953d0f8c3f432699fdaad83c28c221a4c1d86c6fe3a94ee49f80647a"
+        }
+      ]
+    },
+    "custody_guard_source_successor": {
+      "path": "m3/collections/verify_donation.py",
+      "historical_sha256": "b61f85494aa1022f7e84c23fdb7323a6625d11999257c90aa5670c9b8c725462",
+      "current_sha256": "d645d198463e663432385cf4437be844c01092368daf5aa4a5f255c5af2523a0",
+      "scope": "Append one sealed test-source transition and preserve the original admission validator and every earlier successor."
+    },
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "full_verifier_source_successor": "UNCHANGED (current_sha256 of current_source_custody_successor_20261125)",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD",
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-bitmap-oracle-20261206",
+    "origin": "Test-only oracle correction over receiver 5185f983, preserving the merged defensive-copy production fix, the complete LinearList predecessor chain, the eight-row 20261206 custody receipt, historical hashes and historical opaqueTranscript evidence."
   }
 }

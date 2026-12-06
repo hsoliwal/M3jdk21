@@ -137,7 +137,7 @@ public final class BitmapOrdinalSelectionSelfTest {
         }
     }
 
-    /** A legal virtual clone can expose a plain object whose lifetime remains external. */
+    /** A hostile virtual clone can expose external words that differ from the caller snapshot. */
     private static final class CloneSource extends BitSet {
         private static final long serialVersionUID = 1L;
         private final BitSet replacement;
@@ -175,24 +175,60 @@ public final class BitmapOrdinalSelectionSelfTest {
                 .sortedAscending().slice(1, 4);
     }
 
-    private static void sameCurrentSelection(LongIndexProjection source,
-            LongBitmapFilterPlan plan, BitSet current, String label) {
+    /** Assert one detached logical-occurrence snapshot through every size-bearing view. */
+    private static void sameSnapshotSelection(LongIndexProjection source,
+            LongBitmapFilterPlan plan, BitSet captured, String label) {
         List<Integer> expected = new ArrayList<>();
-        for (int i = 0; i < source.size(); i++) if (current.get(i)) expected.add(source.physicalIndex(i));
-        int[] actual = plan.projection().physicalIndices();
-        check(actual.length == expected.size(), label + " changed-cardinality admission");
+        for (int i = 0; i < source.size(); i++) if (captured.get(i)) expected.add(source.physicalIndex(i));
+        LongIndexProjection projection = plan.projection();
+        int[] actual = projection.physicalIndices();
+        check(plan.size() == expected.size(), label + " retained cardinality");
+        check(actual.length == expected.size(), label + " projection cardinality");
+        check(plan.isEmpty() == expected.isEmpty(), label + " empty agreement");
+        check(plan.bitsCopy().equals(captured), label + " captured bit words");
+        check(plan.toArray().length == expected.size(), label + " materialized cardinality");
+        check(plan.longSpliterator().getExactSizeIfKnown() == expected.size(), label + " spliterator cardinality");
         for (int i = 0; i < actual.length; i++) check(actual[i] == expected.get(i), label + " identity");
+        LongIterator iterator = plan.iterator();
+        for (int i = 0; i < source.size(); i++) {
+            check(plan.includesOrdinal(i) == captured.get(i), label + " logical occurrence");
+            if (captured.get(i)) {
+                check(iterator.hasNext(), label + " iterator cardinality");
+                check(iterator.nextLong() == source.get(i), label + " iterator value");
+            }
+        }
+        check(!iterator.hasNext(), label + " iterator exhausted");
         TAPE.append(label).append('=').append(Arrays.toString(actual)).append(';');
     }
 
-    private static void outOfRange(LongBitmapFilterPlan plan, String label) {
+    /** Actual caller words outside the logical window must fail before a plan escapes. */
+    private static void outOfRange(LongIndexProjection source, BitSet accepted, String label) {
+        long[] before = accepted.toLongArray();
         try {
-            plan.projection();
-            throw new AssertionError(label + " must retain byte-mask range refusal");
-        } catch (ArrayIndexOutOfBoundsException expected) {
+            LongBitmapFilterPlan.fromBits(source, accepted);
+            throw new AssertionError(label + " must reject actual out-of-range bits on admission");
+        } catch (IndexOutOfBoundsException expected) {
+            check(Arrays.equals(before, accepted.toLongArray()), label + " refusal preserves caller bits");
             TAPE.append(label).append('!').append(expected.getClass().getName()).append(';');
             check(true, label);
         }
+    }
+
+    /** Independent per-occurrence Boolean oracle for composition with the all-selected plan. */
+    private static BitSet expectedWithAll(BitSet captured, int length, int operation) {
+        BitSet expected = new BitSet();
+        for (int i = 0; i < length; i++) {
+            boolean selected = captured.get(i);
+            boolean keep = switch (operation) {
+                case 0, 5 -> selected;
+                case 1 -> true;
+                case 2, 4 -> !selected;
+                case 3 -> false;
+                default -> throw new AssertionError();
+            };
+            if (keep) expected.set(i);
+        }
+        return expected;
     }
 
     private static LongBitmapFilterPlan combine(LongBitmapFilterPlan left,
@@ -211,40 +247,63 @@ public final class BitmapOrdinalSelectionSelfTest {
     private static void hostileOrigins() {
         LongIndexProjection source = domain();
         BitSet external = bits(0, 2);
-        LongBitmapFilterPlan direct = LongBitmapFilterPlan.fromBits(source,
-                new CloneSource("direct", bits(0, 2), external));
+        CloneSource caller = new CloneSource("direct", bits(0, 2), external);
+        LongBitmapFilterPlan direct = LongBitmapFilterPlan.fromBits(source, caller);
         check(direct.size() == 2, "original cached count");
+        caller.clear();
+        caller.set(3);
         external.set(1);
-        sameCurrentSelection(source, direct, external, "direct-after-mutation");
-        check(direct.size() == 2, "opaque cached-size contract retained");
+        sameSnapshotSelection(source, direct, bits(0, 2), "direct-after-mutation");
 
         for (int operation = 0; operation < 6; operation++) {
+            BitSet captured = bits(0, 2);
             BitSet escaped = bits(0, 2);
-            CloneSource selected = new CloneSource("selected" + operation, bits(0, 2), escaped);
-            LongBitmapFilterPlan opaque = LongBitmapFilterPlan.fromBits(source,
-                    new CloneSource("root" + operation, bits(0, 2), selected));
+            CloneSource selected = new CloneSource("selected" + operation, captured, escaped);
+            CloneSource root = new CloneSource("root" + operation, captured, selected);
+            LongBitmapFilterPlan opaque = LongBitmapFilterPlan.fromBits(source, root);
             LongBitmapFilterPlan result = combine(opaque, LongBitmapFilterPlan.all(source), operation);
-            // The algebra's virtual clone result can still be externally mutated after capture.
+            // Neither the caller nor either externally held virtual clone result owns plan words.
+            root.clear();
+            root.set(3);
+            selected.clear();
+            selected.set(1);
             escaped.flip(1);
-            sameCurrentSelection(source, result, escaped, "operation" + operation);
+            sameSnapshotSelection(source, opaque, captured, "operand" + operation);
+            sameSnapshotSelection(source, result, expectedWithAll(captured, source.size(), operation),
+                    "operation" + operation);
         }
 
         BitSet outside = bits(0, 6); // physical owner has eight slots; logical window has four.
-        LongBitmapFilterPlan opaqueOutside = LongBitmapFilterPlan.fromBits(source,
-                new CloneSource("outside", bits(0), outside));
-        outOfRange(opaqueOutside, "outside-window");
+        CloneSource valid = new CloneSource("outside-clone", bits(0), outside);
+        LongBitmapFilterPlan opaqueOutside = LongBitmapFilterPlan.fromBits(source, valid);
+        valid.clear();
+        outside.set(1);
+        sameSnapshotSelection(source, opaqueOutside, bits(0), "outside-clone-ignored");
         for (int operation : new int[] {1, 2}) {
             LongBitmapFilterPlan trusted = LongBitmapFilterPlan.fromBits(source, bits(1));
-            outOfRange(combine(trusted, opaqueOutside, operation), "trusted-left" + operation);
-            outOfRange(combine(opaqueOutside, trusted, operation), "trusted-right" + operation);
+            sameSnapshotSelection(source, combine(trusted, opaqueOutside, operation), bits(0, 1),
+                    "trusted-left" + operation);
+            sameSnapshotSelection(source, combine(opaqueOutside, trusted, operation), bits(0, 1),
+                    "trusted-right" + operation);
         }
+        outOfRange(source, bits(source.size()), "first-outside-logical-window");
+        outOfRange(source, bits(0, 6), "physical-slot-outside-logical-window");
+        outOfRange(source, new CloneSource("actual-outside", bits(0, 6), bits(0)),
+                "valid-clone-cannot-hide-outside-caller");
+        sameSnapshotSelection(source, LongBitmapFilterPlan.fromBits(source,
+                new CloneSource("last-valid", bits(source.size() - 1), outside)),
+                bits(source.size() - 1), "last-valid-logical-ordinal");
 
         BitSet normal = bits(0, 2);
         LongBitmapFilterPlan captured = LongBitmapFilterPlan.fromBits(source, normal);
         normal.clear();
-        sameCurrentSelection(source, captured, bits(0, 2), "plain-source-snapshot");
-        LongBitmapFilterPlan recaptured = LongBitmapFilterPlan.fromBits(source, captured.bitsCopy());
-        sameCurrentSelection(source, recaptured, bits(0, 2), "plain-recapture");
+        sameSnapshotSelection(source, captured, bits(0, 2), "plain-source-snapshot");
+        BitSet exported = captured.bitsCopy();
+        LongBitmapFilterPlan recaptured = LongBitmapFilterPlan.fromBits(source, exported);
+        exported.clear();
+        exported.set(source.size());
+        sameSnapshotSelection(source, captured, bits(0, 2), "export-mutation-isolated");
+        sameSnapshotSelection(source, recaptured, bits(0, 2), "plain-recapture");
     }
 
     private static void identityAndNativeBoundary() throws ReflectiveOperationException {
