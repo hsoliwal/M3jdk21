@@ -218,9 +218,9 @@ public final class PrimitivePartialSort {
             this.n = to - from;
             this.from = from;
             int leaves = 1;
-            while (leaves < n) {
-                if (leaves > (1 << 28)) throw new IllegalArgumentException("range too large");
-                leaves <<= 1;
+            if (leaves < n) {
+                if (n > (1 << 29)) throw new IllegalArgumentException("range too large");
+                leaves = Integer.highestOneBit(n - 1) << 1;
             }
             this.base = leaves;
             long tree = HEADER + 8L * n;
