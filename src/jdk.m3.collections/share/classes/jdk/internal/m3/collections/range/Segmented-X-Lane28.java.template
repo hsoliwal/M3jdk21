@@ -1,0 +1,210 @@
+/* *****************************************************************************
+ * Copyright (c) 2026 Synexia, Hitesh Soliwal (hsoliwal@gmail.com) and others.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License, Version 2.0, or (at your option) the Eclipse
+ * Public License 2.0, which are available at
+ * https://www.apache.org/licenses/LICENSE-2.0 and
+ * https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: Apache-2.0 OR EPL-2.0
+ *
+ * Contributors:
+ *     Hitesh Soliwal (Synexia) - initial API and implementation
+ *******************************************************************************/
+package jdk.internal.m3.collections.range;
+
+/**
+#if[int]
+ * Lazy primitive-int lane using the same 8/8/12 logical addressing as long lanes.
+#else[int]
+ * One lazily allocated primitive-long lane over the 28-bit segmented address space.
+ *
+ * <p>The root directory is the only eager allocation. Region directories and 4,096-value leaf
+ * blocks appear on first write. Reads from absent blocks return zero.
+#end[int]
+ *
+ * <p>Lineage: absorbed from Synexia {@code m3-common/src/main/java/jdk/internal/m3/common/collections/Segmented$Type$Lane28.java}
+ * blob {@code $blob$} at com.synexia develop {@code 5ab05fd0565303f8884b7deea8e309cea9cfef5f} by
+ * RELOCATE_M3_OWNER v4 (common collections batch: identifiers and package only; bytecode equal to the source modulo names).
+ */
+public final class Segmented$Type$Lane28 {
+    /** Creates an instance (explicit form of the default constructor; required by -Xlint:all -Werror). */
+    public Segmented$Type$Lane28() {
+    }
+
+    private final $type$[][][] regions = new $type$[SegmentedAddress28.REGION_COUNT][][];
+    private int allocatedRegions;
+    private int allocatedBlocks;
+
+    public $type$ get(int slot) {
+        SegmentedAddress28.checkSlot(slot);
+        $type$[][] region = regions[SegmentedAddress28.region(slot)];
+        if (region == null) {
+            return 0{#if[long]?L};
+        }
+        $type$[] block = region[SegmentedAddress28.block(slot)];
+        return block == null ? 0{#if[long]?L} : block[SegmentedAddress28.offset(slot)];
+    }
+
+    public void set(int slot, $type$ value) {
+        SegmentedAddress28.checkSlot(slot);
+        if (value == 0{#if[long]?L}) {
+            $type$[][] region = regions[SegmentedAddress28.region(slot)];
+            if (region == null) {
+                return;
+            }
+            $type$[] block = region[SegmentedAddress28.block(slot)];
+            if (block != null) {
+                block[SegmentedAddress28.offset(slot)] = 0{#if[long]?L};
+            }
+            return;
+        }
+        ensureBlock(slot)[SegmentedAddress28.offset(slot)] = value;
+    }
+
+    public $type$ getAndSet(int slot, $type$ value) {
+        $type$ previous = get(slot);
+        set(slot, value);
+        return previous;
+    }
+
+#if[int]
+    public int incrementAndGet(int slot) {
+#else[int]
+    public long addAndGet(int slot, long delta) {
+#end[int]
+        $type$ next = Math.addExact(get(slot), {#if[long]?delta:1});
+        set(slot, next);
+        return next;
+    }
+
+    public void clear(int slot) {
+        set(slot, 0{#if[long]?L});
+    }
+
+    public boolean isBlockAllocated(int slot) {
+        SegmentedAddress28.checkSlot(slot);
+        $type$[][] region = regions[SegmentedAddress28.region(slot)];
+        return region != null && region[SegmentedAddress28.block(slot)] != null;
+    }
+
+    public int allocatedRegionCount() {
+        return allocatedRegions;
+    }
+
+    public int allocatedBlockCount() {
+        return allocatedBlocks;
+    }
+
+#if[int]
+    public long payloadBytes() {
+        return (long) allocatedBlocks
+#else[int]
+    /** Primitive payload only; excludes array headers and references. */
+    public long payloadBytes() {
+        return (long) allocatedBlocks
+#end[int]
+                * SegmentedAddress28.VALUES_PER_BLOCK
+                * $Fulltype$.BYTES;
+    }
+
+    /** Fills [from, to); zero never allocates an absent page. Not thread-safe. */
+    public void fill(int from, int to, $type$ value) {
+        SegmentedAddress28.checkRange(from, to);
+        while (from < to) {
+            int offset = from & SegmentedAddress28.OFFSET_MASK;
+            int count = Math.min(to - from, SegmentedAddress28.VALUES_PER_BLOCK - offset);
+            $type$[] page = value == 0 ? blockOrNull(from) : ensureBlock(from);
+            if (page != null) java.util.Arrays.fill(page, offset, offset + count, value);
+            from += count;
+        }
+    }
+
+    /** Copies into caller-owned storage. Both ranges are checked before writing. */
+    public void copyTo(int from, $type$[] output, int outputFrom, int length) {
+        java.util.Objects.requireNonNull(output, "output");
+        SegmentedAddress28.checkRangeSize(from, length);
+        java.util.Objects.checkFromIndexSize(outputFrom, length, output.length);
+        while (length > 0) {
+            int offset = from & SegmentedAddress28.OFFSET_MASK;
+            int count = Math.min(length, SegmentedAddress28.VALUES_PER_BLOCK - offset);
+            $type$[] page = blockOrNull(from);
+            if (page == null) java.util.Arrays.fill(output, outputFrom, outputFrom + count, 0);
+            else System.arraycopy(page, offset, output, outputFrom, count);
+            from += count; outputFrom += count; length -= count;
+        }
+    }
+
+    /** Imports a checked array range without retaining the array. */
+    public void copyFrom($type$[] source, int sourceFrom, int to, int length) {
+        java.util.Objects.requireNonNull(source, "source");
+        java.util.Objects.checkFromIndexSize(sourceFrom, length, source.length);
+        SegmentedAddress28.checkRangeSize(to, length);
+        while (length > 0) {
+            int offset = to & SegmentedAddress28.OFFSET_MASK;
+            int count = Math.min(length, SegmentedAddress28.VALUES_PER_BLOCK - offset);
+            copyPage(source, sourceFrom, to, offset, count);
+            sourceFrom += count; to += count; length -= count;
+        }
+    }
+
+    /**
+     * Copies a logical lane range. Self-overlap has memmove semantics in both directions.
+     * No temporary payload array is created; only missing nonzero destination pages grow.
+     * Bounds failures leave the destination unchanged; allocation failure is not transactional.
+     */
+    public void copyFrom(Segmented$Type$Lane28 source, int sourceFrom, int to, int length) {
+        java.util.Objects.requireNonNull(source, "source");
+        SegmentedAddress28.checkRangeSize(sourceFrom, length);
+        SegmentedAddress28.checkRangeSize(to, length);
+        boolean backwards = source == this && to > sourceFrom && to - sourceFrom < length;
+        while (length > 0) {
+            int read = backwards ? sourceFrom + length - 1 : sourceFrom;
+            int write = backwards ? to + length - 1 : to;
+            int readOffset = read & SegmentedAddress28.OFFSET_MASK;
+            int writeOffset = write & SegmentedAddress28.OFFSET_MASK;
+            int count = Math.min(length, backwards ? Math.min(readOffset, writeOffset) + 1
+                    : SegmentedAddress28.VALUES_PER_BLOCK - Math.max(readOffset, writeOffset));
+            if (backwards) { readOffset -= count - 1; writeOffset -= count - 1; }
+            copyPage(source.blockOrNull(read), readOffset, write, writeOffset, count);
+            length -= count;
+            if (!backwards) { sourceFrom += count; to += count; }
+        }
+    }
+
+    private void copyPage($type$[] source, int sourceFrom, int slot, int offset, int count) {
+        $type$[] destination = blockOrNull(slot);
+        if (destination == null && source != null) {
+            for (int i = sourceFrom, end = sourceFrom + count; i < end; i++) {
+                if (source[i] != 0) { destination = ensureBlock(slot); break; }
+            }
+        }
+        if (destination == null) return;
+        if (source == null) java.util.Arrays.fill(destination, offset, offset + count, 0);
+        else System.arraycopy(source, sourceFrom, destination, offset, count);
+    }
+
+    private $type$[] blockOrNull(int slot) {
+        $type$[][] region = regions[SegmentedAddress28.region(slot)];
+        return region == null ? null : region[SegmentedAddress28.block(slot)];
+    }
+
+    private $type$[] ensureBlock(int slot) {
+        int regionIndex = SegmentedAddress28.region(slot);
+        $type$[][] region = regions[regionIndex];
+        if (region == null) {
+            region = new $type$[SegmentedAddress28.BLOCKS_PER_REGION][];
+            regions[regionIndex] = region;
+            allocatedRegions++;
+        }
+        int blockIndex = SegmentedAddress28.block(slot);
+        $type$[] block = region[blockIndex];
+        if (block == null) {
+            block = new $type$[SegmentedAddress28.VALUES_PER_BLOCK];
+            region[blockIndex] = block;
+            allocatedBlocks++;
+        }
+        return block;
+    }
+}
