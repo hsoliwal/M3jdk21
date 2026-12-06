@@ -3,6 +3,7 @@
 package jdk.m3.regexcursor;
 
 import java.util.Arrays;
+import jdk.internal.util.ArraysSupport;
 
 /** Static syntax tables and lane helpers shared by the UTF-16 and token pattern parsers. */
 final class RegexSyntax {
@@ -51,6 +52,7 @@ final class RegexSyntax {
 
     /** {@code items}, doubled when full. */
     static int[] grow(int[] items, int count) {
-        return count < items.length ? items : Arrays.copyOf(items, items.length * 2);
+        return count < items.length ? items
+                : Arrays.copyOf(items, ArraysSupport.newLength(items.length, 1, items.length));
     }
 }
