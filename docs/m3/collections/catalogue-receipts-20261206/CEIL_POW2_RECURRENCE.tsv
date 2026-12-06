@@ -1,0 +1,11 @@
+site	owner	form	guard	recipe_eligibility
+jdk/internal/m3/IntAlgorithms.java:176	M3	method atom, int, seed 2	OOM at 1<<30	DONE by Codex candidate (exhaustively equal)
+jdk/internal/m3/indexstring/type/MIndexClassPool.java:674	M3	method atom, int, seed 2, long required	IllegalStateException in loop	ELIGIBLE same template, exception parameter
+jdk/m3/precompute/FrozenLongTupleIndex.java:58	M3	inline, int, seed 2	IAE pre-check > 1<<30	ELIGIBLE
+jdk/internal/mindex/M3TokenPredicateCache.java:306	M3	inline, int, seed 2	bounded by MAX_TEXT_REGEX_RESULTS (verify <= 1<<30)	ELIGIBLE_PENDING_BOUND
+jdk/internal/m3/intern/ClassSpace.java:139	M3	inline, int, seed 16	implicit (count*32 allocation precedes)	ELIGIBLE_PENDING_BOUND
+java/util/M3ComparisonSorts.java:76	M3	inline, long, seed 1	none needed (int length)	ELIGIBLE
+jdk/m3/precompute/RegexDfaEffects.java:304	M3	inline, long, seed 1	none needed (int length)	ELIGIBLE
+jdk/m3/text/M3GvasLiteralImage.java:151	M3	inline, int, seed 1	rows in [64,1<<20]	ELIGIBLE
+java/util/WeakHashMap.java:570	upstream	inline, seed table.length	MAXIMUM_CAPACITY clamp	TYPED_EXCLUSION upstream owner
+java/util/concurrent/ConcurrentHashMap.java:1407	upstream	coupled sshift counter, constant input	n/a	TYPED_EXCLUSION serialization compat, constant-folded
