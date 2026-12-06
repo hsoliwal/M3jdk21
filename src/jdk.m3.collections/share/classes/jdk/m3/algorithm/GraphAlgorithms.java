@@ -654,6 +654,20 @@ public final class GraphAlgorithms {
         }
     }
 
+    //FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+    private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+        int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+        if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+            return prefLength;
+        }
+        int minLength = oldLength + minGrowth;
+        if (minLength < 0) { // overflow
+            throw new OutOfMemoryError(
+                    "Required array length " + oldLength + " + " + minGrowth + " is too large");
+        }
+        return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
+    }
+
     //FLLDCIM: FOLD ebddcaa6767d PrimitiveGraphAlgorithms.prefix
     private static void prefix(int[] offsets) {
         for (int i = 1; i < offsets.length; i++) offsets[i] += offsets[i - 1];
@@ -702,7 +716,7 @@ public final class GraphAlgorithms {
                     }
                     deque[--head] = next;
                 } else {
-                    if (tail == deque.length) deque = Arrays.copyOf(deque, deque.length << 1);
+                    if (tail == deque.length) deque = Arrays.copyOf(deque, newLength(deque.length, 1, deque.length));
                     deque[tail++] = next;
                 }
             }
