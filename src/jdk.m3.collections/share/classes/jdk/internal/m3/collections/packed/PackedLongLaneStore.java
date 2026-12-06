@@ -358,10 +358,24 @@ public final class PackedLongLaneStore {
         index.ensureRowCapacity(capacity());
         loadRows(index);
         if (indexCount == indexes.length) {
-            indexes = Arrays.copyOf(indexes, indexes.length << 1);
+            indexes = Arrays.copyOf(indexes, newLength(indexes.length, 1, indexes.length));
         }
         indexes[indexCount++] = index;
         return index;
+    }
+
+    //FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+    private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+        int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+        if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+            return prefLength;
+        }
+        int minLength = oldLength + minGrowth;
+        if (minLength < 0) { // overflow
+            throw new OutOfMemoryError(
+                    "Required array length " + oldLength + " + " + minGrowth + " is too large");
+        }
+        return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
     }
 
     /** Feeds the live rows to a new index; a sorted index takes one stable sort instead. */
