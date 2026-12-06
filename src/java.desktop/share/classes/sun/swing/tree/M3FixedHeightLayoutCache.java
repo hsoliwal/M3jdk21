@@ -722,7 +722,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
                 }
             }
             for (int i = 1; i <= n; i++) {
-                int j = i + (i & -i);
+                int j = i + Integer.lowestOneBit(i);
                 if (j <= n) {
                     t[j] += t[i];
                 }
@@ -736,7 +736,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
         if (t == null) {
             return; // rebuilt lazily from the already updated tot lanes
         }
-        for (int i = s + 1, n = stateCount[p]; i <= n; i += i & -i) {
+        for (int i = s + 1, n = stateCount[p]; i <= n; i += Integer.lowestOneBit(i)) {
             t[i] += delta;
         }
     }
@@ -744,7 +744,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
     private int fenwickPrefix(int p, int slots) {
         int[] t = fenwick(p);
         int sum = 0;
-        for (int i = slots; i > 0; i -= i & -i) {
+        for (int i = slots; i > 0; i -= Integer.lowestOneBit(i)) {
             sum += t[i];
         }
         return sum;
