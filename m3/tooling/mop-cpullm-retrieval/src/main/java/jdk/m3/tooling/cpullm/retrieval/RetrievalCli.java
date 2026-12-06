@@ -64,6 +64,15 @@ public final class RetrievalCli {
                 parity(Path.of(args[1]), Path.of(args[2]));
                 return 0;
             }
+            case "retrieval-parity" -> {
+                retrievalParity(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]));
+                return 0;
+            }
+            case "sqlite-search" -> {
+                long top = args.length > 3 ? Long.parseLong(args[3]) : 24L;
+                out.println(PyJson.canonical(CpullmRetrieval.sqliteSearch(Path.of(args[1]), args[2], top, false, "auto")));
+                return 0;
+            }
             default -> {
                 out.println("unknown command: " + args[0]);
                 return 2;
@@ -145,6 +154,62 @@ public final class RetrievalCli {
             expands.add(r);
         }
         out.put("expand", expands);
+        return out;
+    }
+
+    /**
+     * Retrieval parity harness: same structure as {@code tools/retrieval_oracle.py}; the databases are the ones the
+     * oracle wrote with the owner's {@code cpullm_next._create_index} (read-only here).
+     *
+     * @param cases cases JSON
+     * @param dbDir directory holding {@code <id>.sqlite}
+     * @param outFile output JSONL
+     * @throws IOException on I/O failure
+     */
+    @SuppressWarnings("unchecked")
+    public static void retrievalParity(Path cases, Path dbDir, Path outFile) throws IOException {
+        List<Object> all = (List<Object>) PyJson.loads(Files.readString(cases, StandardCharsets.UTF_8));
+        Path dir = dbDir.toRealPath();
+        try (OutputStream o = Files.newOutputStream(outFile)) {
+            for (Object c : all) {
+                o.write((PyJson.canonical(runRetrievalCase((Map<String, Object>) c, dir)) + "\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> runRetrievalCase(Map<String, Object> c, Path dir) throws IOException {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", c.get("id"));
+        if (Boolean.TRUE.equals(c.get("status"))) {
+            out.put("nlp_status", CpullmNlp.status());
+            out.put("retrieval_status", CpullmRetrieval.status());
+        }
+        Path db = dir.resolve(c.get("id") + ".sqlite");
+        Map<String, Object> create = new LinkedHashMap<>();
+        List<Object> rows = new ArrayList<>(new SqliteTableReader(db).rows("units"));
+        create.put("path", db.toRealPath().toString());
+        create.put("bytes", Files.size(db));
+        create.put("sha256", CpullmCommon.shaFile(db));
+        create.put("rows", (long) rows.size());
+        create.put("content_sha256", CpullmCommon.shaJson(rows));
+        out.put("create", create);
+        List<Object> searches = new ArrayList<>();
+        for (Object s : (List<Object>) c.getOrDefault("searches", List.of())) {
+            Map<String, Object> sm = (Map<String, Object>) s;
+            Map<String, Object> r = new LinkedHashMap<>();
+            Path target = sm.containsKey("db") ? dir.resolve((String) sm.get("db")) : db;
+            try {
+                r.put("receipt", CpullmRetrieval.sqliteSearch(target, (String) sm.get("query"),
+                    ((Number) sm.getOrDefault("top", 24L)).longValue(), Boolean.TRUE.equals(sm.get("include_derived")),
+                    (String) sm.getOrDefault("nlp_backend", "auto")));
+            } catch (RuntimeException e) {
+                r.put("error", error(e));
+            }
+            searches.add(r);
+        }
+        out.put("search", searches);
         return out;
     }
 
