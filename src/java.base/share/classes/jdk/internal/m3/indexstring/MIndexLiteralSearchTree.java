@@ -11,7 +11,7 @@ import java.util.TreeMap;
 /**
  * Frozen UTF-16 literal trie with Aho-Corasick failure links.
  *
- * <p>This is the character-domain companion to {@link MIndexTokenTrie}. It serves precomputed
+ * <p>This is the character-domain companion to {@code MIndexTokenTrie}. It serves precomputed
  * literal alternatives and keyword sets without regex execution. Runtime state is entirely
  * primitive arrays; compilation-only maps are discarded by {@link Builder#freeze()}.</p>
  */
