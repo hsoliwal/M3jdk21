@@ -3,6 +3,7 @@
 package jdk.m3.regexcursor;
 
 import java.util.Arrays;
+import jdk.internal.util.ArraysSupport;
 
 /**
  * Regex syntax tree in int lanes, shared by the UTF-16 and the token parsers.
@@ -56,7 +57,7 @@ final class RegexAst {
     }
 
     private void grow() {
-        int capacity = size * 2;
+        int capacity = ArraysSupport.newLength(size, 1, size);
         op = Arrays.copyOf(op, capacity);
         a = Arrays.copyOf(a, capacity);
         next = Arrays.copyOf(next, capacity);
