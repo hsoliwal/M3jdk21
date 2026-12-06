@@ -92,9 +92,9 @@ public final class PrimitiveTrie {
     private int newNode() {
         if (nodes == firstEdge.length) {
             int old = firstEdge.length;
-            firstEdge = Arrays.copyOf(firstEdge, old << 1);
+            firstEdge = Arrays.copyOf(firstEdge, newLength(old, 1, old));
             Arrays.fill(firstEdge, old, firstEdge.length, -1);
-            terminal = Arrays.copyOf(terminal, terminal.length << 1);
+            terminal = Arrays.copyOf(terminal, newLength(terminal.length, 1, terminal.length));
         }
         firstEdge[nodes] = -1;
         return nodes++;
@@ -102,7 +102,7 @@ public final class PrimitiveTrie {
 
     private int newEdge(char label, int target, int next) {
         if (edges == edgeLabel.length) {
-            int capacity = edgeLabel.length << 1;
+            int capacity = newLength(edgeLabel.length, 1, edgeLabel.length);
             edgeLabel = Arrays.copyOf(edgeLabel, capacity);
             edgeTarget = Arrays.copyOf(edgeTarget, capacity);
             edgeNext = Arrays.copyOf(edgeNext, capacity);
@@ -112,5 +112,19 @@ public final class PrimitiveTrie {
         edgeTarget[edge] = target;
         edgeNext[edge] = next;
         return edge;
+    }
+
+    //FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+    private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+        int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+        if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+            return prefLength;
+        }
+        int minLength = oldLength + minGrowth;
+        if (minLength < 0) { // overflow
+            throw new OutOfMemoryError(
+                    "Required array length " + oldLength + " + " + minGrowth + " is too large");
+        }
+        return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
     }
 }
