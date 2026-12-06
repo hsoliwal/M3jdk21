@@ -27,6 +27,7 @@ import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.util.List;
+import jdk.internal.util.ArraysSupport;
 import javax.swing.AbstractAction;
 import javax.swing.KeyStroke;
 import javax.swing.RowSorter;
@@ -214,8 +215,10 @@ public final class M3Grid extends JTable {
             }
         }
         if (ancestorGroupCount == ancestorGroupLanes.length / 3) {
-            ancestorGroupLanes = Arrays.copyOf(ancestorGroupLanes, ancestorGroupLanes.length * 2);
-            ancestorGroupTitles = Arrays.copyOf(ancestorGroupTitles, ancestorGroupTitles.length * 2);
+            ancestorGroupLanes = Arrays.copyOf(ancestorGroupLanes,
+                    ArraysSupport.newLength(ancestorGroupLanes.length, 3, ancestorGroupLanes.length));
+            ancestorGroupTitles = Arrays.copyOf(ancestorGroupTitles,
+                    ArraysSupport.newLength(ancestorGroupTitles.length, 1, ancestorGroupTitles.length));
         }
         int b = ancestorGroupCount * 3;
         ancestorGroupLanes[b] = firstModelColumn;
@@ -373,11 +376,16 @@ public final class M3Grid extends JTable {
         if (existing < 0) {
             if (columnGroupCount >= 512) throw new IllegalArgumentException("too many column groups");
             if (columnGroupCount == columnGroupLanes.length / 2) {
-                columnGroupLanes = Arrays.copyOf(columnGroupLanes, columnGroupLanes.length * 2);
-                columnGroupLabels = Arrays.copyOf(columnGroupLabels, columnGroupLabels.length * 2);
-                columnGroupSummary = Arrays.copyOf(columnGroupSummary, columnGroupSummary.length * 2);
-                columnGroupCollapsed = Arrays.copyOf(columnGroupCollapsed, columnGroupCollapsed.length * 2);
-                columnGroupOwners = Arrays.copyOf(columnGroupOwners, columnGroupOwners.length * 2);
+                columnGroupLanes = Arrays.copyOf(columnGroupLanes,
+                        ArraysSupport.newLength(columnGroupLanes.length, 2, columnGroupLanes.length));
+                columnGroupLabels = Arrays.copyOf(columnGroupLabels,
+                        ArraysSupport.newLength(columnGroupLabels.length, 1, columnGroupLabels.length));
+                columnGroupSummary = Arrays.copyOf(columnGroupSummary,
+                        ArraysSupport.newLength(columnGroupSummary.length, 1, columnGroupSummary.length));
+                columnGroupCollapsed = Arrays.copyOf(columnGroupCollapsed,
+                        ArraysSupport.newLength(columnGroupCollapsed.length, 1, columnGroupCollapsed.length));
+                columnGroupOwners = Arrays.copyOf(columnGroupOwners,
+                        ArraysSupport.newLength(columnGroupOwners.length, 1, columnGroupOwners.length));
             }
             System.arraycopy(columnGroupSummary, position, columnGroupSummary, position + 1,
                     columnGroupCount - position);
@@ -746,8 +754,8 @@ public final class M3Grid extends JTable {
         }
         if (groupCount == 4_096) throw new IllegalArgumentException("group capacity exceeded");
         if (groupCount == groupLanes.length / 3) {
-            groupLanes = Arrays.copyOf(groupLanes, groupLanes.length * 2);
-            groupLabels = Arrays.copyOf(groupLabels, groupLabels.length * 2);
+            groupLanes = Arrays.copyOf(groupLanes, ArraysSupport.newLength(groupLanes.length, 3, groupLanes.length));
+            groupLabels = Arrays.copyOf(groupLabels, ArraysSupport.newLength(groupLabels.length, 1, groupLabels.length));
         }
         System.arraycopy(groupLanes, index * 3, groupLanes, (index + 1) * 3, (groupCount - index) * 3);
         System.arraycopy(groupLabels, index, groupLabels, index + 1, groupCount - index);
@@ -1189,7 +1197,9 @@ public final class M3Grid extends JTable {
         }
         if (existing < 0) {
             if (spanCount == 8_192) throw new IllegalArgumentException("too many spans");
-            if (spanCount == spanLanes.length / 4) spanLanes = Arrays.copyOf(spanLanes, spanLanes.length * 2);
+            if (spanCount == spanLanes.length / 4) {
+                spanLanes = Arrays.copyOf(spanLanes, ArraysSupport.newLength(spanLanes.length, 4, spanLanes.length));
+            }
             existing = spanCount++;
         }
         int b = existing * 4;
