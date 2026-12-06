@@ -55,7 +55,7 @@ public final class FrozenLongTupleIndex implements LongTupleIndexView {
     int capacity = 2;
     long required = Math.max(2L, (long) values.length * 2L);
     if (required > (1L << 30)) throw new IllegalArgumentException("tuple index too large");
-    while (capacity < required) capacity <<= 1;
+    if (capacity < required) capacity = (int) (Long.highestOneBit(required - 1) << 1);
     int[] slots = new int[capacity];
 
     for (int row = 0; row < values.length; row++) {
