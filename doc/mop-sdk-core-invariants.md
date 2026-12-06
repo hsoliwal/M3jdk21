@@ -41,6 +41,75 @@ execute compiler/jtreg/JNI tests, independently attest receipt authenticity,
 or authorize a product promotion. Its review-ready status must never be
 reported as M3JDK21 receiving qualification.
 
+### Combined candidates, current context and semantic access
+
+Receiving review covers the exact combined postimages and their affected
+contracts. An edited provider can invalidate an unchanged consumer; an edited
+consumer can depend on unchanged providers. Follow the reverse-consumer closure
+and then the transitive provider inputs needed to check that composition.
+Retain source and contract identities for support owners even when those owners
+receive no edit. Separate passing file receipts do not establish that their
+combination preserves the consumer's observable obligations.
+
+The existing Synexia [combined-contract candidate][mop-composition-20261206]
+binds provider guarantees, consumer assumptions, the composition context,
+locality root and exact source map to a combined differential result.
+Each relevant consumer/provider edge needs a source-bound requirement
+declaration, including an explicit empty declaration when no named facts are
+required. Consumer assumptions must follow from the provider's declared
+guarantees. A passing differential receipt cannot excuse an unmet assumption.
+Changes to a relevant relation, obligation, guarantee, support source or
+recorded outcome invalidate the old composition evidence.
+
+The [context and semantic-access candidate][mop-context-access-20261206]
+extends those same existing owners. It compares current expectations with
+observed source, contract, observation model, provider inputs, dependency
+inventory, recipe/options, toolchain, environment and proof identities.
+Its semantic declarations distinguish shared reads from interactions involving
+a write to a source, contract, configuration or invariant resource. Interacting
+steps require an explicit dependency path between them; separate file locks or
+different execution waves alone do not establish that ordering. Evidence
+affected by an ordered predecessor must be refreshed after that predecessor
+changes its inputs.
+
+These source pins identify draft Synexia candidates inspected on 2026-12-06:
+`43223a4d8673a6c9325de94c28685ee19d27f562` for composition and
+`83d2d41ddb745b93d5808d7b489704148984255f` for the additive context/access
+extension. The latter preserves the former's composition blockers. Its APIs
+are opt-in; this guide installs no enforcing host or automatic caller migration.
+Both candidates retain full-module failures and unexecuted full-reactor and
+installed-product gates. Their focused or added passing cases do not qualify
+an M3JDK21 build, runtime or release.
+
+### Receiving acceptance obligations
+
+This table describes evidence required for review, not completed test results.
+Use the existing Synexia evidence owners and the existing M3JDK21 receiving
+gates; it creates no new receipt format or product-side evidence store.
+
+| Obligation | Required evidence | Disposition when incomplete or inconsistent |
+| --- | --- | --- |
+| Source and recipe custody | Exact preimages, executed recipe/configuration identity, qualified postimages and donor/license provenance. | HOLD; regenerate through the existing Synexia recipe after resolving drift. |
+| Dependency coverage | Affected reverse consumers, transitive provider inputs and relevant module, service, reflection, shared-state and native bindings. | HOLD; retain unresolved graph/effect coverage explicitly. |
+| Combined contract | Source-bound assumptions and guarantees, plus a combined differential result for the exact composition/locality roots and source map. | HOLD; isolated passes or an unsatisfied assumption cannot qualify the combination. |
+| Evidence freshness | Current source, provider, recipe/options, observation model, toolchain, environment and proof bindings. | HOLD; reacquire current inputs and rerun the affected verification. |
+| Semantic ordering | Complete read/write declarations and an explicit dependency path for each interacting pair. | HOLD; do not schedule unordered conflicting candidates or reuse evidence invalidated by predecessors. |
+| Actual ordered execution | Authentic verifier output with commands, environment, outcomes and the applicable diff -> static/lint -> compile -> tests -> required runtime sequence. | NOT_RUN for absent execution; FAIL for failed checks; neither permits acceptance. |
+| Product-native obligations | Required JDK/API/ABI, jtreg, JNI/GC/platform, resource/performance and installed-image checks on the actual receiving source. | HOLD for missing required checks; a Synexia preflight result cannot replace them. |
+| Serial admission | Independent review and fresh validation against the current parent/source identity through the existing authorized admission path. | HOLD on stale inputs, incomplete evidence or missing authority. |
+
+The external host must obtain truthful declarations, establish dependency
+coverage, authenticate evidence origin and capture the actual execution
+environment. It must execute the required verification in order and bind
+serialized admission to the current source and parent identities. Matching
+hashes and a set of gate names do not attest execution, establish gate order
+or eliminate changes after verification. A read-only preflight can identify
+missing or inconsistent inputs; it cannot supply those host guarantees or
+authorize a mutation or promotion.
+
+[mop-composition-20261206]: https://github.com/hsoliwal/com.synexia/blob/43223a4d8673a6c9325de94c28685ee19d27f562/docs/M3-SCALE/invariants/SYNEXIA-MOP-SDK-CLOSURE-PREFLIGHT-1.md#combined-candidates-and-consumer-assumptions
+[mop-context-access-20261206]: https://github.com/hsoliwal/com.synexia/blob/83d2d41ddb745b93d5808d7b489704148984255f/docs/M3-SCALE/invariants/mop-scaffolding-20261206-v2/IMPLEMENTATION.md
+
 Every target change still requires a Synexia-executed source-pinned recipe,
 the exact qualified postimage, and independent M3JDK21 product-native
 compile, API/ABI, jtreg, JNI/GC/platform and resource/performance tests
