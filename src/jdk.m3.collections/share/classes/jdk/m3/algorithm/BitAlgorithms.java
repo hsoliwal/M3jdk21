@@ -67,7 +67,7 @@ public final class BitAlgorithms {
 
     //FLLDCIM: FOLD e34b3eb5615f PrimitiveBitAlgorithms.isPowerOfTwo
     public static boolean isPowerOfTwo(int value) {
-        return value > 0 && (value & (value - 1)) == 0;
+        return value > 0 && Integer.bitCount(value) == 1;
     }
 
     //FLLDCIM: FOLD e34b3eb5615f PrimitiveBitAlgorithms.addWithoutPlus
@@ -102,7 +102,7 @@ public final class BitAlgorithms {
         int xor = 0;
         for (int value : values) xor ^= value;
         if (xor == 0) throw new IllegalArgumentException("input does not contain two distinct singles");
-        int bit = xor & -xor;
+        int bit = Integer.lowestOneBit(xor);
         int first = 0;
         int second = 0;
         for (int value : values) {
