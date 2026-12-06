@@ -7,8 +7,10 @@
  * @requires (os.family == "linux" | os.family == "mac" | os.family == "windows")
  * @modules jdk.m3.collections
  * @compile --patch-module jdk.m3.collections=${test.src} IndexMaskWindowTwoMaskTest.java
- * @run main/othervm -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexMaskWindowTwoMaskTest
- * @run main/othervm -Xint -Xcheck:jni --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.IndexMaskWindowTwoMaskTest
+ * @run main/othervm -Xcheck:jni --patch-module jdk.m3.collections=${test.classes}
+ *      jdk.m3.collections.IndexMaskWindowTwoMaskTest
+ * @run main/othervm -Xint -Xcheck:jni --patch-module jdk.m3.collections=${test.classes}
+ *      jdk.m3.collections.IndexMaskWindowTwoMaskTest
  */
 package jdk.m3.collections;
 
