@@ -196,6 +196,20 @@ final class Calls {
                 return Code.atom(r.at(Code.ATOM) + "." + Emit.javaName(attr), PyType.BOTTOM);
             }
         }
+        if (t.is(PyType.Kind.NAMESPACE)) {
+            Model.ParserSpec spec = (Model.ParserSpec) t.ref();
+            PyType dt = spec.dests.get(attr);
+            ctx.hit(Rule.ARGPARSE);
+            Code raw = Code.call(r.at(Code.ATOM) + ".get(" + Emit.lit(attr) + ")", PyType.OBJ);
+            if (dt == null) {
+                return ctx.dry ? raw.withType(PyType.BOTTOM) : raw;
+            }
+            return em.to(raw, dt);
+        }
+        if (t.is(PyType.Kind.PATH) && List.of("name", "stem", "suffix").contains(attr)) {
+            ctx.hit(Rule.FILE_IO);
+            return Code.call(rt("PyIO") + "." + attr + "(" + r.js() + ")", PyType.STR);
+        }
         if (t.is(PyType.Kind.PATTERN) && "pattern".equals(attr)) {
             ctx.hit(Rule.RE_COMPILE);
             return Code.call(r.at(Code.ATOM) + ".source()", PyType.STR);

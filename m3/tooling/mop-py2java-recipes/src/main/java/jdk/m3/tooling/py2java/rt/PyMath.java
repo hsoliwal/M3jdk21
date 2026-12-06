@@ -136,6 +136,22 @@ public final class PyMath {
         return (long) r;
     }
 
+    /** @return {@code math.sin(x)} (platform libm; ValueError for infinities) */
+    public static double sin(double x) {
+        if (Double.isInfinite(x)) {
+            throw PyError.of("ValueError", "math domain error");
+        }
+        return Libm.platform().sin(x);
+    }
+
+    /** @return {@code math.cos(x)} (platform libm; ValueError for infinities) */
+    public static double cos(double x) {
+        if (Double.isInfinite(x)) {
+            throw PyError.of("ValueError", "math domain error");
+        }
+        return Libm.platform().cos(x);
+    }
+
     /** @return {@code math.log2(x)} */
     public static double log2(double x) {
         if (Double.isNaN(x) || x == Double.POSITIVE_INFINITY) {

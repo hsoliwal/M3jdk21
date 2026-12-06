@@ -61,6 +61,66 @@ public final class PyIO {
         return new TextFile(text.indexOf('\r') < 0 ? text : text.replace("\r\n", "\n").replace('\r', '\n'));
     }
 
+    private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
+
+    /** @return {@code str(pathlib.Path(p))}: the platform's normalized path text (Windows separators) */
+    public static String path(String p) {
+        if (p.isEmpty()) {
+            return ".";
+        }
+        String s = WINDOWS ? p.replace('/', '\\') : p;
+        String sep = WINDOWS ? "\\" : "/";
+        String lead = s.startsWith(sep + sep) && WINDOWS ? sep + sep : s.startsWith(sep) ? sep : "";
+        String[] parts = s.substring(lead.length()).split(java.util.regex.Pattern.quote(sep));
+        List<String> keep = new ArrayList<>();
+        for (String part : parts) {
+            if (!part.isEmpty() && !part.equals(".")) {
+                keep.add(part);
+            }
+        }
+        String body = String.join(sep, keep);
+        return lead.isEmpty() && body.isEmpty() ? "." : lead + body;
+    }
+
+    /** @return {@code Path(p).name} */
+    public static String name(String p) {
+        int i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+        return p.substring(i + 1);
+    }
+
+    /** @return {@code Path(p).suffix} */
+    public static String suffix(String p) {
+        String n = name(p);
+        int dot = n.lastIndexOf('.');
+        return dot <= 0 || dot == n.length() - 1 ? "" : n.substring(dot);
+    }
+
+    /** @return {@code Path(p).stem} */
+    public static String stem(String p) {
+        String n = name(p);
+        return n.substring(0, n.length() - suffix(p).length());
+    }
+
+    /** @return {@code Path(p).exists()} */
+    public static boolean exists(String p) {
+        return Files.exists(Path.of(p));
+    }
+
+    /** @return {@code Path(p).is_file()} */
+    public static boolean isFile(String p) {
+        return Files.isRegularFile(Path.of(p));
+    }
+
+    /** @return {@code Path(p).is_dir()} */
+    public static boolean isDir(String p) {
+        return Files.isDirectory(Path.of(p));
+    }
+
+    /** @return {@code Path(p).is_symlink()} */
+    public static boolean isSymlink(String p) {
+        return Files.isSymbolicLink(Path.of(p));
+    }
+
     /** @return {@code open(path, "rb").read()} */
     public static byte[] readBytes(String path) {
         try {

@@ -107,7 +107,8 @@ final class Emit {
             ctx.hit(Rule.DYN_CAST);
             PyType w = want.unopt();
             return switch (w.kind()) {
-                case STR -> Code.call(rt("Py") + ".asStr(" + c.js() + ")", PyType.STR);
+                case STR -> want.is(PyType.Kind.OPT) ? Code.call(rt("Py") + ".asOptStr(" + c.js() + ")", want)
+                        : Code.call(rt("Py") + ".asStr(" + c.js() + ")", PyType.STR);
                 case INT -> want.is(PyType.Kind.OPT) ? Code.call(rt("Py") + ".<Long>cast(" + c.js() + ")", want)
                         : Code.call(rt("Py") + ".asInt(" + c.js() + ")", PyType.INT);
                 case FLOAT -> want.is(PyType.Kind.OPT) ? Code.call(rt("Py") + ".<Double>cast(" + c.js() + ")", want)

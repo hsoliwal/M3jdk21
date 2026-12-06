@@ -23,7 +23,7 @@ public final class Py2Java {
     /** Transpiler version recorded in every generated file. */
     public static final String VERSION = "0.2.0";
     private static final int MAX_PASSES = 96;
-    private static final List<String> RT_CLASSES = List.of("Py", "PyBool", "PyBytes", "PyColl", "PyComp", "PyCopy",
+    private static final List<String> RT_CLASSES = List.of("Py", "PyArgparse", "PyBool", "PyBytes", "PyColl", "PyComp", "PyCopy",
             "PyError", "PyFloat", "PyFormat", "PyIO", "PyJson", "PyLib", "PyMath", "PyNum", "PyObject", "PyRandom", "PyRe",
             "PyStr", "PySys", "PyTuple");
 

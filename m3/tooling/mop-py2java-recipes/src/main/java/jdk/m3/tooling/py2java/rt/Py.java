@@ -720,6 +720,11 @@ public final class Py {
         throw PyError.of("TypeError", "expected str, got " + typeName(o));
     }
 
+    /** @return {@code o} as str or None ({@code null}) */
+    public static String asOptStr(Object o) {
+        return o == null ? null : asStr(o);
+    }
+
     /** @return {@code o} as int, or Python's TypeError */
     public static long asInt(Object o) {
         if (o instanceof Long || o instanceof Integer || o instanceof Boolean) {

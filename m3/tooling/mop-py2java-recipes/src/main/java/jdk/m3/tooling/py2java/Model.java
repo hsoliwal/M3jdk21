@@ -241,6 +241,11 @@ final class Model {
         }
     }
 
+    /** An {@code argparse.ArgumentParser}: the static type of each destination of its namespace. */
+    static final class ParserSpec {
+        final Map<String, PyType> dests = new LinkedHashMap<>();
+    }
+
     /** A name imported from another module of the program ({@code from m import name as alias}). */
     record Imported(Model module, String name) { }
 
@@ -256,6 +261,7 @@ final class Model {
     final Map<String, Fn> functions = new LinkedHashMap<>();
     final Map<String, Cls> classes = new LinkedHashMap<>();
     final Map<Json.Obj, Lambda> lambdas = new IdentityHashMap<>();
+    final Map<Json.Obj, ParserSpec> parsers = new IdentityHashMap<>();
     final List<Node> mainBody = new ArrayList<>();
     final List<Node> other = new ArrayList<>();
     String docstring;

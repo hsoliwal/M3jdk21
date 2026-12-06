@@ -53,6 +53,8 @@ final class Methods {
             case RANDOM -> randomMethod(c, r, attr, args);
             case BYTES -> bytesMethod(c, r, attr, args);
             case FILE -> fileMethod(c, r, attr, args);
+            case ARGPARSER -> argparseMethod(c, r, attr, args, kw);
+            case PATH -> pathMethod(c, r, attr, args, kw);
             case CLASS -> classMethod(c, r, attr, args, kw);
             case OBJ, BOTTOM -> dynMethod(c, r, recv, attr, args, kw);
             default -> ctx.residue("METHOD", c, t + "." + attr, PyType.OBJ);
@@ -769,6 +771,117 @@ final class Methods {
             default -> { }
         }
         return ctx.residue("METHOD", c, "random." + attr, PyType.OBJ);
+    }
+
+    private Code argparseMethod(Node c, Code p, String attr, List<Node> args, Map<String, Node> kw) {
+        Model.ParserSpec spec = (Model.ParserSpec) p.type().ref();
+        if (attr.equals("add_argument") && !args.isEmpty() && args.stream().allMatch(a -> a.strConst() != null)) {
+            List<String> names = new ArrayList<>();
+            args.forEach(a -> names.add(a.strConst()));
+            StringBuilder opts = new StringBuilder(rt("PyColl") + ".<String, Object>dict()");
+            String type = "str";
+            for (Map.Entry<String, Node> e : kw.entrySet()) {
+                Node v = e.getValue();
+                switch (e.getKey()) {
+                    case "help", "metavar" -> { }
+                    case "type" -> {
+                        if (!v.is("Name") || !List.of("int", "float", "str", "Path").contains(v.name())) {
+                            return ctx.residue("ARGPARSE", c, "type=" + v.type(), PyType.NONE);
+                        }
+                        type = v.name();
+                        opts.append(".with(\"type\", ").append(Emit.lit(type)).append(')');
+                    }
+                    case "choices" -> {
+                        Code ch = em.expr(v);
+                        opts.append(".with(\"choices\", ").append(rt("PyColl")).append(".listOf(")
+                                .append(em.iterable(ch, c).js()).append("))");
+                    }
+                    case "default", "const", "action", "nargs", "dest", "required" -> {
+                        Code x = em.expr(v);
+                        String xj = x.type().primitive() && !x.boxed() ? "(Object) " + x.at(Code.UNARY) : x.js();
+                        opts.append(".with(").append(Emit.lit(e.getKey())).append(", ").append(xj).append(')');
+                    }
+                    default -> {
+                        return ctx.residue("ARGPARSE", c, "add_argument(" + e.getKey() + "=)", PyType.NONE);
+                    }
+                }
+            }
+            String action = kw.containsKey("action") ? kw.get("action").strConst() : "store";
+            String nargs = kw.containsKey("nargs") ? kw.get("nargs").strConst() : null;
+            String dest = kw.containsKey("dest") ? kw.get("dest").strConst() : null;
+            if (dest == null) {
+                String best = names.get(0);
+                for (String nm : names) {
+                    if (nm.startsWith("--")) {
+                        best = nm;
+                        break;
+                    }
+                }
+                dest = best.replaceFirst("^-+", "").replace('-', '_');
+            }
+            PyType base = switch (type) {
+                case "int" -> PyType.INT;
+                case "float" -> PyType.FLOAT;
+                case "Path" -> PyType.PATH;
+                default -> PyType.STR;
+            };
+            PyType t;
+            if ("store_true".equals(action) || "store_false".equals(action)) {
+                t = PyType.BOOL;
+            } else if ("append".equals(action) || "*".equals(nargs) || "+".equals(nargs)) {
+                t = PyType.opt(PyType.list(base));
+            } else if ("store".equals(action)) {
+                Node d = kw.get("default");
+                boolean hasDefault = d != null && !(d.is("Constant") && d.raw("value") instanceof Json.Null);
+                boolean required = !names.get(0).startsWith("-") && nargs == null;
+                t = hasDefault || required ? base : PyType.opt(base);
+            } else {
+                t = PyType.OBJ;
+            }
+            PyType old = spec.dests.get(dest);
+            if (!t.equals(old)) {
+                spec.dests.put(dest, old == null ? t : PyType.join(old, t));
+                ctx.changed = true;
+            }
+            ctx.hit(Rule.ARGPARSE);
+            StringBuilder nl = new StringBuilder("java.util.List.of(");
+            for (int i = 0; i < names.size(); i++) {
+                nl.append(i == 0 ? "" : ", ").append(Emit.lit(names.get(i)));
+            }
+            return Code.call(p.at(Code.ATOM) + ".add(" + nl + "), " + opts + ")", PyType.NONE);
+        }
+        if (attr.equals("parse_args") && args.size() <= 1 && kw.isEmpty()) {
+            ctx.hit(Rule.ARGPARSE);
+            String argv = args.isEmpty() ? "null" : em.to(em.expr(args.get(0)), PyType.list(PyType.STR)).js();
+            if (!args.isEmpty() && args.get(0).is("Constant")) {
+                argv = "null";
+            }
+            return Code.call(p.at(Code.ATOM) + ".parse(" + argv + ")", new PyType(PyType.Kind.NAMESPACE, List.of(), spec));
+        }
+        return ctx.residue("METHOD", c, "ArgumentParser." + attr, PyType.OBJ);
+    }
+
+    private Code pathMethod(Node c, Code p, String attr, List<Node> args, Map<String, Node> kw) {
+        ctx.hit(Rule.FILE_IO);
+        String pj = p.js();
+        switch (attr) {
+            case "read_text" -> {
+                if (args.isEmpty() && kw.keySet().stream().allMatch(k -> k.equals("encoding") || k.equals("errors"))) {
+                    String enc = kw.containsKey("encoding") ? em.to(em.expr(kw.get("encoding")), PyType.STR).js() : "null";
+                    String err = kw.containsKey("errors") ? em.to(em.expr(kw.get("errors")), PyType.STR).js() : "null";
+                    return Code.call(rt("PyIO") + ".open(" + pj + ", " + enc + ", " + err + ").read()", PyType.STR);
+                }
+            }
+            case "read_bytes" -> {
+                return Code.call(rt("PyIO") + ".readBytes(" + pj + ")", PyType.BYTES);
+            }
+            case "exists", "is_file", "is_dir", "is_symlink" -> {
+                return Code.call(rt("PyIO") + "." + attr.replace("_f", "F").replace("_d", "D").replace("_s", "S") + "(" + pj
+                        + ")", PyType.BOOL);
+            }
+            default -> { }
+        }
+        return ctx.residue("METHOD", c, "Path." + attr, PyType.OBJ);
     }
 
     private Code fileMethod(Node c, Code f, String attr, List<Node> args) {

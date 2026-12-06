@@ -180,6 +180,26 @@ final class Stdlib {
                             + em.to(em.expr(args.get(1)), PyType.INT).unboxed() + ")", PyType.BYTES);
                 }
             }
+            case "argparse.ArgumentParser" -> {
+                Model.ParserSpec spec = ctx.model.parsers.computeIfAbsent(c.obj(), k -> new Model.ParserSpec());
+                ctx.hit(Rule.ARGPARSE);
+                return Code.call("new " + rt("PyArgparse") + "()", new PyType(PyType.Kind.ARGPARSER, List.of(), spec));
+            }
+            case "pathlib.Path" -> {
+                if (n == 1 && kw.isEmpty()) {
+                    ctx.hit(Rule.FILE_IO);
+                    Code p = em.expr(args.get(0));
+                    return Code.call(rt("PyIO") + ".path(" + em.to(p, PyType.STR).js() + ")", PyType.PATH);
+                }
+            }
+            case "math.sin", "math.cos" -> {
+                if (n == 1 && kw.isEmpty()) {
+                    Code x = Emit.narrow(em.expr(args.get(0)));
+                    ctx.hit(Rule.MATH_FN);
+                    String xj = x.type().is(PyType.Kind.INT) ? "(double) " + x.at(Code.UNARY) : em.to(x, PyType.FLOAT).unboxed();
+                    return Code.call(rt("PyMath") + "." + attr + "(" + xj + ")", PyType.FLOAT);
+                }
+            }
             case "random.Random" -> {
                 if (n == 1 && kw.isEmpty()) {
                     ctx.hit(Rule.RANDOM);

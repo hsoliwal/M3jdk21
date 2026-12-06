@@ -102,6 +102,9 @@ public final class PyError extends RuntimeException {
      * printed to stderr with status 1); any other exception prints {@code Type: str} to stderr, status 1.
      */
     public static void uncaught(Throwable t) {
+        if (System.getProperty("jdk.m3.tooling.py2java.trace") != null) {
+            t.printStackTrace();
+        }
         PyError e = wrap(t);
         if ("SystemExit".equals(e.type)) {
             System.out.flush();
