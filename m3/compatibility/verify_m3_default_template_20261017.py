@@ -16,7 +16,7 @@ SPEC.loader.exec_module(CHECKER)
 
 
 def run(root=None):
-    """Retain the five template owners within the exact 14-file current closure."""
+    """Retain the five template owners within the exact 15-file current closure."""
     receiver = ROOT if root is None else Path(root)
     CHECKER.verify(receiver)
     # The shared verifier pins the original five-row manifest and proves each
