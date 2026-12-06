@@ -25,7 +25,7 @@ public final class Py2Java {
     private static final int MAX_PASSES = 96;
     private static final List<String> RT_CLASSES = List.of("Py", "PyArgparse", "PyBool", "PyBytes", "PyColl", "PyComp", "PyCopy",
             "PyError", "PyFloat", "PyFormat", "PyIO", "PyJson", "PyLib", "PyMath", "PyNum", "PyObject", "PyRandom", "PyRe",
-            "PyStr", "PySys", "PyTuple");
+            "PyStr", "PySys", "PyTuple", "PyCell", "PyFraction");
 
     /**
      * Transpilation result of one module.
@@ -219,7 +219,7 @@ public final class Py2Java {
             names.add(va.name);
         }
         boolean knownDecorators = s.nodes("decorator_list").stream().allMatch(d -> d.is("Name")
-                && "staticmethod".equals(d.name()));
+                && ("staticmethod".equals(d.name()) || owner != null && "property".equals(d.name())));
         if (args.node("kwarg") != null || !knownDecorators) {
             residue.add(s);
         }
@@ -282,6 +282,9 @@ public final class Py2Java {
         for (Node x : body) {
             if (x.is("FunctionDef")) {
                 Model.Fn m = function(x, residue, model, cls, null);
+                if (x.nodes("decorator_list").stream().anyMatch(d -> d.is("Name") && "property".equals(d.name()))) {
+                    cls.properties.add(m.name);
+                }
                 if ("__init__".equals(m.name)) {
                     cls.init = m;
                 } else {
@@ -539,7 +542,7 @@ public final class Py2Java {
         String rt = r.is(PyType.Kind.NONE) ? "void" : r.java(false);
         List<String> params = new ArrayList<>();
         for (String cap : fn.captured) {
-            params.add(fn.capturedType(cap).java(false) + " " + Emit.javaName(cap));
+            params.add(captureDecl(fn, cap));
         }
         for (Model.Param p : fn.params) {
             params.add(paramType(p).java(false) + " " + Emit.javaName(p.name));
@@ -557,6 +560,15 @@ public final class Py2Java {
         return out;
     }
 
+    private static String captureDecl(Model.Fn fn, String cap) {
+        PyType t = fn.capturedType(cap);
+        if (fn.isCell(cap)) {
+            t = t.is(PyType.Kind.NONE) || t.is(PyType.Kind.BOTTOM) ? PyType.OBJ : t;
+            return "PyCell<" + t.java(true) + "> " + Emit.javaName(cap);
+        }
+        return t.java(false) + " " + Emit.javaName(cap);
+    }
+
     static PyType paramType(Model.Param p) {
         PyType t = p.type();
         return t.is(PyType.Kind.NONE) ? PyType.OBJ : t;
@@ -565,6 +577,13 @@ public final class Py2Java {
     private static List<String> hoisted(Model.Fn fn, int depth) {
         List<String> out = new ArrayList<>();
         fn.scope.decls.forEach((name, d) -> {
+            if (fn.scope.cells.contains(name)) {
+                PyType t = fn.locals.getOrDefault(name, PyType.OBJ);
+                t = t.is(PyType.Kind.NONE) || t.is(PyType.Kind.BOTTOM) ? PyType.OBJ : t;
+                out.add("    ".repeat(depth) + "final PyCell<" + t.java(true) + "> " + Emit.javaName(name)
+                        + " = new PyCell<>(" + (t.primitive() ? t.javaDefault() : "null") + ");");
+                return;
+            }
             if (d.mode() == Locals.Mode.HOISTED) {
                 PyType t = fn.locals.getOrDefault(name, PyType.OBJ);
                 if (t.is(PyType.Kind.NONE) || t.is(PyType.Kind.BOTTOM)) {
@@ -589,7 +608,7 @@ public final class Py2Java {
             List<String> decl = new ArrayList<>();
             List<String> call = new ArrayList<>();
             for (String cap : fn.captured) {
-                decl.add(fn.capturedType(cap).java(false) + " " + Emit.javaName(cap));
+                decl.add(captureDecl(fn, cap));
                 call.add(Emit.javaName(cap));
             }
             for (int i = 0; i < fixed; i++) {
@@ -598,7 +617,9 @@ public final class Py2Java {
                     decl.add(paramType(p).java(false) + " " + Emit.javaName(p.name));
                     call.add(Emit.javaName(p.name));
                 } else {
-                    call.add(em.to(em.expr(p.dflt), paramType(p)).js());
+                    Code dv = em.expr(p.dflt);
+                    call.add(dv.type().is(PyType.Kind.NONE) && !paramType(p).primitive()
+                            ? "(" + paramType(p).java(true) + ") null" : em.to(dv, paramType(p)).js());
                 }
             }
             if (va) {

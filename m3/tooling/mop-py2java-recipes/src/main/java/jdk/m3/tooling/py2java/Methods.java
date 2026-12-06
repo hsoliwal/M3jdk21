@@ -53,10 +53,18 @@ final class Methods {
             case RANDOM -> randomMethod(c, r, attr, args);
             case BYTES -> bytesMethod(c, r, attr, args);
             case FILE -> fileMethod(c, r, attr, args);
+            case BINFILE -> {
+                if (attr.equals("read") && args.size() <= 1) {
+                    ctx.hit(Rule.FILE_IO);
+                    String n = args.isEmpty() ? "-1L" : em.to(em.expr(args.get(0)), PyType.INT).unboxed();
+                    yield Code.call(r.at(Code.ATOM) + ".read(" + n + ")", PyType.BYTES);
+                }
+                yield ctx.residue("METHOD", c, "binary file." + attr, PyType.OBJ);
+            }
             case ARGPARSER -> argparseMethod(c, r, attr, args, kw);
             case PATH -> pathMethod(c, r, attr, args, kw);
             case CLASS -> classMethod(c, r, attr, args, kw);
-            case OBJ, BOTTOM -> dynMethod(c, r, recv, attr, args, kw);
+            case OBJ, BOTTOM, NONE -> dynMethod(c, r, recv, attr, args, kw);
             default -> ctx.residue("METHOD", c, t + "." + attr, PyType.OBJ);
         };
     }
@@ -460,6 +468,12 @@ final class Methods {
                 ctx.hit(Rule.SET_METHOD);
                 return Code.call(rt("PyColl") + ".setOf(" + s.js() + ")", s.type());
             }
+            case "pop" -> {
+                if (n == 0) {
+                    ctx.hit(Rule.SET_METHOD);
+                    return Code.boxedCall(rt("PyColl") + ".popSet(" + s.js() + ")", et);
+                }
+            }
             case "clear" -> {
                 ctx.hit(Rule.SET_METHOD);
                 return Code.call(sj + ".clear()", PyType.NONE);
@@ -547,8 +561,14 @@ final class Methods {
                     if (m.type().is(PyType.Kind.DICT)) {
                         refine(recv, PyType.join(d.type(), m.type()));
                         ctx.hit(Rule.DICT_METHOD);
-                        return Code.call(dj + ".putAll(" + em.to(m, d.type()).js() + ")", PyType.NONE);
+                        return Code.call(rt("PyColl") + ".update(" + d.js() + ", " + em.to(m, d.type()).js() + ")",
+                                PyType.NONE);
                     }
+                    Code it = em.iterable(m, c);
+                    refine(recv, PyType.dict(it.type(), vt));
+                    ctx.hit(Rule.COUNTER);
+                    return Code.call(rt("PyColl") + ".updateFrom(" + rt("Py") + ".<Map<Object, Object>>cast(" + d.js()
+                            + "), " + it.js() + ")", PyType.NONE);
                 }
             }
             case "copy" -> {
@@ -874,6 +894,19 @@ final class Methods {
             }
             case "read_bytes" -> {
                 return Code.call(rt("PyIO") + ".readBytes(" + pj + ")", PyType.BYTES);
+            }
+            case "open" -> {
+                String mode = args.isEmpty() ? (kw.containsKey("mode") ? kw.get("mode").strConst() : "r")
+                        : args.get(0).strConst();
+                if ("rb".equals(mode)) {
+                    return Code.call(rt("PyIO") + ".openBinary(" + pj + ")", PyType.BINFILE);
+                }
+                if (("r".equals(mode) || "rt".equals(mode)) && kw.keySet().stream().allMatch(k -> k.equals("encoding")
+                        || k.equals("errors") || k.equals("mode"))) {
+                    String enc = kw.containsKey("encoding") ? em.to(em.expr(kw.get("encoding")), PyType.STR).js() : "null";
+                    String err = kw.containsKey("errors") ? em.to(em.expr(kw.get("errors")), PyType.STR).js() : "null";
+                    return Code.call(rt("PyIO") + ".open(" + pj + ", " + enc + ", " + err + ")", PyType.FILE);
+                }
             }
             case "exists", "is_file", "is_dir", "is_symlink" -> {
                 return Code.call(rt("PyIO") + "." + attr.replace("_f", "F").replace("_d", "D").replace("_s", "S") + "(" + pj

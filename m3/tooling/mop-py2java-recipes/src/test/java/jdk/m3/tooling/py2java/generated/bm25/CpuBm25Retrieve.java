@@ -419,7 +419,7 @@ public final class CpuBm25Retrieve {
             double proximity_bonus = _proximity_bonus(query_tokens, body_positions);
             double score = _round_score(body_score + metadata_score + coverage_bonus + proximity_bonus);
             Map<String, Object> row = _zero_result(document);
-            row.putAll(PyColl.<String, Object>dict().with("score", score).with("bm25_score", _round_score(body_score)).with("metadata_boost", _round_score(metadata_score)).with("coverage", _round_score(coverage)).with("coverage_bonus", _round_score(coverage_bonus)).with("proximity_bonus", _round_score(proximity_bonus)).with("matched_distinct_query_terms", PyColl.len(matched)).with("matched_query_terms", PyColl.sorted(matched)));
+            PyColl.update(row, PyColl.<String, Object>dict().with("score", score).with("bm25_score", _round_score(body_score)).with("metadata_boost", _round_score(metadata_score)).with("coverage", _round_score(coverage)).with("coverage_bonus", _round_score(coverage_bonus)).with("proximity_bonus", _round_score(proximity_bonus)).with("matched_distinct_query_terms", PyColl.len(matched)).with("matched_query_terms", PyColl.sorted(matched)));
             results.add(row);
         }
         PyColl.sortInPlace(results, row$2 -> new PyTuple.T5<>(Py.neg(PyColl.getitem(row$2, "score")), Py.neg(PyColl.getitem(row$2, "matched_distinct_query_terms")), PyColl.getitem(row$2, "document_id"), PyColl.getitem(row$2, "ordinal"), PyColl.getitem(row$2, "chunk_id")), false);

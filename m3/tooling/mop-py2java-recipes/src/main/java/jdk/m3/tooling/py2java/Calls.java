@@ -174,6 +174,14 @@ final class Calls {
             return ctx.residue("ATTRIBUTE", e, user.moduleName + "." + attr, PyType.OBJ);
         }
         Node v = e.node("value");
+        if ("st_size".equals(attr) && v.is("Call") && v.node("func").is("Attribute")
+                && "stat".equals(v.node("func").str("attr")) && v.nodes("args").isEmpty()) {
+            Code p = em.expr(v.node("func").node("value"));
+            if (p.type().is(PyType.Kind.PATH)) {
+                ctx.hit(Rule.FILE_IO);
+                return Code.call(rt("PyIO") + ".size(" + p.js() + ")", PyType.INT);
+            }
+        }
         if (v.is("Call") && v.node("func").is("Name") && "type".equals(v.node("func").name()) && "__name__".equals(attr)
                 && v.nodes("args").size() == 1) {
             Code x = em.expr(v.nodes("args").get(0));
@@ -187,6 +195,10 @@ final class Calls {
         PyType t = r.type().unopt();
         if (t.is(PyType.Kind.CLASS)) {
             Model.Cls cls = (Model.Cls) t.ref();
+            if (cls.properties.contains(attr)) {
+                Model.Fn m = cls.methods.get(attr);
+                return userCall(e, m, List.of(), Map.of(), "", r);
+            }
             PyType ft = cls.fieldType(attr);
             if (ft != null) {
                 ctx.hit(Rule.CLASS_FIELD);
@@ -229,6 +241,10 @@ final class Calls {
     Code userCall(Node c, Model.Fn fn, List<Node> args, Map<String, Node> kw, String prefix, Code recv) {
         List<String> js = new ArrayList<>();
         for (String cap : fn.captured) {
+            if (fn.isCell(cap)) {
+                js.add(Emit.javaName(cap));
+                continue;
+            }
             Code cv = em.nameCode(cap, c);
             js.add(em.to(cv, fn.capturedType(cap)).js());
         }

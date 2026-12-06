@@ -229,6 +229,16 @@ final class Emit {
             ctx.hit(Rule.NAME);
             return Code.atom("this", PyType.cls(fn.owner));
         }
+        if (fn != null && fn.scope.isLocal(id) && fn.scope.cells.contains(id)) {
+            ctx.hit(Rule.NONLOCAL_CELL);
+            PyType t = fn.locals.getOrDefault(id, PyType.BOTTOM);
+            return new Code(javaName(id) + ".v", t, t.primitive(), Code.ATOM, false);
+        }
+        if (fn != null && fn.captured.contains(id) && fn.isCell(id)) {
+            ctx.hit(Rule.NONLOCAL_CELL);
+            PyType t = fn.capturedType(id);
+            return new Code(javaName(id) + ".v", t, t.primitive(), Code.ATOM, false);
+        }
         if (fn != null && fn.scope.isLocal(id)) {
             Locals.Decl d = fn.scope.decls.get(id);
             PyType t = d.mode() == Locals.Mode.PARAM ? fn.param(id).type() : fn.locals.getOrDefault(id, PyType.BOTTOM);
@@ -279,7 +289,7 @@ final class Emit {
     }
 
     private static boolean dyn(PyType t) {
-        return t.is(PyType.Kind.OBJ) || t.is(PyType.Kind.BOTTOM) || t.is(PyType.Kind.OPT);
+        return t.is(PyType.Kind.OBJ) || t.is(PyType.Kind.BOTTOM) || t.is(PyType.Kind.OPT) || t.is(PyType.Kind.NONE);
     }
 
     private Code binop(Node e) {
@@ -303,6 +313,21 @@ final class Emit {
         if (rj != null) {
             r = Code.atom(rj, PyType.INT);
             rtp = PyType.INT;
+        }
+        boolean frac = lt.is(PyType.Kind.FRACTION) || rtp.is(PyType.Kind.FRACTION);
+        if (frac && List.of("Add", "Sub", "Mult", "Div").contains(op)) {
+            PyType other = lt.is(PyType.Kind.FRACTION) ? rtp : lt;
+            String fn = switch (op) {
+                case "Add" -> "add";
+                case "Sub" -> "sub";
+                case "Mult" -> "mul";
+                default -> "div";
+            };
+            if (other.is(PyType.Kind.FRACTION) || other.is(PyType.Kind.INT)) {
+                ctx.hit(Rule.FRACTION);
+                return Code.call(rt("PyFraction") + "." + fn + "(" + boxObj(l).js() + ", " + boxObj(r).js() + ")",
+                        PyType.FRACTION);
+            }
         }
         switch (op) {
             case "Add", "Sub", "Mult" -> {
@@ -328,6 +353,13 @@ final class Emit {
                     PyType t = PyType.join(lt, rtp);
                     return Code.call(rt("PyColl") + ".<" + t.arg(0).java(true) + ">concat(" + l.js() + ", " + r.js() + ")",
                             t);
+                }
+                if ((op.equals("Add") || op.equals("Sub")) && lt.is(PyType.Kind.DICT) && rtp.is(PyType.Kind.DICT)) {
+                    ctx.hit(Rule.COUNTER);
+                    PyType t = PyType.join(lt, rtp);
+                    return Code.call(rt("PyColl") + ".<" + t.arg(0).java(true) + ">counter" + (op.equals("Add") ? "Add" : "Sub")
+                            + "(" + rt("Py") + ".cast(" + l.js() + "), " + rt("Py") + ".cast(" + r.js() + "))",
+                            PyType.dict(t.arg(0), PyType.INT));
                 }
                 if (op.equals("Add") && lt.is(PyType.Kind.BYTES) && rtp.is(PyType.Kind.BYTES)) {
                     ctx.hit(Rule.LIST_CONCAT);
@@ -474,6 +506,10 @@ final class Emit {
             if (op.equals("Invert") && x.type().is(PyType.Kind.INT)) {
                 return Code.op("~" + x.at(Code.UNARY), PyType.INT, Code.UNARY);
             }
+        }
+        if (x.type().is(PyType.Kind.FRACTION) && op.equals("USub")) {
+            ctx.hit(Rule.FRACTION);
+            return Code.call(x.at(Code.ATOM) + ".neg()", PyType.FRACTION);
         }
         if (dyn(x.type()) && op.equals("USub")) {
             ctx.hit(Rule.ARITH_DYN);
@@ -840,6 +876,11 @@ final class Emit {
                     ctx.hit(Rule.SUBSCRIPT);
                     return Code.call(rt("PyStr") + ".getitem(" + o.js() + ", " + k.unboxed() + ")", PyType.STR);
                 }
+                if (dyn(k.type())) {
+                    ctx.hit(Rule.SUBSCRIPT);
+                    return Code.call(rt("PyStr") + ".getitem(" + o.js() + ", " + rt("Py") + ".asInt(" + k.js() + "))",
+                            PyType.STR);
+                }
             }
             case TUPLE -> {
                 Integer i = intConst(sl);
@@ -916,8 +957,7 @@ final class Emit {
         return switch (t.kind()) {
             case STR -> Code.call(rt("PyStr") + ".slice(" + o.js() + ", " + a + ", " + b + s + ")", PyType.STR);
             case LIST -> Code.call(rt("PyColl") + ".slice(" + o.js() + ", " + a + ", " + b + s + ")", t);
-            case BYTES -> Code.call("java.util.Arrays.copyOfRange(" + o.js() + ", (int) " + a + ", (int) " + b + ")",
-                    PyType.BYTES);
+            case BYTES -> Code.call(rt("PyBytes") + ".slice(" + o.js() + ", " + a + ", " + b + ")", PyType.BYTES);
             default -> s.isEmpty() ? Code.call(rt("Py") + ".slice(" + o.js() + ", " + a + ", " + b + ")", unknownOr(t))
                     : ctx.residue("SLICE", e, "step slice of " + t, PyType.OBJ);
         };
@@ -1224,7 +1264,7 @@ final class Emit {
             case DICT -> Code.call(c.at(Code.ATOM) + ".keySet()", t.arg(0));
             case TUPLE -> Code.call(c.at(Code.ATOM) + ".items()", PyType.OBJ);
             case FILE -> Code.call(c.at(Code.ATOM) + ".lines()", PyType.STR);
-            case OBJ -> Code.call(rt("Py") + ".iter(" + c.js() + ")", PyType.OBJ);
+            case OBJ, NONE -> Code.call(rt("Py") + ".iter(" + c.js() + ")", PyType.OBJ);
             case BOTTOM -> Code.call(rt("Py") + ".iter(" + c.js() + ")", ctx.dry ? PyType.BOTTOM : PyType.OBJ);
             default -> ctx.residue("NOT_ITERABLE", at, t.toString(), PyType.OBJ);
         };

@@ -200,6 +200,15 @@ final class Stdlib {
                     return Code.call(rt("PyMath") + "." + attr + "(" + xj + ")", PyType.FLOAT);
                 }
             }
+            case "fractions.Fraction" -> {
+                if ((n == 1 || n == 2) && kw.isEmpty()) {
+                    List<Code> xs = em.all(args);
+                    if (xs.stream().allMatch(x -> x.type().is(PyType.Kind.INT))) {
+                        ctx.hit(Rule.FRACTION);
+                        return Code.call(rt("PyFraction") + ".of(" + Emit.args(xs) + ")", PyType.FRACTION);
+                    }
+                }
+            }
             case "random.Random" -> {
                 if (n == 1 && kw.isEmpty()) {
                     ctx.hit(Rule.RANDOM);

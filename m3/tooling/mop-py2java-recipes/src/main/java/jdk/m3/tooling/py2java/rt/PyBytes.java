@@ -38,6 +38,13 @@ public final class PyBytes {
         return out.append(q).toString();
     }
 
+    /** @return {@code b[start:stop]} (Python clamping; omitted bounds as Long.MIN_VALUE / Long.MAX_VALUE) */
+    public static byte[] slice(byte[] b, long start, long stop) {
+        int lo = PyColl.sliceIndex(start, b.length, 0);
+        int hi = PyColl.sliceIndex(stop, b.length, b.length);
+        return hi <= lo ? new byte[0] : java.util.Arrays.copyOfRange(b, lo, hi);
+    }
+
     /** @return {@code a + b} */
     public static byte[] concat(byte[] a, byte[] b) {
         byte[] out = new byte[a.length + b.length];

@@ -108,7 +108,7 @@ public final class PyArgparse {
         Object v;
         try {
             v = type == null || "str".equals(type) ? raw : "int".equals(type) ? (Object) PyNum.parseInt(raw)
-                    : "float".equals(type) ? (Object) PyNum.parseFloat(raw) : raw;
+                    : "float".equals(type) ? (Object) PyNum.parseFloat(raw) : "Path".equals(type) ? PyIO.path(raw) : raw;
         } catch (PyError e) {
             throw fail("argument " + String.join("/", a.names) + ": invalid " + type + " value: " + PyStr.repr(raw));
         }

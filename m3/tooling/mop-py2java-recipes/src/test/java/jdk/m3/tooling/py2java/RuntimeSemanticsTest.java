@@ -104,4 +104,21 @@ class RuntimeSemanticsTest {
         assertEquals(true, PyStr.isdigit(cp(0xb2)));
         assertEquals(false, PyStr.isdecimal(cp(0xb2)));
     }
+
+    @Test
+    void regexClassesEqualCpythonTablesOnEveryCodePoint() {
+        java.util.regex.Pattern w = PyRe.compile("\\w").pattern();
+        java.util.regex.Pattern nw = PyRe.compile("[^\\W_]").pattern();
+        java.util.regex.Pattern d = PyRe.compile("\\d").pattern();
+        java.util.regex.Pattern s = PyRe.compile("\\S").pattern();
+        int bad = 0;
+        for (int c = 0; c < 0x110000; c++) {
+            String one = new String(Character.toChars(c));
+            bad += w.matcher(one).matches() != jdk.m3.tooling.py2java.rt.PyUnicode.isWord(c) ? 1 : 0;
+            bad += nw.matcher(one).matches() != (jdk.m3.tooling.py2java.rt.PyUnicode.isWord(c) && c != '_') ? 1 : 0;
+            bad += d.matcher(one).matches() != jdk.m3.tooling.py2java.rt.PyUnicode.isDecimal(c) ? 1 : 0;
+            bad += s.matcher(one).matches() == jdk.m3.tooling.py2java.rt.PyUnicode.isSpace(c) ? 1 : 0;
+        }
+        assertEquals(0, bad, "code points where the Java class disagrees with CPython's table");
+    }
 }

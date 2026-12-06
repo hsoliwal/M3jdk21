@@ -42,6 +42,10 @@ final class Classes {
             }
             out.add("        " + c.javaName + "(" + String.join(", ", params) + ") {");
             out.addAll(assigns);
+            if (c.methods.containsKey("__post_init__")) {
+                ctx.hit(Rule.DATACLASS);
+                out.add("            this.__post_init__();");
+            }
             out.add("        }");
             int required = (int) c.dataFields.stream().filter(p -> p.dflt == null).count();
             for (int k = required; k < c.dataFields.size(); k++) {

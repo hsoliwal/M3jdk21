@@ -299,46 +299,94 @@ public final class PyStr {
         return b.toString();
     }
 
+    /**
+     * Code point index of one long string: whether it is all-BMP (then char offsets are code point offsets), its
+     * code point length, and the char offset of every 64th code point. Python's str is O(1) for len and indexing;
+     * the last few long strings are cached by identity so loops over a large text stay linear.
+     */
+    private record CpIndex(String s, boolean bmp, int cpLen, int[] every64) {
+        int offset(int cp) {
+            if (bmp) {
+                return cp;
+            }
+            int base = every64[cp >> 6];
+            return cp % 64 == 0 ? base : s.offsetByCodePoints(base, cp % 64);
+        }
+    }
+
+    private static final int CACHE = 8;
+    private static final CpIndex[] RECENT = new CpIndex[CACHE];
+    private static int next;
+
+    private static CpIndex index(String s) {
+        synchronized (RECENT) {
+            for (CpIndex x : RECENT) {
+                if (x != null && x.s == s) {
+                    return x;
+                }
+            }
+        }
+        boolean bmp = true;
+        for (int j = 0; j < s.length() && bmp; j++) {
+            bmp = !Character.isSurrogate(s.charAt(j));
+        }
+        CpIndex idx;
+        if (bmp) {
+            idx = new CpIndex(s, true, s.length(), null);
+        } else {
+            int n = s.codePointCount(0, s.length());
+            int[] marks = new int[n / 64 + 1];
+            int unit = 0;
+            for (int cp = 0; cp < n; cp++) {
+                if (cp % 64 == 0) {
+                    marks[cp / 64] = unit;
+                }
+                unit += Character.charCount(s.codePointAt(unit));
+            }
+            if (n % 64 == 0) {
+                marks[n / 64] = s.length();
+            }
+            idx = new CpIndex(s, false, n, marks);
+        }
+        if (s.length() >= 256) {
+            synchronized (RECENT) {
+                RECENT[next] = idx;
+                next = (next + 1) % CACHE;
+            }
+        }
+        return idx;
+    }
+
     /** @return {@code len(s)} in code points */
     public static long len(String s) {
-        return s.codePointCount(0, s.length());
+        return s.length() < 256 ? s.codePointCount(0, s.length()) : index(s).cpLen();
     }
 
     private static boolean bmp(String s) {
-        for (int j = 0; j < s.length(); j++) {
-            if (Character.isSurrogate(s.charAt(j))) {
-                return false;
-            }
-        }
-        return true;
+        return index(s).bmp();
     }
 
     /** @return {@code s[i]} with Python index semantics (code points, negative from the end) */
     public static String getitem(String s, long i) {
-        if (bmp(s)) {
-            int k = PyColl.index(s.length(), i, "string index out of range");
+        CpIndex idx = index(s);
+        int k = PyColl.index(idx.cpLen(), i, "string index out of range");
+        if (idx.bmp()) {
             return s.substring(k, k + 1);
         }
-        int n = s.codePointCount(0, s.length());
-        int k = PyColl.index(n, i, "string index out of range");
-        int at = s.offsetByCodePoints(0, k);
+        int at = idx.offset(k);
         return new String(Character.toChars(s.codePointAt(at)));
     }
 
     /** @return {@code s[start:stop]} ({@link Long#MIN_VALUE}/{@link Long#MAX_VALUE} = omitted bound) */
     public static String slice(String s, long start, long stop) {
-        boolean bmp = bmp(s);
-        int n = bmp ? s.length() : s.codePointCount(0, s.length());
+        CpIndex idx = index(s);
+        int n = idx.cpLen();
         int a = PyColl.sliceIndex(start, n, 0);
         int b = PyColl.sliceIndex(stop, n, n);
         if (b <= a) {
             return "";
         }
-        if (bmp) {
-            return s.substring(a, b);
-        }
-        int from = s.offsetByCodePoints(0, a);
-        return s.substring(from, s.offsetByCodePoints(from, b - a));
+        return s.substring(idx.offset(a), idx.offset(b));
     }
 
     /** @return {@code s[start:stop:step]} */

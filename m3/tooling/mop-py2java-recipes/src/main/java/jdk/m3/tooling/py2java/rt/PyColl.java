@@ -463,6 +463,30 @@ public final class PyColl {
         throw PyError.of("ValueError", "list.remove(x): x not in list");
     }
 
+    /** @return {@code s.pop()} for sets: the first element in iteration order (KeyError when empty) */
+    public static <T> T popSet(Set<T> s) {
+        java.util.Iterator<T> it = s.iterator();
+        if (!it.hasNext()) {
+            throw PyError.of("KeyError", "'pop from an empty set'");
+        }
+        T x = it.next();
+        it.remove();
+        return x;
+    }
+
+    /** @return {@code dict(o)} for a dynamic value: a mapping copy or (key, value) pairs */
+    public static Dict<Object, Object> dictFrom(Object o) {
+        if (o instanceof Map<?, ?> m) {
+            return dictOf(m);
+        }
+        Dict<Object, Object> out = new Dict<>();
+        for (Object pair : Py.iter(o)) {
+            List<Object> kv = unpack(pair, 2);
+            out.put(Py.hashable(kv.get(0)), kv.get(1));
+        }
+        return out;
+    }
+
     /** {@code s.remove(x)} for sets (KeyError when absent) */
     public static void removeFromSet(Set<?> s, Object x) {
         if (!s.remove(x)) {
@@ -601,9 +625,72 @@ public final class PyColl {
         return items.iterator().hasNext() ? min(items, key) : dflt;
     }
 
-    /** {@code d.update(other)} */
+    /** {@code d.update(other)}: a Counter adds the other's counts, a dict takes its entries */
+    @SuppressWarnings("unchecked")
     public static <K, V> void update(Map<K, V> d, Map<? extends K, ? extends V> other) {
+        if (d instanceof Counter<?> c) {
+            Counter<Object> cc = (Counter<Object>) c;
+            other.forEach((k, v) -> cc.put(k, Py.asInt(v) + cc.getOrDefault(k, 0L)));
+            return;
+        }
         d.putAll(other);
+    }
+
+    /** {@code d.update(iterable)}: a Counter counts the elements, a dict takes (key, value) pairs */
+    public static void updateFrom(Map<Object, Object> d, Iterable<?> items) {
+        if ((Object) d instanceof Counter<?>) {
+            for (Object x : items) {
+                d.merge(Py.hashable(x), 1L, (a, b) -> (Long) a + (Long) b);
+            }
+            return;
+        }
+        for (Object pair : items) {
+            List<Object> kv = unpack(pair, 2);
+            d.put(Py.hashable(kv.get(0)), kv.get(1));
+        }
+    }
+
+    /** @return {@code a + b} for Counters (only positive counts kept) */
+    public static <K> Counter<K> counterAdd(Map<K, Long> a, Map<K, Long> b) {
+        requireCounters(a, b, "+");
+        Counter<K> out = new Counter<>();
+        a.forEach((k, v) -> {
+            long n = v + b.getOrDefault(k, 0L);
+            if (n > 0) {
+                out.put(k, n);
+            }
+        });
+        b.forEach((k, v) -> {
+            if (!a.containsKey(k) && v > 0) {
+                out.put(k, v);
+            }
+        });
+        return out;
+    }
+
+    /** @return {@code a - b} for Counters (only positive counts kept) */
+    public static <K> Counter<K> counterSub(Map<K, Long> a, Map<K, Long> b) {
+        requireCounters(a, b, "-");
+        Counter<K> out = new Counter<>();
+        a.forEach((k, v) -> {
+            long n = v - b.getOrDefault(k, 0L);
+            if (n > 0) {
+                out.put(k, n);
+            }
+        });
+        b.forEach((k, v) -> {
+            if (!a.containsKey(k) && v < 0) {
+                out.put(k, -v);
+            }
+        });
+        return out;
+    }
+
+    private static void requireCounters(Map<?, ?> a, Map<?, ?> b, String op) {
+        if (!(a instanceof Counter<?>) || !(b instanceof Counter<?>)) {
+            throw PyError.of("TypeError", "unsupported operand type(s) for " + op + ": '" + Py.typeName(a) + "' and '"
+                    + Py.typeName(b) + "'");
+        }
     }
 
     /** @return {@code {**a, **b}} (insertion order of a, then b's new keys) */

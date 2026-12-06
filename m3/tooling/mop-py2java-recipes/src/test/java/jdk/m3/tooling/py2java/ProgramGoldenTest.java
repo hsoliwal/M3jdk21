@@ -33,7 +33,7 @@ class ProgramGoldenTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ledger", "rag", "synthesis", "template", "boundaries", "bm25"})
+    @ValueSource(strings = {"ledger", "rag", "synthesis", "template", "boundaries", "bm25", "wbp"})
     void cliOutputEqualsGolden(String name) throws IOException {
         List<String> asts = new ArrayList<>();
         for (Path p : program(name)) {
@@ -53,7 +53,7 @@ class ProgramGoldenTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ledger", "rag", "synthesis", "template", "boundaries", "bm25"})
+    @ValueSource(strings = {"ledger", "rag", "synthesis", "template", "boundaries", "bm25", "wbp"})
     void recipeGeneratesGoldenAndReachesFixedPoint(String name) throws IOException {
         List<Path> asts = program(name);
         RewriteRunner.Outcome o = RewriteRunner.run("jdk.m3.tooling.py2java.generated." + name, FIXTURES, asts);

@@ -51,6 +51,47 @@ public final class PyIO {
         }
     }
 
+    /** A binary file opened for reading ({@code open(p, "rb")}): sequential {@code read(n)}. */
+    public static final class BinaryFile {
+        private final java.io.InputStream in;
+
+        BinaryFile(java.io.InputStream in) {
+            this.in = in;
+        }
+
+        /** @return {@code f.read(n)} ({@code n < 0}: the rest) */
+        public byte[] read(long n) {
+            try {
+                return n < 0 ? in.readAllBytes() : in.readNBytes((int) Math.min(n, Integer.MAX_VALUE - 8));
+            } catch (IOException e) {
+                throw PyError.of("OSError", String.valueOf(e.getMessage()));
+            }
+        }
+    }
+
+    /** @return {@code open(path, "rb")} */
+    public static BinaryFile openBinary(String path) {
+        try {
+            return new BinaryFile(new java.io.BufferedInputStream(Files.newInputStream(Path.of(path)), 1 << 20));
+        } catch (NoSuchFileException e) {
+            throw PyError.of("FileNotFoundError", "[Errno 2] No such file or directory: " + PyStr.repr(path));
+        } catch (IOException e) {
+            throw PyError.of("OSError", String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** @return {@code Path(p).stat().st_size} */
+    public static long size(String p) {
+        try {
+            return Files.size(Path.of(p));
+        } catch (NoSuchFileException e) {
+            throw PyError.of("FileNotFoundError", "[WinError 2] The system cannot find the file specified: "
+                    + PyStr.repr(p));
+        } catch (IOException e) {
+            throw PyError.of("OSError", String.valueOf(e.getMessage()));
+        }
+    }
+
     /** @return {@code open(path, encoding=encoding, errors=errors)} in text mode for reading */
     public static TextFile open(String path, String encoding, String errors) {
         String e = encoding == null ? "utf-8" : encoding.toLowerCase(java.util.Locale.ROOT).replace('_', '-');

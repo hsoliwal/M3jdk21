@@ -155,6 +155,9 @@ public final class Py {
         if (o instanceof Double d) {
             return d;
         }
+        if (o instanceof PyFraction f) {
+            return f.doubleValue();
+        }
         if (o instanceof Boolean b) {
             return b ? 1.0 : 0.0;
         }
@@ -173,6 +176,11 @@ public final class Py {
 
     /** @return -1, 0 or 1 for an exact numeric comparison, or 2 when unordered (NaN) */
     static int numCompare(Object a, Object b) {
+        if (a instanceof PyFraction || b instanceof PyFraction) {
+            PyFraction x = PyFraction.from(a);
+            PyFraction y = PyFraction.from(b);
+            return x == null || y == null ? 2 : Integer.signum(PyFraction.compare(x, y));
+        }
         if (intLike(a) && intLike(b)) {
             if (!(a instanceof BigInteger) && !(b instanceof BigInteger)) {
                 return Long.compare(big(a).longValue(), big(b).longValue());
@@ -197,8 +205,15 @@ public final class Py {
                 + typeName(b) + "'");
     }
 
+    private static boolean fraction(Object a, Object b) {
+        return (a instanceof PyFraction || b instanceof PyFraction) && !(a instanceof Double) && !(b instanceof Double);
+    }
+
     /** @return Python {@code a + b} */
     public static Object add(Object a, Object b) {
+        if (fraction(a, b)) {
+            return PyFraction.add(a, b);
+        }
         if (isNumber(a) && isNumber(b)) {
             return intLike(a) && intLike(b) ? intValue(big(a).add(big(b))) : (Object) (toDouble(a) + toDouble(b));
         }
@@ -220,6 +235,9 @@ public final class Py {
 
     /** @return Python {@code a - b} */
     public static Object sub(Object a, Object b) {
+        if (fraction(a, b)) {
+            return PyFraction.sub(a, b);
+        }
         if (isNumber(a) && isNumber(b)) {
             return intLike(a) && intLike(b) ? intValue(big(a).subtract(big(b))) : (Object) (toDouble(a) - toDouble(b));
         }
@@ -231,6 +249,9 @@ public final class Py {
 
     /** @return Python {@code a * b} */
     public static Object mul(Object a, Object b) {
+        if (fraction(a, b)) {
+            return PyFraction.mul(a, b);
+        }
         if (isNumber(a) && isNumber(b)) {
             return intLike(a) && intLike(b) ? intValue(big(a).multiply(big(b))) : (Object) (toDouble(a) * toDouble(b));
         }
@@ -247,6 +268,9 @@ public final class Py {
     public static Object truediv(Object a, Object b) {
         if (!isNumber(a) || !isNumber(b)) {
             throw unsupported("/", a, b);
+        }
+        if (fraction(a, b)) {
+            return PyFraction.div(a, b);
         }
         if (intLike(a) && intLike(b)) {
             BigInteger x = big(a);
@@ -295,6 +319,9 @@ public final class Py {
 
     /** @return Python {@code -x} */
     public static Object neg(Object x) {
+        if (x instanceof PyFraction f) {
+            return f.neg();
+        }
         if (intLike(x)) {
             return intValue(big(x).negate());
         }
@@ -418,6 +445,15 @@ public final class Py {
             result = add(result, items.get(k));
         }
         return result;
+    }
+
+    /** @return builtin {@code sum(items, start)} for a non-int start: plain {@code +} left to right */
+    public static Object sumStart(Iterable<?> items, Object start) {
+        Object acc = start;
+        for (Object x : items) {
+            acc = add(acc, x);
+        }
+        return acc;
     }
 
     private static Object floatSum(double start, List<Object> items, int from) {

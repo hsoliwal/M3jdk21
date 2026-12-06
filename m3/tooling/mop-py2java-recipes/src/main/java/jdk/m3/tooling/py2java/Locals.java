@@ -31,6 +31,8 @@ final class Locals {
     private final Map<String, Set<String>> nestedFree = new HashMap<>();
     final Map<String, Decl> decls = new LinkedHashMap<>();
     final Set<String> globalsDeclared = new HashSet<>();
+    final Set<String> nonlocals = new HashSet<>();
+    final Set<String> cells = new HashSet<>();
     final Map<String, Node> nestedDefs = new LinkedHashMap<>();
     private int pos;
     private int blocks;
@@ -45,6 +47,15 @@ final class Locals {
             if (!decls.containsKey(e.getKey()) && !globalsDeclared.contains(e.getKey())
                     && !nestedDefs.containsKey(e.getKey())) {
                 decls.put(e.getKey(), decide(e.getKey(), e.getValue()));
+            }
+        }
+        for (Node inner : nestedDefs.values()) {
+            for (String n : nonlocalNames(inner)) {
+                Decl d = decls.get(n);
+                if (d != null && d.mode() != Mode.PARAM) {
+                    cells.add(n);
+                    decls.put(n, new Decl(Mode.HOISTED, true, d.firstStmt(), null));
+                }
             }
         }
     }
@@ -88,6 +99,9 @@ final class Locals {
         }
         Set<String> loads = new LinkedHashSet<>();
         scanNames(def.nodes("body"), bound, loads);
+        Set<String> nonlocal = nonlocalNames(def);
+        bound.removeAll(nonlocal);
+        loads.addAll(nonlocal);
         loads.removeAll(bound);
         return loads;
     }
@@ -126,6 +140,27 @@ final class Locals {
                         scanNode(new Node(o), bound, loads);
                     }
                 }
+            }
+        }
+    }
+
+    /** @return names declared {@code nonlocal} anywhere inside nested function {@code def} */
+    static Set<String> nonlocalNames(Node def) {
+        Set<String> out = new HashSet<>();
+        collectNonlocal(def.nodes("body"), out);
+        return out;
+    }
+
+    private static void collectNonlocal(List<Node> body, Set<String> out) {
+        for (Node s : body) {
+            if (s.is("Nonlocal") && s.raw("names") instanceof Json.Arr a) {
+                a.items().forEach(j -> out.add(((Json.Str) j).value()));
+            }
+            for (String f : List.of("body", "orelse", "finalbody")) {
+                collectNonlocal(s.nodes(f), out);
+            }
+            for (Node h : s.nodes("handlers")) {
+                collectNonlocal(h.nodes("body"), out);
             }
         }
     }
@@ -232,6 +267,9 @@ final class Locals {
         }
         if ((s.is("Global") || s.is("Nonlocal")) && s.raw("names") instanceof Json.Arr a) {
             a.items().forEach(j -> globalsDeclared.add(((Json.Str) j).value()));
+            if (s.is("Nonlocal")) {
+                a.items().forEach(j -> nonlocals.add(((Json.Str) j).value()));
+            }
         }
     }
 

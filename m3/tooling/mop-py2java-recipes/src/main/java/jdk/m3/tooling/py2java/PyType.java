@@ -16,7 +16,7 @@ import java.util.Objects;
 record PyType(Kind kind, List<PyType> args, Object ref) {
     /** Type kinds. */
     enum Kind { BOTTOM, OBJ, NONE, BOOL, INT, FLOAT, STR, BYTES, LIST, SET, DICT, TUPLE, OPT, PATTERN, FUNC, GEN, HASH,
-        MODULE, CLASS, MATCH, HASHER, RANDOM, EXC, FILE, ARGPARSER, NAMESPACE, PATH }
+        MODULE, CLASS, MATCH, HASHER, RANDOM, EXC, FILE, ARGPARSER, NAMESPACE, PATH, FRACTION, BINFILE }
 
     static final PyType BOTTOM = of(Kind.BOTTOM);
     static final PyType OBJ = of(Kind.OBJ);
@@ -34,6 +34,8 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
     static final PyType EXC = of(Kind.EXC);
     static final PyType FILE = of(Kind.FILE);
     static final PyType PATH = of(Kind.PATH);
+    static final PyType FRACTION = of(Kind.FRACTION);
+    static final PyType BINFILE = of(Kind.BINFILE);
 
     /** Largest fixed tuple arity with a typed record ({@code PyTuple.T2..T8}). */
     static final int MAX_TUPLE = 8;
@@ -177,6 +179,8 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
             case ARGPARSER -> "PyArgparse";
             case NAMESPACE -> "PyArgparse.Namespace";
             case PATH -> "String";
+            case FRACTION -> "PyFraction";
+            case BINFILE -> "PyIO.BinaryFile";
             case FUNC -> ((Model.Lambda) ref).find().javaType();
             case CLASS -> ((Model.Cls) ref).module.className + "." + ((Model.Cls) ref).javaName;
             default -> "Object";

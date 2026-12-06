@@ -87,6 +87,7 @@ final class Builtins {
                         case INT -> Code.op("(double) " + x.at(Code.UNARY), PyType.FLOAT, Code.UNARY);
                         case FLOAT -> x;
                         case STR -> Code.call(rt("PyNum") + ".parseFloat(" + x.js() + ")", PyType.FLOAT);
+                        case FRACTION -> Code.call(x.at(Code.ATOM) + ".doubleValue()", PyType.FLOAT);
                         default -> Code.call(rt("PyNum") + ".toFloat(" + x.js() + ")", PyType.FLOAT);
                     };
                 }
@@ -116,6 +117,17 @@ final class Builtins {
             case "sum" -> {
                 if (n == 1 && kw.isEmpty()) {
                     return sum(c, args.get(0));
+                }
+                if (n == 2 && kw.isEmpty()) {
+                    Code start = em.expr(args.get(1));
+                    Code it = genOrIterable(c, args.get(0));
+                    if (it != null && !start.type().is(PyType.Kind.INT)) {
+                        ctx.hit(Rule.BUILTIN_SUM);
+                        PyType t = PyType.join(start.type(), it.type());
+                        Code raw = Code.call(rt("Py") + ".sumStart(" + it.js() + ", " + boxed(start) + ")", PyType.OBJ);
+                        return t.is(PyType.Kind.FRACTION) ? Code.call(rt("Py") + ".<PyFraction>cast(" + raw.js() + ")",
+                                PyType.FRACTION) : raw;
+                    }
                 }
             }
             case "any", "all" -> {
@@ -587,6 +599,9 @@ final class Builtins {
             ctx.hit(Rule.BUILTIN_COLLECTION);
             if (x.type().is(PyType.Kind.DICT)) {
                 return Code.call(rt("PyColl") + ".dictOf(" + x.js() + ")", x.type());
+            }
+            if (x.type().is(PyType.Kind.OBJ) || x.type().is(PyType.Kind.BOTTOM)) {
+                return Code.call(rt("PyColl") + ".dictFrom(" + x.js() + ")", PyType.dict(PyType.OBJ, PyType.OBJ));
             }
             Code it = em.iterable(x, c);
             if (it.type().is(PyType.Kind.TUPLE) && it.type().args().size() == 2) {

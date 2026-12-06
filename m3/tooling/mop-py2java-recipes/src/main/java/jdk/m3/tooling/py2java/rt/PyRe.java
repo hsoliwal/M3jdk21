@@ -73,24 +73,73 @@ public final class PyRe {
 
     // ---- character classes from CPython's tables ---------------------------------------------------
 
+    /**
+     * The class body (one nested class item) for CPython table {@code name}, or its complement. A set T is
+     * written as Java's own Unicode property class B (fast, Unicode 15.0) corrected by the exact differences with
+     * CPython's table (unicodedata 17.0.0): {@code [[B add]&&[^rem]]} with add = T - B, rem = B - T; the complement
+     * is {@code [[^B] rem&&[^add]]}. Exactness over all code points is checked by harness ClassCheck.
+     */
     private static String cls(String name, boolean negate) {
         return CLASSES.computeIfAbsent(name + negate, k -> {
-            BitSet set = PyUnicode.set(name);
-            if (negate) {
-                set.flip(0, PyUnicode.MAX);
-            }
-            StringBuilder b = new StringBuilder();
-            int cp = set.nextSetBit(0);
-            while (cp >= 0 && cp < PyUnicode.MAX) {
-                int end = set.nextClearBit(cp);
-                b.append("\\x{").append(Integer.toHexString(cp)).append('}');
-                if (end - 1 > cp) {
-                    b.append("-\\x{").append(Integer.toHexString(end - 1)).append('}');
+            BitSet t = PyUnicode.set(name);
+            BitSet b = new BitSet(PyUnicode.MAX);
+            String base;
+            if ("decimal".equals(name)) {
+                base = "\\p{Nd}";
+                for (int cp = 0; cp < PyUnicode.MAX; cp++) {
+                    b.set(cp, Character.getType(cp) == Character.DECIMAL_DIGIT_NUMBER);
                 }
-                cp = end >= PyUnicode.MAX ? -1 : set.nextSetBit(end);
+            } else if ("word".equals(name)) {
+                base = "\\p{L}\\p{N}_";
+                for (int cp = 0; cp < PyUnicode.MAX; cp++) {
+                    int ty = Character.getType(cp);
+                    b.set(cp, cp == '_' || ty == Character.UPPERCASE_LETTER || ty == Character.LOWERCASE_LETTER
+                            || ty == Character.TITLECASE_LETTER || ty == Character.MODIFIER_LETTER
+                            || ty == Character.OTHER_LETTER || ty == Character.DECIMAL_DIGIT_NUMBER
+                            || ty == Character.LETTER_NUMBER || ty == Character.OTHER_NUMBER);
+                }
+            } else {
+                return "[" + (negate ? "^" : "") + ranges(t) + "]";
             }
-            return b.toString();
+            BitSet add = (BitSet) t.clone();
+            add.andNot(b);
+            BitSet rem = (BitSet) b.clone();
+            rem.andNot(t);
+            String plus = negate ? ranges(rem) : ranges(add);
+            String minus = negate ? ranges(add) : ranges(b.isEmpty() ? rem : rem);
+            String head = negate ? "[^" + base + "]" : base;
+            String union = "[" + head + (plus.isEmpty() ? "" : "[" + plus + "]") + "]";
+            return minus.isEmpty() ? union : "[" + union + "&&[^" + minus + "]]";
         });
+    }
+
+    private static String ranges(BitSet set) {
+        List<String> ranges = new ArrayList<>();
+        int cp = set.nextSetBit(0);
+        while (cp >= 0 && cp < PyUnicode.MAX) {
+            int end = set.nextClearBit(cp);
+            StringBuilder b = new StringBuilder();
+            b.append("\\x{").append(Integer.toHexString(cp)).append('}');
+            if (end - 1 > cp) {
+                b.append("-\\x{").append(Integer.toHexString(end - 1)).append('}');
+            }
+            ranges.add(b.toString());
+            cp = end >= PyUnicode.MAX ? -1 : set.nextSetBit(end);
+        }
+        return balanced(ranges, 0, ranges.size());
+    }
+
+    /**
+     * A class body as a balanced tree of nested classes: java.util.regex unions class items as a left-deep chain
+     * of predicates (one call per item for every character tested), while nested classes become separate
+     * subtrees, so hundreds of CPython ranges cost about 2 log2(n) calls per character instead of n.
+     */
+    private static String balanced(List<String> ranges, int lo, int hi) {
+        if (hi - lo <= 4) {
+            return String.join("", ranges.subList(lo, hi));
+        }
+        int mid = (lo + hi) >>> 1;
+        return "[" + balanced(ranges, lo, mid) + "][" + balanced(ranges, mid, hi) + "]";
     }
 
     /** @return the Java regex for Python regex {@code py} ({@code names}: Python group name -> number) */

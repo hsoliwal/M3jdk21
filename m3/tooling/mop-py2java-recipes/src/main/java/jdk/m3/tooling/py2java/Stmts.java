@@ -73,7 +73,7 @@ final class Stmts {
             case "Raise" -> raise(s, depth);
             case "Import", "ImportFrom" -> importStmt(s, depth);
             case "FunctionDef" -> hit(Rule.CLOSURE_LIFT, List.of());
-            case "Global" -> List.of();
+            case "Global", "Nonlocal" -> List.of();
             case "Delete" -> delete(s, depth);
             case "With" -> with(s, depth);
             default -> residueStmt(s, depth, "UNSUPPORTED_STMT", s.type());
@@ -141,7 +141,23 @@ final class Stmts {
         return residueStmt(s, depth, "CHAINED_ASSIGN", targets.size() + " targets");
     }
 
+    /** @return {@code name.v = value;} for a nonlocal cell, joining the type into the owning function */
+    private String cellStore(String name, Code v) {
+        Model.Fn owner = ctx.fn.scope.isLocal(name) ? ctx.fn : ctx.fn.owner(name);
+        PyType old = owner.locals.getOrDefault(name, PyType.BOTTOM);
+        PyType j = PyType.join(old, v.type());
+        if (!j.equals(old)) {
+            owner.locals.put(name, j);
+            ctx.changed = true;
+        }
+        ctx.hit(Rule.NONLOCAL_CELL);
+        return Emit.javaName(name) + ".v = " + em.to(v, j).js() + ";";
+    }
+
     private String declare(Node s, String name, Code v) {
+        if (ctx.fn.scope.cells.contains(name)) {
+            return cellStore(name, v);
+        }
         Locals.Decl d = ctx.fn.scope.decls.get(name);
         String jn = Emit.javaName(name);
         if (d != null && d.mode() == Locals.Mode.PARAM) {
@@ -167,7 +183,11 @@ final class Stmts {
                 return residueStmt(s, depth, "MODULE_STATEMENT", "assignment outside a function");
             }
             if (ctx.fn.captured.contains(t.name()) && !ctx.fn.scope.isLocal(t.name())) {
-                return residueStmt(s, depth, "NONLOCAL_ASSIGN", t.name());
+                if (!ctx.fn.scope.nonlocals.contains(t.name()) || !ctx.fn.isCell(t.name())) {
+                    return residueStmt(s, depth, "NONLOCAL_ASSIGN", t.name());
+                }
+                Code v = em.expr(value);
+                return one(depth, cellStore(t.name(), v));
             }
             Code v = em.expr(value);
             return one(depth, declare(s, t.name(), v));
@@ -319,10 +339,17 @@ final class Stmts {
             return one(depth, jn + "." + m + "(" + em.rt("PyColl") + ".listOf(" + it.js() + "));");
         }
         if (ct.is(PyType.Kind.BOTTOM)) {
+            if (ctx.fn.scope.cells.contains(t.name()) || ctx.fn.captured.contains(t.name())) {
+                Code sum0 = em.binop(s, op, Emit.narrow(cur), Emit.narrow(v));
+                return one(depth, cellStore(t.name(), sum0));
+            }
             ctx.assign(t.name(), vt);
             return List.of();
         }
         Code sum = em.binop(s, op, Emit.narrow(cur), Emit.narrow(v));
+        if (ctx.fn.scope.cells.contains(t.name()) || ctx.fn.captured.contains(t.name()) && ctx.fn.isCell(t.name())) {
+            return one(depth, cellStore(t.name(), sum));
+        }
         ctx.hit(Rule.AUG_ASSIGN);
         Locals.Decl d = ctx.fn.scope.decls.get(t.name());
         if (d != null && d.mode() == Locals.Mode.PARAM) {
@@ -676,7 +703,8 @@ final class Stmts {
         for (Node item : s.nodes("items")) {
             Code v = em.expr(item.node("context_expr"));
             Node target = item.node("optional_vars");
-            if (!v.type().is(PyType.Kind.FILE) && !v.type().is(PyType.Kind.BYTES) || target != null && !target.is("Name")) {
+            if (!v.type().is(PyType.Kind.FILE) && !v.type().is(PyType.Kind.BYTES) && !v.type().is(PyType.Kind.BINFILE)
+                    || target != null && !target.is("Name")) {
                 return residueStmt(s, depth, "WITH", v.type().toString());
             }
             ctx.hit(Rule.FILE_IO);
@@ -692,6 +720,10 @@ final class Stmts {
 
     private List<String> delete(Node s, int depth) {
         List<String> out = new ArrayList<>();
+        if (s.nodes("targets").stream().allMatch(t -> t.is("Name"))) {
+            ctx.hit(Rule.DEL_NAME);
+            return out;
+        }
         for (Node t : s.nodes("targets")) {
             if (!t.is("Subscript") || t.node("slice").is("Slice")) {
                 return residueStmt(s, depth, "DELETE", t.type());

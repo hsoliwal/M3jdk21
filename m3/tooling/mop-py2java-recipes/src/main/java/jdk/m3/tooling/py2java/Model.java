@@ -84,6 +84,29 @@ final class Model {
             return params.stream().filter(p -> p.name.equals(n)).findFirst().orElse(null);
         }
 
+        /** @return whether local {@code n} lives in a {@code PyCell} (a nested function rebinds it via nonlocal) */
+        boolean isCell(String n) {
+            for (Fn f = this; f != null; f = f.outer) {
+                if (f.scope != null && f.scope.isLocal(n) && (f == this || !captured.contains(n))) {
+                    return f.scope.cells.contains(n);
+                }
+                if (f.scope != null && f.scope.cells.contains(n)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** @return the function owning local {@code n} along the enclosing chain */
+        Fn owner(String n) {
+            for (Fn f = outer; f != null; f = f.outer) {
+                if (f.scope.isLocal(n)) {
+                    return f;
+                }
+            }
+            return null;
+        }
+
         /** @return the type of a captured name: the enclosing function's local or parameter type */
         PyType capturedType(String n) {
             for (Fn f = outer; f != null; f = f.outer) {
@@ -213,6 +236,7 @@ final class Model {
         final List<Param> dataFields = new ArrayList<>();
         Fn init;
         boolean frozen;
+        final java.util.Set<String> properties = new java.util.HashSet<>();
         Model module;
 
         Cls(String name, Node def, ClsKind kind) {
