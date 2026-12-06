@@ -1,0 +1,63 @@
+{
+  "schema": "M3_PRODUCT_MERGE_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-04",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3508",
+  "product_merge_commit": "3d26b95e0cbc18a13ca4348564ec98ca22e5c712",
+  "product_preimage_revision": "eba3214343caef6b229ecfffa552182f945bfcee",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "60f4937c35ec3503b12b70d3e8b688561bac9e57",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20126",
+  "canonical_dataset_commit": "f08622a6f3a1d945b579ee8fd360e065e93aa563",
+  "dataset": "m3jdk21-pr3508-merge-20261204",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-pr3508-merge-20261204",
+  "dataset_tree": "fce56b074d12d636eefaca0c6b8fbc936ddba9d1",
+  "recipe_id": "com.synexia.m3.M3jdk21Pr3508Merge20261204",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "6170768db2cee4238b36cde3261d9ce4db467b03",
+  "recipe_owner_sha256": "6711802c380e9d30f7cd08640cc5483df8e99b5a0a216e57f5b35e55cd46fd22",
+  "manifest_git_blob_sha1": "53c1d0241475eb4cd147ef3650f08b969acaede4",
+  "manifest_sha256": "89ede4ad7cafc33d31fadad6c84d7e8e58ae36b557ccc2457bc43a33e1c916ce",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/current-develop-product-merge-replay-20261204",
+  "synexia_replay": {
+    "results": 3,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": ".github/workflows/test.yml",
+      "before_sha256": "46d6b4505a15ecb60a993301729948cb13dc06ca5fe346a330911e2f6e514f5e",
+      "after_sha256": "26cbe69712b5d15853a5579d0b04dee961d4c18eab1dff2e4b8ba912914fe543",
+      "before_git_blob_sha1": "3b924d17be8b598bfec143523aaef67b9f65eaa9",
+      "after_git_blob_sha1": "ebaa37de51ee9f4aa85627bffae20038388b5cf6",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3508Merge20261204"
+    },
+    {
+      "path": "m3/docs/name-mapping.json",
+      "before_sha256": "49042196f8e0af630b9a5aa7526225291c4b9ffea0b3847ac62016e99de437db",
+      "after_sha256": "5e9c60bd599d79dae9763e91a83e2b96ed843f89af5ce2a6293f387f860fa68f",
+      "before_git_blob_sha1": "914bf4eac1758ecd8dad8f713af08c8b522988ad",
+      "after_git_blob_sha1": "a83961378b80fbb44c102f0124e8a62c614e10ae",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3508Merge20261204"
+    },
+    {
+      "path": "m3/tooling/name-contract/name-plan.json",
+      "before_sha256": "192cfd5134ceb479ae029bdbf8f95be76138f388ff8a2a522b965a4e48db3976",
+      "after_sha256": "fc22c68d64fc1c4a52091aac03ee6612b1eb4e7ee61784f77c7247089bbcae98",
+      "before_git_blob_sha1": "5afb272ce75b87870f5e789c788f7f3452d7f805",
+      "after_git_blob_sha1": "62fcbc55e2862596c68641f9f5b1f9cebf8b41e9",
+      "recipe_id": "com.synexia.m3.M3jdk21Pr3508Merge20261204"
+    }
+  ],
+  "product_gates_pending": [
+    "hosted product CI on the PR head"
+  ]
+}

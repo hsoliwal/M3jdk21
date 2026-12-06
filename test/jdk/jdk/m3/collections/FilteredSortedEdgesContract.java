@@ -1,4 +1,13 @@
 /*
+ * Modified 2026 by Hitesh Soliwal and Contributors to the Synexia Project: jtreg discovery only.
+ * @test
+ * @summary Filtered sorted navigation preserves null, range, callback and representative contracts
+ * @modules jdk.m3.collections/jdk.internal.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src} FilteredSortedEdgesContract.java
+ * @run main/othervm --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredSortedEdgesContract
+ * @run main/othervm -Xint --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredSortedEdgesContract
+ */
+/*
  * Copyright 2026 Hitesh Soliwal and contributors
  * SPDX-License-Identifier: Apache-2.0
  */

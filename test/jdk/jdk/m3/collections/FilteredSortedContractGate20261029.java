@@ -1,3 +1,12 @@
+/*
+ * Modified 2026 by Hitesh Soliwal and Contributors to the Synexia Project: jtreg discovery only.
+ * @test
+ * @summary Live filtered sorted views preserve comparator identity and read-only contracts
+ * @modules jdk.m3.collections/jdk.internal.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src} FilteredSortedContractGate20261029.java
+ * @run main/othervm --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredSortedContractGate20261029
+ * @run main/othervm -Xint --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredSortedContractGate20261029
+ */
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.collections;
 
