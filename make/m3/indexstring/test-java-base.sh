@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Smoke tests of java.base's jdk.internal.m3.indexstring on a host JDK 21, modelled on make/m3/intern/test-java-base.sh.
 # The package's 19 product sources are staged with what they need from M3JDK's java.base that a host JDK lacks
-# (jdk.m3.precompute, jdk.internal.m3.intern, java.util.concurrent.ProgressMonitor and ProgressMonitors) and compiled
+# (jdk.m3.precompute, jdk.internal.m3.intern, and the java.util.concurrent progress-monitor/task closure) and compiled
 # into a java.base patch with the java.base flags (-Xlint:all,-this-escape -Werror). jdk.m3.text.compat.M3Text stays in
 # m3/ports/indexstring; it is compiled outside the patch and appended to the boot class path. The tests share the
 # package, so they are patched in too. Runs the six mains the former Maven build ran; each throws on failure.
@@ -20,8 +20,10 @@ pkg=jdk.internal.m3.indexstring
 dir=jdk/internal/m3/indexstring
 rm -rf "$work"; mkdir -p "$work/src" "$work/tsrc" "$work/main" "$work/compat" "$work/test"
 stage() { (cd "$classes" && find "$@" -name '*.java' -print0 | xargs -0 cp --parents -t "$work/src"); }
+# ProgressMonitors dispatches ProgressJob, which implements MonitoredCallable.
 stage "$dir" jdk/m3/precompute jdk/internal/m3/intern java/util/concurrent/ProgressMonitor.java \
-  java/util/concurrent/ProgressMonitors.java
+  java/util/concurrent/ProgressMonitors.java java/util/concurrent/ProgressJob.java \
+  java/util/concurrent/MonitoredCallable.java
 (cd "$root/test/jdk" && find "$dir" -name '*.java' -print0 | xargs -0 cp --parents -t "$work/tsrc")
 exports=(--add-exports java.base/$pkg=ALL-UNNAMED --add-exports java.base/$pkg.type=ALL-UNNAMED)
 mapfile -t main_files < <(cd "$work/src" && find . -name '*.java' | sed "s#^\./#$work/src/#" | sort)
