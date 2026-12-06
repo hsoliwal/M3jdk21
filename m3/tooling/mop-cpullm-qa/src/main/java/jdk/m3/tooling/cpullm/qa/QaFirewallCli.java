@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Command line: {@code java --enable-preview -jar m3-cpullm-qa.jar <ledger|gate|rag> ...}.
+ * Command line: {@code java --enable-preview -jar m3-cpullm-qa.jar <ledger|gate|rag|corpus|parity> ...}.
  *
  * <ul>
  * <li>{@code ledger [--self-test]}: {@code python cpu_claim_ledger.py} (JSON chunk list on stdin,
@@ -17,13 +17,15 @@ import java.util.Map;
  *     (JSON {@code {query, answer, evidence}} on stdin); the two options mirror the keyword
  *     arguments of {@code gate()}, which the Python command line does not expose.</li>
  * <li>{@code rag [--min-score X] [--conflict-tol Y]}: {@code synthesize(json.loads(stdin), ...)} printed as
- *     {@code json.dumps(result, ensure_ascii=False, sort_keys=True)} (the Python module has no command line).</li>
+ *     {@code json.dumps(result, ensure_ascii=False, sort_keys=True)} (the Python module has no command line;
+ *     {@link ParityRunner#RAG_DRIVER} is its oracle driver).</li>
+ * <li>{@code corpus} and {@code parity}: {@link ParityCorpus} and {@link ParityRunner}.</li>
  * </ul>
  * Output lines end with the platform line separator, as CPython's text-mode stdout writes them.
  * Exit status: 0 ok, 1 runtime error (CPython's uncaught exception), 2 usage error.
  */
 public final class QaFirewallCli {
-    private static final String USAGE = "usage: m3-cpullm-qa {ledger|gate|rag} [options]";
+    private static final String USAGE = "usage: m3-cpullm-qa {ledger|gate|rag|corpus|parity} [options]";
 
     private QaFirewallCli() { }
 
@@ -40,9 +42,12 @@ public final class QaFirewallCli {
      * Runs a subcommand and exits with its status.
      *
      * @param args subcommand and options
-     * @throws IOException if standard input cannot be read
+     * @throws IOException if standard input or the parity files cannot be read or written
      */
     public static void main(String[] args) throws IOException {
+        if (args.length > 0 && ("corpus".equals(args[0]) || "parity".equals(args[0]))) {
+            System.exit("corpus".equals(args[0]) ? ParityCorpus.main(args) : ParityRunner.main(args));
+        }
         Result r = run(args, System.in.readAllBytes(), System.lineSeparator());
         System.out.write(r.stdout());
         System.out.flush();
