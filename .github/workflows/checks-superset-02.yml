@@ -632,6 +632,21 @@ jobs:
           assert reports and sum(int(r.attrib['tests']) for r in reports) > 0, 'no executed tests'
           assert all(int(r.attrib.get(k, 0)) == 0 for r in reports for k in ('failures', 'errors', 'skipped')), 'incomplete BitSet proof'
           PY
+      - name: Current strategy-map provider contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/bitset-proof"
+          root=test/jdk/jdk/m3/collections/providers
+          javac -Xlint:all -Werror -proc:none -cp "$proof/classes" -d "$proof/tests" \
+            "$root/StrategyHashMapTest.java" "$root/EqualityStrategyAdaptersTest.java" "$root/HashedMapEquatorTest.java"
+          for mode in -Xmixed -Xint; do
+            for test in StrategyHashMapTest EqualityStrategyAdaptersTest HashedMapEquatorTest; do
+              java "$mode" -ea --patch-module java.base="$proof/patch" \
+                --add-exports java.base/java.util.function.ext=ALL-UNNAMED \
+                -cp "$proof/tests:$proof/classes" "$test" | tee "$proof/strategy-$test-$mode.log"
+            done
+          done
       - name: Retain exact-head BitSet results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

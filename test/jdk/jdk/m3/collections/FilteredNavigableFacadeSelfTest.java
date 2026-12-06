@@ -1,3 +1,12 @@
+/*
+ * Modified 2026 by Hitesh Soliwal and Contributors to the Synexia Project: jtreg discovery only.
+ * @test
+ * @summary Filtered navigable facade retains randomized semantics and bounded comparison work
+ * @modules jdk.m3.collections/jdk.internal.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src} FilteredNavigableFacadeSelfTest.java
+ * @run main/othervm --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredNavigableFacadeSelfTest
+ * @run main/othervm -Xint --patch-module jdk.m3.collections=${test.classes} jdk.m3.collections.FilteredNavigableFacadeSelfTest
+ */
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.collections;
 
