@@ -105,7 +105,7 @@ public final class Uuid128HashIndex {
         if (entries > (1 << 29)) throw new IllegalArgumentException("UUID index too large");
         int required = Math.max(2, entries << 1);
         int size = 1;
-        while (size < required) size <<= 1;
+        if (size < required) size = Integer.highestOneBit(required - 1) << 1;
         return size;
     }
 
