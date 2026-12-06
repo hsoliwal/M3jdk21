@@ -18,6 +18,7 @@ import org.apache.lucene.analysis.TokenStream;
 import org.apache.lucene.analysis.Tokenizer;
 import org.apache.lucene.analysis.core.FlattenGraphFilter;
 import org.apache.lucene.analysis.core.KeywordAnalyzer;
+import org.apache.lucene.analysis.miscellaneous.LengthFilter;
 import org.apache.lucene.analysis.miscellaneous.PerFieldAnalyzerWrapper;
 import org.apache.lucene.analysis.miscellaneous.WordDelimiterGraphFilter;
 import org.apache.lucene.analysis.pattern.SimplePatternTokenizer;
@@ -70,6 +71,7 @@ final class CodeSchema {
     static final List<String> INTS = List.of(LINE, END_LINE, TOKENS, LINES, ATOMS, "copies_exact", "copies_logic",
             "copies_structure", "copies_simhash", "column");
     private static final int MAX_KEYWORD = 1_000;
+    private static final int MAX_TOKEN = 255;
     private static final int WDGF = WordDelimiterGraphFilter.GENERATE_WORD_PARTS
             | WordDelimiterGraphFilter.GENERATE_NUMBER_PARTS | WordDelimiterGraphFilter.SPLIT_ON_CASE_CHANGE
             | WordDelimiterGraphFilter.SPLIT_ON_NUMERICS | WordDelimiterGraphFilter.PRESERVE_ORIGINAL;
@@ -86,13 +88,18 @@ final class CodeSchema {
         return java.util.stream.Stream.concat(SINGLE.stream(), MULTI.stream()).toList();
     }
 
-    /** Identifier tokenizer, word-delimiter split (original kept), flattened, lower-cased. */
+    /**
+     * Identifier tokenizer, tokens above {@link #MAX_TOKEN} chars dropped (generated sources carry
+     * identifiers of 49,901 chars, beyond Lucene's 32,766-byte term limit), word-delimiter split
+     * (original kept), flattened, lower-cased.
+     */
     static Analyzer codeAnalyzer() {
         return new Analyzer() {
             @Override
             protected TokenStreamComponents createComponents(String field) {
                 Tokenizer t = new SimplePatternTokenizer("[A-Za-z_$][A-Za-z0-9_$]*|[0-9]+");
-                TokenStream s = new LowerCaseFilter(new FlattenGraphFilter(new WordDelimiterGraphFilter(t, WDGF, null)));
+                TokenStream s = new LowerCaseFilter(new FlattenGraphFilter(new WordDelimiterGraphFilter(
+                        new LengthFilter(t, 1, MAX_TOKEN), WDGF, null)));
                 return new TokenStreamComponents(t, s);
             }
         };
