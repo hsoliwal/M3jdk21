@@ -63,7 +63,7 @@ public final class InventorySnapshot {
         return Optional.ofNullable(cells.get(key));
     }
 
-    /** Returns the newest version <= asOf for one family/qualifier per matching row. */
+    /** Returns the newest version &lt;= asOf for one family/qualifier per matching row. */
     public List<TextInventoryCell> scan(String namespace, String prefix, String family, String qualifier,
             long asOf, int limit) {
         EntropyValues.text(namespace, 512, false);
