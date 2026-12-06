@@ -239,12 +239,12 @@ public final class BitLane28 {
     }
 
     private static void increment(int[] tree, int index, int delta) {
-        for (int i = index + 1; i < tree.length; i += i & -i) tree[i] += delta;
+        for (int i = index + 1; i < tree.length; i += Integer.lowestOneBit(i)) tree[i] += delta;
     }
 
     private static int prefix(int[] tree, int exclusiveIndex) {
         int result = 0;
-        for (int i = exclusiveIndex; i > 0; i -= i & -i) result += tree[i];
+        for (int i = exclusiveIndex; i > 0; i -= Integer.lowestOneBit(i)) result += tree[i];
         return result;
     }
 
