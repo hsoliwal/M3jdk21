@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
 import org.apache.lucene.index.DocValues;
 import org.apache.lucene.index.LeafReader;
 import org.apache.lucene.index.LeafReaderContext;
 import org.apache.lucene.index.NumericDocValues;
-import org.apache.lucene.index.SortedDocValues;
+import org.apache.lucene.index.SortedSetDocValues;
 import org.apache.lucene.search.Collector;
 import org.apache.lucene.search.CollectorManager;
 import org.apache.lucene.search.LeafCollector;
@@ -26,9 +28,11 @@ import org.apache.lucene.search.ScoreMode;
 import org.apache.lucene.util.BytesRef;
 
 /**
- * Doc-values group-by collector (Splunk {@code stats/top/rare/timechart/transaction}). Each segment
- * accumulates by ordinal and resolves ordinals to strings once, in {@link LeafCollector#finish()};
- * slices run concurrently on the searcher's executor and are merged in {@link Manager#reduce}.
+ * Doc-values group-by collector (Splunk {@code stats/top/rare/timechart/transaction}, {@code density}).
+ * Keyword fields are read as sorted-set doc values (single-valued sorted fields are wrapped), so
+ * multi-valued fields count once per value. Each segment accumulates by ordinal and resolves ordinals to
+ * strings once, in {@link LeafCollector#finish()}; slices run concurrently on the searcher's executor and
+ * are merged in {@link Manager#reduce}.
  */
 final class GroupCollector implements Collector {
     /** Accumulated values of one group. */
@@ -37,6 +41,7 @@ final class GroupCollector implements Collector {
         long minTime = Long.MAX_VALUE;
         long maxTime = Long.MIN_VALUE;
         long errors;
+        long flagged;
         final Set<String> distinct = new HashSet<>();
 
         Acc merge(Acc o) {
@@ -44,6 +49,7 @@ final class GroupCollector implements Collector {
             minTime = Math.min(minTime, o.minTime);
             maxTime = Math.max(maxTime, o.maxTime);
             errors += o.errors;
+            flagged += o.flagged;
             distinct.addAll(o.distinct);
             return this;
         }
@@ -83,7 +89,7 @@ final class GroupCollector implements Collector {
 
     @Override
     public LeafCollector getLeafCollector(LeafReaderContext context) throws IOException {
-        return spec.fast() ? new FastLeaf(DocValues.getSorted(context.reader(), spec.by().get(0)))
+        return spec.fast() ? new FastLeaf(sorted(context.reader(), spec.by().get(0)))
                 : new GeneralLeaf(context.reader());
     }
 
@@ -95,19 +101,19 @@ final class GroupCollector implements Collector {
     }
 
     private final class FastLeaf extends BaseLeaf {
-        private final SortedDocValues values;
+        private final SortedSetDocValues values;
         private final long[] counts;
 
-        FastLeaf(SortedDocValues values) {
+        FastLeaf(SortedSetDocValues values) {
             this.values = values;
-            this.counts = new long[values.getValueCount()];
+            this.counts = new long[(int) values.getValueCount()];
         }
 
         @Override
         public void collect(int doc) throws IOException {
             matched++;
             if (values.advanceExact(doc)) {
-                counts[values.ordValue()]++;
+                IntStream.range(0, values.docValueCount()).forEach(i -> counts[(int) next(values)]++);
             }
         }
 
@@ -121,7 +127,7 @@ final class GroupCollector implements Collector {
         }
     }
 
-    private record Key(long bucket, int o1, int o2) {
+    private record Key(long bucket, long o1, long o2) {
     }
 
     private static final class LeafAcc {
@@ -129,22 +135,25 @@ final class GroupCollector implements Collector {
         long minTime = Long.MAX_VALUE;
         long maxTime = Long.MIN_VALUE;
         long errors;
+        long flagged;
         final BitSet distinct = new BitSet();
     }
 
     private final class GeneralLeaf extends BaseLeaf {
-        private final List<SortedDocValues> by;
-        private final SortedDocValues distinct;
-        private final SortedDocValues severity;
+        private final List<SortedSetDocValues> by;
+        private final SortedSetDocValues distinct;
+        private final SortedSetDocValues severity;
+        private final SortedSetDocValues flag;
         private final NumericDocValues time;
-        private final int error;
-        private final int fatal;
+        private final long error;
+        private final long fatal;
         private final Map<Key, LeafAcc> leaf = new HashMap<>();
 
         GeneralLeaf(LeafReader reader) throws IOException {
             by = spec.by().stream().map(f -> sorted(reader, f)).toList();
             distinct = sorted(reader, spec.transaction() ? LogSchema.PATH : spec.distinct());
-            severity = sorted(reader, LogSchema.SEVERITY);
+            severity = sorted(reader, spec.transaction() ? LogSchema.SEVERITY : "");
+            flag = sorted(reader, spec.flag());
             time = DocValues.getNumeric(reader, spec.timeField());
             error = severity.lookupTerm(new BytesRef("ERROR"));
             fatal = severity.lookupTerm(new BytesRef("FATAL"));
@@ -153,26 +162,32 @@ final class GroupCollector implements Collector {
         @Override
         public void collect(int doc) throws IOException {
             matched++;
-            int o1 = ord(by, 0, doc);
-            int o2 = ord(by, 1, doc);
+            long[] o1 = ords(by, 0, doc);
+            long[] o2 = ords(by, 1, doc);
             long t = time.advanceExact(doc) ? time.longValue() : Long.MIN_VALUE;
-            if (o1 == -1 || o2 == -1 || (spec.span() > 0 && t == Long.MIN_VALUE)) {
+            if (o1.length == 0 || o2.length == 0 || (spec.span() > 0 && t == Long.MIN_VALUE)) {
                 return;
             }
-            LeafAcc a = leaf.computeIfAbsent(new Key(spec.span() > 0 ? Math.floorDiv(t, spec.span()) * spec.span() : 0,
-                    o1, o2), k -> new LeafAcc());
-            accumulate(a, doc, t);
+            long bucket = spec.span() > 0 ? Math.floorDiv(t, spec.span()) * spec.span() : 0;
+            boolean err = isError(doc);
+            boolean flagged = flag.advanceExact(doc);
+            long[] dist = ords(List.of(distinct), 0, doc);
+            LongStream.of(o1).forEach(a -> LongStream.of(o2).forEach(b -> accumulate(
+                    leaf.computeIfAbsent(new Key(bucket, a, b), k -> new LeafAcc()), t, err, flagged, dist)));
         }
 
-        private void accumulate(LeafAcc a, int doc, long t) throws IOException {
+        private boolean isError(int doc) throws IOException {
+            long[] s = ords(List.of(severity), 0, doc);
+            return LongStream.of(s).anyMatch(o -> o >= 0 && (o == error || o == fatal));
+        }
+
+        private void accumulate(LeafAcc a, long t, boolean err, boolean flagged, long[] dist) {
             a.count++;
             a.minTime = t == Long.MIN_VALUE ? a.minTime : Math.min(a.minTime, t);
             a.maxTime = Math.max(a.maxTime, t);
-            int sev = severity.advanceExact(doc) ? severity.ordValue() : -1;
-            a.errors += sev >= 0 && (sev == error || sev == fatal) ? 1 : 0;
-            if (distinct.advanceExact(doc)) {
-                a.distinct.set(distinct.ordValue());
-            }
+            a.errors += err ? 1 : 0;
+            a.flagged += flagged ? 1 : 0;
+            LongStream.of(dist).filter(o -> o >= 0).forEach(o -> a.distinct.set((int) o));
         }
 
         @Override
@@ -183,8 +198,8 @@ final class GroupCollector implements Collector {
         private List<String> key(Key k) {
             List<String> values = IntStream.range(0, by.size())
                     .mapToObj(i -> term(by.get(i), i == 0 ? k.o1() : k.o2())).toList();
-            return spec.span() > 0 ? java.util.stream.Stream.concat(java.util.stream.Stream.of(
-                    String.format("%020d", k.bucket())), values.stream()).toList() : values;
+            return spec.span() > 0 ? Stream.concat(Stream.of(String.format("%020d", k.bucket())),
+                    values.stream()).toList() : values;
         }
 
         private Acc resolve(LeafAcc v) {
@@ -193,24 +208,38 @@ final class GroupCollector implements Collector {
             a.minTime = v.minTime;
             a.maxTime = v.maxTime;
             a.errors = v.errors;
+            a.flagged = v.flagged;
             v.distinct.stream().forEach(o -> a.distinct.add(term(distinct, o)));
             return a;
         }
     }
 
-    private static int ord(List<SortedDocValues> by, int i, int doc) throws IOException {
-        return i >= by.size() ? 0 : by.get(i).advanceExact(doc) ? by.get(i).ordValue() : -1;
+    /** Ordinals of document {@code doc} in field {@code i}; {0} when the field is not grouped on, {} when missing. */
+    private static long[] ords(List<SortedSetDocValues> fields, int i, int doc) throws IOException {
+        if (i >= fields.size()) {
+            return new long[] {0};
+        }
+        SortedSetDocValues v = fields.get(i);
+        return v.advanceExact(doc) ? LongStream.range(0, v.docValueCount()).map(k -> next(v)).toArray() : new long[0];
     }
 
-    private static SortedDocValues sorted(LeafReader reader, String field) {
+    private static long next(SortedSetDocValues v) {
         try {
-            return field.isEmpty() ? DocValues.emptySorted() : DocValues.getSorted(reader, field);
+            return v.nextOrd();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private static String term(SortedDocValues values, int ord) {
+    private static SortedSetDocValues sorted(LeafReader reader, String field) {
+        try {
+            return field.isEmpty() ? DocValues.emptySortedSet() : DocValues.getSortedSet(reader, field);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String term(SortedSetDocValues values, long ord) {
         try {
             return values.lookupOrd(ord).utf8ToString();
         } catch (IOException e) {

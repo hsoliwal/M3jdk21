@@ -10,11 +10,14 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+import java.nio.ByteBuffer;
+import org.apache.lucene.store.ByteBuffersDataOutput;
 import org.apache.lucene.store.ByteBuffersDirectory;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
 import org.apache.lucene.store.IOContext;
 import org.apache.lucene.store.NIOFSDirectory;
+import org.apache.lucene.store.SingleInstanceLockFactory;
 
 /**
  * Persists a RAM index ({@link ByteBuffersDirectory}) as an {@link FSDirectory} copy and loads such a
@@ -43,8 +46,26 @@ final class Snapshot {
         return names;
     }
 
+    /**
+     * RAM directory whose blocks are direct (off-heap) ByteBuffers: the index stays in RAM but outside
+     * the Java heap, so young collections never copy index bytes (measured: G1 young pauses of 4-9 s
+     * with on-heap blocks at 80 threads). Needs {@code -XX:MaxDirectMemorySize}.
+     */
+    static ByteBuffersDirectory ram() {
+        return ram(System.getProperty("logsearch.ram", "direct"));
+    }
+
+    /** {@code heap}: Lucene's default on-heap blocks; {@code direct}: off-heap blocks of 64 KiB to 64 MiB. */
+    static ByteBuffersDirectory ram(String kind) {
+        return "heap".equals(kind) ? new ByteBuffersDirectory()
+                : new ByteBuffersDirectory(new SingleInstanceLockFactory(),
+                () -> new ByteBuffersDataOutput(16, ByteBuffersDataOutput.DEFAULT_MAX_BITS_PER_BLOCK,
+                        ByteBuffer::allocateDirect, ByteBuffersDataOutput.NO_REUSE),
+                ByteBuffersDirectory.OUTPUT_AS_MANY_BUFFERS);
+    }
+
     static ByteBuffersDirectory load(Path dir) throws IOException {
-        ByteBuffersDirectory ram = new ByteBuffersDirectory();
+        ByteBuffersDirectory ram = ram();
         try (FSDirectory fs = new NIOFSDirectory(dir)) {
             files(fs).forEach(n -> copy(ram, fs, n));
         }

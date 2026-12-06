@@ -30,7 +30,9 @@ import org.apache.lucene.store.Directory;
  *           [--ingest INGEST.tsv] [--snapshot DIR] [--cpu CPU.tsv] [--ram-mb MB] [--merge-threads M]
  *           [--suite queries.tsv --queries-out QUERIES.tsv --results DIR [--warmup W] [--reps R]]
  * suite     --index DIR --suite queries.tsv --queries-out QUERIES.tsv --results DIR [--threads N] [--bench F]
- * query     --index DIR [--threads N] PIPELINE...
+ *           [--schema log|code]
+ * query     --index DIR [--threads N] [--schema log|code] PIPELINE...
+ * code-ingest (see {@link CodeRun})
  * inventory --mop-root D:/mop-lab --k-root DIR --exclude DIR --out MANIFEST.tsv [--bench F]
  * (ingest --manifest MANIFEST.tsv replaces the walk with the frozen manifest)
  * </pre>
@@ -46,6 +48,7 @@ public final class LogSearchCli {
         Map<String, String> o = options(args);
         switch (args[0]) {
             case "ingest" -> IngestRun.run(o);
+            case "code-ingest" -> CodeRun.run(o);
             case "suite" -> suite(o);
             case "query" -> query(o, positional(args));
             case "inventory" -> inventory(o);
@@ -64,6 +67,10 @@ public final class LogSearchCli {
         return IntStream.range(1, args.length)
                 .filter(i -> !args[i].startsWith("--") && !args[i - 1].startsWith("--"))
                 .mapToObj(i -> args[i]).collect(Collectors.joining(" "));
+    }
+
+    private static IndexSchema schema(Map<String, String> o) {
+        return "code".equals(o.get("schema")) ? CodeSchema.SCHEMA : LogSchema.SCHEMA;
     }
 
     static List<SourceWalker.Root> roots(Map<String, String> o) {
@@ -90,7 +97,7 @@ public final class LogSearchCli {
         long loadMs = (System.nanoTime() - t0) / 1_000_000;
         ExecutorService exec = Executors.newFixedThreadPool(threads);
         try (DirectoryReader reader = DirectoryReader.open(ram)) {
-            List<QuerySuite.Outcome> out = runSuite(o, new SearchEngine(reader, exec));
+            List<QuerySuite.Outcome> out = runSuite(o, new SearchEngine(reader, exec, schema(o)));
             bench(o, "suite-t" + threads, threads, "snapshot_load_to_ram", loadMs, "ms");
             summarize(o, "suite-t" + threads, threads, out);
         } finally {
@@ -120,7 +127,7 @@ public final class LogSearchCli {
         ExecutorService exec = Executors.newFixedThreadPool(Integer.parseInt(o.getOrDefault("threads", "80")));
         try (DirectoryReader reader = DirectoryReader.open(Snapshot.load(Path.of(o.get("index"))))) {
             long t0 = System.nanoTime();
-            SearchEngine.Result r = new SearchEngine(reader, exec).run(pipeline);
+            SearchEngine.Result r = new SearchEngine(reader, exec, schema(o)).run(pipeline);
             OUT.print("# " + pipeline + "\n# hits=" + r.hits() + " ms=" + (System.nanoTime() - t0) / 1_000_000
                     + "\n" + r.tsv());
         } finally {

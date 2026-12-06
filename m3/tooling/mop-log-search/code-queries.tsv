@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Code-index queries (LogSearchCli code-ingest --suite / suite --schema code): id<TAB>name<TAB>pipeline
+id	name	pipeline
+C01	symbol_search	doc_type:ATOM AND atom_name:tableSizeFor | head 20
+C02	regexp_identifier	doc_type:FILE AND ident:/ceil[A-Za-z]*Pow[A-Za-z0-9]*/ | stats count by module | head 30
+C03	code_aware_text	doc_type:ATOM AND code:numberOfLeadingZeros AND code:highestOneBit | top 20 package
+C04	copies_of_method	doc_type:ATOM AND atom_name:tableSizeFor | copies plane=ALL | head 200
+C05	facet_by_module	doc_type:FILE | top 30 module
+C06	package_x_pattern	doc_type:ATOM AND pattern:* | stats count by package,pattern
+C07	pattern_in_package	doc_type:ATOM AND pattern:C02 | head 50
+C08	unpatterned_atoms_by_package	doc_type:ATOM AND atom_kind:METHOD AND residue:yes AND pkg:jdk.internal.m3 | stats count by package
+C09	cluster_members	cluster:EXACT-1 | head 50
+C10	pattern_density_by_package	doc_type:ATOM AND atom_kind:METHOD AND pkg:* | density package pattern min=50 | head 30
+C11	annotation_facet	doc_type:ATOM AND annotation:* | top 40 annotation_q
+C12	paradigm_annotations	doc_type:ATOM AND annotation_q:jdk.internal.m3.paradigm* | stats count by annotation_q
+C13	pattern_role_annotations	doc_type:ATOM AND (annotation:*Pattern OR annotation:IAntiPattern OR annotation:PartRole) | stats count by corpus_class,annotation
+C14	templated_files	doc_type:FILE AND templated:yes | stats count by template
+C15	specialization_families	doc_type:ATOM AND family:* | stats count by family_role
+C16	corpus_class_split	* | stats count by doc_type,corpus_class
+C17	blob_verification	doc_type:FILE | stats count by blob_match
+C18	most_copied_methods	doc_type:ATOM AND atom_kind:METHOD AND copies_exact:[10 TO *] | top 20 atom_name
+C19	pattern_category_by_class	doc_type:ATOM AND pattern:* | stats count by pattern_category,corpus_class
+C20	top_package_prefixes	doc_type:ATOM | top 25 pkg
+D01	diag_package_x_key	doc_type:DIAG | top 30 package,diag_key
+D02	diag_pattern_x_key	doc_type:DIAG AND pattern:* | stats count by pattern,diag_key
+D03	errors_in_package	doc_type:DIAG AND diag_class:SOURCE_ERROR AND pkg:jdk.internal.m3 | head 60
+D04	doclint_gaps_by_type_family	doc_type:DIAG AND lint_category:doclint AND family:* | stats count by family,doclint_key
+D05	doclint_gaps_by_pattern_category	doc_type:DIAG AND lint_category:doclint AND pattern:* | stats count by pattern_category,doclint_key
+D06	source_error_density_by_package	doc_type:DIAG | density package source_error min=20 | head 30
+D07	source_errors_by_package	doc_type:DIAG AND diag_class:SOURCE_ERROR | top 30 package
+D08	diag_join_level	doc_type:DIAG | stats count by joined,first_party
+D09	diag_class_by_module	doc_type:DIAG | stats count by diag_module,diag_class
+D10	doclint_gaps_templated	doc_type:DIAG AND lint_category:doclint AND templated:yes | stats count by template,doclint_key

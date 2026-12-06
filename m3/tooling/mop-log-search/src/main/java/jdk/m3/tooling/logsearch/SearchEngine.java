@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.IndexReader;
@@ -23,14 +24,13 @@ import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
-import org.apache.lucene.search.Sort;
-import org.apache.lucene.search.SortField;
 import org.apache.lucene.search.TopFieldDocs;
 
 /**
  * Executes {@link Pipeline}s over one index with a concurrent {@link IndexSearcher}. Output order is
  * deterministic: stats/transaction by key, top by count desc then key, rare by count asc then key,
- * timechart by bucket then key, plain search by (path, line_no).
+ * timechart by bucket then key, density by ratio desc then size desc then key, plain search by the
+ * schema's hit order. {@code copies} is delegated to {@link CopiesCommand}.
  */
 final class SearchEngine {
     /** A tabular result: matched documents and rows under a header. */
@@ -42,24 +42,32 @@ final class SearchEngine {
         }
     }
 
-    private static final Sort HIT_ORDER = new Sort(new SortField(LogSchema.PATH, SortField.Type.STRING),
-            new SortField(LogSchema.LINE_NO, SortField.Type.INT));
     private final IndexSearcher searcher;
+    private final IndexSchema schema;
 
     SearchEngine(IndexReader reader, Executor executor) {
+        this(reader, executor, LogSchema.SCHEMA);
+    }
+
+    SearchEngine(IndexReader reader, Executor executor, IndexSchema schema) {
         this.searcher = new IndexSearcher(reader, executor);
+        this.schema = schema;
+    }
+
+    IndexSearcher searcher() {
+        return searcher;
     }
 
     Query query(String text) {
         if (text.isBlank() || "*".equals(text.strip())) {
             return new MatchAllDocsQuery();
         }
-        StandardQueryParser parser = new StandardQueryParser(LogSchema.analyzer());
+        StandardQueryParser parser = new StandardQueryParser(schema.analyzer());
         parser.setDefaultOperator(StandardQueryConfigHandler.Operator.AND);
         parser.setAllowLeadingWildcard(true);
-        parser.setPointsConfigMap(LogSchema.points());
+        parser.setPointsConfigMap(schema.points());
         try {
-            return parser.parse(text, LogSchema.RAW);
+            return parser.parse(text, schema.defaultField());
         } catch (QueryNodeException e) {
             throw new IllegalArgumentException("query: " + text + ": " + e.getMessage(), e);
         }
@@ -76,31 +84,27 @@ final class SearchEngine {
             case "top", "rare" -> topRare(q, p);
             case "timechart" -> timechart(q, p);
             case "transaction" -> transaction(q, p);
+            case "density" -> density(q, p);
+            case "copies" -> CopiesCommand.run(this, q, p);
             default -> throw new IllegalArgumentException("unknown command: " + p.command());
         };
     }
 
-    private GroupCollector.Grouped group(Query q, GroupSpec spec) throws IOException {
-        return searcher.search(q, new GroupCollector.Manager(spec));
+    GroupCollector.Grouped group(Query q, GroupSpec spec) throws IOException {
+        return searcher.search(q, new GroupCollector.Manager(spec.validate(schema.keywords())));
     }
 
-    private static long total(Map<List<String>, GroupCollector.Acc> groups) {
-        return groups.values().stream().mapToLong(a -> a.count).sum();
-    }
-
-    private Result hits(Query q, int n) throws IOException {
-        TopFieldDocs top = searcher.search(q, n, HIT_ORDER);
+    Result hits(Query q, int n) throws IOException {
+        TopFieldDocs top = searcher.search(q, n, schema.hitOrder());
         StoredFields stored = searcher.storedFields();
         List<List<String>> rows = Arrays.stream(top.scoreDocs).map(sd -> row(stored, sd)).toList();
-        return new Result(searcher.count(q), List.of("lane", "path", "line_no", "severity", "tool", "rule", "raw"),
-                rows);
+        return new Result(searcher.count(q), schema.hitFields(), rows);
     }
 
-    private static List<String> row(StoredFields stored, ScoreDoc sd) {
+    private List<String> row(StoredFields stored, ScoreDoc sd) {
         try {
             Document d = stored.document(sd.doc);
-            return Stream.of(LogSchema.LANE, LogSchema.PATH, LogSchema.LINE_NO, LogSchema.SEVERITY, LogSchema.TOOL,
-                    LogSchema.RULE, LogSchema.RAW).map(f -> d.get(f) == null ? "" : d.get(f)).toList();
+            return schema.hitFields().stream().map(f -> String.join(",", d.getValues(f))).toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -109,11 +113,11 @@ final class SearchEngine {
     private Result stats(Query q, Pipeline p) throws IOException {
         GroupSpec spec = new GroupSpec(p.byFields(), p.distinct(), 0, LogSchema.TIME, false);
         GroupCollector.Grouped r = group(q, spec);
-        Map<List<String>, GroupCollector.Acc> g = r.groups();
         List<String> header = Stream.concat(spec.by().stream(), Stream.of("count")).toList();
         header = spec.distinct().isEmpty() ? header
                 : Stream.concat(header.stream(), Stream.of("dc(" + spec.distinct() + ")")).toList();
-        List<List<String>> rows = g.entrySet().stream().sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
+        List<List<String>> rows = r.groups().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
                 .map(e -> statsRow(e.getKey(), e.getValue(), !spec.distinct().isEmpty())).toList();
         return new Result(r.matched(), header, limit(rows, p.head()));
     }
@@ -126,12 +130,11 @@ final class SearchEngine {
     private Result topRare(Query q, Pipeline p) throws IOException {
         GroupSpec spec = new GroupSpec(p.fields(), "", 0, LogSchema.TIME, false);
         GroupCollector.Grouped r = group(q, spec);
-        Map<List<String>, GroupCollector.Acc> g = r.groups();
-        long total = total(g);
+        long total = r.groups().values().stream().mapToLong(a -> a.count).sum();
         Comparator<Map.Entry<List<String>, GroupCollector.Acc>> byCount =
                 Comparator.comparingLong(e -> e.getValue().count);
         byCount = "top".equals(p.command()) ? byCount.reversed() : byCount;
-        List<List<String>> rows = g.entrySet().stream()
+        List<List<String>> rows = r.groups().entrySet().stream()
                 .sorted(byCount.thenComparing(Map.Entry.comparingByKey(SearchEngine::compareKeys)))
                 .limit(p.limit(10)).map(e -> Stream.concat(e.getKey().stream(), Stream.of(
                         Long.toString(e.getValue().count), percent(e.getValue().count, total))).toList()).toList();
@@ -142,8 +145,8 @@ final class SearchEngine {
         GroupSpec spec = new GroupSpec(p.byFields(), "", Pipeline.spanMillis(p.option("span", "1h")),
                 p.option("field", LogSchema.TIME), false);
         GroupCollector.Grouped r = group(q, spec);
-        Map<List<String>, GroupCollector.Acc> g = r.groups();
-        List<List<String>> rows = g.entrySet().stream().sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
+        List<List<String>> rows = r.groups().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
                 .map(e -> Stream.concat(Stream.concat(Stream.of(iso(Long.parseLong(e.getKey().get(0)))),
                         e.getKey().stream().skip(1)), Stream.of(Long.toString(e.getValue().count))).toList()).toList();
         List<String> header = Stream.concat(Stream.concat(Stream.of("_time"), spec.by().stream()),
@@ -154,8 +157,8 @@ final class SearchEngine {
     private Result transaction(Query q, Pipeline p) throws IOException {
         GroupSpec spec = new GroupSpec(p.fields(), "", 0, p.option("field", LogSchema.TIME), true);
         GroupCollector.Grouped r = group(q, spec);
-        Map<List<String>, GroupCollector.Acc> g = r.groups();
-        List<List<String>> rows = g.entrySet().stream().sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
+        List<List<String>> rows = r.groups().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(SearchEngine::compareKeys))
                 .map(e -> transactionRow(e.getKey(), e.getValue())).toList();
         return new Result(r.matched(), Stream.concat(spec.by().stream(), Stream.of("eventcount", "start", "end",
                 "duration_s", "paths", "errors")).toList(), limit(rows, p.head()));
@@ -168,11 +171,32 @@ final class SearchEngine {
                 Integer.toString(a.distinct.size()), Long.toString(a.errors))).toList();
     }
 
-    private static int compareKeys(List<String> a, List<String> b) {
+    /** {@code density <group-field> <flag-field> [min=N]}: share of documents per group carrying the flag. */
+    private Result density(Query q, Pipeline p) throws IOException {
+        List<String> f = p.fields();
+        int min = Integer.parseInt(p.option("min", "1"));
+        GroupSpec spec = new GroupSpec(List.of(f.get(0)), "", 0, LogSchema.TIME, false, f.get(1));
+        GroupCollector.Grouped r = group(q, spec);
+        Comparator<Map.Entry<List<String>, GroupCollector.Acc>> order = Comparator
+                .comparingDouble((Map.Entry<List<String>, GroupCollector.Acc> e) -> ratio(e.getValue())).reversed()
+                .thenComparing(Comparator.comparingLong(
+                        (Map.Entry<List<String>, GroupCollector.Acc> e) -> e.getValue().count).reversed())
+                .thenComparing(Map.Entry.comparingByKey(SearchEngine::compareKeys));
+        List<List<String>> rows = r.groups().entrySet().stream().filter(e -> e.getValue().count >= min).sorted(order)
+                .map(e -> List.of(e.getKey().get(0), Long.toString(e.getValue().count),
+                        Long.toString(e.getValue().flagged), percent(e.getValue().flagged, e.getValue().count))).toList();
+        return new Result(r.matched(), List.of(f.get(0), "docs", "with_" + f.get(1), "density_pct"), limit(rows, p.head()));
+    }
+
+    private static double ratio(GroupCollector.Acc a) {
+        return a.count == 0 ? 0 : (double) a.flagged / a.count;
+    }
+
+    static int compareKeys(List<String> a, List<String> b) {
         return Arrays.compare(a.toArray(String[]::new), b.toArray(String[]::new));
     }
 
-    private static List<List<String>> limit(List<List<String>> rows, int head) {
+    static List<List<String>> limit(List<List<String>> rows, int head) {
         return head > 0 ? rows.stream().limit(head).toList() : rows;
     }
 
@@ -182,6 +206,10 @@ final class SearchEngine {
 
     static String iso(long epochMillis) {
         return Instant.ofEpochMilli(epochMillis).atZone(Timestamps.ZONE).toOffsetDateTime().toString();
+    }
+
+    static String joined(List<String> values) {
+        return values.stream().collect(Collectors.joining(","));
     }
 
     private static String cell(String v) {

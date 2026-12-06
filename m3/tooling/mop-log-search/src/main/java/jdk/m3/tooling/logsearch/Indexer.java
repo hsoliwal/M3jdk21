@@ -99,6 +99,42 @@ final class Indexer {
         }
     }
 
+    /**
+     * Flushes the remaining per-thread buffers on {@code threads} threads ({@link IndexWriter#flushNextBuffer()}
+     * until none is left), so that commit does not flush them one by one on the committing thread.
+     *
+     * @return segments flushed
+     */
+    static long flush(IndexWriter writer, int threads) {
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Callable<Long>> tasks = IntStream.range(0, threads).mapToObj(i -> (Callable<Long>) () ->
+                    Stream.generate(() -> flushNext(writer)).takeWhile(Boolean::booleanValue).count()).toList();
+            return pool.invokeAll(tasks).stream().mapToLong(f -> getLong(f)).sum();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    private static boolean flushNext(IndexWriter writer) {
+        try {
+            return writer.flushNextBuffer();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static long getLong(Future<Long> f) {
+        try {
+            return f.get();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static Count get(Future<Count> f) {
         try {
             return f.get();

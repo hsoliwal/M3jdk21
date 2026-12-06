@@ -26,6 +26,8 @@ import org.apache.lucene.document.StoredField;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
 import org.apache.lucene.queryparser.flexible.standard.config.PointsConfig;
+import org.apache.lucene.search.Sort;
+import org.apache.lucene.search.SortField;
 import org.apache.lucene.util.BytesRef;
 
 /**
@@ -46,6 +48,10 @@ final class LogSchema {
     static final List<String> LONGS = List.of(TIMESTAMP, MTIME, TIME);
     static final int MAX_RAW = 32_768;
     private static final int MAX_KEYWORD = 1_000;
+    /** Log index: hits in (path, line_no) order. */
+    static final IndexSchema SCHEMA = new IndexSchema("log", analyzer(), points(), KEYWORDS, RAW,
+            new Sort(new SortField(PATH, SortField.Type.STRING), new SortField(LINE_NO, SortField.Type.INT)),
+            List.of(LANE, PATH, LINE_NO, SEVERITY, TOOL, RULE, RAW));
 
     private LogSchema() {
     }

@@ -35,7 +35,7 @@ final class IngestRun {
         int threads = Integer.parseInt(o.get("threads"));
         String run = o.getOrDefault("run", "ingest-t" + threads);
         try (CpuSampler cpu = new CpuSampler(Path.of(o.getOrDefault("cpu", "CPU_JVM.tsv")), run, 1000)) {
-            ByteBuffersDirectory ram = new ByteBuffersDirectory();
+            ByteBuffersDirectory ram = Snapshot.ram();
             List<LoadedSource> loaded = ingest(o, run, threads, cpu, ram);
             cpu.phase("snapshot");
             snapshot(o, run, threads, ram);
@@ -78,6 +78,8 @@ final class IngestRun {
         IndexWriterConfig cfg = config(o, threads);
         IndexWriter w = new IndexWriter(ram, cfg);
         Map<String, Indexer.Count> counts = timed(o, run, threads, "index_ms", () -> Indexer.run(w, chunks, threads));
+        cpu.phase("flush");
+        timed(o, run, threads, "parallel_flush_ms", () -> Indexer.flush(w, threads));
         cpu.phase("commit");
         timed(o, run, threads, "commit_ms", w::commit);
         cpu.phase("close");
