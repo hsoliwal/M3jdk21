@@ -92,8 +92,7 @@ final class M3FrozenLexiconIndex {
                     nextPowerOfTwo(
                             Math.max(
                                     1,
-                                    (count + TARGET_BUCKET_SIZE - 1)
-                                            / TARGET_BUCKET_SIZE));
+                                    Math.ceilDiv(count, TARGET_BUCKET_SIZE)));
             long[] keys = new long[count];
             for (int seedIndex = 0; seedIndex < MAX_SEEDS; seedIndex++) {
                 long contentSeed = seed(seedIndex);
@@ -147,8 +146,7 @@ final class M3FrozenLexiconIndex {
                     nextPowerOfTwo(
                             Math.max(
                                     1,
-                                    (groupCount + TARGET_BUCKET_SIZE - 1)
-                                            / TARGET_BUCKET_SIZE));
+                                    Math.ceilDiv(groupCount, TARGET_BUCKET_SIZE)));
             for (int seedIndex = 0; seedIndex < MAX_SEEDS; seedIndex++) {
                 M3FrozenLexiconIndex index =
                         place(groups, seed(seedIndex), bucketCount, slotCount);
