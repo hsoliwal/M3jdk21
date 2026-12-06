@@ -253,7 +253,7 @@ public final class PrimitiveBigHashMap {
         long needed = Math.max(8L, (long) Math.ceil(expected / (double) loadFactor));
         if (needed > MAX_CAPACITY) throw new IllegalArgumentException("collection too large");
         long capacity = 1L;
-        while (capacity < needed) capacity <<= 1;
+        if (capacity < needed) capacity = Long.highestOneBit(needed - 1) << 1;
         return capacity;
     }
 
