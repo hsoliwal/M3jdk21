@@ -700,6 +700,12 @@ public final class Py {
             case "set" -> o instanceof Set<?>;
             case "bytes" -> o instanceof byte[];
             case "NoneType" -> o == null;
+            case "Mapping", "MutableMapping" -> o instanceof Map<?, ?>;
+            case "Sequence" -> o instanceof List<?> || o instanceof PyTuple || o instanceof String || o instanceof byte[];
+            case "MutableSequence" -> o instanceof List<?> && !(o instanceof PyTuple);
+            case "Set", "AbstractSet", "MutableSet" -> o instanceof Set<?>;
+            case "Iterable", "Collection" -> o instanceof Iterable<?> || o instanceof Map<?, ?> || o instanceof String
+                    || o instanceof PyTuple || o instanceof byte[];
             default -> o instanceof PyObject p && p.pyIsInstance(type);
         };
     }

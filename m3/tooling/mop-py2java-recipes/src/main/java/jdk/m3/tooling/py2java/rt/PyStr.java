@@ -554,6 +554,46 @@ public final class PyStr {
         }
     }
 
+    /** @return {@code s.encode(encoding, errors)} for UTF-8 with strict/surrogatepass/surrogateescape/replace/ignore */
+    public static byte[] encode(String s, String encoding, String errors) {
+        if ("strict".equals(errors)) {
+            return encode(s, encoding);
+        }
+        String e = encoding.toLowerCase(Locale.ROOT).replace('_', '-');
+        if (!"utf-8".equals(e) && !"utf8".equals(e)) {
+            return Py.residue("str.encode(" + encoding + ")");
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(s.length());
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp >= 0xd800 && cp <= 0xdfff) {
+                switch (errors) {
+                    case "surrogatepass" -> {
+                        out.write(0xe0 | cp >> 12);
+                        out.write(0x80 | cp >> 6 & 0x3f);
+                        out.write(0x80 | cp & 0x3f);
+                    }
+                    case "surrogateescape" -> {
+                        if (cp < 0xdc80 || cp > 0xdcff) {
+                            throw PyError.of("UnicodeEncodeError", "'utf-8' codec can't encode: surrogates not allowed");
+                        }
+                        out.write(cp - 0xdc00);
+                    }
+                    case "replace" -> out.write('?');
+                    case "ignore" -> { }
+                    case "backslashreplace" -> out.writeBytes(String.format("\\u%04x", cp).getBytes(StandardCharsets.US_ASCII));
+                    default -> {
+                        return Py.residue("str.encode errors=" + errors);
+                    }
+                }
+                continue;
+            }
+            out.writeBytes(new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8));
+        }
+        return out.toByteArray();
+    }
+
     /** @return {@code s.encode()} */
     public static byte[] encode(String s) {
         return encode(s, "utf-8");

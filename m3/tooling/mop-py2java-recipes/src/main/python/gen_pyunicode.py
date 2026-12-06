@@ -3,7 +3,7 @@
 
 Copied from lane P1 (mop/cpullm-qa-firewall-20261206, commit 4002138e, gen/gen_pyunicode.py);
 the sections up to @compose are byte-identical to P1's pyunicode.txt; lane T2 appends @upper,
-@alpha, @numeric, @printable, @isupper, @islower, @istitle (same interpreter, same method).
+@alpha, @numeric, @printable, @isupper, @islower, @istitle and @category (same interpreter).
 
 Every row is read from the running CPython (str methods and unicodedata), so the Java port
 reproduces that interpreter's Unicode semantics exactly (Python 3.15.2: unicodedata 17.0.0;
@@ -96,6 +96,13 @@ def main(path):
                      ("isupper", str.isupper), ("islower", str.islower), ("istitle", str.istitle)):
         lines.append("@" + name)
         lines.extend("%04x %04x" % r for r in ranges(lambda cp, fn=fn: fn(chr(cp))))
+    lines.append("@category")
+    run_start, run_cat = 0, unicodedata.category(chr(0))
+    for cp in range(1, MAX + 1):
+        cat = unicodedata.category(chr(cp)) if cp < MAX else None
+        if cat != run_cat:
+            lines.append("%04x %04x %s" % (run_start, cp - 1, run_cat))
+            run_start, run_cat = cp, cat
     with open(path, "w", encoding="ascii", newline="\n") as out:
         out.write("\n".join(lines) + "\n")
 

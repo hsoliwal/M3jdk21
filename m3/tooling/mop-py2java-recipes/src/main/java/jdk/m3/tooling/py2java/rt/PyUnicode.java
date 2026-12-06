@@ -106,6 +106,11 @@ public final class PyUnicode {
         return T.istitle.get(cp);
     }
 
+    /** {@return {@code unicodedata.category(chr(cp))}} */
+    public static String category(int cp) {
+        return T.category[cp];
+    }
+
     /** {@return whether {@code cp} is cased (final-sigma rule property)} */
     public static boolean isCased(int cp) {
         return T.cased.get(cp);
@@ -250,6 +255,7 @@ public final class PyUnicode {
         final BitSet islower = new BitSet(MAX);
         final BitSet istitle = new BitSet(MAX);
         final Map<Integer, int[]> upper = new HashMap<>();
+        final String[] category = new String[MAX];
         final byte[] ccc = new byte[MAX];
         final Map<Integer, int[]> lower = new HashMap<>();
         final Map<Integer, int[]> casefold = new HashMap<>();
@@ -298,6 +304,7 @@ public final class PyUnicode {
                 case "isupper" -> range(isupper, f);
                 case "islower" -> range(islower, f);
                 case "istitle" -> range(istitle, f);
+                case "category" -> java.util.Arrays.fill(category, cp, Integer.parseInt(f[1], 16) + 1, f[2].intern());
                 case "casefold" -> casefold.put(cp, codes(f, 1));
                 case "decomp" -> {
                     compat.set(cp, "k".equals(f[1]));

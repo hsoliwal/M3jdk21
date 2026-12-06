@@ -246,11 +246,12 @@ final class Calls {
      */
     List<String> bindArgs(Node c, String name, List<Model.Param> params, List<Node> args, Map<String, Node> kw) {
         int fixed = (int) params.stream().filter(p -> !p.vararg).count();
+        int fixedPositional = (int) params.stream().filter(p -> !p.vararg && !p.kwOnly).count();
         Model.Param va = params.stream().filter(p -> p.vararg).findFirst().orElse(null);
         List<Node> positional = new ArrayList<>();
         List<Node> extra = new ArrayList<>();
         for (Node a : args) {
-            if (positional.size() < fixed && !a.is("Starred")) {
+            if (positional.size() < fixedPositional && !a.is("Starred")) {
                 positional.add(a);
             } else {
                 extra.add(a);
@@ -259,7 +260,7 @@ final class Calls {
         if (!extra.isEmpty() && va == null) {
             return null;
         }
-        if (positional.size() < fixed && extra.stream().anyMatch(a -> a.is("Starred"))) {
+        if (positional.size() < fixedPositional && extra.stream().anyMatch(a -> a.is("Starred"))) {
             return null;
         }
         List<Node> bound = new ArrayList<>();

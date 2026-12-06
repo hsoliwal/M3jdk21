@@ -137,6 +137,29 @@ final class Stdlib {
                             + em.to(xs.get(1), PyType.STR).js() + ")", PyType.STR);
                 }
             }
+            case "unicodedata.category" -> {
+                if (n == 1 && kw.isEmpty()) {
+                    ctx.hit(Rule.UNICODEDATA_NORMALIZE);
+                    return Code.call(rt("PyLib") + ".category(" + em.to(em.expr(args.get(0)), PyType.STR).js() + ")",
+                            PyType.STR);
+                }
+            }
+            case "bisect.bisect_left", "bisect.bisect_right", "bisect.bisect", "bisect.insort", "bisect.insort_right" -> {
+                if (n == 2 && kw.isEmpty()) {
+                    Code a = em.expr(args.get(0));
+                    Code x = em.expr(args.get(1));
+                    ctx.hit(Rule.BISECT);
+                    String la = a.type().is(PyType.Kind.LIST) ? a.js() : rt("Py") + ".listRecv(" + a.js() + ", \"bisect\")";
+                    String xj = x.type().primitive() && !x.boxed() ? "(Object) " + x.at(Code.UNARY) : x.js();
+                    if (attr.startsWith("insort")) {
+                        calls.methods.refine(args.get(0), PyType.list(x.type()));
+                        return Code.call(rt("PyLib") + ".insort(" + la + ", " + em.to(x, a.type().is(PyType.Kind.LIST)
+                                ? a.type().arg(0) : PyType.OBJ).js() + ")", PyType.NONE);
+                    }
+                    String fn = attr.equals("bisect_left") ? "bisectLeft" : "bisectRight";
+                    return Code.call(rt("PyLib") + "." + fn + "(" + la + ", " + xj + ")", PyType.INT);
+                }
+            }
             case "hashlib.sha256", "hashlib.sha1", "hashlib.md5", "hashlib.sha512" -> {
                 if (n <= 1 && kw.isEmpty()) {
                     String alg = switch (attr) {

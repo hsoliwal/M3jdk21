@@ -16,7 +16,7 @@ import java.util.Objects;
 record PyType(Kind kind, List<PyType> args, Object ref) {
     /** Type kinds. */
     enum Kind { BOTTOM, OBJ, NONE, BOOL, INT, FLOAT, STR, BYTES, LIST, SET, DICT, TUPLE, OPT, PATTERN, FUNC, GEN, HASH,
-        MODULE, CLASS, MATCH, HASHER, RANDOM, EXC }
+        MODULE, CLASS, MATCH, HASHER, RANDOM, EXC, FILE }
 
     static final PyType BOTTOM = of(Kind.BOTTOM);
     static final PyType OBJ = of(Kind.OBJ);
@@ -32,6 +32,7 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
     static final PyType HASHER = of(Kind.HASHER);
     static final PyType RANDOM = of(Kind.RANDOM);
     static final PyType EXC = of(Kind.EXC);
+    static final PyType FILE = of(Kind.FILE);
 
     /** Largest fixed tuple arity with a typed record ({@code PyTuple.T2..T8}). */
     static final int MAX_TUPLE = 8;
@@ -171,6 +172,7 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
             case HASHER -> "PyLib.Hasher";
             case RANDOM -> "PyRandom";
             case EXC -> "PyError";
+            case FILE -> "PyIO.TextFile";
             case FUNC -> ((Model.Lambda) ref).find().javaType();
             case CLASS -> ((Model.Cls) ref).module.className + "." + ((Model.Cls) ref).javaName;
             default -> "Object";

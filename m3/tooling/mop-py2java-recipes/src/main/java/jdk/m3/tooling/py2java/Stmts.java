@@ -75,6 +75,7 @@ final class Stmts {
             case "FunctionDef" -> hit(Rule.CLOSURE_LIFT, List.of());
             case "Global" -> List.of();
             case "Delete" -> delete(s, depth);
+            case "With" -> with(s, depth);
             default -> residueStmt(s, depth, "UNSUPPORTED_STMT", s.type());
         };
     }
@@ -667,6 +668,26 @@ final class Stmts {
             }
         }
         return residueStmt(s, depth, "RAISE", exc.type() + (name == null ? "" : " " + name));
+    }
+
+    /** {@code with open(...) as f:} (eagerly read files need no close); other context managers are residue. */
+    private List<String> with(Node s, int depth) {
+        List<String> out = new ArrayList<>();
+        for (Node item : s.nodes("items")) {
+            Code v = em.expr(item.node("context_expr"));
+            Node target = item.node("optional_vars");
+            if (!v.type().is(PyType.Kind.FILE) && !v.type().is(PyType.Kind.BYTES) || target != null && !target.is("Name")) {
+                return residueStmt(s, depth, "WITH", v.type().toString());
+            }
+            ctx.hit(Rule.FILE_IO);
+            if (target != null) {
+                out.addAll(one(depth, declare(s, target.name(), v)));
+            } else {
+                out.addAll(one(depth, v.js() + ";"));
+            }
+        }
+        out.addAll(block(s.nodes("body"), depth));
+        return out;
     }
 
     private List<String> delete(Node s, int depth) {

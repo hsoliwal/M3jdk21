@@ -152,7 +152,12 @@ enum Rule {
     STRUCT_PACK("struct.pack('<Q', n)", "PyBytes.pack(\"<Q\", n)", "PyBytes", "-"),
     RANDOM("random.Random(seed).shuffle(xs) / .random()", "new PyRandom(seed).shuffle(xs) (MT19937, CPython seeding)",
             "PyRandom", "-"),
-    COPY("copy.deepcopy(x) / copy.copy(x)", "PyCopy.deep(x) / PyCopy.shallow(x)", "PyCopy", "-");
+    COPY("copy.deepcopy(x) / copy.copy(x)", "PyCopy.deep(x) / PyCopy.shallow(x)", "PyCopy", "-"),
+    BISECT("bisect.bisect_left(a, x) / bisect_right / insort", "PyLib.bisectLeft(a, x) (Python < order)", "PyLib",
+            "-"),
+    FILE_IO("with open(p, encoding='utf-8', errors='replace') as f: f.read() / open(p, 'rb').read()",
+            "PyIO.TextFile f = PyIO.open(p, \"utf-8\", \"replace\"); f.read() (CPython UTF-8 decoder, universal newlines)",
+            "PyIO", "-");
 
     final String python;
     final String java;

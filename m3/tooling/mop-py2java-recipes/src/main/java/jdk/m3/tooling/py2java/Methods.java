@@ -52,6 +52,7 @@ final class Methods {
             case HASHER -> hasherMethod(c, r, attr, args);
             case RANDOM -> randomMethod(c, r, attr, args);
             case BYTES -> bytesMethod(c, r, attr, args);
+            case FILE -> fileMethod(c, r, attr, args);
             case CLASS -> classMethod(c, r, attr, args, kw);
             case OBJ, BOTTOM -> dynMethod(c, r, recv, attr, args, kw);
             default -> ctx.residue("METHOD", c, t + "." + attr, PyType.OBJ);
@@ -164,10 +165,17 @@ final class Methods {
                 }
             }
             case "encode" -> {
-                if (n <= 1 && kw.isEmpty()) {
+                Node encNode = n >= 1 ? args.get(0) : kw.get("encoding");
+                Node errNode = n >= 2 ? args.get(1) : kw.get("errors");
+                if (n <= 2 && kw.keySet().stream().allMatch(k -> k.equals("encoding") || k.equals("errors"))) {
                     ctx.hit(Rule.STR_METHOD);
-                    String enc = n == 1 ? ", " + em.to(em.expr(args.get(0)), PyType.STR).js() : "";
-                    return Code.call(rt("PyStr") + ".encode(" + recv + enc + ")", PyType.BYTES);
+                    String enc = encNode == null ? "\"utf-8\"" : em.to(em.expr(encNode), PyType.STR).js();
+                    if (errNode == null) {
+                        return Code.call(rt("PyStr") + ".encode(" + recv + (encNode == null ? "" : ", " + enc) + ")",
+                                PyType.BYTES);
+                    }
+                    return Code.call(rt("PyStr") + ".encode(" + recv + ", " + enc + ", "
+                            + em.to(em.expr(errNode), PyType.STR).js() + ")", PyType.BYTES);
                 }
             }
             case "find", "rfind", "index", "rindex", "count" -> {
@@ -763,10 +771,26 @@ final class Methods {
         return ctx.residue("METHOD", c, "random." + attr, PyType.OBJ);
     }
 
+    private Code fileMethod(Node c, Code f, String attr, List<Node> args) {
+        ctx.hit(Rule.FILE_IO);
+        if (attr.equals("read") && args.isEmpty()) {
+            return Code.call(f.at(Code.ATOM) + ".read()", PyType.STR);
+        }
+        if (attr.equals("readlines") && args.isEmpty()) {
+            return Code.call(f.at(Code.ATOM) + ".lines()", PyType.list(PyType.STR));
+        }
+        return ctx.residue("METHOD", c, "file." + attr, PyType.OBJ);
+    }
+
     private Code bytesMethod(Node c, Code b, String attr, List<Node> args) {
-        if (attr.equals("decode") && args.size() <= 1) {
+        if (attr.equals("read") && args.isEmpty()) {
+            ctx.hit(Rule.FILE_IO);
+            return b;
+        }
+        if (attr.equals("decode") && args.size() <= 2) {
             ctx.hit(Rule.STR_METHOD);
-            return Code.call(rt("PyBytes") + ".decode(" + b.js() + ")", PyType.STR);
+            String errors = args.size() == 2 ? em.to(em.expr(args.get(1)), PyType.STR).js() : "\"strict\"";
+            return Code.call(rt("PyIO") + ".decode(" + b.js() + ", " + errors + ")", PyType.STR);
         }
         if (attr.equals("hex") && args.isEmpty()) {
             ctx.hit(Rule.STR_METHOD);

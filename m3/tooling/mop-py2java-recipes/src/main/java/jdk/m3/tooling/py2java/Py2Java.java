@@ -24,7 +24,7 @@ public final class Py2Java {
     public static final String VERSION = "0.2.0";
     private static final int MAX_PASSES = 96;
     private static final List<String> RT_CLASSES = List.of("Py", "PyBool", "PyBytes", "PyColl", "PyComp", "PyCopy",
-            "PyError", "PyFloat", "PyFormat", "PyJson", "PyLib", "PyMath", "PyNum", "PyObject", "PyRandom", "PyRe",
+            "PyError", "PyFloat", "PyFormat", "PyIO", "PyJson", "PyLib", "PyMath", "PyNum", "PyObject", "PyRandom", "PyRe",
             "PyStr", "PySys", "PyTuple");
 
     /**
@@ -204,6 +204,14 @@ public final class Py2Java {
             }
             fn.params.add(new Model.Param(pn, i >= firstDefault ? defaults.get(i - firstDefault) : null));
         }
+        List<Node> kwonly = args.nodes("kwonlyargs");
+        List<Node> kwDefaults = args.nodes("kw_defaults");
+        for (int i = 0; i < kwonly.size(); i++) {
+            Model.Param kp = new Model.Param(kwonly.get(i).str("arg"), i < kwDefaults.size() ? kwDefaults.get(i) : null);
+            kp.kwOnly = true;
+            fn.params.add(kp);
+            names.add(kp.name);
+        }
         if (args.node("vararg") != null) {
             Model.Param va = new Model.Param(args.node("vararg").str("arg"), null);
             va.vararg = true;
@@ -212,7 +220,7 @@ public final class Py2Java {
         }
         boolean knownDecorators = s.nodes("decorator_list").stream().allMatch(d -> d.is("Name")
                 && "staticmethod".equals(d.name()));
-        if (args.node("kwarg") != null || !args.nodes("kwonlyargs").isEmpty() || !knownDecorators) {
+        if (args.node("kwarg") != null || !knownDecorators) {
             residue.add(s);
         }
         Node ret = s.node("returns");

@@ -223,6 +223,9 @@ final class Builtins {
                     }
                 }
             }
+            case "open" -> {
+                return open(c, args, kw);
+            }
             case "map" -> {
                 if (n == 2 && kw.isEmpty() && args.get(0).is("Name")) {
                     return mapBuiltin(c, args);
@@ -231,6 +234,29 @@ final class Builtins {
             default -> { }
         }
         return null;
+    }
+
+    private Code open(Node c, List<Node> args, Map<String, Node> kw) {
+        if (args.isEmpty() || args.size() > 2 || kw.keySet().stream().anyMatch(k -> !k.equals("encoding")
+                && !k.equals("errors") && !k.equals("mode") && !k.equals("newline"))) {
+            return null;
+        }
+        Node modeNode = args.size() == 2 ? args.get(1) : kw.get("mode");
+        String mode = modeNode == null ? "r" : modeNode.strConst();
+        if (mode == null || kw.containsKey("newline")) {
+            return ctx.residue("FILE_IO", c, "open mode/newline", PyType.OBJ);
+        }
+        Code path = em.to(em.expr(args.get(0)), PyType.STR);
+        ctx.hit(Rule.FILE_IO);
+        if (mode.equals("rb")) {
+            return Code.call(rt("PyIO") + ".readBytes(" + path.js() + ")", PyType.BYTES);
+        }
+        if (!mode.equals("r") && !mode.equals("rt")) {
+            return ctx.residue("FILE_IO", c, "open mode " + mode, PyType.OBJ);
+        }
+        String enc = kw.containsKey("encoding") ? em.to(em.expr(kw.get("encoding")), PyType.STR).js() : "null";
+        String err = kw.containsKey("errors") ? em.to(em.expr(kw.get("errors")), PyType.STR).js() : "null";
+        return Code.call(rt("PyIO") + ".open(" + path.js() + ", " + enc + ", " + err + ")", PyType.FILE);
     }
 
     private static String boxed(Code x) {

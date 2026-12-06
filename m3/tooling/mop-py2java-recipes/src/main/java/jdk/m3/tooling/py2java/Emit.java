@@ -1222,6 +1222,7 @@ final class Emit {
             case STR -> Code.call(rt("PyComp") + ".chars(" + c.js() + ")", PyType.STR);
             case DICT -> Code.call(c.at(Code.ATOM) + ".keySet()", t.arg(0));
             case TUPLE -> Code.call(c.at(Code.ATOM) + ".items()", PyType.OBJ);
+            case FILE -> Code.call(c.at(Code.ATOM) + ".lines()", PyType.STR);
             case OBJ -> Code.call(rt("Py") + ".iter(" + c.js() + ")", PyType.OBJ);
             case BOTTOM -> Code.call(rt("Py") + ".iter(" + c.js() + ")", ctx.dry ? PyType.BOTTOM : PyType.OBJ);
             default -> ctx.residue("NOT_ITERABLE", at, t.toString(), PyType.OBJ);
@@ -1241,7 +1242,7 @@ final class Emit {
             }
             Code v = inClause(cl, elt, asTest);
             return new Code(rt("PyComp") + ".map(" + cl.source() + ", " + cl.cond() + ", " + cl.param() + " -> "
-                    + boxObj(v).at(Code.LAMBDA) + ")", v.type(), false, Code.ATOM, true);
+                    + boxIfObj(v).at(Code.LAMBDA) + ")", v.type(), false, Code.ATOM, true);
         }
         List<Clause> cls = clauses(e);
         if (cls == null) {
@@ -1258,7 +1259,7 @@ final class Emit {
         }
         ctx.hit(Rule.NESTED_GENERATOR);
         String acc = rt("PyComp") + ".map(" + cls.get(cls.size() - 1).source() + ", " + cls.get(cls.size() - 1).cond()
-                + ", " + cls.get(cls.size() - 1).param() + " -> " + boxObj(v).at(Code.LAMBDA) + ")";
+                + ", " + cls.get(cls.size() - 1).param() + " -> " + boxIfObj(v).at(Code.LAMBDA) + ")";
         for (int i = cls.size() - 2; i >= 0; i--) {
             Clause c = cls.get(i);
             acc = rt("PyComp") + ".flatMap(" + c.source() + ", " + c.cond() + ", " + c.param() + " -> " + acc + ")";
@@ -1289,7 +1290,7 @@ final class Emit {
         if (e.is("GeneratorExp")) {
             ctx.hit(Rule.GEN_CONSUMER);
             return Code.call(rt("PyComp") + ".list(" + cl.source() + ", " + cl.cond() + ", " + cl.param() + " -> "
-                    + boxObj(elt).at(Code.LAMBDA) + ")", PyType.gen(elt.type()));
+                    + boxIfObj(elt).at(Code.LAMBDA) + ")", PyType.gen(elt.type()));
         }
         ctx.hit(set ? Rule.SET_COMP : Rule.LIST_COMP);
         String fnName = set ? "set" : "list";

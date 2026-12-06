@@ -20,6 +20,7 @@ final class Model {
         final Node dflt;
         PyType concrete = PyType.BOTTOM;
         boolean vararg;
+        boolean kwOnly;
 
         Param(String name, Node dflt) {
             this.name = name;
