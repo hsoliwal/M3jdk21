@@ -246,8 +246,8 @@ public final class IntHashSet implements IntCollection {
             throw new IllegalArgumentException("expectedSize too large");
         }
         int capacity = 1;
-        while (capacity < needed) {
-            capacity <<= 1;
+        if (capacity < needed) {
+            capacity = (int) (Long.highestOneBit(needed - 1) << 1);
         }
         return capacity;
     }
