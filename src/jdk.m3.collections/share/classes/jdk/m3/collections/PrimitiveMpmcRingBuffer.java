@@ -68,11 +68,11 @@ public final class PrimitiveMpmcRingBuffer {
             throw new IllegalArgumentException("capacity must be >= 2");
         }
         int rounded = 2;
-        while (rounded < requestedCapacity) {
-            if (rounded >= (1 << 30)) {
+        if (rounded < requestedCapacity) {
+            if (requestedCapacity > (1 << 30)) {
                 throw new IllegalArgumentException("capacity too large");
             }
-            rounded <<= 1;
+            rounded = Integer.highestOneBit(requestedCapacity - 1) << 1;
         }
         capacity = rounded;
         mask = capacity - 1;
