@@ -88,7 +88,7 @@ public final class M3HashMap<K, V> extends SlotMap<K, V>
             throw new IllegalArgumentException("hash capacity exceeds maximum");
         }
         int cap = 4;
-        while (cap < desired) cap <<= 1;
+        if (cap < desired) cap = (int) (Long.highestOneBit(desired - 1) << 1);
         return cap;
     }
 
