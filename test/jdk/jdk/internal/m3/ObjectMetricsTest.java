@@ -2,7 +2,7 @@
  * @test
  * @summary JNI/JVMTI reports shallow object sizes, not reference counts
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3ObjectMetricsTest
+ * @run main/othervm ObjectMetricsTest
  */
 
 import jdk.internal.m3.ObjectMetrics;
