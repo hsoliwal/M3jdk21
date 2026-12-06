@@ -17,8 +17,9 @@ import java.util.regex.Pattern;
  * model). Each line is trimmed, stripped of ANSI colour escapes, and given to the {@link LogDialect dialects} in
  * order; the first full match becomes one {@link BuildIssue}. Lines no dialect matches are skipped.
  *
- * <p>Command line: {@code BuildLogExtractor <out.tsv> [--dedup] <log>...}. Logs are read in sorted name order, records
- * keep log line order, and the output is UTF-8 TSV with {@link BuildIssue#HEADER}.
+ * <p>Command line: {@code BuildLogExtractor <out.tsv> [--dedup] <log>...}. Logs are read in sorted name order and
+ * recorded under their names exactly as given; records keep log line order; the output is UTF-8 TSV with
+ * {@link BuildIssue#HEADER}.
  */
 public final class BuildLogExtractor {
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;]*[A-Za-z]");
@@ -57,11 +58,7 @@ public final class BuildLogExtractor {
      * @throws UncheckedIOException if the file cannot be read
      */
     public List<BuildIssue> extract(Path log) {
-        try {
-            return extract(log.toString(), new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(log.toString(), e);
-        }
+        return extract(log.toString(), read(log));
     }
 
     /**
@@ -94,9 +91,10 @@ public final class BuildLogExtractor {
      */
     public static void main(String[] args) {
         boolean dedup = Arrays.asList(args).contains("--dedup");
-        List<Path> logs = Arrays.stream(args).skip(1).filter(a -> !a.equals("--dedup")).sorted().map(Path::of).toList();
+        List<String> logs = Arrays.stream(args).skip(1).filter(a -> !a.equals("--dedup")).sorted().toList();
         BuildLogExtractor extractor = new BuildLogExtractor();
-        List<BuildIssue> all = logs.stream().map(extractor::extract).flatMap(List::stream).toList();
+        List<BuildIssue> all = logs.stream().map(name -> extractor.extract(name, read(Path.of(name))))
+                .flatMap(List::stream).toList();
         List<BuildIssue> issues = dedup ? dedup(all) : all;
         Tsv.write(Path.of(args[0]), BuildIssue.HEADER, issues.stream().map(BuildIssue::toTsv).toList());
         System.out.println("BLLSE logs=" + logs.size() + " issues=" + issues.size() + " errors="
@@ -105,6 +103,14 @@ public final class BuildLogExtractor {
 
     private static long count(List<BuildIssue> issues, Severity severity) {
         return issues.stream().filter(i -> i.severity() == severity).count();
+    }
+
+    private static String read(Path log) {
+        try {
+            return new String(Files.readAllBytes(log), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(log.toString(), e);
+        }
     }
 
     private static String clean(String line) {

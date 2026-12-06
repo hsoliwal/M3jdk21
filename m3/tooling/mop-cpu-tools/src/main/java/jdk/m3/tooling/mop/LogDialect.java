@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  *   <tr><td>gcc/clang</td><td>{@code main.c:10:5: warning: unused variable}</td></tr>
  *   <tr><td>MSVC</td><td>{@code main.cpp(10): error C2065: 'x': undeclared identifier}</td></tr>
  *   <tr><td>location-less</td><td>{@code error: module not found: m}, {@code [ERROR] Failed to execute goal ...},
- *       {@code [INFO] BUILD FAILURE}</td></tr>
+ *       {@code [ERROR] Plugin g:a:v or one of its dependencies could not be resolved}, {@code [INFO] BUILD FAILURE}
+ *       </td></tr>
  * </table>
  */
 public enum LogDialect {
@@ -38,6 +39,9 @@ public enum LogDialect {
     MAVEN_GOAL_FAILED("maven", "^\\[ERROR\\]\\s+(?<msg>Failed to execute goal\\b.*)$", Severity.ERROR, "goal-failed"),
     /** Location-less Maven reactor verdict: {@code [INFO] BUILD FAILURE}. */
     MAVEN_BUILD_FAILURE("maven", "^\\[(?:INFO|ERROR)\\]\\s+(?<msg>BUILD FAILURE)$", Severity.ERROR, "build-failure"),
+    /** Location-less Maven plugin resolution failure: {@code [ERROR] Plugin g:a:v or one of its dependencies ...}. */
+    MAVEN_PLUGIN_UNRESOLVED("maven", "^\\[ERROR\\]\\s+(?<msg>Plugin \\S+ or one of its dependencies could not be "
+            + "resolved.*)$", Severity.ERROR, "plugin-unresolved"),
     /** javac: {@code path.java:line: error|warning: message}. */
     JAVAC("javac", "^(?<file>.+?\\.java):(?<line>\\d+): (?<sev>error|warning): (?<msg>.*)$", Severity.ERROR, ""),
     /** gcc and clang: {@code path:line:col: severity: message [-Wflag]}. */

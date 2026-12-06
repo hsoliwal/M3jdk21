@@ -86,12 +86,14 @@ class BuildLogExtractorTest {
                 "[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile "
                         + "(default-compile) on project demo: Compilation failure",
                 "[INFO] BUILD FAILURE",
+                "[ERROR] Plugin org.apache.maven.plugins:maven-clean-plugin:3.2.0 or one of its dependencies could "
+                        + "not be resolved:",
                 "[INFO] BUILD SUCCESS", "2 errors", "1 warning", "Note: Some input files use unchecked operations.",
                 "[ERROR] -> [Help 1]", "[INFO] Compiling 3 source files", "  symbol:   method undefinedCall()",
                 "  location: class Broken", "");
         List<BuildIssue> issues = extractor.extract("negative.log", log);
-        assertEquals(List.of("module-not-found", "invalid-flag", "file-not-found", "goal-failed", "build-failure"),
-                issues.stream().map(BuildIssue::rule).toList());
+        assertEquals(List.of("module-not-found", "invalid-flag", "file-not-found", "goal-failed", "build-failure",
+                "plugin-unresolved"), issues.stream().map(BuildIssue::rule).toList());
         assertTrue(issues.stream().allMatch(i -> i.file().isEmpty() && i.line() == 0 && i.column() == 0));
         assertTrue(issues.stream().allMatch(i -> i.severity() == Severity.ERROR));
         assertEquals("negative.log\tERROR\tjavac\t\t\t\tmodule-not-found\tmodule not found: jdk.m3.collections",
