@@ -492,7 +492,7 @@ public final class LongLfuCache {
             return 1 << 30;
         }
         int normalized = Math.max(MIN_TABLE, requested);
-        if ((normalized & (normalized - 1)) == 0) {
+        if (Integer.bitCount(normalized) == 1) {
             return normalized;
         }
         return Integer.highestOneBit(normalized) << 1;
