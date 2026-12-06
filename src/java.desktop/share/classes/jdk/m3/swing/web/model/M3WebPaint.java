@@ -154,7 +154,7 @@ public final class M3WebPaint {
 
 	private void add(int op, int x, int y, int w, int h, int rgb, int arg, int ref) {
 		if ((n + 1) * STRIDE > ops.length) {
-			ops = java.util.Arrays.copyOf(ops, ops.length * 2);
+			ops = java.util.Arrays.copyOf(ops, jdk.internal.util.ArraysSupport.newLength(ops.length, STRIDE, ops.length));
 		}
 		int b = n++ * STRIDE;
 		ops[b] = op; ops[b + 1] = x + tx; ops[b + 2] = y + ty; ops[b + 3] = w;
