@@ -32,6 +32,7 @@ public final class CollectionMaskValuesCountTest {
                         () -> M3CollectionMasks.selectedValues(words, values, 1));
             }
         }
+        partialWords();
         expect(NullPointerException.class, () -> M3CollectionMasks.selectedValues(null, new Object[0], 0));
         expect(NullPointerException.class, () -> M3CollectionMasks.selectedValues(new long[0], null, 0));
         expect(IndexOutOfBoundsException.class,
@@ -42,6 +43,42 @@ public final class CollectionMaskValuesCountTest {
                 () -> M3CollectionMasks.selectedValues(new long[1], new Object[1], 2));
         System.out.println("PASS CollectionMaskValuesCountTest checks=" + checks);
     }
+    private static void partialWords() {
+        Object[] values = new Object[121];
+        Arrays.setAll(values, i -> i % 13 == 0 ? null : new Object());
+        Object[] original = values.clone();
+        // Every partial contiguous run, including bit 63, the 7/8 transition,
+        // and a populated following word whose padding bits must be ignored.
+        for (int first = 0; first < 64; first++) {
+            for (int length = 1; length <= 64 - first; length++) {
+                long span = (-1L >>> (64 - length)) << first;
+                long[] words = {span, -2L};
+                Object[] expected = new Object[length + 56];
+                int out = 0;
+                for (int i = 0; i < values.length; i++) {
+                    if ((words[i >>> 6] & (1L << (i & 63))) != 0) {
+                        expected[out++] = values[i];
+                    }
+                }
+                check(out == expected.length, "oracle count");
+                Object[] actual = M3CollectionMasks.selectedValues(words, values, expected.length);
+                check(actual != values, "detached result");
+                for (int i = 0; i < out; i++) {
+                    check(actual[i] == expected[i], "retained identity/order");
+                }
+                actual[0] = new Object();
+                check(Arrays.equals(original, values), "original values unchanged");
+                check(words[0] == span && words[1] == -2L, "original mask unchanged");
+                expect(ConcurrentModificationException.class,
+                        () -> M3CollectionMasks.selectedValues(words, values, expected.length - 1));
+                if (expected.length < values.length) {
+                    expect(ConcurrentModificationException.class,
+                            () -> M3CollectionMasks.selectedValues(words, values, expected.length + 1));
+                }
+            }
+        }
+    }
+
     private static void check(boolean value, String why) {
         checks++;
         if (!value) throw new AssertionError(why);
