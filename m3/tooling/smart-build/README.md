@@ -38,7 +38,14 @@ SmartBuild client; it requires the reviewed Apache Maven Build Cache Extension 1
 that Maven project's `.mvn/extensions.xml`, and remote publishing remains disabled. Optional
 `--chrome-origin http://127.0.0.1:11435` forwards only bounded diagnostic categories to the
 existing authenticated browserless ChromeML Java/JNI service. AI output is untrusted advice.
-Maven/Javac/JUnit/JNI/jtreg/HotSpot results remain authoritative.
+Maven/Javac/JUnit/JNI/jtreg/HotSpot results remain authoritative. Only together with
+`--chrome-origin`, `--chrome-token-env <ENV_NAME>` names the bearer-token environment variable
+and `--chrome-deadline-seconds <1..3600>` raises the canonical client's advice deadline (default
+30 s); both are forwarded unchanged to the canonical CLI.
+
+The receiver launches `com.synexia.build.inventory.RepositorySmartBuildCli` from the pinned jar.
+`--smartbuild-main <fully.qualified.Cli>` selects another reviewed entry point inside that same
+hash-pinned jar; the value must be a fully qualified Java class name.
 
 The Java runtime portion has no third-party dependencies; JUnit is test-scoped only. The
 receiver validates real non-symlink jar/project paths, exact hash and Git baseline, an

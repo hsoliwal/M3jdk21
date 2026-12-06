@@ -27,13 +27,45 @@ import java.util.concurrent.TimeUnit;
 public final class SmartBuildReceiver {
   private static final long MAX_JAR_BYTES = 128L * 1024L * 1024L;
   private static final Duration MAX_RUNTIME = Duration.ofMinutes(90);
+  /** Entry point of the reviewed canonical CLI in com.synexia {@code synexia-build-inventory}. */
+  public static final String DEFAULT_MAIN_CLASS =
+      "com.synexia.build.inventory.RepositorySmartBuildCli";
+  /** Upper bound for a forwarded ChromeML advice deadline; the canonical CLI default stays 30 s. */
+  public static final int MAX_CHROME_DEADLINE_SECONDS = 3600;
   private SmartBuildReceiver() {}
 
+  /**
+   * Explicit receiver request. {@code mainClass} null selects {@link #DEFAULT_MAIN_CLASS};
+   * {@code chromeTokenEnv} and {@code chromeDeadlineSeconds} are optional and are admitted only
+   * together with an explicit loopback {@code chromeOrigin}.
+   */
   public record Request(Path jdkRoot, Path smartBuildJar, String jarSha256,
       String baselineCommit, Path outsideEvidence, String project,
       String mavenExecutable, Path activeModules, String remoteCacheUrl,
-      String chromeOrigin, boolean run) {
+      String chromeOrigin, boolean run, String mainClass, String chromeTokenEnv,
+      Integer chromeDeadlineSeconds) {
+    /** Original request contract: canonical main class, CLI token-env and deadline defaults. */
+    public Request(Path jdkRoot, Path smartBuildJar, String jarSha256,
+        String baselineCommit, Path outsideEvidence, String project,
+        String mavenExecutable, Path activeModules, String remoteCacheUrl,
+        String chromeOrigin, boolean run) {
+      this(jdkRoot, smartBuildJar, jarSha256, baselineCommit, outsideEvidence, project,
+          mavenExecutable, activeModules, remoteCacheUrl, chromeOrigin, run, null, null, null);
+    }
+
     public Request {
+      mainClass = mainClass == null ? DEFAULT_MAIN_CLASS : mainClassName(mainClass);
+      if ((chromeTokenEnv != null || chromeDeadlineSeconds != null) && chromeOrigin == null) {
+        throw new IllegalArgumentException("ChromeML options require explicit --chrome-origin");
+      }
+      if (chromeTokenEnv != null && !chromeTokenEnv.matches("[A-Z][A-Z0-9_]{1,63}")) {
+        throw new IllegalArgumentException("invalid ChromeML token environment variable name");
+      }
+      if (chromeDeadlineSeconds != null && (chromeDeadlineSeconds < 1
+          || chromeDeadlineSeconds > MAX_CHROME_DEADLINE_SECONDS)) {
+        throw new IllegalArgumentException("ChromeML deadline must be 1.."
+            + MAX_CHROME_DEADLINE_SECONDS + " seconds");
+      }
       jdkRoot = realDirectory(jdkRoot, "jdkRoot");
       smartBuildJar = regularFile(smartBuildJar, "smartBuildJar");
       jarSha256 = sha(jarSha256);
@@ -95,7 +127,7 @@ public final class SmartBuildReceiver {
     args.add(java.toString());
     args.add("-cp");
     args.add(checked.smartBuildJar().toString());
-    args.add("jdk.internal.m3.build.inventory.RepositorySmartBuildCli");
+    args.add(checked.mainClass());
     args.add("--root"); args.add(checked.jdkRoot().toString());
     args.add("--maven-project"); args.add(checked.project());
     args.add("--maven-executable"); args.add(checked.mavenExecutable());
@@ -109,6 +141,13 @@ public final class SmartBuildReceiver {
     }
     if (checked.chromeOrigin() != null) {
       args.add("--chrome-llm-origin"); args.add(checked.chromeOrigin());
+      if (checked.chromeTokenEnv() != null) {
+        args.add("--chrome-token-env"); args.add(checked.chromeTokenEnv());
+      }
+      if (checked.chromeDeadlineSeconds() != null) {
+        args.add("--chrome-deadline-seconds");
+        args.add(Integer.toString(checked.chromeDeadlineSeconds()));
+      }
     }
     if (checked.run()) args.add("--run");
     return List.copyOf(args);
@@ -134,8 +173,14 @@ public final class SmartBuildReceiver {
   }
 
   public static void main(String[] arguments) throws Exception {
+    int exit = run(request(arguments));
+    if (exit != 0) System.exit(exit);
+  }
+
+  /** Parses receiver flags into a fully validated request; no process is started. */
+  static Request request(String[] arguments) {
     Map<String, String> flags = parse(arguments);
-    Request request = new Request(
+    return new Request(
         Path.of(required(flags, "--jdk-root")),
         Path.of(required(flags, "--smartbuild-jar")),
         required(flags, "--jar-sha256"),
@@ -146,15 +191,33 @@ public final class SmartBuildReceiver {
         flags.containsKey("--active-modules") ? Path.of(flags.get("--active-modules")) : null,
         flags.get("--remote-cache-url"),
         flags.get("--chrome-origin"),
-        flags.containsKey("--run"));
-    int exit = run(request);
-    if (exit != 0) System.exit(exit);
+        flags.containsKey("--run"),
+        flags.get("--smartbuild-main"),
+        flags.get("--chrome-token-env"),
+        deadlineSeconds(flags.get("--chrome-deadline-seconds")));
+  }
+
+  private static Integer deadlineSeconds(String value) {
+    if (value == null) return null;
+    if (!value.matches("[1-9][0-9]{0,3}")) {
+      throw new IllegalArgumentException("ChromeML deadline must be a positive decimal integer");
+    }
+    return Integer.valueOf(value);
+  }
+
+  private static String mainClassName(String value) {
+    if (value.length() > 512 || !value.matches(
+        "(?:[A-Za-z_$][A-Za-z0-9_$]*\\.)+[A-Za-z_$][A-Za-z0-9_$]*")) {
+      throw new IllegalArgumentException("SmartBuild main must be a fully qualified class name");
+    }
+    return value;
   }
 
   private static Map<String, String> parse(String[] arguments) {
     Set<String> known = Set.of("--jdk-root", "--smartbuild-jar", "--jar-sha256",
         "--baseline", "--evidence", "--project", "--maven-executable",
-        "--active-modules", "--remote-cache-url", "--chrome-origin", "--run");
+        "--active-modules", "--remote-cache-url", "--chrome-origin", "--run",
+        "--smartbuild-main", "--chrome-token-env", "--chrome-deadline-seconds");
     LinkedHashMap<String, String> result = new LinkedHashMap<>();
     for (int i = 0; i < arguments.length; i++) {
       String key = arguments[i];
