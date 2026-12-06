@@ -244,11 +244,11 @@ public final class M3Oscilloscope extends JComponent {
                     int yTop = project(pixelMax[x], height);
                     int yBottom = project(pixelMin[x], height);
                     if (previousX >= 0) {
-                        g.drawLine(previousX, previousY, x, (yTop + yBottom) / 2);
+                        g.drawLine(previousX, previousY, x, (yTop + yBottom) >>> 1);
                     }
                     g.drawLine(x, yTop, x, yBottom);
                     previousX = x;
-                    previousY = (yTop + yBottom) / 2;
+                    previousY = (yTop + yBottom) >>> 1;
                 }
             }
         } finally {
