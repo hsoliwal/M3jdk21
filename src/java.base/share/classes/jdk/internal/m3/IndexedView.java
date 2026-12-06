@@ -402,7 +402,8 @@ final class IndexedView<E> extends AbstractList<E>
 
         @Override
         public Comparator<? super E> getComparator() {
-            if (reversed || comparator == null) {
+            if (reversed) return Spliterator.super.getComparator();
+            if (comparator == null) {
                 throw new IllegalStateException("M3 indexed view is not sorted");
             }
             return comparator;

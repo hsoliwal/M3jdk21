@@ -69,7 +69,12 @@ public final class IndexedViewSortedSpliteratorTest {
         Spliterator<Item> suffix = reversed.spliterator();
         check(suffix.characteristics() == (Spliterator.ORDERED | Spliterator.SIZED
                 | Spliterator.SUBSIZED), "reverse wrapper retains its original metadata");
-        expect(IllegalStateException.class, suffix::getComparator, "reverse comparator contract");
+        try {
+            suffix.getComparator();
+            throw new AssertionError("reverse cursor unexpectedly exposes a comparator");
+        } catch (IllegalStateException problem) {
+            check(problem.getMessage() == null, "original reverse comparator refusal");
+        }
         check(predicates[0] == 0, "creating and inspecting reverse cursor does not bind");
         owner.append(late);
         Spliterator<Item> prefix = suffix.trySplit();
