@@ -197,9 +197,9 @@ public final class PrimitiveSpmcRingBuffer {
     private static int roundCapacity(int requested) {
         if (requested < 2) throw new IllegalArgumentException("capacity must be >= 2");
         int rounded = 2;
-        while (rounded < requested) {
-            if (rounded >= (1 << 30)) throw new IllegalArgumentException("capacity too large");
-            rounded <<= 1;
+        if (rounded < requested) {
+            if (requested > (1 << 30)) throw new IllegalArgumentException("capacity too large");
+            rounded = Integer.highestOneBit(requested - 1) << 1;
         }
         return rounded;
     }
