@@ -148,7 +148,7 @@ public final class M3GvasLiteralImage {
     private static int[] buildHashSlots(ByteBuffer bytes, int rows) {
         if (rows < 64 || rows > (1 << 20)) return null;
         int capacity = 1;
-        while (capacity < rows * 2) capacity <<= 1;
+        if (capacity < rows * 2) capacity = Integer.highestOneBit((rows * 2) - 1) << 1;
         Runtime runtime = Runtime.getRuntime();
         long headroom = runtime.maxMemory()
                 - (runtime.totalMemory() - runtime.freeMemory());
