@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.TreeSet;
 
 /**
- * Canonical Brzozowski-derivative regex algebra over {@link M3RegexPredicateAlphabet} minterms.
+ * Canonical Brzozowski-derivative regex algebra over {@link RegexPredicateAlphabet} minterms.
  *
  * <p>Compilation hash-conses immutable algebraic nodes, memoizes derivatives, closes the reachable
  * derivative graph, minimizes equivalent states, quotients behaviorally identical alphabet
