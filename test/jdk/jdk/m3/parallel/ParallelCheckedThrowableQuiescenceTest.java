@@ -140,7 +140,8 @@ public final class ParallelCheckedThrowableQuiescenceTest {
             System.out.println("lateWrites=" + lateWrites.get());
             System.out.println("throwableIdentity=" + (outcome.get() == injected));
             if (escaped || lateWrites.get() != 0) {
-                throw new AssertionError("checked launch escaped with an active work-item", outcome.get());
+                throw new AssertionError("checked launch escaped with an active work-item",
+                        outcome.get());
             }
             if (outcome.get() != injected) {
                 throw new AssertionError("unexpected throwable identity", outcome.get());
