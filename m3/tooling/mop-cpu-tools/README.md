@@ -37,7 +37,8 @@ and a note is printed. Nothing is exported at compile time, because `javac --rel
 
 - **BLLSE**: Each line is trimmed and stripped of ANSI colour codes, then tested against an ordered dialect table.
   The first dialect that matches the whole line wins. Location-less diagnostics (`error: module not found: m`,
-  `error: invalid flag`, `error: file not found`, `[ERROR] Failed to execute goal`, `BUILD FAILURE`) become records
+  `error: invalid flag`, `error: file not found`, `[ERROR] Failed to execute goal`, `[ERROR] Plugin … could not be
+  resolved`, `BUILD FAILURE`) become records
   with an empty file, line and column, plus a rule id. A rule the tool printed wins. Next comes a javac lint key,
   then the dialect's fixed rule, then a slug of the message head. Deduplication uses `(file, line, rule)`;
   location-less records use `(log, rule, message)` instead. Claim: extraction is a pure function of the log bytes.
