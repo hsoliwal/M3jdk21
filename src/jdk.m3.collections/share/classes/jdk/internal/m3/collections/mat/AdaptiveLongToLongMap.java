@@ -122,7 +122,7 @@ public final class AdaptiveLongToLongMap {
     private static int capacity(int n){
         long need=Math.max(2L,2L*n);
         if(need>(1L<<30))throw new IllegalArgumentException("map too large");
-        int c=2;while(c<need)c<<=1;return c;
+        int c=2;if(c<need)c = (int) (Long.highestOneBit(need - 1) << 1);return c;
     }
 
     private static void sort(long[] keys,long[] values,int lo,int hi){
