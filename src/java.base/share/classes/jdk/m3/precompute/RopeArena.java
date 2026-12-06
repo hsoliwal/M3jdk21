@@ -9,13 +9,13 @@ import java.util.BitSet;
 import java.util.Objects;
 
 /**
- * Append-only node arena for {@link M3MeasuredRope} values.
+ * Append-only node arena for {@link MeasuredRope} values.
  *
  * <p>Nodes live in parallel primitive lanes (no stored node objects): {@code left}/{@code right} child ids
  * ({@code -1} marks a leaf), {@code units} (UTF-16 length), {@code height}, and for a leaf the immutable
- * {@code String} it slices plus the slice start. Each registered {@link M3RopeMeasure} owns one {@code long}
+ * {@code String} it slices plus the slice start. Each registered {@link RopeMeasure} owns one {@code long}
  * lane holding {@code width()} slots per node, computed once when the node is created: a leaf by
- * {@link M3RopeMeasure#leaf}, a branch by {@link M3RopeMeasure#combine} of its children.</p>
+ * {@link RopeMeasure#leaf}, a branch by {@link RopeMeasure#combine} of its children.</p>
  *
  * <p>Nodes are never mutated, so ropes are persistent and share structure; an edit path-copies
  * {@code O(log n)} nodes. Balance follows the AVL height rule of {@code M3StringPool.concatBalanced}.
