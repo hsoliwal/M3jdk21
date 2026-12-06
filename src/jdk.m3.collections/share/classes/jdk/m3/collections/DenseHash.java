@@ -24,7 +24,7 @@ final class DenseHash {
                 (long) Math.ceil(expectedSize / (double) loadFactor));
         if (needed > (1L << 30)) throw new IllegalArgumentException("collection too large");
         int n = 1;
-        while (n < needed) n <<= 1;
+        if (n < needed) n = (int) (Long.highestOneBit(needed - 1) << 1);
         return n;
     }
 
