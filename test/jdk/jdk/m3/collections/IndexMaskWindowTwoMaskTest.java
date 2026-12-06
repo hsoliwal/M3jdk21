@@ -52,7 +52,33 @@ public final class IndexMaskWindowTwoMaskTest {
         if (!Arrays.equals(originalRows, rows) || !Arrays.equals(originalStates, states)) {
             throw new AssertionError("source arrays changed");
         }
+        comparisons += fullThenPartialFlush();
         System.out.println("INDEX_MASK_TWO_MASK_PASS comparisons=" + comparisons);
+    }
+
+    private static int fullThenPartialFlush() {
+        int first = 3;
+        int end = first + 257;
+        int[] rows = new int[end + 1];
+        byte[] states = new byte[rows.length];
+        Arrays.fill(states, (byte) 1);
+        for (int relative = 0; relative < 257; relative++) {
+            int i = first + relative;
+            rows[i] = (i % 7 == 0) ? Integer.MIN_VALUE : i;
+            if (relative < 63 || (relative >= 128 && relative <= 192) || relative == 256) {
+                states[i] = (byte) 0x80;
+            }
+        }
+        int[] expected = new int[130 + 2 * OFFSET];
+        int[] actual = expected.clone();
+        // Each input chunk contributes 63, 65, then 1. At limit 130 the last
+        // output must come from the final partial flush, not the output-cap flush.
+        int comparisons = 0;
+        for (int limit = 128; limit <= 130; limit++) {
+            comparisons += check(rows, states, first, end, 0x80, 1, limit,
+                    true, expected, actual);
+        }
+        return comparisons;
     }
 
     private static boolean admitted(byte state, int required, int excluded) {
