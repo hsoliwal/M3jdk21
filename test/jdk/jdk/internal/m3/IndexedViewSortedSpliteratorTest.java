@@ -4,6 +4,11 @@
  * @modules java.base/jdk.internal.m3
  * @compile --patch-module java.base=${test.src} IndexedViewSortedSpliteratorTest.java
  * @run main/othervm --patch-module java.base=${test.classes} jdk.internal.m3.IndexedViewSortedSpliteratorTest
+ * @run main/othervm -Xint --patch-module java.base=${test.classes} jdk.internal.m3.IndexedViewSortedSpliteratorTest
+ * @run main/othervm -XX:TieredStopAtLevel=1 --patch-module java.base=${test.classes} jdk.internal.m3.IndexedViewSortedSpliteratorTest
+ * @run main/othervm -XX:-TieredCompilation -Xbatch --patch-module java.base=${test.classes} jdk.internal.m3.IndexedViewSortedSpliteratorTest
+ */
+/*
  * Copyright (c) 2026 Hitesh Soliwal and contributors.
  * SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
  */

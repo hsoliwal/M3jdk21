@@ -64,8 +64,31 @@ public final class FilteredCursorStateNativeProof {
                         "original source is unaffected by native output mutation");
             }
         }
+        verifyMaskAndChunkBoundaries();
         System.out.println("PASS M3FilteredCursorStateNativeProof checks=" + checks
                 + " modes=Java-backed+native-required");
+    }
+
+    /** Exhaustive unsigned masks at empty, word and JNI chunk boundaries. */
+    private static void verifyMaskAndChunkBoundaries() {
+        for (int size : new int[]{0, 1, 2, 127, 128, 255, 256, 257, 511, 512, 513, 1023}) {
+            byte[] states = new byte[size];
+            for (int i = 0; i < size; i++) states[i] = (byte) (i * 73 + 19);
+            byte[] original = states.clone();
+            for (int mask = 0; mask <= 255; mask++) {
+                int required = mask;
+                int[] expected = java.util.stream.IntStream.range(0, size)
+                        .filter(i -> ((original[i] & 255) & required) == required).toArray();
+                int[] nativeResult = IndexMaskCompactor.selectPositions(
+                        states, mask, IndexMaskCompactor.Backend.NATIVE_REQUIRED);
+                equal(true, Arrays.equals(expected, nativeResult),
+                        "native unsigned mask and chunk boundary");
+                equal(true, Arrays.equals(expected, IndexMaskCompactor.selectPositions(
+                        states, mask, IndexMaskCompactor.Backend.JAVA)),
+                        "Java unsigned mask and chunk boundary");
+                equal(true, Arrays.equals(original, states), "state input unchanged");
+            }
+        }
     }
 
     private static <T> List<T> copy(Iterable<T> source) {
