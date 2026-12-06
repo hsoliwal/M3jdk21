@@ -71,7 +71,7 @@ public final class PrimitiveFacts {
         } else {
             facts |= POSITIVE;
         }
-        if (value > 0 && (value & (value - 1)) == 0) {
+        if (value > 0 && Integer.bitCount(value) == 1) {
             facts |= POWER_OF_TWO;
         }
         if (value == Integer.MIN_VALUE) {
