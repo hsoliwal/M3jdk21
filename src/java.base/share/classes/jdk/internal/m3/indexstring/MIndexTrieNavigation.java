@@ -74,7 +74,7 @@ public final class MIndexTrieNavigation {
   /**
    * Compile-once bounded UTF-16 Levenshtein machine for shared-prefix trie traversal.
    *
-   * <p>The query is owned by the existing immutable {@link M3EditDistancePlan}; passing
+   * <p>The query is owned by the existing immutable {@link EditDistancePlan}; passing
    * an already compiled plan shares it without another spelling copy. Other stable CharSequences
    * enter through that plan's bounded UTF-16 snapshot operation, never through {@code toString()}.
    * The machine adds only scalar configuration and one packed diagonal band per traversal state.
