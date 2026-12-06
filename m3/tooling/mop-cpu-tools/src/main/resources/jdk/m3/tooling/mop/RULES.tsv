@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+id	category	name	regex	canonical_candidate	contract_caveat
+B01	bit-mask	IS_POW2_MANUAL	\(\s*(\w+)\s*&\s*\(\s*\1\s*-\s*1\s*\)\s*\)\s*==\s*0	Integer.bitCount(x)==1	differs at x==0 (manual form true)
+B02	bit-mask	POPCOUNT_KERNIGHAN_LOOP	(\w+)\s*&=\s*\1\s*-\s*1	Integer.bitCount	loop form exact for all ints
+B03	bit-mask	TRAILING_ZERO_LOOP	while\s*\(\s*\(\s*(\w+)\s*&\s*1L?\s*\)\s*==\s*0	Integer.numberOfTrailingZeros	loop never terminates at 0
+B04	bit-mask	LOWEST_ONE_BIT	\b(\w+)\s*&\s*-\s*\1\b	Integer.lowestOneBit	exact
+B06	bit-mask	HASH_SPREAD_16	(\w+)\s*\^\s*\(?\s*\1\s*>>>\s*16	shared spread atom (HashMap.hash form)	exact
+B08	bit-mask	WORD_INDEX_SHIFT6	>>>?\s*6\b[^;\n]{0,80};[^\n]*\n?[^\n]*&\s*63\b	shared bitset word/bit atom	exact
+S01	object-state	STATE_FLAG_TEST	\(\s*\w+\s*&\s*[A-Z][A-Z0-9_]{2,}\s*\)\s*[!=]=\s*0	state-mask atom / EnumSet	exact
+S02	object-state	STATE_FLAG_CLEAR	&=\s*~\s*[A-Z][A-Z0-9_]{2,}	state-mask atom	exact
+A01	array	MANUAL_ARRAYCOPY_LOOP	for\s*\(\s*int\s+(\w+)\s*=\s*0\s*;\s*\1\s*<\s*[\w.]+\s*;\s*\1\+\+\s*\)\s*\{?\s*\w+\s*\[\s*(?:\w+\s*\+\s*)?\1\s*\]\s*=\s*\w+\s*\[\s*(?:\w+\s*\+\s*)?\1\s*\]\s*;	System.arraycopy	overlap direction, exceptions on partial copy, widening
+A02	array	MANUAL_FILL_LOOP	for\s*\(\s*int\s+(\w+)\s*=[^;]+;\s*\1\s*<[^;]+;\s*\1\+\+\s*\)\s*\{?\s*\w+\s*\[\s*\1\s*\]\s*=\s*(?:-?\d+[LlFfDd]?|null|true|false|'[^']'|[A-Z][A-Z0-9_]+)\s*;	Arrays.fill	exact for constant RHS
+A03	array	MANUAL_SWAP	(\w+)\s+(\w+)\s*=\s*(\w+)\s*\[\s*(\w+)\s*\]\s*;\s*\3\s*\[\s*\4\s*\]\s*=\s*\3\s*\[\s*(\w+)\s*\]\s*;\s*\3\s*\[\s*\5\s*\]\s*=\s*\2\s*;	shared swap atom	exact
+A05	dynamic-array	GROW_COPYOF_DOUBLING	Arrays\.copyOf\(\s*(\w+)\s*,\s*(?:\1\.length\s*(?:\*\s*2|<<\s*1)|Math\.max\()	jdk.internal.util.ArraysSupport.newLength	overflow/OOM behaviour differs
+A06	array	MIDPOINT_SIGNED_DIV	\(\s*(\w+)\s*\+\s*(\w+)\s*\)\s*/\s*2\b	(lo+hi)>>>1 for non-negative indices	signed overflow when lo+hi > MAX
+A07	array	MIDPOINT_UNSIGNED_SHIFT	\(\s*(\w+)\s*\+\s*(\w+)\s*\)\s*>>>\s*1	(keep) Arrays.binarySearch idiom	valid for 0<=lo,hi
+I01	index	MANUAL_CHECK_INDEX	if\s*\(\s*(\w+)\s*<\s*0\s*\|\|\s*\1\s*>=\s*[\w.()]+\s*\)\s*\{?\s*throw\s+new\s+\w*IndexOutOfBoundsException	Objects.checkIndex	exception type/message differ
+I02	index	MANUAL_FROM_INDEX_SIZE	(\w+)\s*<\s*0\s*\|\|\s*(\w+)\s*<\s*0\s*\|\|\s*\1\s*>\s*[\w.()]+\s*-\s*\2	Objects.checkFromIndexSize	exception type/message differ
+I03	index	CEIL_DIV_MANUAL	\(\s*(\w+)\s*\+\s*(\w+)\s*-\s*1\s*\)\s*/\s*\2\b	Math.ceilDiv	differs for negatives and on overflow
+I04	index	FLOOR_MOD_MANUAL	\(\s*\(\s*(\w+)\s*%\s*(\w+)\s*\)\s*\+\s*\2\s*\)\s*%\s*\2	Math.floorMod	differs when (a%b)+b overflows
+C01	collections	MODCOUNT_CHECK	modCount\s*!=\s*expectedModCount	shared comodification atom	exact
+C02	collections	CEIL_POW2_LOOP	while\s*\(\s*\w+\s*<\s*[\w.()+\-* ]+\)\s*\{?\s*(?:\n[^\n]*){0,4}?\n?\s*\w+\s*(?:<<=\s*1|\*=\s*2)\s*;	highestOneBit form (lane 1)	see lane 1
