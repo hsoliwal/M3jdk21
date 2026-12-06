@@ -47,7 +47,7 @@ public final class IntOfflineConnectivity {
             throw new IllegalArgumentException("lifetime lane lengths differ");
         }
         long power = 1;
-        while (power < times) { power <<= 1; }
+        if (power < times) { power = Long.highestOneBit(times - 1) << 1; }
         if (power * 2 + 1 > Integer.MAX_VALUE - 8L) {
             throw new IllegalArgumentException("time horizon exceeds flat index range");
         }
