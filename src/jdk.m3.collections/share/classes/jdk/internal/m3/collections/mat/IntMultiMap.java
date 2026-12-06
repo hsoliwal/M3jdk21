@@ -33,6 +33,19 @@ public final class IntMultiMap{
           plan.primitivePayloadBytes();}
   public IntList values(int key){int i=Arrays.binarySearch(keys,key);return i<0?new IntList(new
           int[0]):IntList.trustedView(values,offsets[i],offsets[i+1]-offsets[i]);}
+  //FLLDCIM: MRL - private copy of jdk.internal.util.ArraysSupport.newLength (JDK 21 body, same results and OOME message); java.base exports jdk.internal.util only to a qualified list that does not include jdk.m3.collections.
+  private static int newLength(int oldLength, int minGrowth, int prefGrowth) {
+      int prefLength = oldLength + Math.max(minGrowth, prefGrowth); // might overflow
+      if (0 < prefLength && prefLength <= Integer.MAX_VALUE - 8) {
+          return prefLength;
+      }
+      int minLength = oldLength + minGrowth;
+      if (minLength < 0) { // overflow
+          throw new OutOfMemoryError(
+                  "Required array length " + oldLength + " + " + minGrowth + " is too large");
+      }
+      return minLength <= Integer.MAX_VALUE - 8 ? Integer.MAX_VALUE - 8 : minLength;
+  }
   public static final class Builder{
       /** Creates an instance (explicit form of the default constructor; required by -Xlint:all
        * -Werror). */
@@ -40,8 +53,8 @@ public final class IntMultiMap{
       }
 
     private int[] k=new int[16],v=new int[16];private int size;
-    public Builder put(int key,int value){if(size==k.length){k=Arrays.copyOf(k,k.length*2);
-            v=Arrays.copyOf(v,v.length*2);}k[size]=key;v[size]=value;size++;return this;}
+    public Builder put(int key,int value){if(size==k.length){k=Arrays.copyOf(k,newLength(k.length,1,k.length));
+            v=Arrays.copyOf(v,newLength(v.length,1,v.length));}k[size]=key;v[size]=value;size++;return this;}
     /** Sort by signed key, then original insertion index, without boxing row ordinals. */
     public IntMultiMap build(){
       if(size==0)return new IntMultiMap(new int[0],new int[]{0},new int[0]);
