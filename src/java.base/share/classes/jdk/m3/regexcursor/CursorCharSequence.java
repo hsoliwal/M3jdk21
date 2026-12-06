@@ -10,7 +10,7 @@ import java.util.Objects;
  * engine) reads an M3 string without a {@code char[]} shadow.
  *
  * <p>{@link #toString()} is the only materialization point and is counted by
- * {@link M3CursorProbe#materializedUnits()}.</p>
+ * {@link CursorProbe#materializedUnits()}.</p>
  */
 public final class CursorCharSequence implements CharSequence {
     private final ChunkCursor cursor;
