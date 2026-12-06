@@ -47,7 +47,7 @@ public final class LongFenwickTree {
             tree[i + 1] = values[i];
         }
         for (int i = 1; i <= values.length; i++) {
-            int parent = i + (i & -i);
+            int parent = i + Integer.lowestOneBit(i);
             if (parent <= values.length) {
                 tree[parent] = Math.addExact(tree[parent], tree[i]);
             }
@@ -79,7 +79,7 @@ public final class LongFenwickTree {
     public long prefixSum(int toExclusive) {
         Objects.checkFromToIndex(0, toExclusive, points.length);
         long sum = 0;
-        for (int i = toExclusive; i > 0; i -= i & -i) {
+        for (int i = toExclusive; i > 0; i -= Integer.lowestOneBit(i)) {
             sum = Math.addExact(sum, tree[i]);
         }
         return sum;
@@ -150,7 +150,7 @@ public final class LongFenwickTree {
 
     private int stagePath(int index, long delta) {
         int count = 0;
-        for (int i = index + 1; i <= points.length; i += i & -i) {
+        for (int i = index + 1; i <= points.length; i += Integer.lowestOneBit(i)) {
             stagedIndexes[count] = i;
             stagedValues[count] = Math.addExact(tree[i], delta);
             count++;
