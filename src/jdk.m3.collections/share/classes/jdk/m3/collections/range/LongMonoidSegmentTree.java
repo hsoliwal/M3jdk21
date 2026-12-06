@@ -45,7 +45,7 @@ public final class LongMonoidSegmentTree {
         if (size > (1 << 29)) throw new IllegalArgumentException("tree capacity");
         this.identity = identity;
         int power = 1;
-        while (power < size) power <<= 1;
+        if (power < size) power = Integer.highestOneBit(size - 1) << 1;
         base = power;
         tree = new long[base << 1];
         Arrays.fill(tree, identity);
