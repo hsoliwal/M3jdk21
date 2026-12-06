@@ -301,7 +301,7 @@ final class RegexDfaEffects {
       check(checkpoint);
       if (parts.length > limits.maxFragments()) return null;
       long padded = 1;
-      while (padded < parts.length) padded <<= 1;
+      if (padded < parts.length) padded = Long.highestOneBit(parts.length - 1) << 1;
       long nodes = 2 * padded;
       long cells = nodes * owner.states;
       long bytes = cells * Integer.BYTES + nodes * Long.BYTES;
