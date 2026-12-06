@@ -303,7 +303,7 @@ public final class M3TokenPredicateCache {
             try {
                 long required = Math.min(MAX_TEXT_REGEX_RESULTS, (long) index.count() * pattern.rowCount());
                 int capacity = 2;
-                while (capacity < required) capacity <<= 1;
+                if (capacity < required) capacity = (int) (Long.highestOneBit(required - 1) << 1);
                 results = new long[capacity];
                 results[(int) (recent >>> 1) & (capacity - 1)] = recent;
                 results[(int) (key >>> 1) & (capacity - 1)] = result;
