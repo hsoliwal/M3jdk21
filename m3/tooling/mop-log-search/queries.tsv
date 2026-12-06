@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Representative MOP log queries: id<TAB>name<TAB>pipeline (LogSearchCli suite / ingest --suite).
+id	name	pipeline
+Q01	lanes_ranked_by_error	severity:ERROR | top 100 lane
+Q02	cannot_find_symbol	"cannot find symbol" | head 20
+Q03	error_rule_counts	severity:ERROR | stats count by rule
+Q04	hs_err_crash_categories	kind:hs_err AND tool:hotspot | stats count dc(path) by rule
+Q05	top20_error_signatures	severity:ERROR OR severity:FATAL | top 20 sig
+Q06	fail_hold_by_lane	severity:FAIL OR severity:HOLD | stats count by lane,severity
+Q07	fail_hold_text_count	FAIL OR HOLD | count
+Q08	timechart_hourly_line_ts	* | timechart span=1h field=timestamp
+Q09	timechart_daily_errors_by_lane	severity:ERROR | timechart span=1d by lane
+Q10	transaction_by_lane	* | transaction lane
+Q11	fatal_by_lane_rule	severity:FATAL | stats count by lane,rule
+Q12	top_kinds	* | top 20 kind
+Q13	severity_distribution	* | stats count by severity
+Q14	bllse_error_files	kind:bllse AND severity:ERROR | top 20 file
+Q15	oom_mentions_by_lane	OutOfMemoryError OR "insufficient memory" | stats count by lane
+Q16	java_exception_classes	tool:java | top 20 rule
+Q17	status_rows_severity	kind:status AND line_no:[2 TO 1000] | stats count by severity
+Q18	k_build_error_signatures	corpus:k-synexia-root AND (severity:ERROR OR severity:FATAL) | top 20 sig
+Q19	rare_warning_rules_mop	lane:mop-* AND severity:WARNING | rare 10 rule
+Q20	maven_goal_failures	"Failed to execute goal" | stats count by rule
