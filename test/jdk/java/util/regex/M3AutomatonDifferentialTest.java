@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
 
@@ -53,6 +54,9 @@ public final class M3AutomatonDifferentialTest {
     private static long unsupported;
     private static long composed;
     private static long splits;
+    private static long lexicalValid;
+    private static long lexicalInvalid;
+    private static long lexicalFallback;
     private static final List<String> failures = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
@@ -60,6 +64,7 @@ public final class M3AutomatonDifferentialTest {
         List<String> inputs = strings();
         require(REGEX_ROOT.equals(root("M3_REGEX_10K_CORPUS_V1\n", regexes)), "REGEX_10K_ROOT_DRIFT");
         require(STRING_ROOT.equals(root("M3_REGEX_64_STRINGS_V1\n", inputs)), "STRING_64_ROOT_DRIFT");
+        lexicalDifferential();
         Map<String, Integer> refusals = new TreeMap<>();
         int admitted = 0;
         int javaInvalid = 0;
@@ -70,6 +75,8 @@ public final class M3AutomatonDifferentialTest {
                 pattern = Pattern.compile(regex);
             } catch (PatternSyntaxException e) {
                 javaInvalid++;
+                require(!M3RegExpCompiler.compile(regex, 0).admitted(),
+                        "INVALID_JAVA_PATTERN_ADMITTED: " + printable(regex));
                 continue;
             }
             M3RegExpCompiler.Compiled compiled = M3RegExpCompiler.compile(regex, 0);
@@ -98,7 +105,89 @@ public final class M3AutomatonDifferentialTest {
         }
         require(failures.isEmpty(), failures.size() + " differential failures");
         require(admitted > 0 && compared > 0 && composed > 0 && splits > 0, "empty differential");
+        require(lexicalValid == 16 && lexicalInvalid == 32 && lexicalFallback == 11,
+                "empty or incomplete lexical differential");
+        System.out.println("lexicalValid=" + lexicalValid + " lexicalInvalid=" + lexicalInvalid
+                + " lexicalFallback=" + lexicalFallback);
         System.out.println("PASS M3AutomatonDifferentialTest");
+    }
+
+    /** Numeric lexemes are ASCII syntax; Unicode text and unsupported grammar retain their prior fallback. */
+    private static void lexicalDifferential() {
+        String[][] valid = {
+            {"\\x30", "0"}, {"\\x41", "A"}, {"\\x4a", "J"}, {"\\x4A", "J"},
+            {"\\u0030", "0"}, {"\\u0041", "A"}, {"\\u00e9", "\u00e9"},
+            {"\\x{41}", "A"}, {"\\x{00000041}", "A"}, {"\\x{1F600}", "\uD83D\uDE00"},
+            {"\\x{10FFFF}", "\uDBFF\uDFFF"}, {"\\uD83D\\uDE00", "\uD83D\uDE00"},
+            {"\\uD800\\uDC00", "\uD800\uDC00"}, {"\\uDBFF\\uDFFF", "\uDBFF\uDFFF"},
+            {"[\\x30-\\x39]+", "123"}, {"[\\u0030-\\u0039]+", "123"}
+        };
+        for (String[] row : valid) {
+            Pattern oracle = Pattern.compile(row[0]);
+            M3RegExpCompiler.Compiled candidate = M3RegExpCompiler.compile(row[0], 0);
+            require(candidate.admitted(), "ASCII_ESCAPE_REFUSED: " + row[0] + " " + candidate.refusal());
+            require(oracle.matcher(row[1]).matches(), "ASCII_ESCAPE_ORACLE: " + row[0]);
+            for (String text : List.of(row[1], "", "prefix" + row[1], row[1] + "suffix")) {
+                check(row[0], text, "lexical.matches", oracle.matcher(text).matches(), candidate.matches(text));
+                check(row[0], text, "lexical.lookingAt", oracle.matcher(text).lookingAt(), candidate.lookingAt(text));
+                check(row[0], text, "lexical.find", oracle.matcher(text).find(), candidate.find(text));
+            }
+            lexicalValid++;
+        }
+        String[] invalid = {
+            "\\x\uff14\uff11", "\\x\u0664\u0661", "\\x4\uff11", "\\x\uff144",
+            "\\x4\u0661", "\\x\u06644", "\\u\uff10\uff10\uff14\uff11", "\\u\u0660\u0660\u0664\u0661",
+            "\\u00\uff14\uff11", "\\u00\u0664\u0661", "\\u00\uff26\uff26", "\\u00\u0664F",
+            "\\x{\uff14\uff11}", "\\x{\u0664\u0661}", "\\x{4\uff11}", "\\x{4\u0661}",
+            "\\x", "\\x4", "\\xGG", "\\x{}", "\\x{41", "\\x{GG}",
+            "\\u", "\\u123", "\\u00GG", "\\x{110000}", "\\x{7FFFFFFF}", "\\x{80000000}",
+            "\\x{FFFFFFFF}", "\\x{100000000}", "a{\uff11}", "a{1,\u0662}"
+        };
+        for (String regex : invalid) {
+            boolean rejected = false;
+            try {
+                Pattern.compile(regex);
+            } catch (PatternSyntaxException expected) {
+                rejected = true;
+            }
+            require(rejected, "INVALID_SYNTAX_ORACLE_ACCEPTED: " + printable(regex));
+            require(!M3RegExpCompiler.compile(regex, 0).admitted(),
+                    "INVALID_SYNTAX_ADMITTED: " + printable(regex));
+            lexicalInvalid++;
+        }
+        for (String regex : List.of("\\d+", "\\D", "[\\d]")) {
+            Pattern oracle = Pattern.compile(regex);
+            M3RegExpCompiler.Compiled candidate = M3RegExpCompiler.compile(regex, 0);
+            require(candidate.admitted(), "DEFAULT_DIGIT_CLASS_REFUSED: " + regex);
+            for (String text : List.of("123", "\u0661", "\uff11", "A")) {
+                check(regex, text, "default-digit.matches", oracle.matcher(text).matches(), candidate.matches(text));
+                check(regex, text, "default-digit.find", oracle.matcher(text).find(), candidate.find(text));
+            }
+        }
+        int[] flags = {Pattern.CASE_INSENSITIVE, Pattern.UNICODE_CASE, Pattern.UNICODE_CHARACTER_CLASS,
+                Pattern.LITERAL};
+        for (int flag : flags) {
+            Pattern.compile("\\d+", flag);
+            M3RegExpCompiler.Compiled candidate = M3RegExpCompiler.compile("\\d+", flag);
+            require(!candidate.admitted() && "FLAGS".equals(candidate.refusal()), "FLAG_FALLBACK_CHANGED: " + flag);
+            lexicalFallback++;
+        }
+        String[][] fallback = {
+            {"(?U)\\d+", "GROUP_KIND"}, {"(?u)\\d+", "GROUP_KIND"}, {"(?i)a", "GROUP_KIND"},
+            {"(a)\\1", "ESCAPE"}, {"\\p{Nd}", "UNICODE_CATEGORY"},
+            {"\\uD800", "SURROGATE_LITERAL"}, {"\\uDC00", "SURROGATE_LITERAL"}
+        };
+        for (String[] row : fallback) {
+            Pattern.compile(row[0]);
+            M3RegExpCompiler.Compiled candidate = M3RegExpCompiler.compile(row[0], 0);
+            require(!candidate.admitted() && row[1].equals(candidate.refusal()),
+                    "GRAMMAR_OR_SURROGATE_FALLBACK_CHANGED: " + row[0] + " " + candidate.refusal());
+            lexicalFallback++;
+        }
+        require(Pattern.compile("\\d").matcher("\u0661").matches() == false,
+                "DEFAULT_DIGIT_ORACLE_CHANGED");
+        require(Pattern.compile("\\d", Pattern.UNICODE_CHARACTER_CLASS).matcher("\u0661").matches(),
+                "UNICODE_DIGIT_ORACLE_CHANGED");
     }
 
     /** Whole-text verdict from per-chunk transfer elements at every cut, for matches and find existence. */

@@ -934,6 +934,25 @@
       "receiving_phase_advanced": false,
       "evidence": "m3/runtime-integration/regex-rope-affix-effects/recipe/QUALIFICATION.md",
       "license": "Preserve GPL-2.0-only WITH Classpath-exception-2.0 target files; Apache-2.0 recipe ownership; retain all donor notices."
+    },
+    {
+      "id": "m3.regex.ascii-numeric-lexemes",
+      "source": "com.synexia.indexstring.MIndexRegexProgram numeric-lexeme admission only: Parser.parseDecimal and Parser.parseHex",
+      "source_repository": "hsoliwal/com.synexia",
+      "source_revision": "3ee3506948b9f3e0d1f1c5fec5b54d8bdf6d45c8",
+      "source_path": "synexia-indexstring/src/main/java/com/synexia/indexstring/MIndexRegexProgram.java",
+      "source_git_blob": "796713ec29a6c16029f73b7e227408ed6d9e6533",
+      "target": "jdk.internal.mindex.M3RegExpCompiler numeric-lexeme admission only: existing ASCII number and corrected hex",
+      "target_repository": "hsoliwal/M3jdk21",
+      "target_revision": "7a347bb8ccd69e4387bebe50e3c088dac0cf7de6",
+      "target_path": "src/java.base/share/classes/jdk/internal/mindex/M3RegExpCompiler.java",
+      "target_git_blob": "669362eaae71a088766b32d8a5049cb55cb59c01",
+      "status": "pending source-authored component refinement; recipe, original owner and receiver execution not yet qualified",
+      "scope": "ASCII syntax for decimal repetition bounds and hexadecimal escapes. This is a component relationship, not whole-program compatibility, parser equivalence or a String/runtime port.",
+      "source_rule": "Private native parser must refuse non-ASCII numeric syntax and retain its selected JDK or RE2/J fallback. Source RE2/J malformed-bound literal behavior remains distinct.",
+      "target_rule": "Existing receiver decimal syntax stays ASCII. Hexadecimal syntax admits only ASCII 0-9/A-F/a-f and refuses values beyond MAX_CODE_POINT before multiplication; preserve existing surrogate-pair handling, flags and unsupported-grammar fallback.",
+      "verification_rule": "Pin original and candidate bodies independently; check invalid Pattern syntax before candidate skip; retain the complete 10000-by-64 corpus and all prior cases. Source-authored cases are not execution receipts.",
+      "publication_rule": "Private implementation body is not embedded in this public mapping; preserve Apache/Lucene/dk.brics notices and use Pattern only as the behavior oracle."
     }
   ],
   "imported_donor_sources": [],
@@ -18340,6 +18359,129 @@
         },
         "source_state": "partial",
         "observation": "Existing StrategyHashMap was absent from migration.records at the pinned base. This pending entry records its actual internal provider identity; it does not rename or export the class, advance the naming queue, or waive the historical source audit."
+      },
+      {
+        "id": "m3.regex.ascii-numeric-lexemes",
+        "kind": "pending",
+        "status": "pending",
+        "reason": "Component-level ASCII numeric-lexeme admission proposal over inspected existing owners; source and target use different parser and execution backends. No whole-program equivalence or receiving application is asserted.",
+        "sources": [
+          {
+            "repo": "hsoliwal/com.synexia",
+            "commit": "3ee3506948b9f3e0d1f1c5fec5b54d8bdf6d45c8",
+            "module": "synexia-indexstring",
+            "path": "synexia-indexstring/src/main/java/com/synexia/indexstring/MIndexRegexProgram.java",
+            "symbol": "com.synexia.indexstring.MIndexRegexProgram.Parser",
+            "signatures": [
+              "private int parseDecimal()",
+              "private char parseHex(int)"
+            ],
+            "sha256": "92962e3d80dab71f8b019003c24371678abda7b3d06ed62fcb7c629e01618589",
+            "git_blob_sha1": "796713ec29a6c16029f73b7e227408ed6d9e6533",
+            "fingerprint": null,
+            "revision_role": "pinned"
+          }
+        ],
+        "targets": [
+          {
+            "repo": "hsoliwal/M3jdk21",
+            "commit": "7a347bb8ccd69e4387bebe50e3c088dac0cf7de6",
+            "module": "java.base",
+            "path": "src/java.base/share/classes/jdk/internal/mindex/M3RegExpCompiler.java",
+            "symbol": "jdk.internal.mindex.M3RegExpCompiler",
+            "signatures": [
+              "static Compiled compile(String,int)",
+              "private int number()",
+              "private int hex(int,int)"
+            ],
+            "sha256": "d84c11d0cc1e7945920027003dae40721d83636d4e30cd52fbef11285dbb1303",
+            "git_blob_sha1": "669362eaae71a088766b32d8a5049cb55cb59c01",
+            "fingerprint": null,
+            "revision_role": "pinned"
+          }
+        ],
+        "owner": "Existing jdk.internal.mindex.M3RegExpCompiler remains receiver owner. This record reserves only its existing source path for this component refinement; it neither owns java.lang.String nor replaces private MIndexRegexProgram.",
+        "identity": {
+          "namespace": "No string, object, dictionary or interner identity is minted or translated.",
+          "generation": "No ownership, generation, lifecycle or address changes; numeric parser-local scalar values only."
+        },
+        "contract": {
+          "differences": [
+            "Private Program has separate JDK and RE2/J modes and finite-program lowering; receiver uses the Lucene-derived UTF-16 DFA compiler. The programs are not equivalent as a whole.",
+            "Private fixed-width hex refuses lone surrogate code units; receiver already combines valid escaped surrogate pairs and must retain that behavior.",
+            "Private native parsing refuses unsupported forms and retains mode-specific fallback; RE2/J can treat malformed non-ASCII repetition syntax as a literal while Java Pattern rejects it.",
+            "Receiver default digit classes stay ASCII; nonzero flags, inline flags, backreferences and Unicode-category fallbacks are not expanded by this correction.",
+            "The receiver hex conversion additionally refuses code points beyond MAX_CODE_POINT before multiplication to prevent integer wraparound."
+          ],
+          "compatibility_obligations": [
+            "Admit only ASCII decimal/hexadecimal syntax while continuing to match Unicode input according to the selected existing backend.",
+            "Keep existing public signatures, refusal policy, flags, default digit classes, surrogate handling and every prior corpus case.",
+            "The owning receiver differential must call the candidate for Java-invalid syntax before skipping and must require explicit refusals.",
+            "Qualify exact full original/candidate source through named Maven recipes, original private owner tests and the complete receiver component differential before promotion."
+          ],
+          "public_surface": [
+            "Existing private MIndexRegexProgram public API unchanged.",
+            "M3RegExpCompiler.compile(String,int), Compiled and its match operations unchanged; numeric helpers remain private."
+          ]
+        },
+        "format": {
+          "schema": null,
+          "abi": null,
+          "bootstrap": "No native ABI, serialized regex format, String patch or full-JDK layout change."
+        },
+        "dependencies": [
+          {
+            "id": "m3.regex.ascii-component-owner-qualification",
+            "resolution": "pending",
+            "reason": "Five authentic receiver support owners (M3Automaton, M3AutomatonOps, M3RunTable, M3ChunkCursor and M3NotYetReceived) are source-inspected for a stock-JDK21 component harness; actual compilation/runtime and the original private owner/transitive source-fork closure remain unqualified. No dependency-free or resolved closure claim."
+          }
+        ],
+        "materialization": {
+          "admission": "Existing parser admission only; no new pooled string or text owner.",
+          "joins": "No input flattening, character joins, dictionary rewrite or transport conversion.",
+          "outputs": "Existing compile result or existing fallback/refusal; no new product output asserted.",
+          "cached_facts": "No new cache or persistent precomputed image; parser-local arithmetic only."
+        },
+        "recipe": {
+          "id": "com.synexia.rewrite.M3RegexAsciiLexicalRecipe",
+          "version": "20261019",
+          "path": null,
+          "sha256": null,
+          "preconditions": [
+            "Exact independently pinned original Program/compiler/test/mapping bodies and authentic support owners.",
+            "Only source-authored before/out payloads exist at this checkpoint; named recipe qualification and receiving application are NOT_RUN."
+          ],
+          "rollback": "An admitted exact-snapshot recipe must restore only its exact authored postimages; this pending mapping does not authorize output application or foreign-edit overwrite."
+        },
+        "tests": [],
+        "provenance": {
+          "license": "Existing Apache-2.0 and Lucene/dk.brics notices retained. java.util.regex.Pattern is a GPL/ClassPath-exception behavior oracle only; no Pattern implementation is copied.",
+          "publication": "Component metadata only; no private Program source body, execution output or credentials are published by this mapping.",
+          "copied_code": false
+        },
+        "sync": {
+          "source_revision": "3ee3506948b9f3e0d1f1c5fec5b54d8bdf6d45c8",
+          "target_revision": "7a347bb8ccd69e4387bebe50e3c088dac0cf7de6",
+          "direction": "traceability-only",
+          "target_adaptations": [
+            "Existing target ASCII decimal atom reused for hexadecimal admission.",
+            "Preserve target-only braced code-point escapes and escaped surrogate-pair composition."
+          ],
+          "pending": [
+            "Named Maven recipe replay, refusal and fixed-point qualification.",
+            "Original private owner compilation/tests with authentic dependencies.",
+            "Stock-JDK21 authentic receiver compiler and unchanged complete differential execution.",
+            "Current matched JDK/JNI runtime, retention/performance and whole-program compatibility remain separate unqualified gates."
+          ],
+          "conflicts": []
+        },
+        "lineage": {
+          "previous_sources": [],
+          "previous_targets": [],
+          "supersedes": []
+        },
+        "source_state": "proposed",
+        "observation": "SOURCE_AUTHORED_NOT_APPLIED_NOT_RUN. Baseline pins describe inspected actual owners, not candidate deployment. Candidate receiver compiler payload SHA-256 699c06bfcded97e54e18a54552765295521451c2a14b0f5bb810771f365fd969 and owning differential SHA-256 35da3140ab8ef9338daf7d2cc5dda723638803465d633ec608b246c4db785599 are task before/out recipe expectations only. Dependencies are explicitly pending; tests[] is empty because no new receipt exists. All pre-existing root mappings, migration records, global historical revisions and gates are preserved."
       }
     ]
   },

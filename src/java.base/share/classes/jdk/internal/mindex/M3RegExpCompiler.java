@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
 //
@@ -594,8 +595,11 @@ public final class M3RegExpCompiler {
     private int hex(int from, int to) {
         int value = 0;
         for (int i = from; i < to; i++) {
-            int d = Character.digit(p.charAt(i), 16);
-            if (d < 0) {
+            char c = p.charAt(i);
+            int d = isDigit(c) ? c - '0'
+                    : c >= 'a' && c <= 'f' ? c - 'a' + 10
+                    : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+            if (d < 0 || value > (MAX_CODE_POINT - d) / 16) {
                 throw new Unsupported("BAD_HEX");
             }
             value = value * 16 + d;

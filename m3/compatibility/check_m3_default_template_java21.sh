@@ -6,7 +6,7 @@ python3 "$ROOT/m3/compatibility/verify_m3_default_template_20261017.py"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/patch/java/util/concurrent" "$TMP/classes"
-for name in Callable ProgressMonitor ProgressMonitors MonitoredCallable MonitoredRunnable; do
+for name in Callable ProgressMonitor ProgressMonitors ProgressJob MonitoredCallable MonitoredRunnable; do
   cp "$ROOT/src/java.base/share/classes/java/util/concurrent/$name.java" \
      "$TMP/patch/java/util/concurrent/$name.java"
 done
