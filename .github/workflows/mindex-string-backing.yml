@@ -1,5 +1,6 @@
 # Modified 2026-11-15: select current String, owner, charset and RX7 regressions.
 # Modified 2026-12-05: run the String precompute bridge receipt refusal tests.
+# Modified 2026-12-05: filters.json adds the bridge receipt TSV to this member's pull_request paths.
 name: M3JDK String owner-coordinate runtime
 # Former triggers (below, as of the move) now start job(s) 'mindex-string-backing__*' in
 # .github/workflows/checks-superset-01.yml, gated by the same filters (.github/checks-superset/filters.json).

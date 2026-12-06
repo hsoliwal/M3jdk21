@@ -43,9 +43,9 @@ public class M3AdapterProgress {
                 check(ProgressMonitors.current() == child, "supplier scope");
                 return 7;
             };
-            check(supplier.get(child) == 7, "supplier result");
+            check(supplier.getScoped(child) == 7, "supplier result");
             Function<Integer,Integer> f = value -> value + 1;
-            check(f.apply(7, child) == 8, "function");
+            check(f.applyScoped(7, child) == 8, "function");
             check(ProgressMonitors.current() == monitor, "scope restored");
         }
         check(ProgressMonitors.current() == ProgressMonitor.NONE, "root restored");
@@ -62,7 +62,7 @@ public class M3AdapterProgress {
         }
         monitor.cancelled = true;
         try {
-            ((Runnable) () -> { }).run(monitor);
+            ((Runnable) () -> { }).runScoped(monitor);
             throw new AssertionError("cancel ignored");
         } catch (CancellationException expected) { }
     }

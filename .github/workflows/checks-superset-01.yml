@@ -4792,7 +4792,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Verify original, identity and full-flag successor source custody
+      - name: Verify historical and current Eclipse source custody
         shell: bash
         run: |
           set -euo pipefail
@@ -4802,40 +4802,63 @@ jobs:
           from pathlib import Path
           import hashlib
           import subprocess
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def sha(path):
+              require(path.is_file() and not path.is_symlink(), 'missing or aliased source: ' + str(path))
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          # Preserve the original and full-width flag recipe records as immutable history.
           original = Path('m3/eclipse/framework/recipe/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/eclipse-framework-m3-index-forward')
-          current = Path('m3/eclipse/framework/recipe/flags-20261020/src/test/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-eclipse-full-delta-flags-20261020')
+          flags = Path('m3/eclipse/framework/recipe/flags-20261020/src/test/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-eclipse-full-delta-flags-20261020')
+          require(sha(original/'manifest.tsv') == '00f7c22ca7430d49e7fb7a434889ec81fdacd9c00f9fbd5240cb71653ac93c96', 'original manifest drift')
+          require(sha(flags/'manifest.tsv') == 'ddf3285b72a02ab165b0808c86599646a3867cc317667993e47d52fbeb680a54', 'flag manifest drift')
           old = [row.split('\t') for row in (original/'manifest.tsv').read_text().splitlines() if row and not row.startswith('#')]
-          latest = [row.split('\t') for row in (current/'manifest.tsv').read_text().splitlines() if row and not row.startswith('#')]
-          assert len(old) == 8 and len(latest) == 2
-          assert [row[0] for row in old] == sorted(row[0] for row in old)
-          assert [row[0] for row in latest] == sorted(row[0] for row in latest)
-          replacements = {row[0]:row for row in latest}
-          originals = {row[0]:row for row in old}
-          # The historical recipe postimages stay sealed. Admit only this
-          # qualified test-fixture successor after the full-width flags API.
-          successor_tests = {
-              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseRuntimeActivatorTest.java': '510f39d07ad486dbb7565c9db66cc30b480a11a2f21839a2d4e5193b5ada1022',
-              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseDeltaIdentitySetTest.java': '3f3221dc9c8d4a9b34c86374f2c798d96603b9b6201a5ae85fc0c0aeae01cc0e',
-          }
-          for path, after_hash in successor_tests.items():
-              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == after_hash, path
-          for path, before, expected, template in old:
-              assert hashlib.sha256((original/template).read_bytes()).hexdigest() == expected, template
-              if path not in replacements and path not in successor_tests:
-                  assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
-          delta = 'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseResourceDeltaSnapshot.java'
-          assert originals[delta][2] == '1ce2e7fac96924f307ab150a21e93303d2d0f1ecd422c68d6ab20b35039b276c'
-          assert replacements[delta][1] == '21a893d7f976e5bf2d42998335d99556edfffb266016cce15d5784ebc1c19274'
-          identity = Path('m3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseDeltaIdentitySetTest.java')
-          assert hashlib.sha256(identity.read_bytes()).hexdigest() == '3f3221dc9c8d4a9b34c86374f2c798d96603b9b6201a5ae85fc0c0aeae01cc0e'
+          latest = [row.split('\t') for row in (flags/'manifest.tsv').read_text().splitlines() if row and not row.startswith('#')]
+          require(len(old) == 8 and len(latest) == 2, 'historical manifest membership drift')
+          for rows in (old, latest):
+              paths = [row[0] for row in rows]
+              require(paths == sorted(set(paths)), 'unsorted or duplicate historical source')
+          for path, before, after, template in old:
+              require(sha(original/template) == after, 'original postimage drift: ' + path)
           for path, before, after, template in latest:
-              prior = current/template.replace('.after.txt','.before.txt')
-              assert hashlib.sha256(prior.read_bytes()).hexdigest() == before, prior
-              assert hashlib.sha256((current/template).read_bytes()).hexdigest() == after, template
-              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == after, path
-          tracked = set(subprocess.check_output(['git','ls-files','m3/eclipse/framework/src'],text=True).splitlines())
-          assert tracked == set(originals) | {str(identity)}, tracked ^ (set(originals) | {str(identity)})
-          print('ECLIPSE_EIGHT_PLUS_IDENTITY_PLUS_FULL_FLAG_SOURCE_SEALS_OK')
+              prior = flags/template.replace('.after.txt', '.before.txt')
+              require(sha(prior) == before, 'flag preimage drift: ' + path)
+              require(sha(flags/template) == after, 'flag postimage drift: ' + path)
+          originals = {row[0]: row for row in old}
+          replacements = {row[0]: row for row in latest}
+          delta = 'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseResourceDeltaSnapshot.java'
+          require(originals[delta][2] == '1ce2e7fac96924f307ab150a21e93303d2d0f1ecd422c68d6ab20b35039b276c', 'original delta identity drift')
+          require(replacements[delta][1] == '21a893d7f976e5bf2d42998335d99556edfffb266016cce15d5784ebc1c19274', 'flag predecessor identity drift')
+
+          # Current successor at 6bf94c8f50e1: retain lifecycle/selection restorations
+          # (#2547/#2651), work-state additions (#2668), and naming (#2789/#2848).
+          # This exact inventory checks custody; Maven/JUnit below checks behavior.
+          current_sources = {
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseBundleSnapshot.java': '9cac0e0c023e9dcdc4acfd4389c2672fa88bad50d203eb07f8a64214cbbaf70e',
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseExtensionSnapshot.java': '6cf366803cb81cac2f193df43458e3ebc0ee90fca60b4f9f9227ec0b7eae8de0',
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseIndexedSnapshot.java': 'e35f830bad84d92d008e834183bdb4f751cfbf2c9915a2e3855a44b428133459',
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseResourceDeltaSnapshot.java': '66b663bf6a36b99cff2b70c027711feb6ebd1f6d533afd9c5d541dd2650949e6',
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseRuntimeActivator.java': 'a1727bc5743737394a848c0a1d05abc7ace9798c8981881b6289c210dcd954b9',
+              'm3/eclipse/framework/src/main/java/jdk/m3/eclipse/framework/M3EclipseRuntimeServices.java': '5c9ef7d3ea9bb6de5df5b809418c5c938949fae5eef338843f385f0d72cc199e',
+              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseDeltaIdentitySetTest.java': '3f3221dc9c8d4a9b34c86374f2c798d96603b9b6201a5ae85fc0c0aeae01cc0e',
+              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseFrameworkSnapshotsTest.java': '8c050e3fde8c9a5012d6caa26b7dfb03227eaab666e8cef76877c765f1ce16d1',
+              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseRuntimeActivatorTest.java': 'f5c9118440d8688af82700755e1ea68fb3eb600ec04c4ca5777aec8cdb90c984',
+              'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseSelectionTest.java': 'f55745f632e1143677d2efa35d9843e37456ee05b6a5a8f2769ea57e17c91334',
+          }
+          identity = 'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseDeltaIdentitySetTest.java'
+          selection = 'm3/eclipse/framework/src/test/java/jdk/m3/eclipse/framework/M3EclipseSelectionTest.java'
+          require(set(current_sources) == set(originals) | {identity, selection}, 'successor source membership drift')
+          for path, expected in current_sources.items():
+              require(sha(Path(path)) == expected, 'current source drift: ' + path)
+          tracked = set(subprocess.check_output(['git', 'ls-files', 'm3/eclipse/framework/src'], text=True).splitlines())
+          actual = {str(path) for path in Path('m3/eclipse/framework/src').rglob('*') if path.is_file() or path.is_symlink()}
+          require(tracked == set(current_sources), 'tracked source membership drift: ' + repr(tracked ^ set(current_sources)))
+          require(actual == set(current_sources), 'working source membership drift: ' + repr(actual ^ set(current_sources)))
+          print('ECLIPSE_HISTORICAL_AND_CURRENT_SOURCE_SEALS_OK files=' + str(len(current_sources)))
           PY
 
   m3-eclipse-framework-forward-20261017__maven-bundles:
@@ -4872,13 +4895,82 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as E
-          reports=list(Path('m3/eclipse/framework/target/surefire-reports').glob('TEST-*.xml'))
-          assert reports, 'no JUnit reports'
-          roots=[E.parse(p).getroot() for p in reports]
-          n={k:sum(int(v.attrib.get(k,0)) for v in roots) for k in ('tests','errors','failures','skipped')}
-          assert n=={'tests':11,'errors':0,'failures':0,'skipped':0},n
-          print('ECLIPSE_API_OSGI_SERVICE_JUNIT_TESTS',n)
+          import xml.etree.ElementTree as ET
+
+          # Preserve all 11 original tests, the ten lifecycle restorations (#2547),
+          # and four selection restorations (#2651). Additional passing tests are valid.
+          required_methods = {
+              'M3EclipseDeltaIdentitySetTest': {
+                  'equalsAndHashCodeMustNeverBeInvokedForDeltaIdentity',
+                  'resizingIdentityPlaneRetainsAllDistinctReferencesAndBreadthFirstOrder',
+                  'repeatedReferenceCycleAndBudgetStillRefuse',
+                  'nullChildStillRefusesBeforePublishingAResult',
+              },
+              'M3EclipseFrameworkSnapshotsTest': {
+                  'osgiBundleIdsStatesAndReferencesUseM3WithoutChangingBundleLifecycle',
+                  'osgiRejectsDuplicateAndInvalidState',
+                  'extensionSnapshotIndexesValidityButForwardsLiveLookup',
+                  'deltaProjectionHasStableBreadthFirstOrdinalsAndPrimitiveKindMasks',
+                  'deltaBudgetRefusalIdentityDuplicationAndDeepChainAreIterative',
+                  'fullWidthEclipseFlagsRetainCaptureStateAndResourceIdentity',
+              },
+              'M3EclipseRuntimeActivatorTest': {
+                  'registersRealOsgiServiceAndUnregistersOnce',
+                  'registeredCallbackCanUsePublishedService',
+                  'unregisteringCallbackCanUsePublishedService',
+                  'failedRegistrationCanBeRetried',
+                  'reentrantStopDuringRegistrationUnregistersExactlyOnce',
+                  'reentrantStartDuringRegistrationIsRefused',
+                  'reentrantStopDuringUnregistrationIsIdempotent',
+                  'registrationCallbackDoesNotHoldLifecycleMonitor',
+                  'nullRegistrationRollsBackAndPermitsRetry',
+                  'unregisterFailureStillClearsLocalLifecycle',
+                  'reentrantStartDuringUnregistrationIsRefused',
+              },
+              'M3EclipseSelectionTest': {
+                  'allByteMaskPairsPreserveOriginalReferencesAndOrder',
+                  'segmentBoundariesAndImmutableDetachedResults',
+                  'validationOccursForEmptyAndOverlappingSelections',
+                  'selectionDoesNotAddRetainedState',
+              },
+          }
+          required = {('jdk.m3.eclipse.framework.' + cls, method)
+                      for cls, methods in required_methods.items() for method in methods}
+          reports = sorted(Path('m3/eclipse/framework/target/surefire-reports').glob('TEST-*.xml'))
+          if not reports:
+              raise ValueError('no executed Eclipse JUnit reports')
+          observed = set()
+          for report in reports:
+              if report.is_symlink() or not report.is_file():
+                  raise ValueError('missing or aliased JUnit report: ' + str(report))
+              suite = ET.parse(report).getroot()
+              cases = suite.findall('testcase')
+              counts = {}
+              for field in ('tests', 'errors', 'failures', 'skipped'):
+                  value = suite.get(field, '')
+                  if not value or any(char not in '0123456789' for char in value):
+                      raise ValueError('invalid JUnit counter ' + field + ': ' + str(report))
+                  counts[field] = int(value)
+              if suite.tag != 'testsuite' or not cases or counts['tests'] != len(cases):
+                  raise ValueError('invalid JUnit suite/count: ' + str(report))
+              if len(list(suite.iter('testcase'))) != len(cases):
+                  raise ValueError('nested JUnit testcase: ' + str(report))
+              if any(counts[field] != 0 for field in ('errors', 'failures', 'skipped')):
+                  raise ValueError('failed or skipped Eclipse test: ' + str(report))
+              if any(node.tag in ('error', 'failure', 'skipped', 'flakyFailure', 'flakyError',
+                                  'rerunFailure', 'rerunError') for node in suite.iter()):
+                  raise ValueError('hidden failure, skip or rerun: ' + str(report))
+              for case in cases:
+                  identity = (case.get('classname', ''), case.get('name', ''))
+                  if any(not part.strip() for part in identity) or identity in observed:
+                      raise ValueError('missing or duplicate JUnit identity: ' + repr(identity))
+                  observed.add(identity)
+          missing = required - observed
+          if missing:
+              raise ValueError('missing required Eclipse tests: ' + repr(sorted(missing)))
+          print('ECLIPSE_API_OSGI_SERVICE_JUNIT_TESTS',
+                {'required': len(required), 'executed': len(observed), 'suites': len(reports),
+                 'errors': 0, 'failures': 0, 'skipped': 0})
           PY
           unzip -p m3/eclipse/framework/target/m3-eclipse-framework-forward-0.1.0-SNAPSHOT.jar META-INF/MANIFEST.MF > proof/eclipse-bundle-manifest.txt
           grep -q 'Bundle-Activator: jdk.m3.eclipse.framework.M3EclipseRuntimeActivator' proof/eclipse-bundle-manifest.txt

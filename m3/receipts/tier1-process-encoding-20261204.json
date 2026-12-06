@@ -1,0 +1,54 @@
+{
+  "schema": "M3_PRODUCT_MERGE_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3575",
+  "product_preimage_revision": "63ce263a68119ad126e1ac2efd13e7ea27ec1077",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "ffa22d4ce99e0ace348099800c67fb84c5b4a65d",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20166",
+  "canonical_dataset_commit": "ffa22d4ce99e0ace348099800c67fb84c5b4a65d",
+  "dataset": "tier1-process-encoding-20261204",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/tier1-process-encoding-20261204",
+  "dataset_tree": "32545ab822025ee233dbd3e2d9ec0d11f0066487",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "2b9101270ed954e4785a033d41e2df195ab62999",
+  "recipe_owner_sha256": "8bf26aa2268b686bd98fa6ff63582af46f8dfbc4146f5fb7e4b8eb74dd5b293e",
+  "manifest_git_blob_sha1": "ea89f869a0ca39de16956cdcc09bae943fe671df",
+  "manifest_sha256": "18ae258773c246c069e20dbb29c8b275355eed8b71c5866ad40e3b832d55df35",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/tier1-process-encoding-20261204",
+  "synexia_replay": {
+    "results": 2,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": "test/jdk/java/lang/ProcessBuilder/AndroidProcessNativeEncodingTest.java",
+      "before_sha256": "ABSENT",
+      "after_sha256": "be18f13618e6d254e78d08a5b0d996acd07c298ca84f834c978f3a7ac6e662a8",
+      "after_git_blob_sha1": "aaa66e1eab9c2609047a3913f2a1e23d85ac0089",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    },
+    {
+      "path": "test/jdk/java/lang/ProcessBuilder/AndroidProcessRuntimeChecks.java",
+      "before_sha256": "6126542b90cdba0d812ebbaae1b641b6f9be631b114accce698f10a4fcc48008",
+      "after_sha256": "448fa5572f12bdb1caac60f6b7570852c460324c43cf9d18b53cc3547db83fc5",
+      "before_git_blob_sha1": "f91da37dc3b298cb4089ffd3eab76825250ff430",
+      "after_git_blob_sha1": "9e250e417c9895514cb85a11395999cc2a58e719",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    }
+  ],
+  "product_gates_pending": [
+    "hosted product CI on the PR head",
+    "review and merge of the canonical pull request"
+  ]
+}

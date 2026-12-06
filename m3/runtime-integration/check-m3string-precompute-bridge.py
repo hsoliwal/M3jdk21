@@ -24,11 +24,15 @@ TARGETS = (
     ("src/java.base/share/classes/java/lang/String.java", "BRIDGE_ROUTED_PUBLIC_OWNER"),
     ("test/jdk/java/lang/String/M3StringPrecomputeBridgeTest.java", "PUBLIC_CONTRACT_JTREG"),
 )
-# The header, the three V1 rows and the three V2 rows are exact history. Their bytes are
-# pinned here; the current binding is never a code constant and is read from the V3 rows.
+# The header, the three V1 rows and the three V2 rows are exact history, pinned by their bytes.
+# The three V3 rows are the current binding, also pinned by their bytes. A successor appends V4
+# rows, moves V3 into the pinned history and pins V4 here; it never rewrites V3 in place.
 HISTORY_LINES = 7
 HISTORY_BYTES = 3038
 HISTORY_SHA256 = "d4e1b299ab11aab93a34990ff192bdbac363058ad54af3e1ff17f2f0ef89c7b5"
+CURRENT_LINES = 3
+CURRENT_BYTES = 1579
+CURRENT_SHA256 = "29ec7ea40597308c63396b615566a71688dc00d3bdc048de6cda0a1a09242b24"
 CURRENT_SCHEMA = "M3JDK21_STRING_PRECOMPUTE_BRIDGE_V3"
 CURRENT_STATE = "SOURCE_SEALED_CANDIDATE"
 RECIPE_PATH = re.compile(r"synexia-openrewrite-recipes/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]yml")
@@ -45,14 +49,34 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("M3_STRING_PRECOMPUTE_BRIDGE_FAIL|" + message)
 
 
+def receipt_versions(rows: list[list[str]]) -> list[dict[str, str]]:
+    """Return each receipt version's digests by target, V1 first, after checking the version layout."""
+    data = rows[1:]
+    versions = []
+    for start in range(0, len(data), len(TARGETS)):
+        block = data[start:start + len(TARGETS)]
+        schema = "M3JDK21_STRING_PRECOMPUTE_BRIDGE_V%d" % (len(versions) + 1)
+        for row in block:
+            require(len(row) == len(RECEIPT_FIELDS), "receipt-format")
+        # Each version holds one row per target, in target order, under the next version number;
+        # a short final block fails the same comparison.
+        require([(row[0], row[1], row[3]) for row in block]
+                == [(schema, path, role) for path, role in TARGETS]
+                and all(SHA256.fullmatch(row[2]) is not None for row in block),
+                "receipt-version-layout=" + schema)
+        versions.append({row[1]: row[2] for row in block})
+    return versions
+
+
 def current_binding(rows: list[list[str]]) -> dict[str, str]:
-    """Validate the V3 rows against the pinned history and return their exact digests."""
-    history = rows[1:HISTORY_LINES]
+    """Validate the V3 rows against every earlier receipt version and return their exact digests."""
     current = rows[HISTORY_LINES:]
-    require(len(current) == len(TARGETS), "receipt-cardinality")
+    require(len(current) == len(TARGETS) == CURRENT_LINES, "receipt-cardinality")
     for row in current:
         require(len(row) == len(RECEIPT_FIELDS), "receipt-format")
-    # One Synexia recipe output: every V3 row names the same recipe and base revisions.
+    # A consistency tripwire, not authentication: every V3 row names the same recipe path, recipe
+    # blob and base revisions. Nothing here proves that recipe produced these bytes; the Synexia
+    # qualification evidence and m3/receipts carry that claim.
     binding = {tuple(row[4:8]) for row in current}
     require(len(binding) == 1, "receipt-current-binding-drift")
     recipe_path, recipe_blob, develop_base, target_base = binding.pop()
@@ -66,16 +90,23 @@ def current_binding(rows: list[list[str]]) -> dict[str, str]:
             == [(CURRENT_SCHEMA, path, role, CURRENT_STATE) for path, role in TARGETS]
             and all(SHA256.fullmatch(row[2]) is not None for row in current),
             "receipt-current-binding-drift")
-    expected = {row[1]: row[2] for row in current}
-    # The pinned history holds one V1 and one V2 row per target, in that order.
-    earlier = {path: [row[2] for row in history if row[1] == path] for path, _ in TARGETS}
-    # A successor never returns a source to a digest an earlier receipt version replaced.
-    for path, _ in TARGETS:
-        if expected[path] != earlier[path][-1]:
-            require(expected[path] not in earlier[path], "successor-rollback=" + path)
-    require(any(expected[path] != earlier[path][-1] for path, _ in TARGETS),
-            "successor-not-advanced=" + CURRENT_SCHEMA)
-    return expected
+    # The layout numbers versions by position and the current rows carry CURRENT_SCHEMA, so the
+    # current rows are exactly the version CURRENT_SCHEMA names.
+    versions = receipt_versions(rows)
+    # Every version, V3 included, either keeps a target's previous digest or moves it to a digest
+    # that no earlier version held, and advances at least one target. When V3 becomes history the
+    # same rule binds V4 against V1, V2 and V3.
+    for number in range(1, len(versions)):
+        schema = "M3JDK21_STRING_PRECOMPUTE_BRIDGE_V%d" % (number + 1)
+        previous = versions[number - 1]
+        for path, _ in TARGETS:
+            digest = versions[number][path]
+            if digest != previous[path]:
+                require(all(digest != earlier[path] for earlier in versions[:number]),
+                        "successor-rollback=" + path)
+        require(any(versions[number][path] != previous[path] for path, _ in TARGETS),
+                "successor-not-advanced=" + schema)
+    return versions[-1]
 
 
 def main() -> None:
@@ -125,18 +156,22 @@ def main() -> None:
 
     receipt_bytes = RECEIPT.read_bytes()
     physical_lines = receipt_bytes.splitlines(keepends=True)
-    require(len(physical_lines) == HISTORY_LINES + len(TARGETS) and receipt_bytes.endswith(b"\n"),
+    require(len(physical_lines) == HISTORY_LINES + CURRENT_LINES and receipt_bytes.endswith(b"\n"),
             "receipt-cardinality")
     historical_bytes = b"".join(physical_lines[:HISTORY_LINES])
     require(len(historical_bytes) == HISTORY_BYTES
             and hashlib.sha256(historical_bytes).hexdigest() == HISTORY_SHA256,
             "historical-receipt-hash-drift")
+    current_bytes = b"".join(physical_lines[HISTORY_LINES:])
+    require(len(current_bytes) == CURRENT_BYTES
+            and hashlib.sha256(current_bytes).hexdigest() == CURRENT_SHA256,
+            "receipt-current-hash-drift")
     try:
         rows = list(csv.reader(io.StringIO(receipt_bytes.decode("utf-8"), newline=""),
                                delimiter="\t", strict=True))
     except (UnicodeError, csv.Error):
         require(False, "receipt-format")
-    require(len(rows) == HISTORY_LINES + len(TARGETS), "receipt-cardinality")
+    require(len(rows) == HISTORY_LINES + CURRENT_LINES, "receipt-cardinality")
     require(rows[0] == list(RECEIPT_FIELDS), "receipt-header")
     expected = current_binding(rows)
     actual = {

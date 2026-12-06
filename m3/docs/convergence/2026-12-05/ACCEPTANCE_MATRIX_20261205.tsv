@@ -1,0 +1,13 @@
+gate	scope	status	specific_limit
+source_inventory	full 12 Gitlinks and 17 reactor modules initialized and scanned	PENDING	Synexia #12853 synthetic fixture is not the full installed scan
+canonical_recipe	OpenRewrite Recipe.run positive test discovery, source refusal and fixed point	PENDING	source-sealed recipes exist, full toolchain execution not reverified
+jdk_jtreg_jck	full source-built JDK21, compiler, jtreg/JCK, installed image	PENDING	local independent Java21 oracles and GitHub merges do not substitute
+jni_native	C/C++ JNI build and -Xcheck:jni on supported OS/arch	PENDING	native ordinal and M3FS code exists; parity not verified
+eclipse_equinox	Equinox OSGi TCK, dynamic classloader lifecycle	PENDING	Gitlinks only source inclusion
+eclipse_swt_ui	SWT/JFace/E4/GEF on Win32/GTK/Cocoa, accessibility, disposal	PENDING	full native UI suite not verified
+eclipse_jdt	ECJ/javac/JDT semantics, working copies, debugging, ABI	PENDING	M3AST candidate lane not full JDT parity
+eclipse_pde_tycho	full maven/tycho verify, API baseline and product builds	PENDING	manifest and releng acceptance not established
+eclipse_p2	install/update/rollback and signatures	PENDING	complete Eclipse product release not established
+historical_archives	ZIP CRC and 16/16 internal manifest entries	PASS_LOCAL_ARCHIVE	does not imply source-built product tests
+github_documentation	two archival PRs merged and relevant files present	PASS_GITHUB_SOURCE	does not imply runtime acceptance
+drive_backup	dated ZIP and original proof archives present in Drive	PASS_CLOUD_ARCHIVE	source matrix now additionally frozen in native Doc
