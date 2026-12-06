@@ -54,9 +54,9 @@ public final class PrimitiveSpscRingBuffer {
         this.kind = Objects.requireNonNull(kind, "kind");
         if (requestedCapacity <= 0) throw new IllegalArgumentException("capacity <= 0");
         int rounded = 1;
-        while (rounded < requestedCapacity) {
-            if (rounded >= (1 << 30)) throw new IllegalArgumentException("capacity too large");
-            rounded <<= 1;
+        if (rounded < requestedCapacity) {
+            if (requestedCapacity > (1 << 30)) throw new IllegalArgumentException("capacity too large");
+            rounded = Integer.highestOneBit(requestedCapacity - 1) << 1;
         }
         capacity = rounded;
         mask = capacity - 1;
