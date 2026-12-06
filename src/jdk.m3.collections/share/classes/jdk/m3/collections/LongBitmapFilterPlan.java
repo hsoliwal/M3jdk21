@@ -79,15 +79,20 @@ public final class LongBitmapFilterPlan implements LongCollection {
         return new LongBitmapFilterPlan(source, bits);
     }
 
-    /** Copy an externally precomputed occurrence bitmap, refusing out-of-range bits. */
+    /** Copy caller bits into an owned plain BitSet; reject any out-of-range ordinal. */
     public static LongBitmapFilterPlan fromBits(LongIndexProjection source, BitSet accepted) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(accepted, "accepted");
-        if (accepted.length() > source.size()) {
+        // Virtual clone() may return the caller's original mutable instance; a
+        // subclass may also lie about length() or selected-bit iteration. Copy
+        // the actual bit words using a fresh JDK BitSet as the operation owner.
+        BitSet owned = new BitSet();
+        owned.or(accepted);
+        // BitSet.length() wraps at Integer.MAX_VALUE + 1.
+        if (owned.previousSetBit(Integer.MAX_VALUE) >= source.size()) {
             throw new IndexOutOfBoundsException("bit beyond source size");
         }
-        return new LongBitmapFilterPlan(source, (BitSet) accepted.clone(),
-                accepted.getClass() == BitSet.class);
+        return new LongBitmapFilterPlan(source, owned);
     }
 
     /** One-time unsigned state-mask evaluation aligned to logical occurrences. */

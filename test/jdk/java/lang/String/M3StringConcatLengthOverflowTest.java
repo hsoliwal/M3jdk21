@@ -7,6 +7,9 @@
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage -XX:-CompactStrings -Xmx512m M3StringConcatLengthOverflowTest
  */
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.StringJoiner;
 
 public class M3StringConcatLengthOverflowTest {
@@ -23,38 +26,35 @@ public class M3StringConcatLengthOverflowTest {
     }
 
     public static void main(String[] args) throws Exception {
-        // Deliberately create a large *logical* M3 range, not a 512 MiB byte[].
-        // The bounded memory budget makes unintended flattening observable.
         String seed = new String(new char[] {'Q'});
         check(M3.get(seed) != null, "seed must use canonical M3 storage");
-        String halfBillion = seed.repeat(1 << 29);
-        check(halfBillion.length() == 536_870_912, "large logical repetition length");
-        check(M3.get(halfBillion) != null, "repetition must retain no-copy M3 geometry");
+        check(seed.repeat(1) == seed && seed.repeat(0).isEmpty(), "repeat identity and zero");
+        String piece = seed.repeat(256);
+        check(piece.length() == 256 && M3.get(piece) != null, "bounded M3 repetition");
+        check(piece.concat(piece).equals(piece.repeat(2)), "public concat content");
+        check(String.join(":", piece, seed).equals(piece + ":Q"), "public join content");
+        String trimmed = " ".concat(piece).concat(" ");
+        check(trimmed.trim().equals(piece) && trimmed.strip().equals(piece), "public edges");
 
-        String billion = halfBillion.concat(halfBillion);
-        check(billion.length() == (1 << 30), "legal concatenated logical length");
-        check(billion.charAt(0) == 'Q' && billion.charAt(billion.length() - 1) == 'Q',
-                "legal large concat still observes exact UTF-16 units");
-
-        String withinLimit = String.join("", billion, halfBillion);
-        check(withinLimit.length() == 1_610_612_736, "legal join may exceed flat heap");
-        check(withinLimit.charAt(withinLimit.length() - 1) == 'Q',
-                "legal large join has correct trailing UTF-16 unit");
-
-        expectLogicalLengthLimit(() -> billion.concat(billion), "String.concat");
-        expectLogicalLengthLimit(() -> String.join("", billion, billion),
-                "String.join no delimiter");
-        expectLogicalLengthLimit(() -> String.join(",", billion, billion),
-                "String.join with delimiter");
-
+        // The same small element may occur many times without allocating a huge public String.
+        String block = seed.repeat(1 << 19);
+        String[] many = new String[1 << 12];
+        Arrays.fill(many, block);
+        expectLogicalLengthLimit(() -> String.join("", many), "String.join no delimiter");
+        expectLogicalLengthLimit(() -> String.join(",", many), "String.join with delimiter");
         StringJoiner joiner = new StringJoiner(":", "[", "]");
-        joiner.add(billion);
-        check(joiner.length() == billion.length() + 2,
+        for (int i = 0; i < many.length - 1; i++) joiner.add(block);
+        check(joiner.length() == (long) (many.length - 1) * (block.length() + 1) + 1,
                 "legal StringJoiner length includes prefix and suffix");
-        // StringJoiner rejects the second element at add(), before toString() is reachable.
-        // Its existing size-limit diagnostic is distinct from the M3 pool boundary.
-        expectOutOfMemory(() -> joiner.add(billion), "StringJoiner.add",
+        expectOutOfMemory(() -> joiner.add(block), "StringJoiner.add",
                 "Requested array size exceeds VM limit");
+
+        CharSequence half = repeatBody(body(seed), 1 << 29);
+        CharSequence billion = concatBody(half, half);
+        check(billion.length() == (1 << 30) && billion.charAt(0) == 'Q'
+                && billion.charAt(billion.length() - 1) == 'Q', "internal concat geometry");
+        expectLogicalLengthLimit(() -> concatBody(billion, billion), "M3StringPool.concat");
+        verifyFlatRepeatLimit();
         verifyUtf8FactRepresentability();
         System.out.println("M3_STRING_CONCAT_LENGTH_OVERFLOW_PASS|checks=" + checks);
     }
@@ -83,59 +83,111 @@ public class M3StringConcatLengthOverflowTest {
         if (!okay) throw new AssertionError(explanation);
     }
 
+    private static Method method(String owner, String name, Class<?>... parameters) {
+        try {
+            Method method = Class.forName("java.lang." + owner).getDeclaredMethod(name, parameters);
+            method.setAccessible(true);
+            return method;
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
+    private static Object invoke(Method method, Object receiver, Object... arguments) {
+        try {
+            return method.invoke(receiver, arguments);
+        } catch (InvocationTargetException wrapper) {
+            Throwable cause = wrapper.getCause();
+            if (cause instanceof Error error) throw error;
+            if (cause instanceof RuntimeException runtime) throw runtime;
+            throw new AssertionError(cause);
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
+    private static CharSequence body(String value) throws IllegalAccessException {
+        return (CharSequence) M3.get(value);
+    }
+
+    private static CharSequence repeatBody(CharSequence seed, int count) {
+        return (CharSequence) invoke(method("M3String", "repeat", int.class), seed, count);
+    }
+
+    private static CharSequence concatBody(CharSequence left, CharSequence right) {
+        return (CharSequence) invoke(
+                method("M3StringPool", "concat", left.getClass(), right.getClass()),
+                null, left, right);
+    }
+
+    private static int fact(CharSequence storage, String name) throws ReflectiveOperationException {
+        Object facts = invoke(method("M3String", "facts"), storage);
+        Field field = facts.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.getInt(facts);
+    }
+
+    private static void verifyFlatRepeatLimit() {
+        int limit = Integer.MAX_VALUE >>> 1;
+        Method length = method("StringUTF16", "newBytesLength", int.class);
+        check((int) invoke(length, null, limit - 1) == (limit - 1) * 2,
+                "largest valid internal UTF-16 byte length");
+        for (int units : new int[]{limit, limit + 1}) {
+            expectOutOfMemory(() -> invoke(length, null, units), "StringUTF16.newBytesLength",
+                    "UTF16 String size is " + units + ", should be less than " + limit);
+        }
+        String wide = new String(new char[] {'\u0800'});
+        expectLogicalLengthLimit(() -> wide.repeat(limit + 1), "UTF-16 repeat byte overflow");
+        expectLogicalLengthLimit(() -> wide.repeat(Integer.MAX_VALUE), "maximum UTF-16 repeat");
+        // At exactly 2 * limit bytes, stock String.repeat takes the ordinary VM allocation path.
+        String vmMessage;
+        try {
+            throw new AssertionError(java.nio.ByteBuffer.allocate(limit * 2));
+        } catch (OutOfMemoryError expected) {
+            vmMessage = expected.getMessage();
+        }
+        expectOutOfMemory(() -> wide.repeat(limit), "repeat at the VM array limit", vmMessage);
+    }
+
     private static void verifyUtf8FactRepresentability() throws Exception {
-        String seed = new String(new char[] {'\u0800'});
-        check(M3.get(seed) != null, "UTF-8 seed must use canonical M3 storage");
-        String huge = seed.repeat(1 << 30);
-        check(M3.get(huge) != null, "huge UTF-8 repetition must retain canonical storage");
-        check(huge.length() == (1 << 30), "UTF-8 overflow keeps legal UTF-16 length");
-        check(huge.charAt(0) == '\u0800'
+        CharSequence seed = body(new String(new char[] {'\u0800'}));
+        CharSequence huge = repeatBody(seed, 1 << 30);
+        check(huge.length() == (1 << 30) && huge.charAt(0) == '\u0800'
                         && huge.charAt(huge.length() / 2) == '\u0800'
                         && huge.charAt(huge.length() - 1) == '\u0800',
-                "huge UTF-8 repetition keeps exact units");
-        check(huge.codePointCount(0, huge.length()) == huge.length(),
-                "codePointCount does not require representable UTF-8 bytes");
-        check(huge.trim().length() == huge.length(),
-                "trim does not require representable UTF-8 bytes");
-        check(huge.strip().length() == huge.length(),
-                "strip does not require representable UTF-8 bytes");
-        checkUtf8Facts(huge, -1, -1, 0, "huge BMP repetition");
-        expectOutOfMemory(() -> huge.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                "String.getBytes UTF-8 length",
-                "Required UTF-8 length exceeds implementation limit");
-        expectOutOfMemory(() -> strictUtf8(huge), "strict well-formed UTF-8 length",
-                "Required UTF-8 length exceeds implementation limit");
+                "internal UTF-16 length and exact units");
+        check(fact(huge, "codePointCount") == huge.length(), "code-point geometry");
+        check(fact(huge, "trimStart") == 0 && fact(huge, "trimEnd") == huge.length(),
+                "trim facts when UTF-8 bytes exceed int");
+        check(fact(huge, "stripStart") == 0 && fact(huge, "stripEnd") == huge.length(),
+                "strip facts when UTF-8 bytes exceed int");
+        checkStorageFacts(huge, -1, -1, 0, "huge BMP repetition");
+        String tooManyBytes = "Required UTF-8 length exceeds implementation limit";
+        expectOutOfMemory(() -> invoke(method("M3String", "encodeUtf8"), huge),
+                "replacement UTF-8 length", tooManyBytes);
+        expectOutOfMemory(() -> invoke(method("M3String", "encodeUtf8NoRepl"), huge),
+                "strict well-formed UTF-8 length", tooManyBytes);
 
-        String high = new String(new char[] {'\ud800'});
-        String low = new String(new char[] {'\udc00'});
-        String malformedHuge = huge.concat(high);
-        check(malformedHuge.length() == huge.length() + 1
-                        && malformedHuge.charAt(malformedHuge.length() - 1) == '\ud800',
-                "huge unpaired suffix preserves logical units");
-        checkUtf8Facts(malformedHuge, -1, -1, 1, "huge unpaired suffix");
-        // The unpaired suffix selects encodeUtf8NoRepl's own allocation guard.
-        expectOutOfMemory(() -> strictUtf8(malformedHuge), "strict malformed UTF-8 length",
-                "Required UTF-8 length exceeds implementation limit");
+        CharSequence high = body(new String(new char[] {'\ud800'}));
+        CharSequence low = body(new String(new char[] {'\udc00'}));
+        CharSequence malformed = concatBody(huge, high);
+        check(malformed.length() == huge.length() + 1
+                && malformed.charAt(malformed.length() - 1) == '\ud800', "unpaired suffix");
+        checkStorageFacts(malformed, -1, -1, 1, "huge unpaired suffix");
+        expectOutOfMemory(() -> invoke(method("M3String", "encodeUtf8NoRepl"), malformed),
+                "strict malformed UTF-8 length", tooManyBytes);
 
-        String boundary = seed.repeat(715_827_882);
+        CharSequence boundary = repeatBody(seed, 715_827_882);
         check(boundary.length() == 715_827_882, "UTF-8 representable boundary length");
-        checkUtf8Facts(boundary, 2_147_483_646, 2_147_483_646, 0,
-                "largest three-byte BMP repetition that fits");
-        checkUtf8Facts(boundary.concat(seed), -1, -1, 0,
-                "one more three-byte BMP unit exceeds int");
-
-        String nearBoundary = seed.repeat(715_827_881);
-        String seam = nearBoundary.concat(high).concat(low);
-        check(seam.length() == 715_827_883
-                        && seam.charAt(seam.length() - 2) == '\ud800'
-                        && seam.charAt(seam.length() - 1) == '\udc00',
-                "boundary surrogate seam preserves its UTF-16 pair");
-        check(seam.codePointCount(0, seam.length()) == 715_827_882,
-                "boundary seam folds the pair into one code point");
-        checkUtf8Facts(seam, Integer.MAX_VALUE, -1, 0,
-                "standard UTF-8 seam fits while modified UTF-8 does not");
-        checkUtf8Facts(seam.concat(new String(new char[] {'A'})), -1, -1, 0,
-                "one ASCII byte exceeds the exact UTF-8 boundary");
+        checkStorageFacts(boundary, 2_147_483_646, 2_147_483_646, 0, "largest fitting repeat");
+        checkStorageFacts(concatBody(boundary, seed), -1, -1, 0, "one more three-byte BMP unit");
+        CharSequence seam = concatBody(concatBody(repeatBody(seed, 715_827_881), high), low);
+        check(seam.length() == 715_827_883 && seam.charAt(seam.length() - 2) == '\ud800'
+                && seam.charAt(seam.length() - 1) == '\udc00', "boundary surrogate seam");
+        check(fact(seam, "codePointCount") == 715_827_882, "seam folds one supplementary pair");
+        checkStorageFacts(seam, Integer.MAX_VALUE, -1, 0, "standard and modified UTF-8 differ");
+        checkStorageFacts(concatBody(seam, body(new String(new char[] {'A'}))),
+                -1, -1, 0, "one ASCII byte crosses the boundary");
 
         // Expected bytes are literals, independent of the candidate encoding implementation.
         checkSmallUtf8("ASCII", new char[] {'A', 'z'},
@@ -155,7 +207,12 @@ public class M3StringConcatLengthOverflowTest {
     private static void checkUtf8Facts(
             String value, int expectedUtf8, int expectedModifiedUtf8, int expectedUnpaired,
             String label) throws ReflectiveOperationException {
-        Object storage = M3.get(value);
+        checkStorageFacts(body(value), expectedUtf8, expectedModifiedUtf8, expectedUnpaired, label);
+    }
+
+    private static void checkStorageFacts(
+            CharSequence storage, int expectedUtf8, int expectedModifiedUtf8, int expectedUnpaired,
+            String label) throws ReflectiveOperationException {
         check(storage != null, label + " must use canonical M3 storage");
         java.lang.reflect.Method prepare = storage.getClass().getDeclaredMethod("facts");
         prepare.setAccessible(true);

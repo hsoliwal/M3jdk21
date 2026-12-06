@@ -5,14 +5,16 @@
  * Standalone product-image acceptance fixture. No runtime patch, synthetic owner,
  * forced activation, or production source transformation is used. Reflection is
  * read-only: it observes canonical storage, prepared facts, and helper decisions.
- * Public String.strip() is the preparation operation; public String.matches() is
- * the tested entry point. Pattern over a char[]-backed StringBuilder is the oracle.
+ * Public UTF-8 encoding prepares exact facts. The cold strip control verifies that
+ * a short edge scan leaves them cold. Public String.matches() is the tested entry
+ * point. Pattern over a char[]-backed StringBuilder is the oracle.
  */
 
 import java.lang.management.ManagementFactory;
 import java.lang.ref.Reference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -120,6 +122,8 @@ public final class M3CommonRegexProductTest {
         equal(decision(text, "\\d+"), -1, "cold digit class delegates");
         publicOracle(text, "\\d+");
         publicOracle(text, "\\D+");
+        cold(text);
+        same(text.actual.strip(), text.actual, "short strip preserves identity");
         cold(text);
         Object prepared = prepare(text);
         preparedClass(text, "\\d+");
@@ -485,9 +489,9 @@ public final class M3CommonRegexProductTest {
     }
 
     private static Object prepare(Text text) throws Exception {
-        text.actual.strip();
+        text.actual.getBytes(StandardCharsets.UTF_8);
         Object facts = prepared(text);
-        check(facts != null, "public strip must prepare exact range: " + text.name);
+        check(facts != null, "public UTF-8 encoding must prepare exact range: " + text.name);
         verifyFacts(text, facts);
         return facts;
     }

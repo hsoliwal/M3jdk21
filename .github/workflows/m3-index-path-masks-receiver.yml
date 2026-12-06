@@ -53,7 +53,7 @@ jobs:
           efc047fd10125090381cfe8baef0df75782716e3478d2b1475dcb7a96e3b60f8  src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c
           c3af2d443d0c79ee375f6ac0399a874fd5662123e4ef1af52b358c2a6f8ea28f  m3/collections/recipe/index-path-masks-20261017/manifest.tsv
           094ec75e59efa040b5d21f5f4bbf893125c1d57ee394a3c57d9ae7a902017d52  m3/collections/test_verify_index_path_masks.py
-          94b71a19580502ea2d43fe94d1c8677341bba93881562296201db4c89562b3c5  m3/collections/verify_donation.py
+          b61f85494aa1022f7e84c23fdb7323a6625d11999257c90aa5670c9b8c725462  m3/collections/verify_donation.py
           e479955a398c6e1db3b626ef87f5023fa490b4971bbcf8fee9b295c3dac06a34  m3/native/include/m3_jni_core.h
           DIGESTS
           python3 -m unittest discover -s m3/collections -p 'test_verify_*.py' -v

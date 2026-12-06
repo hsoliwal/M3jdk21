@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "linear_list_index_bounds_successor",
+  "source_set_successor_current": "current_source_custody_successor_20261206",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -1698,5 +1698,233 @@
     "phase_advance": false,
     "active_phase": "STRING",
     "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD"
+  },
+  "current_source_custody_successor_20261206": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv",
+    "successor_receipt_sha256": "c84301f9dccd6aa17025441fda9de3ea5373503a3169adc0854be1f26278c040",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "0bbdca57985fcd9a567bd83f92055c066411f922c7e504490fd021c7c75d4625",
+    "inherited_rows": 2215,
+    "successor_rows": 8,
+    "refined_rows": 3,
+    "added_rows": 5,
+    "removed_rows": 0,
+    "resulting_rows": 2220,
+    "exact_java_source_membership": 2214,
+    "resulting_composed_manifest_sha256": "2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f",
+    "predecessor_successor": "linear_list_index_bounds_successor",
+    "current_source_identity": {
+      "receiver_preimage_commit": "8c4457aeb182f92082c5189875d4bf36abfad771",
+      "master_source_commit": "104436d1cdbef1547ccceb34fd9ad94f38a1175f",
+      "observed_pr_merge_commit": "665cf3123f39a18b069c53ea52c44b5f59414e51",
+      "scope": "The exact eight master-source postimages extend the receiver predecessor chain; this record does not equate the complete source trees or certify their runtime behavior."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/IntSparseSet.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/IntSparseSet.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "244aeee9b66406219140f82c74691e44fcb4e3b98a516bc9ceb7891d949ff253",
+        "after_sha256": "32fead6bf1b89c6a5dd886fa5af3e8e596cd02869f856e5615eaa3639fe2bd8c",
+        "before_git_blob": "eb8ea861c1e60ec5f569d92f2c4d26b96ff72629",
+        "after_git_blob": "837d8e8d1cf5a1b045e370bfc2509bc3a5979f65",
+        "commits": [
+          {
+            "commit": "7935e464ee3385026dac049b1d4c29e44313dfa6",
+            "date": "2026-12-05T08:40:53Z",
+            "subject": "fix(m3 collections): refuse unaddressable sparse key before array growth",
+            "pullRequest": 3588,
+            "merge_commit": "515deae4efff92fa1940522ecd83255ba6b5fbb9",
+            "merged_at": "2026-12-05T11:38:15Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/LongBitmapFilterPlan.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "81a3be0457f0f81da75ea5fa5445ebe3c9188978f031b69941c20f9dd4b1538c",
+        "after_sha256": "fcf537a4b8e70bf92391f084c04642b39ebc126e8af08b4a25896b6cc79208e7",
+        "before_git_blob": "1c43face133903af66e6d7c217f2c6d7847f09f8",
+        "after_git_blob": "49796f9c33f48552d1fe27b538a9c06e59052788",
+        "commits": [
+          {
+            "commit": "b6c8a1b713a26d27a99bc863de21306d932a6a36",
+            "date": "2026-12-05T11:30:31Z",
+            "subject": "fix(M3JDK21): own all external BitSet words before bitmap admission",
+            "pullRequest": 3593,
+            "merge_commit": "250a43658a5caa6a140b5d5a4be2189a09c92f69",
+            "merged_at": "2026-12-05T14:38:47Z"
+          },
+          {
+            "commit": "5c8f1208a937cbe8175269034d137b5e74db8bac",
+            "date": "2026-12-05T11:54:01Z",
+            "subject": "fix(M3JDK21): refuse MAX_VALUE bitmap ordinal beyond indexed source range",
+            "pullRequest": 3593,
+            "merge_commit": "250a43658a5caa6a140b5d5a4be2189a09c92f69",
+            "merged_at": "2026-12-05T14:38:47Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/PrimitiveDirectIntMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveDirectIntMap.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "4170ad8e21c799e6e88b71edb78b88fb32a12518dd15790ea65115844f03f2ae",
+        "after_sha256": "282b6c751a0c907b8465f48331f5c990fb0003d967fff2d2e285e9c2328a2d09",
+        "before_git_blob": "e96c902d7f1f75ef352e1d02128000e42dcc0075",
+        "after_git_blob": "320b04c1a5cac62cea965f5232397b5c9d698073",
+        "commits": [
+          {
+            "commit": "f3ce9632a848cd8f7dd20a687d2f08e6a64a8dad",
+            "date": "2026-12-05T08:58:36Z",
+            "subject": "fix(collections): reject direct int MAX_VALUE before index overflow",
+            "pullRequest": 3590,
+            "merge_commit": "f29a39aaf7d3008be0b6da611b86c72b328864fd",
+            "merged_at": "2026-12-05T11:40:17Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/IntSparseSetMaxKeyTest.java",
+        "located": "test/jdk/jdk/m3/collections/IntSparseSetMaxKeyTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "116dd98dac7bae47a983d666a438f659edcd1e8bf2130aa12e3b3f5a3b0a0c5d",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "b426a31695435273e7b9826a3859913b58ca887d",
+        "commits": [
+          {
+            "commit": "54480b858168316b710a66381f99939fabd37a6a",
+            "date": "2026-12-05T08:40:56Z",
+            "subject": "test(m3 collections): reproduce MAX_VALUE overflow and assert failure atomicity",
+            "pullRequest": 3588,
+            "merge_commit": "515deae4efff92fa1940522ecd83255ba6b5fbb9",
+            "merged_at": "2026-12-05T11:38:15Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongBitmapFilterPlanDefensiveBitsTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "fd7f9bfb58a1c88a5c558c093df54fcf33a0ab50b02ada6e197dd02b99527371",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "e2d9fdbe7efb68dda4c531ab5396babeeb1f57aa",
+        "commits": [
+          {
+            "commit": "117f9ab5e2dde1b0ce0e7bb2535d13a088b5dd54",
+            "date": "2026-12-05T11:30:37Z",
+            "subject": "test(M3JDK21): reject hostile BitSet alias/range spoof with original-owner jtreg",
+            "pullRequest": 3593,
+            "merge_commit": "250a43658a5caa6a140b5d5a4be2189a09c92f69",
+            "merged_at": "2026-12-05T14:38:47Z"
+          },
+          {
+            "commit": "ba3d37a6bf1126097e015b205f669c7623e637ec",
+            "date": "2026-12-05T11:54:07Z",
+            "subject": "fix(M3JDK21): refuse MAX_VALUE bitmap ordinal beyond indexed source range",
+            "pullRequest": 3593,
+            "merge_commit": "250a43658a5caa6a140b5d5a4be2189a09c92f69",
+            "merged_at": "2026-12-05T14:38:47Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/M3OriginalOwnersParity.java",
+        "located": "test/jdk/jdk/m3/collections/M3OriginalOwnersParity.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "f4d57bb18b80d63f14b7f54b84280e7777a5c81783276cc02c22129e5594ec14",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "a18fc809329623159e60b93310da95f8d26fdc4f",
+        "commits": [
+          {
+            "commit": "c908291f4511d5fc6941787f5a2aeb4e1b78150f",
+            "date": "2026-12-05T11:40:30Z",
+            "subject": "test(jdk.m3.collections): execute current original owner Java mask and position parity",
+            "pullRequest": 3594,
+            "merge_commit": "3ce267f61c2e854935ce197e06eb8272f32bfcf2",
+            "merged_at": "2026-12-05T14:40:36Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/M3OriginalOwnersParityTest.java",
+        "located": "test/jdk/jdk/m3/collections/M3OriginalOwnersParityTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "eb6b15b96cd6ca0681fe13345761ae8b3d84a9153e2ffe5f177f63a93c296475",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "8a460dbcd9f39857f942b34d84c74e73e578e001",
+        "commits": [
+          {
+            "commit": "c908291f4511d5fc6941787f5a2aeb4e1b78150f",
+            "date": "2026-12-05T11:40:30Z",
+            "subject": "test(jdk.m3.collections): execute current original owner Java mask and position parity",
+            "pullRequest": 3594,
+            "merge_commit": "3ce267f61c2e854935ce197e06eb8272f32bfcf2",
+            "merged_at": "2026-12-05T14:40:36Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/PrimitiveDirectIntMapMaxKeyTest.java",
+        "located": "test/jdk/jdk/m3/collections/PrimitiveDirectIntMapMaxKeyTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "f80b840c6e7f26f1f4af0b8536934ceb0af3909a3caaaac7e2d91053113e1738",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "6a481f56af6ae37e13a6f2ce8a6c31869f981585",
+        "commits": [
+          {
+            "commit": "706755a093847a157795ff0a9379a8b88032dd42",
+            "date": "2026-12-05T08:58:39Z",
+            "subject": "test(collections): execute direct-int-map maximum-key failure atomicity oracle",
+            "pullRequest": 3590,
+            "merge_commit": "f29a39aaf7d3008be0b6da611b86c72b328864fd",
+            "merged_at": "2026-12-05T11:40:17Z"
+          }
+        ]
+      }
+    ],
+    "failure_evidence": {
+      "workflow_run": 47532587733,
+      "job": 145712864062,
+      "artifact": 15964280020,
+      "artifact_sha256": "722455ffdd5ff6ed3169efce7c8587b84586a3d684ab5320ad73f55656621ff3",
+      "source_digest_drift": 3,
+      "java_unlisted_in_receipts": 5
+    },
+    "custody_guard_source_successor": {
+      "path": "m3/collections/verify_donation.py",
+      "historical_sha256": "94b71a19580502ea2d43fe94d1c8677341bba93881562296201db4c89562b3c5",
+      "current_sha256": "b61f85494aa1022f7e84c23fdb7323a6625d11999257c90aa5670c9b8c725462",
+      "scope": "Append one sealed source transition and preserve the original admission validator and every earlier successor."
+    },
+    "history_coverage": "Bounded: exact receiver/current-master source blobs, original base comparison, up to three latest commits per affected path, and associated merged PRs. Not a complete repository-history audit.",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "full_verifier_source_successor": "UNCHANGED (current_sha256 of current_source_custody_successor_20261125)",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD",
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261206",
+    "origin": "Exact custody successor for merged PRs #3588, #3590, #3593 and #3594, preserving the complete LinearList predecessor chain and all earlier receipt bytes. The historical chain rejects the observed merge because three source hashes changed and five Java tests were added; no Java runtime source or admission guard is weakened."
   }
 }

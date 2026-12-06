@@ -15,6 +15,7 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-linear-list-index-bounds.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv'
   workflow_dispatch:
 
 permissions:
@@ -155,24 +156,25 @@ jobs:
           assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
           assert preview["status"] == "UNAPPROVED_DRY_RUN"
           assert current["status"] == "PASS"
-          assert current["expected"] == current["observed"] == 2215
-          assert current["declared_java"] == 2209
-          assert len(current["source_receipt_chain"]) == 17
-          assert current["source_receipt_chain"][-5:] == [
+          assert current["expected"] == current["observed"] == 2220
+          assert current["declared_java"] == 2214
+          assert len(current["source_receipt_chain"]) == 18
+          assert current["source_receipt_chain"][-6:] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
               "include_conditional_remove_classfile_successor",
               "include_linear_list_index_bounds_successor",
+              "include_current_source_custody_successor_20261206",
           ]
           assert current["source_set_successor_current"] == packet["source_set_successor_current"]
-          assert current["source_set_successor_current"] == "linear_list_index_bounds_successor"
-          assert current["composed_manifest_sha256"] == packet["linear_list_index_bounds_successor"]["resulting_composed_manifest_sha256"]
-          assert current["composed_manifest_sha256"] == "0bbdca57985fcd9a567bd83f92055c066411f922c7e504490fd021c7c75d4625"
+          assert current["source_set_successor_current"] == "current_source_custody_successor_20261206"
+          assert current["composed_manifest_sha256"] == packet["current_source_custody_successor_20261206"]["resulting_composed_manifest_sha256"]
+          assert current["composed_manifest_sha256"] == "2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
-                "currentSourceRows=2215 currentJavaSources=2209 installedAcceptance=HOLD")
+                "currentSourceRows=2220 currentJavaSources=2214 installedAcceptance=HOLD")
           PY
           sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal

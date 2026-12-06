@@ -119,7 +119,7 @@ public class ExecutorProgressCaptureValidation {
             }
 
             @Override
-            public void execute(Runnable command, ProgressMonitor monitor) {
+            public void executeMonitored(Runnable command, ProgressMonitor monitor) {
                 monitoredCalls[0]++;
                 check(command == task, "monitored override received a different task");
                 check(monitor == captured, "monitored override received a different monitor");
@@ -293,7 +293,7 @@ public class ExecutorProgressCaptureValidation {
         }
 
         @Override
-        public void execute(Runnable command, ProgressMonitor monitor) {
+        public void executeMonitored(Runnable command, ProgressMonitor monitor) {
             monitoredCalls++;
             throw new AssertionError("unexpected monitored execute call");
         }

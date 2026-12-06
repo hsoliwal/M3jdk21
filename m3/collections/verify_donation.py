@@ -7,6 +7,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: seal the master source set (2026-10-31) as a transition-receipt successor after the superset seal, through one shared transition atom.
 # Modified 2026 by Hitesh Soliwal and contributors: seal the installed sources changed or added after the 2026-11-25 custody receipt as an exact transition-receipt successor (2026-12-05).
 # Modified 2026 by Hitesh Soliwal and contributors: seal the LinearList index-bounds regression test as a transition-receipt successor after the conditional-remove successor.
+# Modified 2026 by Hitesh Soliwal and contributors: preserve the LinearList chain and seal the eight reviewed master-source transitions observed in the December 6 merge audit.
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -529,12 +530,30 @@ def include_linear_list_index_bounds_successor(previous_rows, receipt=_LINEAR_LI
                                     *_LINEAR_LIST_INDEX_BOUNDS_SEAL[1:])
 
 
+# Exact eight-transition successor for the reviewed master refinements and tests.
+# Earlier receipts and admission behavior stay unchanged; source custody is not runtime proof.
+_CUSTODY_20261206_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv'
+_CUSTODY_20261206_SEAL = (
+    _CUSTODY_20261206_RECEIPT,
+    'c84301f9dccd6aa17025441fda9de3ea5373503a3169adc0854be1f26278c040',
+    '0bbdca57985fcd9a567bd83f92055c066411f922c7e504490fd021c7c75d4625',
+    8, 2220, 2214,
+)
+
+
+def include_current_source_custody_successor_20261206(previous_rows, receipt=_CUSTODY_20261206_RECEIPT):
+    """Admit eight reviewed master transitions over the exact LinearList index-bounds result."""
+    return admit_source_transitions(previous_rows, 'Current source custody 20261206', receipt,
+                                    *_CUSTODY_20261206_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
     'conditional_remove_classfile_successor': _CONDITIONAL_REMOVE_SEAL,
     'linear_list_set_bounds_successor': _LINEAR_LIST_BOUNDS_SEAL,
     'linear_list_index_bounds_successor': _LINEAR_LIST_INDEX_BOUNDS_SEAL,
+    'current_source_custody_successor_20261206': _CUSTODY_20261206_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -779,6 +798,7 @@ def main():
     rows = include_linear_list_set_bounds_successor(rows)
     rows = include_conditional_remove_classfile_successor(rows)
     rows = include_linear_list_index_bounds_successor(rows)
+    rows = include_current_source_custody_successor_20261206(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
