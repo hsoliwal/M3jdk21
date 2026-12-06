@@ -31,7 +31,7 @@ public final class IntRingDeque {
     public IntRingDeque() { this(8); }
     public IntRingDeque(int expectedSize) {
         if (expectedSize < 0 || expectedSize > (1 << 30)) throw new IllegalArgumentException("expectedSize");
-        int capacity = 2; while (capacity < expectedSize) capacity <<= 1;
+        int capacity = 2; if (capacity < expectedSize) capacity = Integer.highestOneBit(expectedSize - 1) << 1;
         elements = new int[capacity];
     }
     public int size() { return size; }
