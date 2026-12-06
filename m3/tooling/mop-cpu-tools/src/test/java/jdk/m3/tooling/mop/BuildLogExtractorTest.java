@@ -25,6 +25,23 @@ class BuildLogExtractorTest {
             "        undefinedCall();",
             "    }",
             "}", "");
+    private static final List<String> A06_EXCERPT = List.of(
+            "AiXChromeMlMultipass.java:18:12: compiler.warn.proc.messager: no comment",
+            "AiXChromeMlMultipass.java:19:16: compiler.warn.proc.messager: no comment",
+            "InventorySnapshot.java:58:16: compiler.warn.proc.messager: no comment",
+            "InventorySnapshot.java:59:36: compiler.warn.proc.messager: no comment",
+            "InventorySnapshot.java:61:40: compiler.warn.proc.messager: no comment",
+            "InventorySnapshot.java:66:36: compiler.err.proc.messager: malformed HTML",
+            "InventorySnapshot.java:67:36: compiler.warn.proc.messager: no @param for namespace",
+            "InventorySnapshot.java:67:36: compiler.warn.proc.messager: no @param for prefix",
+            "InventorySnapshot.java:67:36: compiler.warn.proc.messager: no @param for family",
+            "TextInventoryCell.java:20:12: compiler.warn.proc.messager: no comment",
+            "LuhnSummary.java:29:26: compiler.warn.proc.messager: no @param for text",
+            "LuhnSummary.java:29:26: compiler.warn.proc.messager: no @param for maxSentences",
+            "LuhnSummary.java:29:26: compiler.warn.proc.messager: no @return",
+            "module-info.java:4:11: compiler.warn.poor.choice.for.module.name: m3",
+            "1 error",
+            "719 warnings", "");
 
     private final BuildLogExtractor extractor = new BuildLogExtractor();
 
@@ -42,6 +59,64 @@ class BuildLogExtractorTest {
         assertEquals(List.of(3, 5), errors.stream().map(BuildIssue::line).toList());
         assertTrue(errors.stream().allMatch(i -> i.tool().equals("javac") && i.file().endsWith("Broken.java")));
         assertEquals(List.of("incompatible-types", "cannot-find-symbol"), errors.stream().map(BuildIssue::rule).toList());
+    }
+
+    @Test
+    void realRawDiagnosticsJavacLogYieldsTwoOfTwoErrorsWithKeys(@TempDir Path dir) throws IOException {
+        Path source = Files.writeString(dir.resolve("Broken.java"), BROKEN);
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        ToolProvider.getSystemJavaCompiler().run(null, null, err, "-XDrawDiagnostics", "-d", dir.toString(),
+                source.toString());
+        String log = err.toString(StandardCharsets.UTF_8);
+        List<BuildIssue> errors = extractor.extract("raw.log", log).stream()
+                .filter(i -> i.severity() == Severity.ERROR).toList();
+        assertEquals(2, errors.size(), log);
+        assertEquals(List.of(3, 5), errors.stream().map(BuildIssue::line).toList());
+        assertTrue(errors.stream().allMatch(i -> i.tool().equals("javac") && i.column() > 0
+                && i.file().endsWith("Broken.java") && i.rule().startsWith("compiler.err.")), log);
+    }
+
+    /** Lines 1-2, 476-482 and 716-722 of the raw javac log over jdk.m3.llm (lint-replay A06.log), CRLF kept. */
+    @Test
+    void rawDiagnosticsExcerptOfRealLogKeepsKeysPositionsAndSeverities() {
+        List<BuildIssue> issues = extractor.extract("A06.log", String.join("\r\n", A06_EXCERPT));
+        assertEquals(14, issues.size());
+        assertEquals(List.of("InventorySnapshot.java\t66\t36\tcompiler.err.proc.messager\tmalformed HTML"),
+                issues.stream().filter(i -> i.severity() == Severity.ERROR).map(BuildLogExtractorTest::position)
+                        .toList());
+        assertEquals(13, issues.stream().filter(i -> i.severity() == Severity.WARNING).count());
+        assertEquals("module-info.java\t4\t11\tcompiler.warn.poor.choice.for.module.name\tm3",
+                position(issues.get(13)));
+    }
+
+    @Test
+    void rawDiagnosticsPositionLessAndKeyOnlyForms() {
+        assertIssue("- compiler.note.deprecated.filename: Foo.java", "javac", "", 0, 0,
+                "compiler.note.deprecated.filename", Severity.INFO);
+        assertIssue("- compiler.warn.option.obsolete.source: 8", "javac", "", 0, 0,
+                "compiler.warn.option.obsolete.source", Severity.WARNING);
+        assertIssue("- compiler.note.unchecked.recompile", "javac", "", 0, 0, "compiler.note.unchecked.recompile",
+                Severity.INFO);
+        assertIssue("- compiler.misc.count.warn: 2", "javac", "", 0, 0, "compiler.misc.count.warn", Severity.INFO);
+        assertIssue("Old.class:-:-: compiler.warn.future.attr: Record, 60, 0, Old.class", "javac", "Old.class", 0, 0,
+                "compiler.warn.future.attr", Severity.WARNING);
+        assertEquals("", extractor.extract("t.log", "- compiler.note.unchecked.recompile").get(0).message());
+    }
+
+    @Test
+    void rawDiagnosticsLocatedFormsKeepFullKeyAndDocLintSubKey() {
+        assertIssue("D:\\w\\src\\Foo.java:12:5: compiler.err.cant.resolve.location: kindname.class, Missing, , , "
+                + "(compiler.misc.location: kindname.class, Foo, null)", "javac", "D:\\w\\src\\Foo.java", 12, 5,
+                "compiler.err.cant.resolve.location", Severity.ERROR);
+        assertIssue("p/T.java:3:1: compiler.warn.proc.messager: no comment", "javac", "p/T.java", 3, 1,
+                "compiler.warn.proc.messager", Severity.WARNING);
+        assertIssue("T.java:5:9: compiler.warn.proc.messager: message file broken: code=dc.missing.comment", "javac",
+                "T.java", 5, 9, "compiler.warn.proc.messager/dc.missing.comment", Severity.WARNING);
+        assertIssue("T.java:7:4: compiler.err.proc.messager: dc.tag.unknown: @foo", "javac", "T.java", 7, 4,
+                "compiler.err.proc.messager/dc.tag.unknown", Severity.ERROR);
+        assertEquals("kindname.class, Missing, , , (compiler.misc.location: kindname.class, Foo, null)",
+                extractor.extract("t.log", "Foo.java:12:5: compiler.err.cant.resolve.location: kindname.class, "
+                        + "Missing, , , (compiler.misc.location: kindname.class, Foo, null)").get(0).message());
     }
 
     @Test
@@ -118,6 +193,11 @@ class BuildLogExtractorTest {
         List<String> lines = Files.readAllLines(out);
         assertEquals(BuildIssue.HEADER, lines.get(0));
         assertEquals(log + "\tERROR\tjavac\tFoo.java\t9\t\tx-value\tx value", lines.get(1));
+    }
+
+    private static String position(BuildIssue i) {
+        return String.join("\t", i.file(), Integer.toString(i.line()), Integer.toString(i.column()), i.rule(),
+                i.message());
     }
 
     private void assertIssue(String line, String tool, String file, int lineNo, int col, String rule, Severity sev) {

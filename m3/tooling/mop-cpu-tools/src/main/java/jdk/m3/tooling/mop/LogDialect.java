@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
  *   <caption>Dialects</caption>
  *   <tr><th>dialect</th><th>example</th></tr>
  *   <tr><td>javac</td><td>{@code Foo.java:42: error: cannot find symbol}</td></tr>
+ *   <tr><td>javac raw</td><td>{@code Foo.java:12:5: compiler.err.cant.resolve.location: ...},
+ *       {@code - compiler.note.deprecated.filename: Foo.java}</td></tr>
  *   <tr><td>Maven</td><td>{@code [ERROR] Bar.java:[10,5] ';' expected}</td></tr>
  *   <tr><td>Checkstyle</td><td>{@code [WARN] Baz.java:3:1: Missing Javadoc [MissingJavadoc]}</td></tr>
  *   <tr><td>PMD</td><td>{@code Qux.java:15: Avoid unused imports}</td></tr>
@@ -44,6 +46,14 @@ public enum LogDialect {
             + "resolved.*)$", Severity.ERROR, "plugin-unresolved"),
     /** javac: {@code path.java:line: error|warning: message}. */
     JAVAC("javac", "^(?<file>.+?\\.java):(?<line>\\d+): (?<sev>error|warning): (?<msg>.*)$", Severity.ERROR, ""),
+    /**
+     * javac {@code -XDrawDiagnostics}: {@code path:line:col: compiler.err.key: args}, {@code path:-:-: key} for class
+     * files, and position-less {@code - compiler.note.key[: args]}. The rule is the full diagnostic key;
+     * {@code compiler.err} is an error, {@code compiler.warn} a warning, {@code compiler.note} and
+     * {@code compiler.misc} are {@link Severity#INFO}.
+     */
+    JAVAC_RAW("javac", "^(?:-|(?<file>.+?):(?:(?<line>\\d+):(?<col>\\d+)|-:-):)\\s+(?<rule>compiler\\."
+            + "(?:(?<sev>err|warn)|note|misc)\\.[\\w.]+)(?::\\s*(?<msg>.*))?$", Severity.INFO, ""),
     /** gcc and clang: {@code path:line:col: severity: message [-Wflag]}. */
     GCC("gcc", "^(?<file>.+?\\.(?:c|cc|cpp|cxx|c\\+\\+|h|hh|hpp|hxx|inl|m|mm)):(?<line>\\d+):(?<col>\\d+): "
             + "(?<sev>fatal error|error|warning|note): (?<msg>.*?)(?: \\[(?<rule>-W[^\\]]+)\\])?$", Severity.ERROR, ""),

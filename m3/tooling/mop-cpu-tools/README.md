@@ -9,7 +9,7 @@ dependencies, and JUnit is test-scoped only. The design rows are in [`DESIGN.tsv
 
 | Tool (`java -jar … <tool>`) | Class | Purpose |
 |---|---|---|
-| `bllse` | `BuildLogExtractor` | Structured diagnostics from javac, Maven, gcc/clang, MSVC, Checkstyle, PMD, SpotBugs, ESLint and location-less failures |
+| `bllse` | `BuildLogExtractor` | Structured diagnostics from javac (plain and `-XDrawDiagnostics`), Maven, gcc/clang, MSVC, Checkstyle, PMD, SpotBugs, ESLint and location-less failures |
 | `census` | `PatternCensus` | Rule-table regex census over a source tree, with M3 / UPSTREAM / VENDORED owner counts |
 | `evaluate` | `CandidateEvaluation` | Exhaustive differential evaluation of hand-rolled idioms against canonical JDK candidates |
 | `chain` | `ContextChainLedger` | Zex69 context-chain ledger over lane slots |
@@ -40,6 +40,9 @@ and a note is printed. Nothing is exported at compile time, because `javac --rel
   `error: invalid flag`, `error: file not found`, `[ERROR] Failed to execute goal`, `[ERROR] Plugin … could not be
   resolved`, `BUILD FAILURE`) become records
   with an empty file, line and column, plus a rule id. A rule the tool printed wins. Next comes a javac lint key,
+  Raw javac diagnostics (`-XDrawDiagnostics`) keep the full key as the rule (`compiler.err.cant.resolve.location`;
+  doclint `compiler.warn.proc.messager` gets `/dc.*` when the message names a `dc.*` key); `compiler.err` is ERROR,
+  `compiler.warn` WARNING, `compiler.note`/`compiler.misc` INFO, and `- compiler.…` lines are location-less.
   then the dialect's fixed rule, then a slug of the message head. Deduplication uses `(file, line, rule)`;
   location-less records use `(log, rule, message)` instead. Claim: extraction is a pure function of the log bytes.
   Limit: dialect coverage is the table in `LogDialect`. In ESLint's compact form, the last word is taken as the rule.
