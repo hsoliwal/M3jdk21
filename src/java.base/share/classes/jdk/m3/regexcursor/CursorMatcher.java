@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.regex.Matcher;
 
 /**
- * Thread-confined matcher of one {@link M3CursorRegex} over one {@link M3ChunkCursor}.
+ * Thread-confined matcher of one {@link CursorRegex} over one {@link ChunkCursor}.
  *
  * <p>Mirrors the {@code java.util.regex.Matcher} contract for {@code find()},
  * {@code find(int)}, {@code matches()}, {@code lookingAt()}, {@code start/end(group)} and the
