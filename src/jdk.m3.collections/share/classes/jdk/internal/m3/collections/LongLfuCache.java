@@ -194,6 +194,7 @@ public final class LongLfuCache {
 
     public void clear() {
         if (size == 0 && occupiedCount == 0) {
+            evictions = 0;
             return;
         }
         Arrays.fill(keys, 0L);
