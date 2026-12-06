@@ -322,7 +322,7 @@ public final class SparseExtents {
 
 	private long deltaPrefix (int entries) {
 		long sum = 0;
-		for (int i = entries; i > 0; i -= i & -i) sum += tree [i];
+		for (int i = entries; i > 0; i -= Integer.lowestOneBit(i)) sum += tree [i];
 		return sum;
 	}
 
@@ -331,7 +331,7 @@ public final class SparseExtents {
 		if (delta == 0) return;
 		for (int i = slot + 1; i <= measured;) {
 			tree [i] += delta;
-			int step = i & -i;
+			int step = Integer.lowestOneBit(i);
 			if (step > measured - i) break;
 			i += step;
 		}
@@ -346,7 +346,7 @@ public final class SparseExtents {
 		Arrays.fill (tree, 0, measured + 1, 0L);
 		for (int i = 1; i <= measured; i++) {
 			tree [i] += (long) extents [i - 1] - estimate;
-			int step = i & -i;
+			int step = Integer.lowestOneBit(i);
 			if (step <= measured - i) tree [i + step] += tree [i];
 		}
 	}
