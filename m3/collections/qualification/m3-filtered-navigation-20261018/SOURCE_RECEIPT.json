@@ -1902,5 +1902,465 @@
     "packaged_legal_resources_verified": 47,
     "evidence": "evidence/owning/RESULTS.json",
     "hosted_workflow_status": "NOT_YET_RUN_FOR_THIS_DRAFT"
+  },
+  "mirror_successor_current": "mirror_source_successor_20261205",
+  "mirror_source_successor_20261205": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "m3/collections/qualification/m3-filtered-navigation-20261018/mirror-source-successor-20261205.tsv",
+    "successor_receipt_sha256": "ab0baa28aa19194b8eea1ad1bb543080d946b8ebb2ada399725d79fc8b11e9be",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_manifest": "mirror_files",
+    "inherited_mirror_map_sha256": "71a1da693687cae12288199db9ba2f3867389afade2d3ac79d89dae3a1ff1fcb",
+    "inherited_rows": 161,
+    "successor_rows": 18,
+    "refined_rows": 18,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 161,
+    "predecessor_successor": null,
+    "inherited_fields_unchanged": "mirror_files, mirror_map_sha256 and qualified_target_outputs above remain the 2026-10-18 record, byte for byte",
+    "historical_baseline_commit": "2f2beb2eff7a88f1f7c0012fd17a78a6f0a00b49",
+    "current_source_commit": "1783e0521abb2d7f0248275c2e3f6452ddb0525a",
+    "canonical_recipe_repository": "hsoliwal/com.synexia",
+    "canonical_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-pr3508-seals-20261205",
+    "source_changes": [
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/evidence/recipe/sdk-results/.github/workflows/m3-filtered-bounded-current-20261018.yml",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+        "origin_parent_blob": "09a5e60fe10d5b25e3da4434356239ea2a7cda97",
+        "origin_blob": "55a8a2719da25a28292f8f190ef035697b332442",
+        "sealed_by": "no ledger row; reconstruction only",
+        "final_received_git_blob_sha1": "55a8a2719da25a28292f8f190ef035697b332442",
+        "final_received_size": 4364,
+        "commits": [
+          {
+            "commit": "d64d47f5e063308aeaa6a8cee09d065a5dd49f92",
+            "date": "2026-10-31",
+            "subject": "JDK naming: reseal pins after the rename (recipe JDK_NAMING_RESEAL)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/AUTHORING_WITNESSES/wrapper-baseline-api.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "baa7b04fd85a2457760b149d6f57154b02272f2c",
+        "origin_blob": "e89dfa111b975488257c5ea2349f1ffb970a4a83",
+        "sealed_by": "no ledger row; reconstruction only",
+        "final_received_git_blob_sha1": "e89dfa111b975488257c5ea2349f1ffb970a4a83",
+        "final_received_size": 1408,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/AUTHORING_WITNESSES/wrapper-candidate-api.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "baa7b04fd85a2457760b149d6f57154b02272f2c",
+        "origin_blob": "e89dfa111b975488257c5ea2349f1ffb970a4a83",
+        "sealed_by": "no ledger row; reconstruction only",
+        "final_received_git_blob_sha1": "e89dfa111b975488257c5ea2349f1ffb970a4a83",
+        "final_received_size": 1408,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/ENGINE_EFFECTIVE.tsv",
+        "transition": "REFINED",
+        "class": "ADDITIVE_EPOCH_SUCCESSOR",
+        "reconstruction": "epoch-1 records equal the inherited rows; epoch-2 rows equal e579ea6c0262",
+        "final_received_git_blob_sha1": "bf45a0d8ee98f603230ce34dabc525083ee2c556",
+        "final_received_size": 2202,
+        "commits": [
+          {
+            "commit": "e579ea6c0262c39b41f5c1a143803412576f6543",
+            "date": "2026-12-02",
+            "subject": "Repair filtered-navigation naming seals from qualified Synexia results",
+            "effect": "historical rows replaced in place (superseded here by inactive epoch-1 records)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0005-M3FilteredViews.java.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "daf4c3fd49bea80e81df43ee0f50dca377eed65d",
+        "origin_blob": "0dc81a7c9eb31267d2e58492f12eebaece982fa1",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "0dc81a7c9eb31267d2e58492f12eebaece982fa1",
+        "final_received_size": 31592,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0006-M3IndexPathMasks.java.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "1e77b2027aa008aa8aebfeaf4b00a5bb89e5b7bf",
+        "origin_blob": "c7b5926979152cc72fe3121e8436a1dcf9762b40",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "c7b5926979152cc72fe3121e8436a1dcf9762b40",
+        "final_received_size": 13942,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0007-M3FilteredNavigationReconciliationContract.java.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "dcc512d8b39199cc8c4492179a140ea132bb2680",
+        "origin_blob": "44e0118bd4835d4a2f972a82577fabd116f69add",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "44e0118bd4835d4a2f972a82577fabd116f69add",
+        "final_received_size": 24121,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0008-M3FilteredNavigationReconciliationTest.java.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "6197b82f2edc3fa490af254fc5305bd6bb226a58",
+        "origin_blob": "0b11f8fd06c754fef3c126b1eff64432c1f3a7e4",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "0b11f8fd06c754fef3c126b1eff64432c1f3a7e4",
+        "final_received_size": 673,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0009-M3IndexPathMasksAliasContract.java.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "932f0ca6599707f24ddd60adf051d1e6cf6d642e",
+        "origin_blob": "4bccc64fc6b75f57a800bbccd4bbd0fb322f44f7",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "4bccc64fc6b75f57a800bbccd4bbd0fb322f44f7",
+        "final_received_size": 11368,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv",
+        "transition": "REFINED",
+        "class": "ADDITIVE_EPOCH_SUCCESSOR",
+        "reconstruction": "epoch-1 records equal the inherited rows; epoch-2 rows equal e579ea6c0262",
+        "final_received_git_blob_sha1": "cce175aeb0f638ceabe6f13d2ef64c9c236c8389",
+        "final_received_size": 2935,
+        "commits": [
+          {
+            "commit": "e579ea6c0262c39b41f5c1a143803412576f6543",
+            "date": "2026-12-02",
+            "subject": "Repair filtered-navigation naming seals from qualified Synexia results",
+            "effect": "historical rows replaced in place (superseded here by inactive epoch-1 records)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0001-m3-filtered-bounded-current-20261018.yml.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "09a5e60fe10d5b25e3da4434356239ea2a7cda97",
+        "origin_blob": "b1af6c9a1d2ae1a6bfb1582658788dc089b977d3",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "b1af6c9a1d2ae1a6bfb1582658788dc089b977d3",
+        "final_received_size": 4364,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0003-pom.xml.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "7d7cde2576dd312a1ce558c805bc8a73c3215c81",
+        "origin_blob": "2a8577635e9e22a48fa995f3c0a5d252c54106ab",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "2a8577635e9e22a48fa995f3c0a5d252c54106ab",
+        "final_received_size": 8164,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/0004-verify.py.txt",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "5cdd3b3b0674c2a11a0fdbef1a1cca5ea40afc8b",
+        "origin_blob": "206d80d660eacdd5739a708cdc2604a102903e75",
+        "sealed_by": "epoch-2 active manifest row",
+        "final_received_git_blob_sha1": "206d80d660eacdd5739a708cdc2604a102903e75",
+        "final_received_size": 7486,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv",
+        "transition": "REFINED",
+        "class": "ADDITIVE_EPOCH_SUCCESSOR",
+        "reconstruction": "epoch-1 records equal the inherited rows; epoch-2 rows equal e579ea6c0262",
+        "final_received_git_blob_sha1": "5ba1fa0769f46e26ba80596a4ee650022f70bfe1",
+        "final_received_size": 2236,
+        "commits": [
+          {
+            "commit": "e579ea6c0262c39b41f5c1a143803412576f6543",
+            "date": "2026-12-02",
+            "subject": "Repair filtered-navigation naming seals from qualified Synexia results",
+            "effect": "historical rows replaced in place (superseded here by inactive epoch-1 records)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/sdk-owner/src/main/java/jdk/internal/m3/rewrite/M3EditScope.java",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "274360816db1e44a2f1796a3bc5cdeff6b0ce6db",
+        "origin_blob": "574d0c7815a9d16bd114fdad4071909d63981221",
+        "sealed_by": "epoch-2 active ENGINE_EFFECTIVE row",
+        "final_received_git_blob_sha1": "574d0c7815a9d16bd114fdad4071909d63981221",
+        "final_received_size": 1056,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/sdk-owner/src/main/java/jdk/internal/m3/rewrite/M3HashPinnedJavaSnapshotRecipe.java",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "PURE_INVERSE_NAMING",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "3bdeeaea9a212fe0c7d1f544510f87c4cd49eb40",
+        "origin_blob": "f8333d24cf245d1d549ab7e1c2d4799adf5aa719",
+        "sealed_by": "epoch-2 active ENGINE_EFFECTIVE row",
+        "final_received_git_blob_sha1": "f8333d24cf245d1d549ab7e1c2d4799adf5aa719",
+        "final_received_size": 31193,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/sdk-owner/src/main/java/jdk/internal/m3/rewrite/M3HashPinnedTextSnapshotRecipe.java",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "INVERSE_NAMING_WITH_OWNER_MODULE_PATHS",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "9d0788d3717e017d58345c5c3e62022c2915a3c8",
+        "origin_blob": "ed73fd7271f51e975feb77be46147cd051b7bb76",
+        "sealed_by": "epoch-2 active ENGINE_EFFECTIVE row",
+        "final_received_git_blob_sha1": "ed73fd7271f51e975feb77be46147cd051b7bb76",
+        "final_received_size": 18013,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/sdk-owner/src/main/java/jdk/internal/m3/rewrite/M3ScopeInference.java",
+        "transition": "REFINED",
+        "class": "JDK_NAMING_RESPELLING",
+        "reconstruction": "INVERSE_NAMING_WITH_OWNER_MODULE_PATHS",
+        "origin_parent_commit": "06495fea41572b2f166aa8b9229f0eff79ae49c5",
+        "origin_parent_blob": "d24729950508857280ea1b56d4e930f05137ec85",
+        "origin_blob": "043a87239313ba3239fd04b216b359e4a6368a3b",
+        "sealed_by": "epoch-2 active ENGINE_EFFECTIVE row",
+        "final_received_git_blob_sha1": "043a87239313ba3239fd04b216b359e4a6368a3b",
+        "final_received_size": 7663,
+        "commits": [
+          {
+            "commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+            "date": "2026-10-31",
+            "subject": "JDK naming: rename every Synexia name to JDK naming (recipe JDK_NAMING_RENAME)"
+          }
+        ]
+      }
+    ],
+    "unreconciled_mirror_drift": [
+      {
+        "target_path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/pom.xml",
+        "inherited_sha256": "4c90faaa9e64aebeeba14fb2196731c6334293781d0fdcafbf190f2f5662eb7d",
+        "observed_sha256": "ba192902ffce2be33fc76d61d4c93d7762115868298fa7ca0ef88f609e79eb72",
+        "inherited_git_blob_sha1": "dcef27169f58ba2acb4811dde97c3530c6e3dcc2",
+        "observed_git_blob_sha1": "c47f5dbb51c8f2141f6c1816ad9daea9dc40f677",
+        "blob_at_06495fea4157": "f49022cad6b80aa0f98174af8395ed13103a52f9",
+        "blob_at_fe35ea988411": "79e56ae05bdefc482c5752934fb99cb1ae6402ef",
+        "blob_at_d64d47f5e063": "79e56ae05bdefc482c5752934fb99cb1ae6402ef",
+        "disposition": "PROOF_REQUIRED",
+        "reason": "not reconstructable by inverting the recorded fe35ea98 spellings (also reformatted); outside the files changed by e579ea6c and this successor; needs its own reviewed successor"
+      }
+    ],
+    "qualified_target_outputs_successor": [
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/M3FilteredViews.java",
+        "preimage_sha256": "e8a722cec3cdad01ce127936936f7c9928f094658e075aa9d1d89077e6eb7199",
+        "inherited_sha256": "4213ae2302fca4a9e5044185104ae43a8829e4f2d3dbbd6422cff1b53fe713e9",
+        "successor_sha256": "cf6ed3c9c31a9179b40a23b280fee4009cd5363c928ebd21ebfb0b936a4b40a7",
+        "successor_size": 31592,
+        "successor_git_blob_sha1": "0dc81a7c9eb31267d2e58492f12eebaece982fa1",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "ABSENT_MOVED_BY_LATER_COMMITS"
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/M3IndexPathMasks.java",
+        "preimage_sha256": "d0515af261429f4f2c959c87a4c0588093612746c4f95e4927570880778ca8ef",
+        "inherited_sha256": "33b894d2b4c9f89a0244023737d49645d54cbcb1b388a0956e475567fdd4a577",
+        "successor_sha256": "d7f287c7e28c6b4f64f19933d9bbf9d45531620f9c4a4cad6192d0a8dcc2bc08",
+        "successor_size": 13942,
+        "successor_git_blob_sha1": "c7b5926979152cc72fe3121e8436a1dcf9762b40",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "ABSENT_MOVED_BY_LATER_COMMITS"
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/M3FilteredNavigationReconciliationContract.java",
+        "preimage_sha256": "ABSENT",
+        "inherited_sha256": "2cde685da95319bca841ae3c95fb73e3ea4776177a78046d96b79033545dfc2d",
+        "successor_sha256": "6200184e96e50de230bae5dbdb6a036cb9fd38af83a44b0f58cc61f38d0b9ad9",
+        "successor_size": 24121,
+        "successor_git_blob_sha1": "44e0118bd4835d4a2f972a82577fabd116f69add",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "ABSENT_MOVED_BY_LATER_COMMITS"
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/M3FilteredNavigationReconciliationTest.java",
+        "preimage_sha256": "ABSENT",
+        "inherited_sha256": "fb79c68bdb9f59b91e5cc69e8ebc27963a2a50236b7ddf9d8f139615ad9033b7",
+        "successor_sha256": "19102002fde5219497ff050efbf6fabe45ac305f59f1656ccee5032b2a8d147c",
+        "successor_size": 673,
+        "successor_git_blob_sha1": "0b11f8fd06c754fef3c126b1eff64432c1f3a7e4",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "ABSENT_MOVED_BY_LATER_COMMITS"
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/M3IndexPathMasksAliasContract.java",
+        "preimage_sha256": "ABSENT",
+        "inherited_sha256": "0775d6002cc1d34aa76049518c40e5bfbcdd10d9c25d06930b0d0b212f01552f",
+        "successor_sha256": "620a306f1cf80d0cf2fc8e5e7c78b31847e3f8bea024ca83e413da57da9b8225",
+        "successor_size": 11368,
+        "successor_git_blob_sha1": "4bccc64fc6b75f57a800bbccd4bbd0fb322f44f7",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "ABSENT_MOVED_BY_LATER_COMMITS"
+      },
+      {
+        "path": ".github/workflows/m3-filtered-bounded-current-20261018.yml",
+        "preimage_sha256": "1b6dfb14061d668920a0bee5fc0cd78e6f1c80a3bbb350a0591805fce95c90a8",
+        "inherited_sha256": "ced5c2d7a3d042fc85b2eb78eecf48192193507c3c958c0526263cf4ebe7dff0",
+        "successor_sha256": "6648f06c746bb617d87d7d35b1af37d03a085f3fb47a51c83b55ddb4be5df1ae",
+        "successor_size": 4364,
+        "successor_git_blob_sha1": "b1af6c9a1d2ae1a6bfb1582658788dc089b977d3",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "PRESENT"
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/runtime/pom.xml",
+        "preimage_sha256": "ABSENT",
+        "inherited_sha256": "c8a9d47d33eba3efb07aaf031b75bf38f61645ac6f0fbc9d182493825d1266e3",
+        "successor_sha256": "3ef7281c18f2362af5204756e2c620c4cedaf8f6cbbcb0afeadae720d7850deb",
+        "successor_size": 8164,
+        "successor_git_blob_sha1": "2a8577635e9e22a48fa995f3c0a5d252c54106ab",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "PRESENT"
+      },
+      {
+        "path": "m3/collections/qualification/m3-filtered-navigation-20261018/runtime/verify.py",
+        "preimage_sha256": "ABSENT",
+        "inherited_sha256": "de8992d562b1038c8745df63f2dc41fd4b0160159983d454b1f7ecb597dfcc47",
+        "successor_sha256": "b0c0b9c68bbe484514b19988e7336be2d8b9b7938398d42fd9519cfffe8cfe1b",
+        "successor_size": 7486,
+        "successor_git_blob_sha1": "206d80d660eacdd5739a708cdc2604a102903e75",
+        "sealed_by": "epoch-2 active manifest row",
+        "delivered_tree_presence_at_1783e0521abb": "PRESENT"
+      }
+    ],
+    "current_evolved_owner_gate": "HOLD_PRE_EXISTING_SOURCE_DRIFT: the current-epoch custody block of m3-filtered-bounded-current-20261018 pins moved or renamed product paths and a stale runtime/pom.xml blob; not resealed here",
+    "promotion_allowed": false
   }
 }
