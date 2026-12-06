@@ -45,6 +45,131 @@ public final class PyMath {
         return Math.floorMod(a, b);
     }
 
+    /** @return {@code a // b} for floats (CPython {@code float_floor_div}) */
+    public static double floordiv(double a, double b) {
+        if (b == 0.0) {
+            throw PyError.of("ZeroDivisionError", "float floor division by zero");
+        }
+        return divmod(a, b)[0];
+    }
+
+    /** @return {@code a % b} for floats (sign of the divisor, CPython {@code float_rem}) */
+    public static double mod(double a, double b) {
+        if (b == 0.0) {
+            throw PyError.of("ZeroDivisionError", "float modulo by zero");
+        }
+        return divmod(a, b)[1];
+    }
+
+    /** CPython {@code _float_div_mod}: {floordiv, mod}. */
+    private static double[] divmod(double vx, double wx) {
+        double mod = vx % wx;
+        double div = (vx - mod) / wx;
+        if (mod != 0.0) {
+            if ((wx < 0) != (mod < 0)) {
+                mod += wx;
+                div -= 1.0;
+            }
+        } else {
+            mod = Math.copySign(0.0, wx);
+        }
+        double floordiv;
+        if (div != 0.0) {
+            floordiv = Math.floor(div);
+            if (div - floordiv > 0.5) {
+                floordiv += 1.0;
+            }
+        } else {
+            floordiv = Math.copySign(0.0, vx / wx);
+        }
+        return new double[] {floordiv, mod};
+    }
+
+    /** @return {@code a ** b} for ints ({@code b >= 0}: exact int; negative: float) */
+    public static long ipow(long a, long b) {
+        if (b < 0) {
+            return Py.residue("int ** negative int (float result)");
+        }
+        return java.math.BigInteger.valueOf(a).pow(Math.toIntExact(b)).longValueExact();
+    }
+
+    /** @return {@code a ** b} for floats (C {@code pow} with CPython's error checks) */
+    public static double pow(double a, double b) {
+        if (a == 0.0 && b < 0.0 && Double.isFinite(b)) {
+            throw PyError.of("ZeroDivisionError", "zero to a negative power");
+        }
+        if (a < 0.0 && Double.isFinite(a) && Double.isFinite(b) && b != Math.rint(b)) {
+            return Py.residue("negative float ** fractional (complex result)");
+        }
+        double r = Libm.platform().pow(a, b);
+        if (Double.isInfinite(r) && Double.isFinite(a) && Double.isFinite(b)) {
+            throw PyError.of("OverflowError", "(34, 'Result too large')");
+        }
+        return r;
+    }
+
+    /** @return {@code math.floor(x)} */
+    public static long floor(double x) {
+        return toInt(Math.floor(x));
+    }
+
+    /** @return {@code math.ceil(x)} */
+    public static long ceil(double x) {
+        return toInt(Math.ceil(x));
+    }
+
+    /** @return {@code int(x)} for a float (truncation) */
+    public static long trunc(double x) {
+        return toInt(x < 0 ? Math.ceil(x) : Math.floor(x));
+    }
+
+    private static long toInt(double r) {
+        if (Double.isNaN(r)) {
+            throw PyError.of("ValueError", "cannot convert float NaN to integer");
+        }
+        if (Double.isInfinite(r)) {
+            throw PyError.of("OverflowError", "cannot convert float infinity to integer");
+        }
+        if (r >= 0x1p63 || r < -0x1p63) {
+            return Py.residue("int beyond int64 (INT64_RANGE)");
+        }
+        return (long) r;
+    }
+
+    /** @return {@code math.log2(x)} */
+    public static double log2(double x) {
+        if (Double.isNaN(x) || x == Double.POSITIVE_INFINITY) {
+            return x;
+        }
+        if (x <= 0.0) {
+            throw PyError.of("ValueError", "expected a positive input");
+        }
+        return Libm.platform().log2(x);
+    }
+
+    /** @return {@code math.log10(x)} */
+    public static double log10(double x) {
+        if (Double.isNaN(x) || x == Double.POSITIVE_INFINITY) {
+            return x;
+        }
+        if (x <= 0.0) {
+            throw PyError.of("ValueError", "expected a positive input");
+        }
+        return Libm.platform().log10(x);
+    }
+
+    /** @return {@code math.isclose(a, b)} with the default tolerances */
+    public static boolean isclose(double a, double b) {
+        if (a == b) {
+            return true;
+        }
+        if (Double.isInfinite(a) || Double.isInfinite(b)) {
+            return false;
+        }
+        double diff = Math.abs(b - a);
+        return diff <= Math.abs(1e-09 * b) || diff <= Math.abs(1e-09 * a) || diff <= 0.0;
+    }
+
     /** @return {@code min(a, b)}: {@code b} only if {@code b < a} */
     public static double min(double a, double b) {
         return b < a ? b : a;

@@ -1,0 +1,3 @@
+drv_pattern_synthesis.pyast.json
+cpu_pattern_synthesis_compile.pyast.json
+cpu_pattern_catalog.pyast.json

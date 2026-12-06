@@ -4,13 +4,18 @@ package jdk.m3.tooling.py2java;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import jdk.m3.tooling.py2java.rt.PyColl;
 import jdk.m3.tooling.py2java.rt.PyError;
 import jdk.m3.tooling.py2java.rt.PyFloat;
+import jdk.m3.tooling.py2java.rt.PyFormat;
 import jdk.m3.tooling.py2java.rt.PyJson;
+import jdk.m3.tooling.py2java.rt.PyLib;
 import jdk.m3.tooling.py2java.rt.PyMath;
+import jdk.m3.tooling.py2java.rt.PyRandom;
 import jdk.m3.tooling.py2java.rt.PyRe;
 import jdk.m3.tooling.py2java.rt.PyStr;
 import org.junit.jupiter.api.Test;
@@ -39,6 +44,10 @@ class RuntimeSemanticsTest {
         assertEquals(List.of("a", "b"), PyStr.split(" a" + cp(0x3000) + "b" + cp(0x85)));
         assertEquals(2L, PyStr.len(cp(0x1f600) + "x"));
         assertEquals(-1, Integer.signum(PyStr.compare(cp(0xffff), cp(0x1f600))));
+        assertEquals("'a\\x85b\\u200bc" + cp(0x1f600) + "\\ud800'", PyStr.repr("a" + cp(0x85) + "b" + cp(0x200b) + "c"
+                + cp(0x1f600) + "\ud800"));
+        assertEquals("o", PyStr.slice("hello", -1L, Long.MAX_VALUE));
+        assertEquals("olleh", PyStr.slice("hello", Long.MIN_VALUE, Long.MAX_VALUE, -1L));
     }
 
     @Test
@@ -47,8 +56,9 @@ class RuntimeSemanticsTest {
         assertEquals(List.of(cafe, "1999"), PyRe.findall(PyRe.compile("\\w+"), cafe + ", 1999!"));
         assertEquals(List.of(cp(0x661, 0x662)), PyRe.findall(PyRe.compile("\\d+"), "x" + cp(0x661, 0x662) + "y"));
         assertEquals(List.of("ab", "cd"), PyRe.findall(PyRe.compile("[\"']([^\"']{2,})[\"']"), "'ab' \"cd\""));
-        assertEquals(List.of("a.", "b"), PyRe.split("(?<=[.!?])\\s+", "a." + cp(0xa0) + "b"));
-        assertEquals("a{1}\\{x", PyRe.translate("a{1}{x", false));
+        assertEquals(List.of("a.", "b"), PyRe.split(PyRe.compile("(?<=[.!?])\\s+"), "a." + cp(0xa0) + "b"));
+        assertEquals("a{1}\\{x", PyRe.translate("a{1}{x", false, new HashMap<>()));
+        assertEquals("b-a", PyRe.sub(PyRe.compile("(?P<x>a)-(b)"), "\\2-\\g<x>", "a-b"));
     }
 
     @Test
@@ -59,5 +69,39 @@ class RuntimeSemanticsTest {
         assertEquals("{\"k\": 1e-06}", dumps.dumps(Map.of("k", 1e-06)));
         assertThrows(PyError.class, () -> PyJson.loads("[1] x"));
         assertEquals(List.of("A", "a", cp(0xe9)), PyColl.sorted(List.of(cp(0xe9), "a", "A")));
+    }
+
+    @Test
+    void mersenneTwisterMatchesCpython() {
+        PyRandom r = new PyRandom(20261206L);
+        assertEquals(0.5946561979865989, r.random());
+        List<Long> xs = new ArrayList<>(List.of(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L));
+        r.shuffle(xs);
+        assertEquals(List.of(7L, 6L, 0L, 9L, 3L, 2L, 8L, 5L, 4L, 1L), xs);
+        assertEquals(82L, r.randint(1, 100));
+        assertEquals(0.8444218515250481, new PyRandom(0L).random());
+        assertEquals(0.6137037779936511, new PyRandom((1L << 40) + 7).random());
+    }
+
+    @Test
+    void formatSpecMatchesCpython() {
+        assertEquals("1,234.57", PyFormat.format(1234.5678, ",.2f"));
+        assertEquals("0.000123", PyFormat.format(0.000123, "g"));
+        assertEquals("1e+20", PyFormat.format(1e20, ".3g"));
+        assertEquals("-000.500", PyFormat.format(-0.5, "+08.3f"));
+        assertEquals("0xff", PyFormat.format(255L, "#x"));
+        assertEquals("  ab  ", PyFormat.format("ab", "^6"));
+        assertEquals("3.0", PyFormat.format(3.0, ""));
+        assertEquals("1.0", PyFormat.format(1.0, ".3"));
+        assertEquals("1.2346e+04", PyFormat.format(12345.678, "10.4e"));
+        assertEquals("25.0%", PyFormat.format(0.25, ".1%"));
+    }
+
+    @Test
+    void unicodeTablesAreCpythons() {
+        assertEquals(cp(0x53, 0x53), PyStr.upper(cp(0xdf)));
+        assertEquals("fi", PyLib.normalize("NFKC", cp(0xfb01)));
+        assertEquals(true, PyStr.isdigit(cp(0xb2)));
+        assertEquals(false, PyStr.isdecimal(cp(0xb2)));
     }
 }

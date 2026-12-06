@@ -45,6 +45,11 @@ public final class PySys {
         System.exit((int) code);
     }
 
+    /** {@code sys.exit(message)}: a non-int status prints the message to stderr and exits with 1. */
+    public static void exitWith(String message) {
+        throw PyError.of("SystemExit", message);
+    }
+
     /** {@code sys.stdout.reconfigure(encoding=...)}: errors become strict. */
     public static void stdoutReconfigure(String encoding) {
         String e = encoding.toLowerCase(Locale.ROOT).replace('_', '-');
@@ -101,9 +106,31 @@ public final class PySys {
         print(System.out, text);
     }
 
+    /** {@code print(text, end=end)}. */
+    public static void print(String text, String end) {
+        print(System.out, text, end);
+    }
+
+    /** {@code sys.stdout.write(text)}: returns the number of code points written. */
+    public static long write(String text) {
+        print(System.out, text, "");
+        return PyStr.len(text);
+    }
+
+    /** {@code sys.stderr.write(text)}. */
+    public static long writeErr(String text) {
+        print(System.err, text, "");
+        return PyStr.len(text);
+    }
+
     /** {@code print(text, file=stream)}: encodes first, so nothing is written when encoding fails. */
     public static void print(PrintStream stream, String text) {
-        String body = text + "\n";
+        print(stream, text, "\n");
+    }
+
+    /** {@code print(text, end=end, file=stream)}. */
+    public static void print(PrintStream stream, String text, String end) {
+        String body = text + end;
         String sep = System.lineSeparator();
         byte[] bytes = encode("\n".equals(sep) ? body : body.replace("\n", sep));
         stream.write(bytes, 0, bytes.length);

@@ -23,6 +23,7 @@ final class Ctx {
     private final Deque<Map<String, Code>> scopes = new ArrayDeque<>();
     private final Map<String, String> snapshots = new LinkedHashMap<>();
     private final Map<String, Integer> counters = new HashMap<>();
+    final Deque<String> caught = new ArrayDeque<>();
     int lambdaDepth;
     boolean changed;
 
@@ -52,8 +53,8 @@ final class Ctx {
         use("jdk.m3.tooling.py2java.rt.Py");
         String java = t.is(PyType.Kind.BOTTOM) || t.is(PyType.Kind.NONE) || t.is(PyType.Kind.OBJ) ? null : t.java(true);
         PyType rtype = dry && t.is(PyType.Kind.OBJ) ? PyType.BOTTOM : t;
-        String text = "Py." + (java == null ? "" : "<" + java + ">") + "residue(\"" + kind + " " + (n == null ? "" : n.line() + ":" + n.col())
-                + " " + Emit.escapeJava(detail) + "\")";
+        String text = "Py." + (java == null ? "" : "<" + java + ">") + "residue(\"" + kind + " "
+                + (n == null ? "" : n.line() + ":" + n.col()) + " " + Emit.escapeJava(detail) + "\")";
         return new Code(text, !dry && rtype.is(PyType.Kind.BOTTOM) ? PyType.OBJ : rtype, t.primitive(), Code.ATOM, true);
     }
 
@@ -100,6 +101,9 @@ final class Ctx {
         if (t == null && fn.param(py) != null) {
             t = fn.param(py).type();
         }
+        if (t == null && fn.captured.contains(py)) {
+            t = fn.capturedType(py);
+        }
         return t == null ? "Object" : t.java(false);
     }
 
@@ -109,6 +113,13 @@ final class Ctx {
         PyType j = PyType.join(old, t);
         if (!j.equals(old)) {
             fn.locals.put(name, j);
+            changed = true;
+        }
+    }
+
+    /** Joins {@code t} into parameter {@code name} (a parameter rebound in the body). */
+    void assignParam(Model.Param p, PyType t) {
+        if (p.accept(t)) {
             changed = true;
         }
     }

@@ -11,12 +11,12 @@ import java.util.Objects;
  *
  * @param kind kind
  * @param args element/parameter types
- * @param ref extra identity (lambda holder, module name)
+ * @param ref extra identity (lambda holder, module name, user class)
  */
 record PyType(Kind kind, List<PyType> args, Object ref) {
     /** Type kinds. */
     enum Kind { BOTTOM, OBJ, NONE, BOOL, INT, FLOAT, STR, BYTES, LIST, SET, DICT, TUPLE, OPT, PATTERN, FUNC, GEN, HASH,
-        MODULE }
+        MODULE, CLASS, MATCH, HASHER, RANDOM, EXC }
 
     static final PyType BOTTOM = of(Kind.BOTTOM);
     static final PyType OBJ = of(Kind.OBJ);
@@ -28,6 +28,13 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
     static final PyType BYTES = of(Kind.BYTES);
     static final PyType PATTERN = of(Kind.PATTERN);
     static final PyType HASH = of(Kind.HASH);
+    static final PyType MATCH = of(Kind.MATCH);
+    static final PyType HASHER = of(Kind.HASHER);
+    static final PyType RANDOM = of(Kind.RANDOM);
+    static final PyType EXC = of(Kind.EXC);
+
+    /** Largest fixed tuple arity with a typed record ({@code PyTuple.T2..T8}). */
+    static final int MAX_TUPLE = 8;
 
     private static PyType of(Kind k) {
         return new PyType(k, List.of(), null);
@@ -50,7 +57,8 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
     }
 
     static PyType opt(PyType t) {
-        return t.kind == Kind.OPT || t.kind == Kind.NONE ? t : new PyType(Kind.OPT, List.of(t), null);
+        return t.kind == Kind.OPT || t.kind == Kind.NONE || t.kind == Kind.OBJ || t.kind == Kind.BOTTOM ? t
+                : new PyType(Kind.OPT, List.of(t), null);
     }
 
     static PyType gen(PyType e) {
@@ -65,6 +73,10 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
         return new PyType(Kind.FUNC, List.of(), holder);
     }
 
+    static PyType cls(Model.Cls c) {
+        return new PyType(Kind.CLASS, List.of(), c);
+    }
+
     PyType arg(int i) {
         return args.get(i);
     }
@@ -75,6 +87,11 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
 
     boolean numeric() {
         return kind == Kind.INT || kind == Kind.FLOAT || kind == Kind.BOOL;
+    }
+
+    /** @return whether this is a fixed tuple with a typed record */
+    boolean record() {
+        return kind == Kind.TUPLE && args.size() >= 2 && args.size() <= MAX_TUPLE;
     }
 
     /** @return element type when iterated (BOTTOM when unknown) */
@@ -97,6 +114,9 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
         if (b.kind == Kind.BOTTOM || a.equals(b)) {
             return a;
         }
+        if (a.kind == Kind.OBJ || b.kind == Kind.OBJ) {
+            return OBJ;
+        }
         if (a.kind == Kind.NONE) {
             return opt(b);
         }
@@ -117,7 +137,15 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
             }
             return new PyType(a.kind, List.copyOf(js), null);
         }
+        if (a.kind == Kind.FUNC && b.kind == Kind.FUNC && a.ref instanceof Model.Lambda la
+                && b.ref instanceof Model.Lambda lb && la.params.size() == lb.params.size()) {
+            Model.Lambda root = la.unify(lb);
+            return func(root);
+        }
         if (a.kind == Kind.FUNC && b.kind == Kind.FUNC && Objects.equals(a.ref, b.ref)) {
+            return a;
+        }
+        if (a.kind == Kind.CLASS && b.kind == Kind.CLASS && a.ref == b.ref) {
             return a;
         }
         return OBJ;
@@ -131,24 +159,30 @@ record PyType(Kind kind, List<PyType> args, Object ref) {
             case FLOAT -> boxed ? "Double" : "double";
             case BOOL -> boxed ? "Boolean" : "boolean";
             case BYTES -> "byte[]";
-            case LIST, GEN -> (kind == Kind.LIST ? "List<" : "Iterable<") + arg(0).java(true) + ">";
+            case LIST -> "List<" + arg(0).java(true) + ">";
+            case GEN -> "Iterable<" + arg(0).java(true) + ">";
             case SET -> "Set<" + arg(0).java(true) + ">";
             case DICT -> "Map<" + arg(0).java(true) + ", " + arg(1).java(true) + ">";
-            case TUPLE -> args.size() >= 2 && args.size() <= 4 ? "PyTuple.T" + args.size() + "<"
-                    + String.join(", ", args.stream().map(t -> t.java(true)).toList()) + ">" : "List<Object>";
+            case TUPLE -> record() ? "PyTuple.T" + args.size() + "<"
+                    + String.join(", ", args.stream().map(t -> t.java(true)).toList()) + ">" : "PyTuple.Tup<Object>";
             case OPT -> arg(0).java(true);
-            case PATTERN -> "Pattern";
-            case FUNC -> ((Model.Lambda) ref).javaType();
+            case PATTERN -> "PyRe.Compiled";
+            case MATCH -> "PyRe.Match";
+            case HASHER -> "PyLib.Hasher";
+            case RANDOM -> "PyRandom";
+            case EXC -> "PyError";
+            case FUNC -> ((Model.Lambda) ref).find().javaType();
+            case CLASS -> ((Model.Cls) ref).module.className + "." + ((Model.Cls) ref).javaName;
             default -> "Object";
         };
     }
 
-    /** @return whether values of this type are Java primitives when unboxed */
     /** @return T for OPT(T), else this */
     PyType unopt() {
         return kind == Kind.OPT ? arg(0) : this;
     }
 
+    /** @return whether values of this type are Java primitives when unboxed */
     boolean primitive() {
         return kind == Kind.INT || kind == Kind.FLOAT || kind == Kind.BOOL;
     }

@@ -23,7 +23,8 @@ import org.openrewrite.tree.ParseError;
 
 /**
  * OpenRewrite transpiler recipe (Apache-2.0 modules only): scans {@code *.pyast.json} sources (the
- * canonical CPython AST written by {@code py_ast_json.py}, parsed as PlainText) and generates one Java
+ * canonical CPython AST written by {@code py_ast_json.py}, parsed as PlainText), transpiles them as one
+ * program (imports between the scanned modules resolve to each other's classes) and generates one Java
  * {@code J.CompilationUnit} per module next to it ({@code <dir>/<CamelModule>.java}). Each generated
  * source must parse with rewrite-java and print back byte-identically (lossless LST). A target that
  * already exists is not regenerated, so a second run is a fixed point.
@@ -81,8 +82,11 @@ public class Py2JavaTranspileRecipe extends ScanningRecipe<Py2JavaTranspileRecip
     @Override
     public Collection<? extends SourceFile> generate(Accumulator acc, ExecutionContext ctx) {
         List<SourceFile> out = new ArrayList<>();
-        for (Map.Entry<Path, String> e : acc.asts.entrySet()) {
-            Py2Java.Result r = Py2Java.transpile(e.getValue(), javaPackage);
+        List<Path> paths = new ArrayList<>(acc.asts.keySet());
+        List<Py2Java.Result> results = Py2Java.transpileProgram(new ArrayList<>(acc.asts.values()), javaPackage);
+        for (int i = 0; i < paths.size(); i++) {
+            Map.Entry<Path, String> e = Map.entry(paths.get(i), acc.asts.get(paths.get(i)));
+            Py2Java.Result r = results.get(i);
             Path parent = e.getKey().getParent();
             Path target = parent == null ? Path.of(r.className() + ".java") : parent.resolve(r.className() + ".java");
             if (acc.existing.contains(target)) {

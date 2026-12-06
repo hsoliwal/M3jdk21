@@ -56,6 +56,10 @@ record Code(String js, PyType type, boolean boxed, int prec, boolean call) {
         };
     }
 
+    Code withPrec(int p) {
+        return new Code(js, type, boxed, p, call);
+    }
+
     Code withType(PyType t) {
         return new Code(js, t, boxed, prec, call);
     }

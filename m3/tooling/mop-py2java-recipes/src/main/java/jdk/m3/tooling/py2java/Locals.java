@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,7 +14,8 @@ import java.util.Set;
  * Python function-scope analysis for Java declarations. A name assigned anywhere in the function is
  * local (Python rule). Each local is declared AT_FIRST (its first assignment dominates every later
  * site lexically and by block nesting), in a FOR_HEADER (a loop target only used in the body), or
- * HOISTED to the top of the method. effFinal tells whether a lambda may capture it directly.
+ * HOISTED to the top of the method. effFinal tells whether a lambda may capture it directly. Nested
+ * {@code def}s are lifted: a call of one counts as a use of every enclosing local it reads.
  */
 final class Locals {
     enum Mode { PARAM, AT_FIRST, FOR_HEADER, HOISTED }
@@ -26,18 +28,22 @@ final class Locals {
     private final Map<String, List<Site>> assigns = new LinkedHashMap<>();
     private final Map<String, List<Site>> uses = new HashMap<>();
     private final Map<Node, Integer> bodyBlock = new HashMap<>();
+    private final Map<String, Set<String>> nestedFree = new HashMap<>();
     final Map<String, Decl> decls = new LinkedHashMap<>();
     final Set<String> globalsDeclared = new HashSet<>();
+    final Map<String, Node> nestedDefs = new LinkedHashMap<>();
     private int pos;
     private int blocks;
 
     Locals(Node def, List<String> params) {
+        collectNested(def.nodes("body"));
         walkBlock(def.nodes("body"), new ArrayList<>());
         for (String p : params) {
             decls.put(p, new Decl(Mode.PARAM, !assigns.containsKey(p), null, null));
         }
         for (Map.Entry<String, List<Site>> e : assigns.entrySet()) {
-            if (!decls.containsKey(e.getKey()) && !globalsDeclared.contains(e.getKey())) {
+            if (!decls.containsKey(e.getKey()) && !globalsDeclared.contains(e.getKey())
+                    && !nestedDefs.containsKey(e.getKey())) {
                 decls.put(e.getKey(), decide(e.getKey(), e.getValue()));
             }
         }
@@ -45,6 +51,88 @@ final class Locals {
 
     boolean isLocal(String name) {
         return decls.containsKey(name);
+    }
+
+    private void collectNested(List<Node> body) {
+        for (Node s : body) {
+            if (s.is("FunctionDef")) {
+                nestedDefs.put(s.str("name"), s);
+            }
+        }
+        for (Map.Entry<String, Node> e : nestedDefs.entrySet()) {
+            nestedFree.put(e.getKey(), freeNames(e.getValue()));
+        }
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (Map.Entry<String, Set<String>> e : nestedFree.entrySet()) {
+                for (String callee : new ArrayList<>(e.getValue())) {
+                    Set<String> more = nestedFree.get(callee);
+                    if (more != null && !callee.equals(e.getKey()) && e.getValue().addAll(more)) {
+                        grew = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /** @return names read by nested function {@code def} that it does not bind itself (free variables) */
+    static Set<String> freeNames(Node def) {
+        Set<String> bound = new HashSet<>();
+        Node args = def.node("args");
+        for (String f : List.of("posonlyargs", "args", "kwonlyargs")) {
+            args.nodes(f).forEach(a -> bound.add(a.str("arg")));
+        }
+        if (args.node("vararg") != null) {
+            bound.add(args.node("vararg").str("arg"));
+        }
+        Set<String> loads = new LinkedHashSet<>();
+        scanNames(def.nodes("body"), bound, loads);
+        loads.removeAll(bound);
+        return loads;
+    }
+
+    private static void scanNames(List<Node> body, Set<String> bound, Set<String> loads) {
+        for (Node s : body) {
+            scanNode(s, bound, loads);
+        }
+    }
+
+    private static void scanNode(Node n, Set<String> bound, Set<String> loads) {
+        if (n == null) {
+            return;
+        }
+        if (n.is("Name")) {
+            Node ctx = n.node("ctx");
+            if (ctx != null && ctx.is("Store")) {
+                bound.add(n.name());
+            } else {
+                loads.add(n.name());
+            }
+            return;
+        }
+        if (n.is("FunctionDef")) {
+            bound.add(n.str("name"));
+            Set<String> inner = freeNames(n);
+            loads.addAll(inner);
+            return;
+        }
+        for (Json v : n.obj().fields().values()) {
+            if (v instanceof Json.Obj o && o.fields().containsKey("_t")) {
+                scanNode(new Node(o), bound, loads);
+            } else if (v instanceof Json.Arr a) {
+                for (Json j : a.items()) {
+                    if (j instanceof Json.Obj o && o.fields().containsKey("_t")) {
+                        scanNode(new Node(o), bound, loads);
+                    }
+                }
+            }
+        }
+    }
+
+    /** @return free names of nested function {@code name} (including those of nested functions it calls) */
+    Set<String> nestedFreeNames(String name) {
+        return nestedFree.getOrDefault(name, Set.of());
     }
 
     private Decl decide(String name, List<Site> sites) {
@@ -92,7 +180,9 @@ final class Locals {
             }
             case "AnnAssign" -> {
                 uses(s.node("value"), here, path);
-                target(s.node("target"), here, path, s, "ASSIGN");
+                if (s.node("value") != null) {
+                    target(s.node("target"), here, path, s, "ASSIGN");
+                }
             }
             case "AugAssign" -> {
                 uses(s.node("value"), here, path);
@@ -124,14 +214,23 @@ final class Locals {
                 walkBlock(s.nodes("orelse"), child(path));
                 walkBlock(s.nodes("finalbody"), child(path));
             }
-            case "Global" -> { }
+            case "With" -> {
+                for (Node item : s.nodes("items")) {
+                    uses(item.node("context_expr"), here, path);
+                    target(item.node("optional_vars"), here, path, s, "ASSIGN");
+                }
+                walkBlock(s.nodes("body"), path);
+            }
+            case "FunctionDef", "ClassDef" -> { }
+            case "Global", "Nonlocal" -> { }
+            case "Delete" -> s.nodes("targets").forEach(t -> uses(t, here, path));
             default -> {
                 for (String f : List.of("value", "test", "msg", "exc")) {
                     uses(s.node(f), here, path);
                 }
             }
         }
-        if (s.is("Global") && s.raw("names") instanceof Json.Arr a) {
+        if ((s.is("Global") || s.is("Nonlocal")) && s.raw("names") instanceof Json.Arr a) {
             a.items().forEach(j -> globalsDeclared.add(((Json.Str) j).value()));
         }
     }
@@ -146,6 +245,8 @@ final class Locals {
             for (Node e : t.nodes("elts")) {
                 target(e, here, path, stmt, "FOR".equals(kind) ? "FOR" : "UNPACK");
             }
+        } else if (t.is("Starred")) {
+            target(t.node("value"), here, path, stmt, kind);
         } else {
             uses(t, here, path);
         }
@@ -180,6 +281,9 @@ final class Locals {
         if (e.is("Name") && !inner.contains(e.name())
                 && !"Store".equals(e.node("ctx") == null ? "" : e.node("ctx").type())) {
             site(uses, e.name(), new Site(here, path, null, "USE"));
+            for (String free : nestedFree.getOrDefault(e.name(), Set.of())) {
+                site(uses, free, new Site(here, path, null, "USE"));
+            }
         }
         for (Json v : e.obj().fields().values()) {
             if (v instanceof Json.Obj o && o.fields().containsKey("_t")) {
@@ -204,5 +308,13 @@ final class Locals {
         for (Node e : t.nodes("elts")) {
             names(e, out);
         }
+    }
+
+    /** @return whether {@code name} is assigned anywhere in {@code stmts} (for narrowing safety) */
+    static boolean assignedIn(List<Node> stmts, String name) {
+        Set<String> bound = new HashSet<>();
+        Set<String> loads = new HashSet<>();
+        scanNames(stmts, bound, loads);
+        return bound.contains(name);
     }
 }

@@ -32,6 +32,45 @@ public final class PyComp {
         return out;
     }
 
+    /** @return {@code (elt for x in src if cond)} as a materialized iterable */
+    public static <T, R> Iterable<R> map(Iterable<T> src, Predicate<? super T> cond, Function<? super T, ? extends R> elt) {
+        return list(src, cond, elt);
+    }
+
+    /** @return the concatenation of {@code inner(x)} for each {@code x in src if cond} (nested for clauses) */
+    public static <T, R> Iterable<R> flatMap(Iterable<T> src, Predicate<? super T> cond,
+            Function<? super T, ? extends Iterable<? extends R>> inner) {
+        List<R> out = new ArrayList<>();
+        for (T x : src) {
+            if (cond.test(x)) {
+                inner.apply(x).forEach(out::add);
+            }
+        }
+        return out;
+    }
+
+    /** @return {@code enumerate(src, start)} */
+    public static <T> Iterable<PyTuple.T2<Long, T>> enumerate(Iterable<T> src, long start) {
+        List<PyTuple.T2<Long, T>> out = new ArrayList<>();
+        long i = start;
+        for (T x : src) {
+            out.add(new PyTuple.T2<>(i++, x));
+        }
+        return out;
+    }
+
+    /** @return {@code zip(a, b, c)} */
+    public static <A, B, C> Iterable<PyTuple.T3<A, B, C>> zip(Iterable<A> a, Iterable<B> b, Iterable<C> c) {
+        List<PyTuple.T3<A, B, C>> out = new ArrayList<>();
+        Iterator<A> ia = a.iterator();
+        Iterator<B> ib = b.iterator();
+        Iterator<C> ic = c.iterator();
+        while (ia.hasNext() && ib.hasNext() && ic.hasNext()) {
+            out.add(new PyTuple.T3<>(ia.next(), ib.next(), ic.next()));
+        }
+        return out;
+    }
+
     /** @return {@code {elt for x in src if cond}} */
     public static <T, R> Set<R> set(Iterable<T> src, Predicate<? super T> cond, Function<? super T, ? extends R> elt) {
         Set<R> out = new LinkedHashSet<>();

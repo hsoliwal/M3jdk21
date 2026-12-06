@@ -12,7 +12,8 @@ import java.util.Map;
 
 /**
  * Command line: {@code transpile <in.pyast.json> <out.java> [--package p] [--report r.tsv]},
- * {@code rules} (catalogue TSV on stdout).
+ * {@code program <out-dir> [--package p] <a.pyast.json>...} (modules transpiled together; one class and one
+ * report per module), {@code rules} (catalogue TSV on stdout).
  */
 public final class Py2JavaCli {
     private Py2JavaCli() { }
@@ -49,7 +50,34 @@ public final class Py2JavaCli {
                     + " java_lines=" + r.java().split("\n", -1).length);
             return;
         }
-        System.err.println("usage: transpile <in.pyast.json> <out.java> [--package p] [--report r.tsv] | rules");
+        if (args.length >= 3 && args[0].equals("program")) {
+            String pkg = "jdk.m3.tooling.py2java.generated";
+            Path outDir = Path.of(args[1]);
+            List<Path> asts = new ArrayList<>();
+            for (int i = 2; i < args.length; i++) {
+                if (args[i].equals("--package")) {
+                    pkg = args[++i];
+                } else {
+                    asts.add(Path.of(args[i]));
+                }
+            }
+            List<String> texts = new ArrayList<>();
+            for (Path a : asts) {
+                texts.add(Files.readString(a, StandardCharsets.UTF_8));
+            }
+            List<Py2Java.Result> rs = Py2Java.transpileProgram(texts, pkg);
+            Files.createDirectories(outDir);
+            for (Py2Java.Result r : rs) {
+                Files.write(outDir.resolve(r.className() + ".java"), r.java().getBytes(StandardCharsets.UTF_8));
+                Files.write(outDir.resolve(r.className() + ".report.tsv"), reportTsv(r).getBytes(StandardCharsets.UTF_8));
+                out.println("class=" + r.className() + " passes=" + r.passes() + " rule_hits=" + r.report().totalHits()
+                        + " distinct_rules=" + r.report().hits().size() + " residue=" + r.report().residues().size()
+                        + " java_lines=" + r.java().split("\n", -1).length);
+            }
+            return;
+        }
+        System.err.println("usage: transpile <in.pyast.json> <out.java> [--package p] [--report r.tsv] | "
+                + "program <out-dir> [--package p] <a.pyast.json>... | rules");
         System.exit(2);
     }
 
