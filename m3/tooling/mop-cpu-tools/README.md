@@ -1,0 +1,70 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# M3 MOP CPU tools
+
+This parentless Java 21 Maven project collects the MOP verifier's CPU tooling in one JDK-only suite. The tools use
+the JDK, `java.util.regex` and the public `javax.tools` / `com.sun.source` compiler API. Nothing else runs: no
+model, no network, no shell. They port the 2026-12-06 MOP harness prototypes (shell, ripgrep and ad-hoc Java) into
+package `jdk.m3.tooling.mop`. The code is original and Apache-2.0. The Java runtime portion has no third-party
+dependencies, and JUnit is test-scoped only. The design rows are in [`DESIGN.tsv`](DESIGN.tsv).
+
+| Tool (`java -jar … <tool>`) | Class | Purpose |
+|---|---|---|
+| `bllse` | `BuildLogExtractor` | Structured diagnostics from javac, Maven, gcc/clang, MSVC, Checkstyle, PMD, SpotBugs, ESLint and location-less failures |
+| `census` | `PatternCensus` | Rule-table regex census over a source tree, with M3 / UPSTREAM / VENDORED owner counts |
+| `evaluate` | `CandidateEvaluation` | Exhaustive differential evaluation of hand-rolled idioms against canonical JDK candidates |
+| `chain` | `ContextChainLedger` | Zex69 context-chain ledger over lane slots |
+| `atoms` | `ShardedAtomCensus` | Sharded method-atom census with EXACT / LOGIC / STRUCTURE / SIMHASH planes |
+
+## Build and run
+
+```sh
+mvn -B -ntp -f m3/tooling/mop-cpu-tools/pom.xml verify
+J=m3/tooling/mop-cpu-tools/target/m3-mop-cpu-tools-0.1.0-SNAPSHOT.jar
+java -jar $J bllse BLLSE.tsv [--dedup] build1.log build2.log
+java -jar $J census /work/M3JDK21 out/ --start=src            # HITS.tsv, CENSUS_BY_OWNER.tsv
+java --add-exports java.base/jdk.internal.util=ALL-UNNAMED -jar $J evaluate CANDIDATE_EVALUATION.tsv \
+     --exact=CANDIDATE_EVALUATION_EXACT.tsv
+java -jar $J chain CONTEXT_CHAIN.tsv seed/OUTPUT_CONTRACT.tsv lanes.txt --lab=/lab --verified=laneA,laneB
+java -jar $J atoms /work/M3JDK21 out/ --start=src/jdk.m3.collections --shards=80 --parallel=80
+```
+
+Options use the form `--name=value`, and flags use `--name`. The `--add-exports` flag is a runtime flag only. It
+gives the growth pair (A05) access to `jdk.internal.util.ArraysSupport.newLength`. Without it, that row is omitted
+and a note is printed. Nothing is exported at compile time, because `javac --release` cannot be combined with
+`--add-exports`.
+
+## Determinism and proof claims
+
+- **BLLSE**: Each line is trimmed and stripped of ANSI colour codes, then tested against an ordered dialect table.
+  The first dialect that matches the whole line wins. Location-less diagnostics (`error: module not found: m`,
+  `error: invalid flag`, `error: file not found`, `[ERROR] Failed to execute goal`, `BUILD FAILURE`) become records
+  with an empty file, line and column, plus a rule id. A rule the tool printed wins. Next comes a javac lint key,
+  then the dialect's fixed rule, then a slug of the message head. Deduplication uses `(file, line, rule)`;
+  location-less records use `(log, rule, message)` instead. Claim: extraction is a pure function of the log bytes.
+  Limit: dialect coverage is the table in `LogDialect`. In ESLint's compact form, the last word is taken as the rule.
+- **Census**: Each file is searched whole (multi-line). Every covered line counts once per rule, which matches
+  `rg -U -P -n`. Expressions are compiled with `UNICODE_CHARACTER_CLASS`, as ripgrep's PCRE2 mode compiles them. The
+  default file set is ripgrep's `java` type (`*.java, *.jsp, *.jspx, *.properties`). Binary files (NUL bytes) are
+  skipped. Claim: for M3JDK21 master `7a347bb8` `src/`, all 20 rules give per-owner counts equal to the ripgrep run.
+  The 4,464 (rule, path, line) hits are identical, from 28,749 files. Limit: Java regex and PCRE2 agree only on the
+  common subset that the bundled rules use. Gitignore rules are not applied (none apply under `src/`).
+- **Candidate evaluation**: Every input of the domain is evaluated. Chunks are scanned in parallel and merged in
+  domain order, so the result is exact and independent of thread count: the exact divergence count, plus the
+  smallest divergent inputs. Claim: the 35 rows reproduce the prototype report exactly (counts capped at `>=1000000`
+  as before, same first inputs). `--exact` also writes the uncapped counts. Limit: structured binary domains fix one
+  operand per row. They are exhaustive in the other operand only.
+- **Context chain**: `event_id` is `sha256(lane|previous|context)[0:16]`, and the status rule is RUNNING / SEALED /
+  VERIFIED. Claim: with the same inputs, the output is byte-identical to the shell ledger of 2026-12-06. Limit: the
+  status reflects the slot files at run time.
+- **Atom census**: The manifest is in C-locale byte order, shard `i` is `floor(i*k/n)`, shards are scanned in
+  parallel, and fan-in is serial. The global outputs do not depend on shard or thread count (tested). Claim: for M3JDK21
+  `src/`, the manifest and the 320-shard plan are byte-identical to the shell batch. EXACT plane: SHA-256 of the
+  declaration's source span with CRLF read as LF. On `src/jdk.m3.collections` it agrees with the Maven CodeClustering
+  EXACT plane for 158,426 of 158,426 Java method atoms. STRUCTURE (pre-order node kinds) also agrees on every atom
+  joined by `(path, line, end_line, name)`. LOGIC and SIMHASH are defined differently: literal values are abstracted
+  here and kept by CodeClustering. Never compare those two planes across tools. Limit: the default scanner is
+  Java-only; C/C++ files in a manifest yield no atoms. Equal SimHash values are candidates, never proof of
+  equivalence.
+
+The verification receipts (BLLSE parses of every compile and test log, the diffs above) are in the delivery lane's
+`VERIFY_CONTRACT.tsv`. They are not part of this tree.
