@@ -1264,7 +1264,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     }
 
     private static void add(int[] t, int n, int i, int d) {
-        for (i++; i <= n; i += i & -i) {
+        for (i++; i <= n; i += Integer.lowestOneBit(i)) {
             t[i] += d;
         }
     }
@@ -1272,7 +1272,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     private static int prefix(int[] t, int i) {
         int s = 0;
         if (t != null) {
-            for (; i > 0; i -= i & -i) {
+            for (; i > 0; i -= Integer.lowestOneBit(i)) {
                 s += t[i];
             }
         }
@@ -1316,7 +1316,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     private static void build(int[] t, int n) {
         for (int i = 1; i <= n; i++) {
-            int j = i + (i & -i);
+            int j = i + Integer.lowestOneBit(i);
             if (j <= n) {
                 t[j] += t[i];
             }
