@@ -325,7 +325,7 @@ public final class BacktrackingAlgorithms {
         long available = mask & ~(columns | left | right);
         long count = 0L;
         while (available != 0L) {
-            long bit = available & -available;
+            long bit = Long.lowestOneBit(available);
             available -= bit;
             count = Math.addExact(
                     count,
@@ -380,7 +380,7 @@ public final class BacktrackingAlgorithms {
                 : 0x1ff & ~(rowMask[row] | columnMask[column] | boxMask[box]);
 
         while (available != 0) {
-            int bit = available & -available;
+            int bit = Integer.lowestOneBit(available);
             available -= bit;
             int digit = Integer.numberOfTrailingZeros(bit);
             board[row][column] = (char) ('1' + digit);
