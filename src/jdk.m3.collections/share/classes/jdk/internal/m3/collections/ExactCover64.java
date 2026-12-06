@@ -54,7 +54,7 @@ public final class ExactCover64 {
             }
             long chosen=0;int minimum=Integer.MAX_VALUE;
             for(long remaining=uncovered;remaining!=0;remaining&=remaining-1){
-                long column=remaining&-remaining;int count=0;
+                long column=Long.lowestOneBit(remaining);int count=0;
                 for(long row:rows)if((row&column)!=0 && (row&uncovered)==row)count++;
                 if(count<minimum){chosen=column;minimum=count;if(count==0)return true;}
             }
