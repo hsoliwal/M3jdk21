@@ -377,7 +377,7 @@ public abstract class LongTupleHashFunction implements Serializable {
      * store the results in the {@code result} array.
      *
      * <p>Default implementation delegates to {@link #hash(Object, Access, long, long, long[])}
-     * method using {@linkplain Access#unsafe() unsafe} {@code Access}.
+     * method using {@code unsafe} {@code Access}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest
@@ -438,7 +438,7 @@ public abstract class LongTupleHashFunction implements Serializable {
      * {@code ByteBuffer}.
      *
      * <p>Default implementation delegates to {@link #hash(Object, Access, long, long, long[])}
-     * method using {@linkplain Access#unsafe() unsafe} {@code Access}.
+     * method using {@code unsafe} {@code Access}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest
@@ -498,7 +498,7 @@ public abstract class LongTupleHashFunction implements Serializable {
      *
      * <p>Default implementation could either delegate to
      * {@link #hash(Object, Access, long, long, long[])} using
-     * {@link Access#toNativeCharSequence()}, or to {@link #hashChars(char[], int, int, long[])}.
+     * {@link Access#toNativeCharSequence()}, or to {@code hashChars(char[], int, int, long[])}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest
