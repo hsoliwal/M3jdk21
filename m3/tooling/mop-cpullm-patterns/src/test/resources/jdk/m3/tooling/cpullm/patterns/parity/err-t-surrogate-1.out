@@ -1,0 +1,1 @@
+ERROR	UnicodeEncodeError	'utf-8' codec can't encode characters in position 1-2: surrogates not allowed

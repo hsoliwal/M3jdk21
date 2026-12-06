@@ -1,0 +1,1 @@
+{"id": "err-s-inf-spec", "tool": "synthesis", "spec": {"atoms": ["CAS"], "weight": Infinity}, "catalog": {"modules": [{"module": "cpu_a", "patterns": ["fan_out", "strategy"]}, {"module": "cpu_b", "patterns": ["memoization", "event_log_merkle"]}]}, "roots": ["<catalog given by job>"]}
