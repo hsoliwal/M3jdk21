@@ -32,6 +32,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import jdk.internal.m3.ReverseIndexSpliteratorSource;
 import jdk.internal.util.ArraysSupport;
 
 /**
@@ -151,6 +152,9 @@ class ReverseOrderListView<E> implements List<E> {
     }
 
     public Spliterator<E> spliterator() {
+        if (base instanceof ReverseIndexSpliteratorSource<E> indexed) {
+            return indexed.reverseIndexSpliterator();
+        }
         return Spliterators.spliterator(this, Spliterator.ORDERED);
     }
 
