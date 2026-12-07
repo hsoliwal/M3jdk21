@@ -29,3 +29,45 @@ Evidence by git blob id, the 60 recipe targets against the packet's before and a
 No commit holds all 60 of today's images. The JDK naming rename (#2257, 2026-10-31) rewrote the packet images after the qualification, and eight targets had already moved on by 2026-10-29.
 
 The custody proof of today's packet still runs on the current checkout: `sdk/verify.py --self-test`, the Maven recipe run and the emission receipt. The same change re-pinned what the naming reseal left stale in this packet: byte counts, three image hash pins, the frozen baseline total and length, and the SDK tree id. No image was edited.
+
+## Binding reseal after the JDK naming rename (2026-12-04)
+
+Checks superset 02 failed on master with `exact SDK/workflow binding drift` from 2026-11-14 on.
+The groupId rename (`efd8170f`, `601025a7`) changed `sdk/pom.xml` to groupId `com.m3` and resealed
+its hash pins, but kept the old byte count (2986, now 2981) in `sdk/pins.json` and the old
+`moduleGitTree` in `source-binding.json`. The `jdk.m3.text` move (`30324b99`) and the superset
+conversion (`7ac2e359`) then changed this workflow, so `workflowSha256` went stale too.
+
+Behind the binding check the job could not pass since the JDK naming rename of 2026-10-31
+(`fe35ea98`). The rename rewrote the recipe images. Its reseals (`d64d47f5`, `caf39c93`)
+re-pinned hashes but left three kinds of stale values:
+
+- The recipe test kept the reviewed migration-value spans and value hashes from before the
+  rename. `96fcd2d9` later moved the frozen PRE total to 795367 in `verify.py`, the workflow and
+  the test's message, but not in the test's assertion.
+- The provider lock image (`after-019.txt`, applied as `wheels.lock.json`) kept the old byte
+  counts of `test_migration.py` (13490, now 13491) and `previous-name-mapping.json` (399438, now
+  399151). Its sha256 pins were already correct. `bootstrap.py` refuses the 13491-byte file.
+- The POST map image (`after-009.txt`) kept the pre-rename digests of three recipe files that
+  the overlay emits: `prefix-z-v1.tsv`, `m3-cb/manifest.tsv` and `m3-vi/manifest.tsv`. The
+  rename changed only paths inside them. The unchanged original CLI refuses the 16 records that
+  name them with `recipe hash drift`.
+
+The successor corrects these values and nothing else. The A56 and D60 values now use their
+renamed spans and hashes; the test keeps the reviewed originals in a comment. Between the
+qualified commit and today, both values differ only by naming substitutions and digest re-pins,
+with no line added or removed. In the D60 value the 16 records change only `recipe.sha256`, to
+the digest of the emitted image; the test's reviewed change table lists them with `recipe` as
+their only changed field. The frozen PRE map and `previous-name-mapping.json` keep their bytes.
+The bootstrap image (`after-016.txt`) and its applied copy take the corrected `LOCK_SHA256`;
+`manifest.tsv` and `sdk/pins.json` follow the changed files. `canonicalRecipePostimageGitBlob`
+names the corrected POST map image.
+
+It rebinds the SDK tree (`9a3b5321f9d5`), the pins (`d37febfbdfd2`) and this workflow
+(`9ccb940b7739`, blob `84c8f56462d9`). The superseded values and the drift commits stay in
+`source-binding.json` under `reseal20261204`. No workflow line and no recipe Java changed, and no
+check was added here: the check that every POST record carries the digest of the recipe image the
+overlay emits runs in the Synexia dataset qualification. This module's recipe copy is existing,
+inventoried migration debt, to be retired by a separate Synexia cleanup recipe. The local
+re-execution results on this tree are in the Synexia dataset `m3jdk21-origprov-reseal-20261204`.
+The receiving pull request's Checks superset 02 run is the single-run proof.
