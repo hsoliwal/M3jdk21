@@ -35,7 +35,8 @@ import org.apache.lucene.util.VectorUtil;
 /**
  * A provider of vectorization implementations. Depending on the Java version and availability of
  * vectorization modules in the Java runtime this class provides optimized implementations (using
- * SIMD) of several algorithms used throughout Apache Lucene.
+ * SIMD) of several algorithms used throughout Apache Lucene. The JDK module {@code jdk.m3.search}
+ * does not carry the Panama implementation and provides the default one on every Java version.
  *
  * @lucene.internal
  */
@@ -166,8 +167,14 @@ public abstract class VectorizationProvider {
       } catch (NoSuchMethodException | IllegalAccessException e) {
         throw new LinkageError(
             "PanamaVectorizationProvider is missing correctly typed constructor", e);
-      } catch (ClassNotFoundException cnfe) {
-        throw new LinkageError("PanamaVectorizationProvider is missing in Lucene JAR file", cnfe);
+      } catch (
+          @SuppressWarnings("unused")
+          ClassNotFoundException cnfe) {
+        // jdk.m3.search carries no multi-release sources (the Vector API is an incubator API on
+        // Java 21): use the default provider, as when the Panama provider is not supported.
+        LOG.warning(
+            "Java vector incubator API was not enabled. The JDK module jdk.m3.search does not carry PanamaVectorizationProvider.");
+        return new DefaultVectorizationProvider();
       }
     } else if (runtimeVersion >= 23) {
       LOG.warning(

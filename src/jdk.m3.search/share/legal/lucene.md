@@ -28,6 +28,13 @@ under `m3/vendor/third_party/lucene-*`. Lucene is licensed under the Apache Lice
   provider, as upstream does before Java 19, instead of throwing `LinkageError`; `FSDirectory.open` and
   `MMapDirectory` therefore work in this module. The class documentation states it. This one class differs
   from the class compiled from the unedited source.
+- 2026-12-07: `org/apache/lucene/internal/vectorization/VectorizationProvider.java`: when
+  `PanamaVectorizationProvider` (one of the multi-release sources not carried) is absent, `lookup()` logs a
+  warning and returns the default vectorization provider, as upstream does when the Panama provider is not
+  supported, instead of throwing `LinkageError`; `VectorUtil` therefore works in this module when
+  `--add-modules jdk.incubator.vector` is given. The class documentation states it. With the change above,
+  `MMapDirectory.java` and `VectorizationProvider.java` are the only sources whose compiled classes differ
+  from those of the unedited sources.
 
 ### Apache Lucene NOTICE (9.10.0)
 
