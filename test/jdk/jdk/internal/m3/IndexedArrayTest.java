@@ -2,7 +2,7 @@
  * @test
  * @summary Array/mask storage, generation-safe handles, leases and backed views
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3IndexedArrayTest
+ * @run main/othervm IndexedArrayTest
  */
 
 import jdk.internal.m3.IndexedArray;

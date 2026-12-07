@@ -1,0 +1,48 @@
+{
+  "schema": "M3_PRODUCT_DOCUMENT_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3597",
+  "product_postimage_commit": "cc1dfb87c7e9bc9dbe75b3e538d6d6ad2577c1e2",
+  "product_preimage_revision": "85766bb9ec3dfc616721e2f51b585e331c18033d",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "97e9980429c9d3010ed125ce424fc6db693ea90f",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20373",
+  "canonical_dataset_commit": "97e9980429c9d3010ed125ce424fc6db693ea90f",
+  "dataset": "jdk-string-layout-doc-20261205",
+  "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/jdk-string-layout-doc-20261205",
+  "dataset_tree": "6d2c5349a7b497449fb649288a8713f0c3dfc1e2",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "6170768db2cee4238b36cde3261d9ce4db467b03",
+  "recipe_owner_sha256": "6711802c380e9d30f7cd08640cc5483df8e99b5a0a216e57f5b35e55cd46fd22",
+  "manifest_git_blob_sha1": "eed755a0545fc74933a382f244709a86c225287a",
+  "manifest_sha256": "83c0b8ac12129fc7ece29d7b6b2ac458935525ed27ea628bac099fa16df15162",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/jdk-string-layout-doc-20261205",
+  "synexia_replay": {
+    "results": 1,
+    "postimages": "EXACT",
+    "second_pass": "FIXED_POINT",
+    "drift": "DRIFT_REFUSED"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": "doc/m3/string-lane/STRING_LAYOUT_INVARIANT.md",
+      "before_sha256": "028682d6d9f9b0d6c088f2ce094713634e271979f111372972e51fd1e8dd622d",
+      "after_sha256": "886dc1ed546a67e666dccf7084fa8e07cb86f238d5ebece8203f5ae5b4d6ea6c",
+      "before_git_blob_sha1": "f9f0139ba237266722a556c71332ebb86de3a32e",
+      "after_git_blob_sha1": "fb37882b6ecfc087df61630b4983546d2c092b8a",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021"
+    }
+  ],
+  "product_gates_pending": [
+    "hosted product CI on the PR head",
+    "human review of the amendment text"
+  ]
+}

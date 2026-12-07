@@ -15,6 +15,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HexFormat;
 
 public final class M3StringNativeProjectionTest {
     private static long checks;
@@ -25,9 +26,11 @@ public final class M3StringNativeProjectionTest {
     private static Method byteShadow;
     private static Method charShadow;
     private static native int projectionMask(String value, char[] expected);
+    private static native boolean utfRegionEquals(String value, int start, int length, byte[] expected);
 
     public static void main(String[] args) throws Exception {
         System.loadLibrary("M3StringNativeProjectionTest");
+        verifyUtfRegions();
         stringM3 = field(String.class, "m3");
         stringValue = field(String.class, "value");
         Class<?> m3 = Class.forName("java.lang.M3String");
@@ -67,6 +70,45 @@ public final class M3StringNativeProjectionTest {
         check(projectionMask("", new char[0]) == 23, "empty JNI output");
         freshShadows(stringM3.get(scalar), original);
         System.out.println("M3_STRING_NATIVE_PROJECTION_PASS checks=" + checks);
+    }
+
+    private static void verifyUtfRegions() {
+        // Both the compact leaf and the composite are exercised by the native API.
+        String latin = new String(new char[] {'L', '\0', '\u00ff'});
+        String left = new String(new char[] {'\u0800', '\ud83d'});
+        String right = new String(new char[] {'\ude42', '\ud800', 'Z'});
+        String mixed = latin.concat(left).concat(right);
+        checkUtfRegion(latin, 0, 3, "4cc080c3bf", "Latin-1 with NUL");
+        checkUtfRegion(mixed, 0, 8, "4cc080c3bfe0a080eda0bdedb982eda0805a", "whole composite");
+        checkUtfRegion(mixed, 1, 4, "c080c3bfe0a080eda0bd", "range ending at high surrogate");
+        checkUtfRegion(mixed, 4, 2, "eda0bdedb982", "surrogate pair across leaves");
+        checkUtfRegion(mixed, 5, 2, "edb982eda080", "isolated low and high surrogates");
+        checkUtfRegion(mixed, 7, 1, "5a", "last code unit");
+        checkUtfRegion(mixed, 0, 0, "", "empty prefix");
+        checkUtfRegion(mixed, mixed.length(), 0, "", "empty at end");
+        checkUtfRegion("", 0, 0, "", "empty receiver");
+
+        int[][] invalid = {
+            {-1, 0}, {0, -1}, {mixed.length(), 1}, {mixed.length() + 1, 0},
+            {Integer.MAX_VALUE, 1}, {1, Integer.MAX_VALUE},
+            {Integer.MIN_VALUE, 0}, {0, Integer.MIN_VALUE}
+        };
+        byte[] empty = new byte[0];
+        for (int[] range : invalid) {
+            boolean rejected = false;
+            try {
+                utfRegionEquals(mixed, range[0], range[1], empty);
+            } catch (StringIndexOutOfBoundsException expected) {
+                rejected = true;
+            }
+            check(rejected, "GetStringUTFRegion invalid bounds " + Arrays.toString(range));
+        }
+    }
+
+    private static void checkUtfRegion(String value, int start, int length, String hex, String label) {
+        // Explicit modified UTF-8 octets, independent of the String being read.
+        check(utfRegionEquals(value, start, length, HexFormat.of().parseHex(hex)),
+                "GetStringUTFRegion " + label);
     }
 
     private static void verify(String value, char[] expected, String label) throws Exception {

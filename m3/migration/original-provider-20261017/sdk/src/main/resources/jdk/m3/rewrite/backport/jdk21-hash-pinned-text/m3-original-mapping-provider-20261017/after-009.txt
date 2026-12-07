@@ -851,7 +851,7 @@
           "id": "m3.prefix-z.port.v1",
           "version": "1",
           "path": "m3/migration/recipes/prefix-z-v1.tsv",
-          "sha256": "54251ed210b9ed280919968a6ea13f0b6ed6e590fbf92090d13b4495f05f4217",
+          "sha256": "c4918ec13f5286739fd74b85fbda17c530d69133c97f751c39aa308b4e71adbc",
           "preconditions": [
             "Exact source file at PR7526 and five exact target owner file hashes.",
             "Absent target or identical existing postimage; no modified destinations or unsafe paths."
@@ -2810,7 +2810,7 @@
           "id": "m3-vi",
           "version": "1",
           "path": "m3/tooling/vi/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-vi/manifest.tsv",
-          "sha256": "c47151b5df79d6d2711e6de748bff3fb08e2c01af5e9c6ac0b4b3b91ac97425c",
+          "sha256": "75cbf5fb083878153d01b054f1975b77eed8851b1b6053d7a0d953eae78713a3",
           "preconditions": [
             "Exact source/template pins; absent new targets or exact converged outputs."
           ],
@@ -2929,7 +2929,7 @@
           "id": "m3-vi",
           "version": "1",
           "path": "m3/tooling/vi/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-vi/manifest.tsv",
-          "sha256": "c47151b5df79d6d2711e6de748bff3fb08e2c01af5e9c6ac0b4b3b91ac97425c",
+          "sha256": "75cbf5fb083878153d01b054f1975b77eed8851b1b6053d7a0d953eae78713a3",
           "preconditions": [
             "Exact source/template pins; absent new targets or exact converged outputs."
           ],
@@ -3060,7 +3060,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -3225,7 +3225,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -3390,7 +3390,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -3571,7 +3571,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4066,7 +4066,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4376,7 +4376,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4509,7 +4509,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4642,7 +4642,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4775,7 +4775,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -4908,7 +4908,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -5041,7 +5041,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -5174,7 +5174,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],
@@ -5307,7 +5307,7 @@
           "id": "m3-cb",
           "version": "1",
           "path": "m3/tooling/cb/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-cb/manifest.tsv",
-          "sha256": "df2d1847fc9ad2679e574c92232bf1cf7da0ad2c61bda65c0ce124822c595ab3",
+          "sha256": "4bfa5adf64700a0855e8cb8abd7a4a76dc76d59f2a2fdd72e1a7776ec813b292",
           "preconditions": [
             "Pinned source bodies, exact retained OpenRewrite owner, absent targets or exact fixed point."
           ],

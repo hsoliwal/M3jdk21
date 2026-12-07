@@ -21,6 +21,13 @@ still names bytes in the tree while its renamed copy moved on (AMBIGUOUS), and c
 whose owners recompute them.
 With --ref the passes repeat until one changes nothing and are squashed into one commit: a digest is ambiguous only
 on a tree the reseal no longer changes (a kept copy resealed to the renamed bytes resolves its ambiguity).
+JSON identity objects also carry their integer `bytes` field with their sha256/gitBlob pins. A carried tuple's hashes
+must name one unambiguous indexed blob; the count must be its current raw byte length or a length from an
+exact base -> renamed pair. This admits an original count whose hashes were already resealed, without accepting
+arbitrary wrong counts or guessing at external identities. Only the numeric token changes, preserving JSON layout,
+UTF-8 and line endings. BYTES ledger rows bind the count to its record blob, character offset and target blob.
+An ambiguous tuple is preserved only when every supplied hash is ambiguous, all name the same exact before/current
+raw blob, and its count matches that blob. A mixed or inconsistent identity is refused before any pin can move.
 CLI: python -I reseal.py --base BASE --tree REV [--ref REF] [--message TEXT]
 """
 from __future__ import annotations
@@ -28,6 +35,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -58,6 +66,11 @@ class Pins:
         self.kind: dict = {}
         self.ambiguous: set = set()
         self.roots = None  # regex of the first segments of the moved paths, set by clean()
+        self.sizes: dict = defaultdict(set)  # renamed blob -> authenticated before/current byte lengths
+        self.current_sizes: dict = {}
+        self.byte_pins: dict = {}  # record blob -> (start, end, count, target blob) numeric spans
+        self.raw_blobs: dict = defaultdict(set)  # lowercase raw digest -> exact before/current blobs, without aliases
+        self.raw_sizes: dict = {}
 
     def add(self, kind: str, old: str, new: str) -> None:
         if old == new or old in self.ambiguous:
@@ -70,9 +83,20 @@ class Pins:
         self.map[old], self.kind[old] = new, kind
 
     def add_bytes(self, before: bytes, after: bytes) -> None:
-        for kind, old, new in zip(("SHA256", "BLOB"), digests(before), digests(after)):
+        old_digests, new_digests = digests(before), digests(after)
+        self.remember_identity(old_digests, len(before))
+        self.remember_identity(new_digests, len(after))
+        self.sizes[new_digests[1]].update((len(before), len(after)))
+        for kind, old, new in zip(("SHA256", "BLOB"), old_digests, new_digests):
             self.add(kind, old, new)
             self.add(kind, old.upper(), new.upper())
+
+    def remember_identity(self, values: tuple[str, str], size: int) -> None:
+        """Retain an exact raw identity before the rename graph adds aliases or reports competing successors."""
+        sha, blob = values
+        self.raw_blobs[sha].add(blob)
+        self.raw_blobs[blob].add(blob)
+        self.raw_sizes[blob] = size
 
     def clean(self) -> None:
         roots = sorted({old.split("/", 1)[0] for old, kind in self.kind.items() if kind == "PATH" and "/" in old})
@@ -128,7 +152,11 @@ def digest_index(root: Path, unique: list, pins: Pins) -> tuple[dict, dict]:
     bytes names the renamed blob, unless the same digest still names a blob of the tree (AMBIGUOUS: kept)."""
     sha256 = {}
     for position, data in enumerate(jn.blobs(root, unique)):
-        sha256[unique[position]] = hashlib.sha256(data).hexdigest()
+        blob = unique[position]
+        sha256[blob] = hashlib.sha256(data).hexdigest()
+        pins.current_sizes[blob] = len(data)
+        pins.sizes[blob].add(len(data))
+        pins.remember_identity((sha256[blob], blob), len(data))
     index = {}
     for blob, sha in sha256.items():
         for value in (sha, blob, sha.upper(), blob.upper()):
@@ -143,11 +171,102 @@ def digest_index(root: Path, unique: list, pins: Pins) -> tuple[dict, dict]:
     return index, sha256
 
 
+def json_byte_fields(text: str) -> list:
+    """Identity fields and scalar token spans in valid JSON, using the standard decoder for syntax and values.
+    The span walk skips decoded strings and records only direct object members; it never reserializes a file."""
+    if not text.lstrip().startswith(("{", "[")):
+        return []
+    decoder = json.JSONDecoder()
+    try:
+        decoder.decode(text)
+    except json.JSONDecodeError:
+        return []  # non-JSON text remains under the existing digest/path rules
+    rows, stack, position = [], [], 0
+    names = {"bytes", "sha256", "gitBlob"}
+    while position < len(text):
+        char = text[position]
+        if char in " \t\r\n:":
+            position += 1
+        elif char in "{[":
+            if stack and stack[-1][0] is not None and stack[-1][1] in names:
+                fields, key = stack[-1]
+                fields.setdefault(key, []).append((None, position, position))
+            stack.append([{} if char == "{" else None, None])
+            position += 1
+        elif char in "}]":
+            fields, _key = stack.pop()
+            if fields is not None and "bytes" in fields and ("sha256" in fields or "gitBlob" in fields):
+                rows.append(fields)
+            position += 1
+        elif char == ",":
+            stack[-1][1] = None
+            position += 1
+        else:
+            value, end = decoder.raw_decode(text, position)
+            if stack and stack[-1][0] is not None:
+                fields, key = stack[-1]
+                if key is None:
+                    stack[-1][1] = value
+                elif key in names:
+                    fields.setdefault(key, []).append((value, position, end))
+            position = end
+    return rows
+
+
+def bind_byte_pins(blob: str, text: str, index: dict, pins: Pins) -> list:
+    """Bind a numeric span only through its object's complete, unambiguous raw-file identity. Unknown external
+    identities remain untouched. An ambiguous tuple must prove one exact raw identity and count before it is kept;
+    partially ambiguous, partly resolved or inconsistent identities are refused before general hash carrying."""
+    rows = []
+    for fields in json_byte_fields(text):
+        if any(len(values) != 1 for values in fields.values()):
+            raise ValueError("REFUSED: duplicate JSON byte identity field in blob " + blob)
+        hashes = [fields[name][0] for name in ("sha256", "gitBlob") if name in fields]
+        tokens = [value for value, _start, _end in hashes]
+        ambiguous = [isinstance(token, str) and token in pins.ambiguous for token in tokens]
+        targets = [index.get(token) if isinstance(token, str) else None for token in tokens]
+        valid = all(isinstance(fields[name][0][0], str)
+                    and len(fields[name][0][0]) == length
+                    and HEX.fullmatch(fields[name][0][0])
+                    for name, length in (("sha256", 64), ("gitBlob", 40)) if name in fields)
+        raw_tokens = all(isinstance(value, str) and text[start:end] == '"' + value + '"'
+                         for value, start, end in hashes)
+        if not any(ambiguous) and not any(targets):
+            continue  # no indexed or ambiguous identity gives authority over an external tuple
+        if not valid or not raw_tokens:
+            raise ValueError("REFUSED: unresolved JSON byte identity in blob " + blob)
+        count, start, end = fields["bytes"][0]
+        if type(count) is not int or count < 0:
+            raise ValueError("REFUSED: unproven JSON byte count in blob " + blob)
+        if any(ambiguous):
+            raw_targets = [pins.raw_blobs.get(token.lower(), set()) for token in tokens]
+            if any(len(values) != 1 for values in raw_targets):
+                raise ValueError("REFUSED: unresolved JSON byte identity in blob " + blob)
+            originals = {next(iter(values)) for values in raw_targets}
+            if len(originals) != 1:
+                raise ValueError("REFUSED: conflicting JSON byte identity in blob " + blob)
+            if not all(ambiguous):
+                raise ValueError("REFUSED: partially ambiguous JSON byte identity in blob " + blob)
+            if count != pins.raw_sizes[next(iter(originals))]:
+                raise ValueError("REFUSED: unproven JSON byte count in blob " + blob)
+            continue  # every companion is withheld from the existing hash carrier and reported AMBIGUOUS
+        if not all(targets):
+            raise ValueError("REFUSED: unresolved JSON byte identity in blob " + blob)
+        if len(set(targets)) != 1:
+            raise ValueError("REFUSED: conflicting JSON byte identity in blob " + blob)
+        target = targets[0]
+        if count not in pins.sizes[target]:
+            raise ValueError("REFUSED: unproven JSON byte count in blob " + blob)
+        rows.append((start, end, count, target))
+    return rows
+
+
 def pin_graph(root: Path, unique: list, index: dict, sha256: dict, pins: Pins) -> tuple[dict, set]:
     """blob -> {token: pinned blob} for every text blob that pins another blob, and the seeds: blobs with a stale
-    token (the token is not the pinned blob's current value) or a moved path."""
+    token (the token is not the pinned blob's current value), an authenticated stale byte count or a moved path."""
     refs, seeds = {}, set()
-    for position, data in enumerate(jn.blobs(root, unique)):
+    stream = jn.blobs(root, unique)
+    for position, data in enumerate(stream):
         if b"\0" in data:
             continue
         blob, text = unique[position], jn.decoded(data)
@@ -160,6 +279,18 @@ def pin_graph(root: Path, unique: list, index: dict, sha256: dict, pins: Pins) -
         if found:
             refs[blob] = found
             if any(token.lower() not in (sha256[target], target) for token, target in found.items()):
+                seeds.add(blob)
+        try:
+            byte_pins = bind_byte_pins(blob, text, index, pins)
+        except ValueError:
+            # The shared reader joins its feeder and reaps cat-file on exhaustion.
+            # A deliberate refusal must finish that lifecycle before propagating.
+            for _remaining in stream:
+                pass
+            raise
+        if byte_pins:
+            pins.byte_pins[blob] = byte_pins
+            if any(count != pins.current_sizes[target] for _start, _end, count, target in byte_pins):
                 seeds.add(blob)
         if pins.roots and pins.roots.search(text) and carried(text, pins) != text:
             seeds.add(blob)
@@ -192,7 +323,7 @@ def resolve(root: Path, refs: dict, nodes: set, dependents: dict, sha256: dict, 
     """Reseal the nodes in dependency order (Kahn): a blob is read once, after every node it pins is final. When
     only cycles remain, their members are resealed with the values known so far and reported."""
     pending = {b: len({t for t in refs.get(b, {}).values() if t in nodes and t != b}) for b in nodes}
-    final, new_bytes, carried_values, cycles, layers = {}, {}, {}, set(), 0
+    final, final_sizes, new_bytes, carried_values, byte_counts, cycles, layers = {}, {}, {}, {}, {}, set(), 0
     ready = sorted(b for b in nodes if pending[b] == 0)
     while len(final) < len(nodes):
         if not ready:
@@ -204,19 +335,28 @@ def resolve(root: Path, refs: dict, nodes: set, dependents: dict, sha256: dict, 
             blob = batch[position]
             tokens = {t: replacement(t, target, final, sha256) for t, target in refs.get(blob, {}).items()}
             text = jn.decoded(data)
-            new = carried(text, pins, tokens)
+            new = text
+            for start, end, count, target in sorted(pins.byte_pins.get(blob, ()), reverse=True):
+                size = final_sizes.get(target, pins.current_sizes[target])
+                if count != size:
+                    new = new[:start] + str(size) + new[end:]
+                    byte_counts[(blob, start, target)] = (count, size)
+            new = carried(new, pins, tokens)
             if new != text:
                 new_bytes[blob] = jn.encoded(new)
                 final[blob] = digests(new_bytes[blob])
+                final_sizes[blob] = len(new_bytes[blob])
                 carried_values.update({t: v for t, v in tokens.items() if t != v and t in text})
             else:
                 final[blob] = (sha256[blob], blob)
+                final_sizes[blob] = len(data)
             for dependent in dependents.get(blob, ()):
                 if dependent in pending and dependent not in final:
                     pending[dependent] -= 1
                     if pending[dependent] == 0:
                         ready.append(dependent)
-    return {"new_bytes": new_bytes, "carried": carried_values, "cycles": cycles, "layers": layers}
+    return {"new_bytes": new_bytes, "carried": carried_values, "byte_counts": byte_counts,
+            "cycles": cycles, "layers": layers}
 
 
 def reseal(root: Path, base: str, rev: str) -> dict:
@@ -234,7 +374,7 @@ def reseal(root: Path, base: str, rev: str) -> dict:
     files = {path: data for blob, data in done["new_bytes"].items() for path in paths_of[blob]}
     cycle_paths = sorted(path for blob in done["cycles"] for path in paths_of[blob])
     return {"files": files, "pins": pins, "carried": done["carried"], "cycles": cycle_paths, "unmapped": unmapped,
-            "layers": done["layers"], "nodes": len(nodes)}
+            "layers": done["layers"], "nodes": len(nodes), "byte_counts": done["byte_counts"]}
 
 
 def ledger(result: dict) -> bytes:
@@ -242,6 +382,8 @@ def ledger(result: dict) -> bytes:
     rows = ["kind\tbefore\tafter"]
     rows += sorted(f"PATH\t{o}\t{n}" for o, n in pins.map.items() if pins.kind[o] == "PATH")
     rows += sorted(("SHA256" if len(o) == 64 else "BLOB") + f"\t{o}\t{n}" for o, n in result["carried"].items())
+    rows += sorted(f"BYTES\t{blob}@{start}:{target}:{old}\t{new}"
+                   for (blob, start, target), (old, new) in result.get("byte_counts", {}).items())
     rows += sorted(f"AMBIGUOUS\t{o}\t-" for o in pins.ambiguous)
     rows += [f"CYCLE\t{path}\t-" for path in result["cycles"]]
     return jn.encoded("\n".join(rows) + "\n")
@@ -277,12 +419,13 @@ def reseal_to_fixed_point(root: Path, base: str, rev: str, ref: str, message: st
     ambiguous in one pass (its bytes renamed in one place, kept in another) can stop being ambiguous once the kept
     copy is resealed to the same bytes, so ambiguity is only final on a tree the reseal no longer changes
     (RESEAL_AMBIGUITY_AFTER_RESEAL)."""
-    scratch, tree, carried_values = ref + "-pass", rev, {}
+    scratch, tree, carried_values, byte_counts = ref + "-pass", rev, {}, {}
     for number in range(1, MAX_PASSES + 1):
         result = reseal(root, base, tree)
         print(report(number, result), flush=True)
         if not result["files"]:
             result["carried"] = carried_values
+            result["byte_counts"] = byte_counts
             final_tree = commit(root, tree, scratch, message + " (ledger)", {LEDGER: ledger(result)})
             squashed = jn.git(root, "commit-tree", final_tree + "^{tree}", "-p", jn.git(root, "rev-parse", rev),
                               "-m", message)
@@ -290,6 +433,7 @@ def reseal_to_fixed_point(root: Path, base: str, rev: str, ref: str, message: st
             jn.git(root, "update-ref", "-d", scratch)
             return squashed
         carried_values.update(result["carried"])
+        byte_counts.update(result["byte_counts"])
         tree = commit(root, tree, scratch, "%s (pass %d)" % (message, number), result["files"])
     raise SystemExit("REFUSED: reseal did not reach a fixed point in %d passes" % MAX_PASSES)
 

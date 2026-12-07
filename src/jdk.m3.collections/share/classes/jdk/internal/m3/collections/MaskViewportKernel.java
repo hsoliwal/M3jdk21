@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
+ * Modified 2026: reuse the existing complete-window preflight atom for frame pages.
  */
 package jdk.internal.m3.collections;
 
@@ -165,15 +166,8 @@ final class MaskViewportKernel {
             throw new IndexOutOfBoundsException("invalid source window");
         }
 
-        int available = 0;
-        for (int i = first, end = first + length; i < end; i++) {
-            if (logicalOffsets[i] < 0) {
-                throw new IllegalArgumentException("negative logical offset");
-            }
-            if (matches(states[i], requiredBits, forbiddenBits)) {
-                available++;
-            }
-        }
+        final int available = preflight(logicalOffsets, states, first, length,
+                requiredBits, forbiddenBits);
         final int needed = skipVisible >= available ? 0
                 : Math.min(available - skipVisible, maxVisible);
         if (rowOffset < 0 || slotOffset < 0 || wordOffset < 0

@@ -31,7 +31,7 @@ public final class IndexedArrayGrowthAgent {
         instrumentation = supplied;
         if ("measure".equals(hookJar)) return;
         supplied.appendToBootstrapClassLoaderSearch(new JarFile(hookJar));
-        Class<?> hook = Class.forName("M3IndexedArrayGrowthFault", true, null);
+        Class<?> hook = Class.forName("IndexedArrayGrowthFault", true, null);
         supplied.redefineModule(Object.class.getModule(), Set.of(hook.getModule()),
                 Map.of(), Map.of(), Set.of(), Map.of());
         supplied.addTransformer(new Transformer());
@@ -46,7 +46,7 @@ public final class IndexedArrayGrowthAgent {
         @Override
         public byte[] transform(ClassLoader loader, String name, Class<?> redefined,
                 ProtectionDomain domain, byte[] original) {
-            if (!name.equals("jdk/internal/m3/M3IndexedArray")) return null;
+            if (!name.equals("jdk/internal/m3/IndexedArray")) return null;
             try {
                 if (loader != null || redefined != null) {
                     throw new AssertionError("expected the first bootstrap owner definition");
@@ -73,7 +73,7 @@ public final class IndexedArrayGrowthAgent {
                                         && (type.equals("([Ljava/lang/Object;I)[Ljava/lang/Object;")
                                             || type.equals("([II)[I"))) {
                                     super.visitMethodInsn(Opcodes.INVOKESTATIC,
-                                            "M3IndexedArrayGrowthFault", "beforeCopy", "()V", false);
+                                            "IndexedArrayGrowthFault", "beforeCopy", "()V", false);
                                     copies[0]++;
                                 }
                                 super.visitMethodInsn(opcode, owner, called, type, isInterface);

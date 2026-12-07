@@ -507,7 +507,8 @@ final class M3OriginalCliProviderRecipeTest {
             bytes += text.getBytes(StandardCharsets.UTF_8).length;
         }
         assertEquals(55, result.size(), "independent frozen PRE file count");
-        assertEquals(795_620L, bytes, "independent frozen PRE bytes");
+        // 795_620 before the JDK naming rename of the images; verify.py and the workflow agree.
+        assertEquals(795_367L, bytes, "independent frozen PRE bytes");
         assertEquals(PRE_MAP_SHA256, sha(result.get("m3/docs/name-mapping.json")));
         for (String excluded : List.of(
                 ".github/workflows/m3-original-mapping-provider-qualification.yml",
@@ -747,17 +748,24 @@ final class M3OriginalCliProviderRecipeTest {
                 sha(before), "exact current receiver map preimage");
 
         // These reviewed spans cover the JSON object value, excluding its property label/comma.
-        int valueStart = 40_771;
-        int beforeValueEnd = 377_326;
-        int afterValueEnd = 414_297;
+        // The A56/D60 values were reviewed at [40_771, 377_326) and [40_771, 414_297) with
+        // SHA-256 9ed985fa03ee732c8c9d15c3b6e082764dd1e3c4e258ad4d29188bf008ded449 and
+        // 128762e785aa39ac3c9ec7cb8c6fb797f3ed50cd213d9c19323c332930c9bf46 (qualified commit
+        // bf7fcc7b2c5bb39577539b169470677f857e1d8b). The JDK naming rename (#2257) rewrote both
+        // images by naming substitutions and digest re-pins only; these are the renamed values.
+        // The D60 value also carries the re-pinned recipe digests of the three renamed recipe
+        // images (after-020, after-026, after-031) that the rename left at their bf7fcc7b values.
+        int valueStart = 40_952;
+        int beforeValueEnd = 377_099;
+        int afterValueEnd = 413_992;
         assertEquals('{', before.charAt(valueStart));
         assertEquals('{', after.charAt(valueStart));
         assertEquals('}', before.charAt(beforeValueEnd - 1));
         assertEquals('}', after.charAt(afterValueEnd - 1));
-        assertEquals("9ed985fa03ee732c8c9d15c3b6e082764dd1e3c4e258ad4d29188bf008ded449",
+        assertEquals("d2c7375c1cb86a5fe8d556ab097b377f15f70dbdc9564f434f104a50b7dbe980",
                 sha(before.substring(valueStart, beforeValueEnd)),
                 "original A56 migration object value");
-        assertEquals("128762e785aa39ac3c9ec7cb8c6fb797f3ed50cd213d9c19323c332930c9bf46",
+        assertEquals("29ea9e162704df961d1a8e30878ce1d3e311d089884e18642c61bf077fd965a6",
                 sha(after.substring(valueStart, afterValueEnd)),
                 "independently reviewed D60 migration object value");
         assertArrayEquals(before.substring(0, valueStart).getBytes(StandardCharsets.UTF_8),
@@ -812,11 +820,28 @@ final class M3OriginalCliProviderRecipeTest {
                 "m3.regex.hierarchical-route-acceptance"), added,
                 "only the four reviewed restore records are added");
 
-        Map<String, Set<String>> lineageChanges = Map.of(
-                "m3.counterpart.MIndexRegexTrigramQuery",
-                Set.of("targets", "sync", "lineage", "observation"),
-                "m3.counterpart.MIndexRegexTrigramQuery.sparseLookup",
-                Set.of("sources", "recipe", "sync", "observation"));
+        // The 16 recipe entries re-pin only recipe.sha256 to the emitted recipe image digest.
+        Map<String, Set<String>> lineageChanges = Map.ofEntries(
+                Map.entry("m3.counterpart.MIndexRegexTrigramQuery",
+                        Set.of("targets", "sync", "lineage", "observation")),
+                Map.entry("m3.counterpart.MIndexRegexTrigramQuery.sparseLookup",
+                        Set.of("sources", "recipe", "sync", "observation")),
+                Map.entry("m3.counterpart.MIndexClass", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassBoundary", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassFlags", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexClassIndex", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexConstructor", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexField", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexLibraryRelease", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMember", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMemberFlags", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMemberKind", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexMethod", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexRecordComponent", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVersionTable", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVmPrecomputeKey", Set.of("recipe")),
+                Map.entry("m3.counterpart.MIndexVmSession", Set.of("recipe")),
+                Map.entry("m3.prefix-z", Set.of("recipe")));
         int unchanged = 0;
         int changed = 0;
         for (var entry : beforeRecords.entrySet()) {
@@ -832,8 +857,8 @@ final class M3OriginalCliProviderRecipeTest {
                 unchanged++;
             }
         }
-        assertEquals(54, unchanged);
-        assertEquals(2, changed);
+        assertEquals(38, unchanged);
+        assertEquals(18, changed);
     }
 
     private static Map<String, com.fasterxml.jackson.databind.JsonNode> mappingRecordsById(

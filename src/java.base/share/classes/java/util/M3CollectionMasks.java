@@ -79,6 +79,19 @@ final class M3CollectionMasks {
                 System.arraycopy(values, index << 6, result, written, 64);
                 written += 64;
             } else {
+                // A contiguous partial word can share the existing bulk-copy atom.
+                // Reject sparse words before decoding their first selected position.
+                if (Long.bitCount(word) >= 8) {
+                    int first = Long.numberOfTrailingZeros(word);
+                    long span = word >>> first;
+                    if ((span & (span + 1L)) == 0L) {
+                        int length = Long.bitCount(span);
+                        if (count - written < length) throw changedMask();
+                        System.arraycopy(values, (index << 6) + first, result, written, length);
+                        written += length;
+                        continue;
+                    }
+                }
                 while (word != 0L) {
                     if (written == count) throw changedMask();
                     result[written++] = values[(index << 6)

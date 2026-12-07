@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
+ * Modified 2026: compare Java/native frame masks, source aliases and refusal order.
  */
 package jdk.internal.m3.collections;
 
@@ -62,6 +63,9 @@ public final class MaskViewportCheckedJniContract {
             }
         }
         verifyAliases();
+        verifyEveryFrameMaskBit();
+        verifyFrameSourceAliases();
+        verifyFrameFailureOrder();
         verifyPreflightRefusal();
         System.out.println("PASS M3MaskViewportCheckedJniContract checks=" + checks
                 + " -Xcheck:jni=true project/projectPage/projectFramePage");
@@ -117,6 +121,115 @@ public final class MaskViewportCheckedJniContract {
         same(expectedRows, rows);
         same(expectedSlots, slots);
         same(expectedStates, words);
+        int[] javaRows = filled(offsets.length + 5);
+        int[] javaSlots = filled(offsets.length + 5);
+        int[] javaWords = filled(offsets.length + 5);
+        int javaActual = MaskViewportKernel.projectFramePage(offsets, states, first,
+                length, required, forbidden, skip, limit,
+                javaRows, 2, javaSlots, 2, javaWords, 2);
+        equals(expected, javaActual);
+        same(expectedRows, javaRows);
+        same(expectedSlots, javaSlots);
+        same(expectedStates, javaWords);
+    }
+
+    /** Each of the 32 state bits independently participates in both mask roles. */
+    private static void verifyEveryFrameMaskBit() {
+        int[] offsets = {900, 4, 4, 700, 11, 1};
+        for (int bit = 0; bit < Integer.SIZE; bit++) {
+            int required = 1 << bit;
+            int other = 1 << ((bit + 1) & 31);
+            int[] states = {0, required, ~required, required | other, -1, other};
+            verifyFrame(offsets, states, required, 0, 0, offsets.length, 0,
+                    Integer.MAX_VALUE);
+            verifyFrame(offsets, states, 0, required, 0, offsets.length, 0,
+                    Integer.MAX_VALUE);
+            verifyFrame(offsets, states, required, other, 1, offsets.length - 1, 0, 2);
+            verifyFrame(offsets, states, required, required, 0, offsets.length, 0, 2);
+            verifyFrame(offsets, states, required, 0, 0, offsets.length, 1, 1);
+        }
+    }
+
+    /** Source lanes may share identity even though all output lanes are disjoint. */
+    private static void verifyFrameSourceAliases() {
+        int[] shared = {7, 1, 3, 1, 0, Integer.MAX_VALUE, 2, 7};
+        int[] before = shared.clone();
+        verifyFrame(shared, shared, 1, 2, 0, shared.length, 0, 3);
+        verifyFrame(shared, shared, 0, 0, 1, shared.length - 2, 2, 3);
+        verifyFrame(shared, shared, 1, 1, 0, shared.length, Integer.MAX_VALUE, 0);
+        same(before, shared);
+    }
+
+    /** Full input validation precedes destination validation, even for empty pages. */
+    private static void verifyFrameFailureOrder() {
+        int[] offsets = new int[257];
+        int[] states = new int[257];
+        Arrays.fill(offsets, 9);
+        Arrays.fill(states, 1);
+        offsets[256] = -1;
+        int[] rows = filled(7), slots = filled(8), words = filled(9);
+        int[] originalRows = rows.clone(), originalSlots = slots.clone();
+        int[] originalWords = words.clone();
+        for (boolean nativeCall : new boolean[]{false, true}) {
+            // A late invalid offset wins over invalid output offsets and zero demand.
+            refusalMessage(IllegalArgumentException.class, "negative logical offset", () ->
+                    frame(nativeCall, offsets, states, 0, offsets.length,
+                            1, 1, Integer.MAX_VALUE, 0,
+                            rows, -1, slots, -1, words, -1));
+            // Source geometry is rejected before the admitted-window preflight starts.
+            refusalMessage(IndexOutOfBoundsException.class, "invalid source window", () ->
+                    frame(nativeCall, offsets, states, Integer.MAX_VALUE, 1,
+                            0, 0, 0, 1, rows, 0, slots, 0, words, 0));
+            // Output alias rejection precedes reading the late invalid source offset.
+            refusalMessage(IllegalArgumentException.class, "frame outputs must be disjoint", () ->
+                    frame(nativeCall, offsets, states, 0, offsets.length,
+                            0, 0, 0, 1, rows, 0, rows, 0, words, 0));
+            same(originalRows, rows);
+            same(originalSlots, slots);
+            same(originalWords, words);
+
+            int[] validRows = {8, 8, 2};
+            int[] validStates = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+            // A failure in either later output lane cannot publish the first lane.
+            refusalMessage(IndexOutOfBoundsException.class, "destination capacity", () ->
+                    frame(nativeCall, validRows, validStates, 0, 3,
+                            Integer.MIN_VALUE, 0, 0, 3,
+                            rows, 2, slots, slots.length - 2, words, 3));
+            refusalMessage(IndexOutOfBoundsException.class, "destination capacity", () ->
+                    frame(nativeCall, validRows, validStates, 0, 3,
+                            Integer.MIN_VALUE, 0, 0, 3,
+                            rows, 2, slots, 3, words, words.length - 2));
+            same(originalRows, rows);
+            same(originalSlots, slots);
+            same(originalWords, words);
+        }
+    }
+
+    private static int frame(boolean nativeCall, int[] offsets, int[] states,
+            int first, int length, int required, int forbidden, int skip, int limit,
+            int[] rows, int rowOffset, int[] slots, int slotOffset,
+            int[] words, int wordOffset) {
+        return nativeCall
+                ? MaskViewportNative.projectFramePage(offsets, states, first, length,
+                        required, forbidden, skip, limit,
+                        rows, rowOffset, slots, slotOffset, words, wordOffset)
+                : MaskViewportKernel.projectFramePage(offsets, states, first, length,
+                        required, forbidden, skip, limit,
+                        rows, rowOffset, slots, slotOffset, words, wordOffset);
+    }
+
+    private static void refusalMessage(Class<? extends Throwable> expected,
+            String message, Runnable task) {
+        try {
+            task.run();
+        } catch (Throwable failure) {
+            if (failure.getClass() == expected && message.equals(failure.getMessage())) {
+                checks++;
+                return;
+            }
+            throw new AssertionError("Unexpected frame validation order", failure);
+        }
+        throw new AssertionError("Expected " + expected.getName());
     }
 
     private static void verifyAliases() {

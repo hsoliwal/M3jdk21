@@ -61,8 +61,8 @@ public class StringEscapeCodeFamilyTest {
                 String::unescapeXSI, String::escapeCssString, String::escapeCssIdentifier,
                 String::unescapeCss, String::escapePropertiesValue, String::escapePropertiesKey,
                 String::unescapeProperties,
-                text -> text.translateEscapes(String.EscapeSyntax.FTL),
-                text -> text.translateEscapes(String.EscapeSyntax.ST));
+                text -> text.translateEscapesFor(String.EscapeSyntax.FTL),
+                text -> text.translateEscapesFor(String.EscapeSyntax.ST));
         List<Object> out = new ArrayList<>();
         for (Function<String, String> method : methods) {
             try {
@@ -209,21 +209,21 @@ public class StringEscapeCodeFamilyTest {
     void templateSyntaxRules() {
         String.EscapeSyntax ftl = String.EscapeSyntax.FTL;
         assertEquals("a\"'\\{=\n\r\t\f\b><&b",
-                "a\\\"\\'\\\\\\{\\=\\n\\r\\t\\f\\b\\g\\l\\ab".translateEscapes(ftl));
-        assertEquals("A\u4142Az", "\\x41\\x4142\\x0041z".translateEscapes(ftl),
+                "a\\\"\\'\\\\\\{\\=\\n\\r\\t\\f\\b\\g\\l\\ab".translateEscapesFor(ftl));
+        assertEquals("A\u4142Az", "\\x41\\x4142\\x0041z".translateEscapesFor(ftl),
                 "one to four digits");
-        assertThrows(IllegalArgumentException.class, () -> "\\q".translateEscapes(ftl));
-        assertThrows(IllegalArgumentException.class, () -> "a\\".translateEscapes(ftl));
-        assertThrows(IllegalArgumentException.class, () -> "\\x".translateEscapes(ftl));
-        assertThrows(IllegalArgumentException.class, () -> "\\xg".translateEscapes(ftl));
+        assertThrows(IllegalArgumentException.class, () -> "\\q".translateEscapesFor(ftl));
+        assertThrows(IllegalArgumentException.class, () -> "a\\".translateEscapesFor(ftl));
+        assertThrows(IllegalArgumentException.class, () -> "\\x".translateEscapesFor(ftl));
+        assertThrows(IllegalArgumentException.class, () -> "\\xg".translateEscapesFor(ftl));
         String.EscapeSyntax st = String.EscapeSyntax.ST;
-        assertEquals("\n\r\tb\"\\x", "\\n\\r\\t\\b\\\"\\\\x".translateEscapes(st));
-        assertThrows(IllegalArgumentException.class, () -> "a\\".translateEscapes(st));
+        assertEquals("\n\r\tb\"\\x", "\\n\\r\\t\\b\\\"\\\\x".translateEscapesFor(st));
+        assertThrows(IllegalArgumentException.class, () -> "a\\".translateEscapesFor(st));
         assertThrows(NullPointerException.class,
-                () -> "a".translateEscapes((String.EscapeSyntax) null));
+                () -> "a".translateEscapesFor((String.EscapeSyntax) null));
         String plain = "no escapes";
-        assertSame(plain, plain.translateEscapes(ftl));
-        assertSame(plain, plain.translateEscapes(st));
+        assertSame(plain, plain.translateEscapesFor(ftl));
+        assertSame(plain, plain.translateEscapesFor(st));
         assertEquals("a\\tb", "a\\\\tb".translateEscapes(), "Java's own escapes unchanged");
     }
 
@@ -241,8 +241,8 @@ public class StringEscapeCodeFamilyTest {
             String text = x + pair + "a";
             assertSame(text, text.escapeCsv());
             assertSame(text, text.escapeXSI());
-            assertEquals(x + "A\n", (x + "\\x41\\n").translateEscapes(String.EscapeSyntax.FTL));
-            assertEquals(x + pair, (x + "\\" + pair).translateEscapes(String.EscapeSyntax.ST));
+            assertEquals(x + "A\n", (x + "\\x41\\n").translateEscapesFor(String.EscapeSyntax.FTL));
+            assertEquals(x + pair, (x + "\\" + pair).translateEscapesFor(String.EscapeSyntax.ST));
         }
     }
 }

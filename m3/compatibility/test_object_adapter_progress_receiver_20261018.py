@@ -26,6 +26,20 @@ TEMPLATE = importlib.util.module_from_spec(TEMPLATE_SPEC)
 TEMPLATE_SPEC.loader.exec_module(TEMPLATE)
 
 
+# Existing, byte-sealed historical witnesses.  Do not reconstruct historical
+# source by editing today's source, which has independently evolved.
+SCOPE_FIXTURE_ROOT = REPOSITORY / (
+    "m3/evidence/arrays/qualification/empty-segments-20261017/recipe-custody/"
+    "datasets/m3jdk21-runtime-restore-07ba/resources/jdk/internal/m3/rewrite/"
+    "hash-pinned-java/m3-collections-contract-refinement-20261017-m3jdk21-runtime-restore-07ba")
+SCOPE_FIXTURES = {
+    "ProgressMonitors.java": ("0027-ProgressMonitors.java.txt", 2),
+    "Consumer.java": ("0028-Consumer.java.txt", 1),
+    "Function.java": ("0029-Function.java.txt", 1),
+    "Supplier.java": ("0030-Supplier.java.txt", 1),
+}
+
+
 class ReceiverSuccessorTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="m3-receiver-successor-")
@@ -58,7 +72,7 @@ class ReceiverSuccessorTest(unittest.TestCase):
 
     def test_complete_current_receiver_passes(self):
         count, output = self.run_check()
-        self.assertEqual(14, count)
+        self.assertEqual(15, count)
         self.assertIn("Object compatibility and runtime admission remain HOLD", output)
 
     def test_verifier_does_not_write_sources_or_manifests(self):
@@ -78,7 +92,7 @@ class ReceiverSuccessorTest(unittest.TestCase):
                     self.run_check()
                 path.write_bytes(before)
 
-    def test_unchanged_original_owner_still_required(self):
+    def test_original_object_owner_still_required(self):
         (self.root / "src/java.base/share/classes/java/lang/Object.java").write_text("class Object {}\n")
         with self.assertRaisesRegex(RuntimeError, "source drift"):
             self.run_check()
@@ -127,7 +141,7 @@ class ReceiverSuccessorTest(unittest.TestCase):
 
     def test_unrelated_repository_files_do_not_widen_scope(self):
         (self.root / "unrelated.txt").write_text("not a receiver owner\n")
-        self.assertEqual(14, self.run_check()[0])
+        self.assertEqual(15, self.run_check()[0])
 
     def fixture_manifest(self, lines, count):
         path = self.root / "fixture.tsv"
@@ -278,18 +292,97 @@ class ReceiverSuccessorTest(unittest.TestCase):
         for relative in sorted(CHECKER.SCOPED):
             with self.subTest(path=relative):
                 path = self.root / relative
-                after = path.read_bytes()
-                before = after.replace(b'    @SuppressWarnings("try")\n', b'')
+                current = path.read_bytes()
+                filename, count = SCOPE_FIXTURES[path.name]
+                annotated = (SCOPE_FIXTURE_ROOT / filename).read_bytes()
+                self.assertEqual(self.annotations[relative][1], hashlib.sha256(annotated).hexdigest())
+                annotation = b'    @SuppressWarnings("try")\n'
+                self.assertEqual(count, annotated.count(annotation))
+                before = annotated.replace(annotation, b'')
                 self.assertEqual(self.annotations[relative][0], hashlib.sha256(before).hexdigest())
-                path.write_bytes(before)
-                with self.assertRaisesRegex(RuntimeError, "source drift"):
-                    self.run_check()
-                path.write_bytes(after)
+                try:
+                    for old_source in (before, annotated):
+                        path.write_bytes(old_source)
+                        with self.assertRaisesRegex(RuntimeError, "source drift"):
+                            self.run_check()
+                finally:
+                    path.write_bytes(current)
 
     def test_default_template_checker_requires_scope_annotation_manifest(self):
         (self.root / CHECKER.SCOPE_MANIFEST).unlink()
         with self.assertRaisesRegex(RuntimeError, "missing"):
             TEMPLATE.run(self.root)
+
+
+    def test_historical_closure_remains_fourteen_owners(self):
+        historical = CHECKER.historical_targets(self.root)
+        self.assertEqual(14, len(historical))
+        for path, (_, after, _) in self.annotations.items():
+            self.assertEqual(after, historical[path])
+
+    def test_each_current_owner_rejects_source_drift(self):
+        for relative in sorted(CHECKER.current_targets(self.root)):
+            with self.subTest(path=relative):
+                path = self.root / relative
+                current = path.read_bytes()
+                try:
+                    path.write_bytes(current + b"\n// unqualified current-source drift\n")
+                    with self.assertRaisesRegex(RuntimeError, "source drift"):
+                        self.run_check()
+                finally:
+                    path.write_bytes(current)
+
+    def test_current_progress_job_addition_is_required(self):
+        for relative in CHECKER.CURRENT_ADDED:
+            (self.root / relative).unlink()
+        with self.assertRaisesRegex(RuntimeError, "missing"):
+            self.run_check()
+
+    def test_current_source_predecessors_must_match_sealed_history(self):
+        historical = CHECKER.historical_targets(self.root)
+        for relative in sorted(CHECKER.CURRENT_REPLACED):
+            with self.subTest(path=relative):
+                transitions = dict(CHECKER.CURRENT_TRANSITIONS)
+                _, after = transitions[relative]
+                transitions[relative] = ("f" * 64, after)
+                with self.assertRaisesRegex(RuntimeError, "broken current-source transition"):
+                    CHECKER.compose_current_source(historical, transitions)
+
+    def test_current_source_scope_cannot_lose_or_add_owners(self):
+        historical = CHECKER.historical_targets(self.root)
+        relative = sorted(CHECKER.CURRENT_REPLACED)[0]
+        for unknown in (None, "test/jdk/Unknown.java"):
+            transitions = dict(CHECKER.CURRENT_TRANSITIONS)
+            row = transitions.pop(relative)
+            if unknown is not None:
+                transitions[unknown] = row
+            with self.assertRaisesRegex(RuntimeError, "current-source successor closure"):
+                CHECKER.compose_current_source(historical, transitions)
+        for additions in ({}, {"test/jdk/Unknown.java": ("ABSENT", "a" * 64)}):
+            with self.assertRaisesRegex(RuntimeError, "current-source successor closure"):
+                CHECKER.compose_current_source(historical, additions=additions)
+        historical["test/jdk/Unknown.java"] = historical.pop(relative)
+        with self.assertRaisesRegex(RuntimeError, "current-source successor closure"):
+            CHECKER.compose_current_source(historical)
+
+    def test_current_source_addition_must_have_absent_predecessor(self):
+        additions = dict(CHECKER.CURRENT_ADDITIONS)
+        relative = sorted(additions)[0]
+        additions[relative] = ("f" * 64, additions[relative][1])
+        with self.assertRaisesRegex(RuntimeError, "addition was not absent"):
+            CHECKER.compose_current_source(CHECKER.historical_targets(self.root), additions=additions)
+
+    def test_current_source_postimages_must_be_valid_and_changed(self):
+        historical = CHECKER.historical_targets(self.root)
+        relative = sorted(CHECKER.CURRENT_REPLACED)[0]
+        for invalid in ("not-a-digest", "A" * 64, historical[relative]):
+            transitions = dict(CHECKER.CURRENT_TRANSITIONS)
+            transitions[relative] = (historical[relative], invalid)
+            with self.assertRaisesRegex(RuntimeError, "invalid current-source postimage"):
+                CHECKER.compose_current_source(historical, transitions)
+        relative = sorted(CHECKER.CURRENT_ADDED)[0]
+        with self.assertRaisesRegex(RuntimeError, "invalid current-source postimage"):
+            CHECKER.compose_current_source(historical, additions={relative: ("ABSENT", "bad")})
 
 
 if __name__ == "__main__":

@@ -15,10 +15,21 @@ import java.util.List;
  * 64-byte big-endian header, v1 8-byte or v2 12-byte directory rows, UTF-16LE payload, strictly
  * ascending UTF-16 order, SHA-256 over {@code bytes[0,32) + bytes[64,end)} stored at 32..63, size at most
  * 1 GiB. Writing is a cold path; verification reads the mapping in place.
+ *
+ * <p>Version 3 ({@link #writeIndexed}) keeps the version-2 directory and payload and appends the
+ * precomputed direct-address trailer that M3StringPool maps instead of building it in heap. Its header
+ * SHA-256 covers {@code bytes[0,32) + bytes[64,textEnd)}, the canonical payload only, and the trailer
+ * carries its own SHA-256 bound to that payload digest (see {@link M3Lex001DirectIndex}). The VM treats a
+ * refused trailer as absent and rebuilds the geometry; this cold-build verifier refuses it outright.
+ * Restored from the unmerged M3jdk21 commits d082f01c1b8d and 82241831cded (blob 6a161945edd5).</p>
  */
 public final class M3Lex001Image {
     /** Header bytes. */
     public static final int HEADER = 64;
+    /** Version-3 direct-index trailer header bytes. */
+    public static final int DIRECT_INDEX_HEADER = M3Lex001DirectIndex.HEADER;
+    /** Version-3 direct-index trailer magic ({@code M3LXIDX2}). */
+    public static final long DIRECT_INDEX_MAGIC = M3Lex001DirectIndex.MAGIC;
     /** Upper size bound shared with M3StringPool. */
     public static final long MAX_BYTES = 1L << 30;
 
@@ -46,6 +57,50 @@ public final class M3Lex001Image {
         return out.array();
     }
 
+    /**
+     * Writes a version-3 image: the version-2 rows plus the precomputed, payload-bound direct-address
+     * trailer, for a strictly ascending, duplicate-free word list.
+     */
+    public static byte[] writeIndexed(List<? extends CharSequence> sortedWords) {
+        long units = requireSortedUnits(sortedWords);
+        int count = sortedWords.size();
+        long payload = HEADER + 12L * count;
+        long textEnd = Math.addExact(payload, Math.multiplyExact(2L, units));
+        if (textEnd > MAX_BYTES) {
+            throw new IllegalArgumentException("M3LEX001 image exceeds 1 GiB");
+        }
+        M3Lex001DirectIndex.Geometry geometry = M3Lex001DirectIndex.build(sortedWords);
+        int[] displacements = geometry.displacements();
+        int[] rows = geometry.rows();
+        long size = Math.addExact(textEnd, DIRECT_INDEX_HEADER
+                + Math.multiplyExact((long) displacements.length + rows.length, Integer.BYTES));
+        if (size > MAX_BYTES) {
+            throw new IllegalArgumentException("M3LEX001 image exceeds 1 GiB");
+        }
+        ByteBuffer out = ByteBuffer.allocate((int) size).order(ByteOrder.BIG_ENDIAN);
+        out.putLong(0, M3LexiconFormat.M3LEX001.magic()).putInt(8, 3).putInt(12, count)
+                .putLong(16, payload).putLong(24, units);
+        writeRows(out, sortedWords, (int) payload);
+        byte[] payloadDigest = payloadDigest(out, (int) textEnd);
+        out.put(32, payloadDigest);
+        int indexStart = (int) textEnd;
+        out.putLong(indexStart, DIRECT_INDEX_MAGIC).putLong(indexStart + 8, geometry.seed())
+                .putInt(indexStart + 16, displacements.length).putInt(indexStart + 20, rows.length)
+                .putInt(indexStart + 24, count).putInt(indexStart + 28, 0);
+        int cursor = indexStart + DIRECT_INDEX_HEADER;
+        for (int displacement : displacements) {
+            out.putInt(cursor, displacement);
+            cursor += Integer.BYTES;
+        }
+        for (int row : rows) {
+            out.putInt(cursor, row);
+            cursor += Integer.BYTES;
+        }
+        out.put(indexStart + M3Lex001DirectIndex.DIGEST, M3Lex001DirectIndex.bindingDigest(out, indexStart,
+                payloadDigest));
+        return out.array();
+    }
+
     /** Applies the M3StringPool admission rules; refuses on the first violation. */
     public static Facts verify(ByteBuffer image) throws M3LexiconFormatException {
         ByteBuffer map = image.duplicate().order(ByteOrder.BIG_ENDIAN);
@@ -53,11 +108,14 @@ public final class M3Lex001Image {
         M3LexiconFormatException.require(size >= HEADER && size <= MAX_BYTES, "image size out of bounds");
         M3LexiconFormatException.require(map.getLong(0) == M3LexiconFormat.M3LEX001.magic(), "magic");
         int version = map.getInt(8);
-        M3LexiconFormatException.require(version == 1 || version == 2, "unsupported version");
+        M3LexiconFormatException.require(version == 1 || version == 2 || version == 3, "unsupported version");
         int count = map.getInt(12);
         int directory = version == 1 ? 8 : 12;
         long payload = map.getLong(16);
         long units = map.getLong(24);
+        if (version == 3) {
+            return verifyIndexed(map, size, count, payload, units);
+        }
         M3LexiconFormatException.require(count >= 0 && payload == HEADER + (long) directory * count
                 && units >= 0 && payload + 2L * units == size, "invalid dimensions");
         byte[] actual = digest(map);
@@ -66,6 +124,26 @@ public final class M3Lex001Image {
         M3LexiconFormatException.require(MessageDigest.isEqual(expected, actual), "checksum mismatch");
         verifyRows(map, version, count, (int) payload, units);
         return new Facts(version, count, units, M3LexiconWordIds.generationOfDigest(actual), actual);
+    }
+
+    /** Version 3: payload checksum, version-2 rows, then the strict trailer gate. */
+    private static Facts verifyIndexed(ByteBuffer map, long size, int count, long payload, long units)
+            throws M3LexiconFormatException {
+        long textEnd;
+        try {
+            textEnd = Math.addExact(payload, Math.multiplyExact(2L, units));
+        } catch (ArithmeticException malformed) {
+            throw new M3LexiconFormatException("invalid dimensions");
+        }
+        M3LexiconFormatException.require(count >= 0 && payload == HEADER + 12L * count && units >= 0
+                && textEnd + DIRECT_INDEX_HEADER <= size, "invalid dimensions");
+        byte[] actual = payloadDigest(map, (int) textEnd);
+        byte[] expected = new byte[32];
+        map.get(32, expected);
+        M3LexiconFormatException.require(MessageDigest.isEqual(expected, actual), "checksum mismatch");
+        verifyRows(map, 3, count, (int) payload, units);
+        M3Lex001DirectIndex.verify(map, count, (int) payload, (int) textEnd, actual);
+        return new Facts(3, count, units, M3LexiconWordIds.generationOfDigest(actual), actual);
     }
 
     /**
@@ -152,9 +230,9 @@ public final class M3Lex001Image {
             int length = map.getInt(entry + 4);
             M3LexiconFormatException.require(offset >= 0 && length >= 0 && (long) offset + length <= units,
                     "invalid record");
-            // A checksum also covers otherwise unused payload bytes. Version 2
-            // admits only exact, gap-free UTF-16 rows; preserve legacy v1.
-            if (version == 2) {
+            // A checksum also covers otherwise unused payload bytes. Versions 2 and 3
+            // admit only exact, gap-free UTF-16 rows; preserve legacy v1.
+            if (version >= 2) {
                 M3LexiconFormatException.require(offset == consumedUnits,
                         "noncontiguous UTF-16 record offsets");
             }
@@ -167,7 +245,7 @@ public final class M3Lex001Image {
             previousOffset = offset;
             previousLength = length;
         }
-        if (version == 2) {
+        if (version >= 2) {
             M3LexiconFormatException.require(consumedUnits == units,
                     "unreferenced trailing UTF-16 payload");
         }
@@ -198,6 +276,18 @@ public final class M3Lex001Image {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             sha.update(image.duplicate().position(0).limit(32));
             sha.update(image.duplicate().position(HEADER).limit(image.limit()));
+            return sha.digest();
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    /** Version-3 header checksum: {@code bytes[0,32) + bytes[64,textEnd)}, the canonical payload only. */
+    static byte[] payloadDigest(ByteBuffer image, int textEnd) {
+        try {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            sha.update(image.duplicate().position(0).limit(32));
+            sha.update(image.duplicate().limit(textEnd).position(HEADER));
             return sha.digest();
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);

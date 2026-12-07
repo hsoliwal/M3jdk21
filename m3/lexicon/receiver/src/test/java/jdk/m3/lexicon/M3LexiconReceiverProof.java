@@ -80,8 +80,8 @@ public final class M3LexiconReceiverProof {
             check(M3LexiconFormat.checkHeader(header) == format, "header " + format);
         }
         refused(() -> M3LexiconFormat.checkHeader(ByteBuffer.allocate(64)), "unknown magic");
-        ByteBuffer bad = ByteBuffer.allocate(64).putLong(0, M3LexiconFormat.M3LEX001.magic()).putInt(8, 3);
-        refused(() -> M3LexiconFormat.checkHeader(bad), "M3LEX001 version 3");
+        ByteBuffer bad = ByteBuffer.allocate(64).putLong(0, M3LexiconFormat.M3LEX001.magic()).putInt(8, 4);
+        refused(() -> M3LexiconFormat.checkHeader(bad), "M3LEX001 version 4");
         ByteBuffer dict = ByteBuffer.allocate(128).order(ByteOrder.LITTLE_ENDIAN);
         dict.putLong(0, 0x31544349444e5953L).putInt(8, 1);
         check(M3LexiconFormat.checkHeader(dict) == M3LexiconFormat.SYNDICT1, "SYNDICT1 written by LexiconWriter");
