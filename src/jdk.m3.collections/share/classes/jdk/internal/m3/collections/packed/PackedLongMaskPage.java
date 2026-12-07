@@ -79,6 +79,15 @@ public final class PackedLongMaskPage {
                 remainingSkip -= inWord;
                 continue;
             }
+            // A fully admitted word is one contiguous source span, including the tail.
+            if (inWord == Long.SIZE || inWord == remainingBits) {
+                int length = Math.min(inWord - remainingSkip, needed - written);
+                System.arraycopy(source, from + (wordIndex << 6) + remainingSkip,
+                        output, outputFrom + written, length);
+                written += length;
+                remainingSkip = 0;
+                continue;
+            }
             while (remainingSkip > 0) {
                 bits &= bits - 1L;
                 remainingSkip--;
