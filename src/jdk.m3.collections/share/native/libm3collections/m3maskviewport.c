@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
+ * Modified 2026: reuse the existing bounded JNI region-read atom for frame pages.
  */
 #include <jni.h>
 #include <stdint.h>
@@ -283,17 +284,6 @@ Java_jdk_internal_m3_collections_MaskViewportNative_projectPage(JNIEnv *env, jcl
 /* Additive JNI original-owner CPU viewport output. Old project symbol unchanged. */
 #define M3_FRAME_REGION 128
 
-static int m3_read_frame(JNIEnv *env, jintArray offsets, jintArray flags,
-        jint position, jint count, int fetchStates, jint *ids, jint *masks) {
-    (*env)->GetIntArrayRegion(env, offsets, position, count, ids);
-    if ((*env)->ExceptionCheck(env)) return 0;
-    if (fetchStates) {
-        (*env)->GetIntArrayRegion(env, flags, position, count, masks);
-        if ((*env)->ExceptionCheck(env)) return 0;
-    }
-    return 1;
-}
-
 JNIEXPORT jint JNICALL
 Java_jdk_internal_m3_collections_MaskViewportNative_projectFramePage(JNIEnv *env, jclass cls,
         jintArray offsets, jintArray flags, jint first, jint length,
@@ -344,7 +334,7 @@ Java_jdk_internal_m3_collections_MaskViewportNative_projectFramePage(JNIEnv *env
     for (jint start = first; start < end;) {
         jint take = end - start;
         if (take > M3_FRAME_REGION) take = M3_FRAME_REGION;
-        if (!m3_read_frame(env, offsets, flags, start, take, fetchStates, ids, masks)) return 0;
+        if (!read_chunk(env, offsets, flags, start, take, fetchStates, ids, masks)) return 0;
         for (jint i = 0; i < take; ++i) {
             if (ids[i] < 0) {
                 raise(env, "java/lang/IllegalArgumentException", "negative logical offset");
@@ -434,7 +424,7 @@ Java_jdk_internal_m3_collections_MaskViewportNative_projectFramePage(JNIEnv *env
     } else for (jint start = first; start < end && written < needed;) {
         jint take = end - start;
         if (take > M3_FRAME_REGION) take = M3_FRAME_REGION;
-        if (!m3_read_frame(env, offsets, flags, start, take, 1, ids, masks)) {
+        if (!read_chunk(env, offsets, flags, start, take, 1, ids, masks)) {
             if (scratch != small) free(scratch);
             return 0;
         }
