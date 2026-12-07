@@ -563,7 +563,7 @@ class DonationPacketTest(unittest.TestCase):
         packet, previous = self.chain_through_bitmap_oracle()
         name = "current_source_custody_successor_20261207"
         record = packet[name]
-        self.assertEqual(name, packet["source_set_successor_current"])
+        self.assertEqual(name, packet["native_route_source_successor_20261207"]["predecessor_successor"])
         self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
         self.assertEqual("INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED", record["qualification_status"])
         self.assertEqual("bitmap_snapshot_oracle_successor_20261206", record["predecessor_successor"])
@@ -705,8 +705,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2225, len(rows))
-        self.assertEqual(2219, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2226, len(rows))
+        self.assertEqual(2220, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -723,7 +723,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(20, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(21, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -744,7 +744,7 @@ class SourceAuditTest(unittest.TestCase):
         bitmap = tests + "BitmapOrdinalSelectionSelfTest.java"
         # Sources the twentieth (December 7) successor refines or adds stay outside each older epoch.
         later_refined = DonationPacketTest.DECEMBER_7_REFINED
-        later_added = DonationPacketTest.DECEMBER_7_ADDED
+        later_added = DonationPacketTest.DECEMBER_7_ADDED | {"m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java"}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
@@ -800,6 +800,22 @@ class SourceAuditTest(unittest.TestCase):
                     self.assertEqual([{"path": key, "expected": observed[key], "actual": changed[key]}],
                                      drift["source_digest_drift"])
                     self.assertEqual(raw, audit.verifier.located(key).read_bytes())
+
+    def test_native_route_source_successor_adds_one_source_and_refuses_a_wrong_predecessor(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = current[:-1]
+        self.assertEqual(2225, len(previous))
+        self.assertEqual(("m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java", "3afef7e6abdb888ce95151e099bc29a6c36d07845ffc3ab26bf2980087c9c3e4"), current[-1])
+        self.assertEqual(current, audit.verifier.include_native_route_source_successor_20261207(previous))
+        self.assertEqual(("FILE", "3afef7e6abdb888ce95151e099bc29a6c36d07845ffc3ab26bf2980087c9c3e4"), audit.guarded_source(current[-1][0]))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            audit.verifier.include_native_route_source_successor_20261207(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "unsealed.tsv"
+            altered.write_text("unsealed\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                audit.verifier.include_native_route_source_successor_20261207(previous, altered)
 
     def test_current_chain_refuses_stale_or_changed_packet(self):
         audit = self.audit
