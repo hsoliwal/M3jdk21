@@ -7,7 +7,7 @@
  * @test
  * @summary Stable indexed sorting preserves identity, physical order and callback behavior
  * @modules java.base/jdk.internal.m3
- * @run main M3IndexedArraySortTraceTest
+ * @run main IndexedArraySortTraceTest
  */
 
 import java.security.MessageDigest;

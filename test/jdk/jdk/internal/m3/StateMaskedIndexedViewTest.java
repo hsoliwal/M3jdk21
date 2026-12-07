@@ -7,8 +7,8 @@
  * @test
  * @summary M3JDK 21 native indexed-array live state-mask views and stable sorted positions
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3StateMaskedIndexedViewTest
- * @run main/othervm -Xint M3StateMaskedIndexedViewTest
+ * @run main/othervm StateMaskedIndexedViewTest
+ * @run main/othervm -Xint StateMaskedIndexedViewTest
  */
 import jdk.internal.m3.IndexedArray;
 

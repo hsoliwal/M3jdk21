@@ -2,7 +2,7 @@
  * @test
  * @summary Composite rope metadata, long indexing and zero-copy shared slices
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3CompositeBytesTest
+ * @run main/othervm CompositeBytesTest
  */
 
 import jdk.internal.m3.ByteSlices;

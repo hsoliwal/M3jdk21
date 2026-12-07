@@ -5,7 +5,7 @@
  * @test
  * @summary Preserve index-copy, stable-tail, result-ownership and filtered-empty contracts
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3IndexAtomContract
+ * @run main/othervm IndexAtomContract
  */
 
 import jdk.internal.m3.IndexedArray;

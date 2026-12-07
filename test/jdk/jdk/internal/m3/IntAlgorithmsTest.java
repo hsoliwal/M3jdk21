@@ -2,7 +2,7 @@
  * @test
  * @summary Problem-category-qualified XOR singleton and all-lonely primitive array algorithms
  * @modules java.base/jdk.internal.m3
- * @run main/othervm M3IntAlgorithmsTest
+ * @run main/othervm IntAlgorithmsTest
  */
 
 import jdk.internal.m3.IntAlgorithms;

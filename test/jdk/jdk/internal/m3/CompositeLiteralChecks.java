@@ -5,7 +5,7 @@
  * @test
  * @summary Independent exact-byte oracle for composite and bounded-stream literals
  * @modules java.base/jdk.internal.m3 java.management
- * @run main/othervm -ea -esa M3CompositeLiteralChecks
+ * @run main/othervm -ea -esa CompositeLiteralChecks
  */
 
 import java.io.IOException;
