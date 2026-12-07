@@ -3,6 +3,9 @@
  * Modified 2026-11-15: share canonical immediate owners for eligible single-unit admission.
  * Modified 2026-11-17: in-memory lexicon coordinate (Lexicon.pack, lexiconId, entryId),
  * ported from Synexia dictshared LexiconCoordinate (Apache-2.0, same owner).
+ * Modified 2026-12-05: admit M3LEX001 version 3 and reuse its verified mapped direct-index
+ * geometry (M3LXIDX2), restored from unmerged M3jdk21 commit ee826c01803a; the heap
+ * buildExact path remains the fallback.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -56,6 +59,10 @@ import sun.nio.ch.DirectBuffer;
 final class M3StringPool {
     private static final long LEXICON_MAGIC = 0x4d334c4558303031L;
     private static final int LEXICON_HEADER = 64;
+    /** Version-3 optional direct-index trailer: magic, header bytes and binding digest offset. */
+    private static final long LEXICON_INDEX_MAGIC = 0x4d334c5849445832L; // M3LXIDX2
+    private static final int LEXICON_INDEX_HEADER = 64;
+    private static final int LEXICON_INDEX_DIGEST = 32;
     private static final int MAX_LEXICON_BYTES = 1 << 30;
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
 
@@ -1022,6 +1029,7 @@ final class M3StringPool {
         private final int[] javaHashes;
         private final byte[] coders;
         private final M3FrozenLexiconIndex exactIndex;
+        /** Heap row view of {@link #exactIndex}; empty when absent or mapped. */
         private final int[] exactRows;
         private final M3StringAtom[] atoms;
         private final long generation64;
@@ -1066,6 +1074,26 @@ final class M3StringPool {
                 byte[] coders,
                 long generation64,
                 boolean bigEndian) {
+            this(mapping, payloadOffset, offsets, lengths, javaHashes, atoms, coders,
+                    generation64, bigEndian, null);
+        }
+
+        /**
+         * A non-null prepared index is mapped geometry read from the same image. The
+         * caller must still prove it with {@link #exactIndexSelectsEveryRow()} before
+         * publishing this owner; null builds the heap geometry as before.
+         */
+        private Lexicon(
+                ByteBuffer mapping,
+                int payloadOffset,
+                int[] offsets,
+                int[] lengths,
+                int[] javaHashes,
+                M3StringAtom[] atoms,
+                byte[] coders,
+                long generation64,
+                boolean bigEndian,
+                M3FrozenLexiconIndex preparedIndex) {
             this.mapping = Objects.requireNonNull(mapping, "mapping");
             this.baseAddress = ((DirectBuffer) mapping).address();
             this.payloadOffset = payloadOffset;
@@ -1075,9 +1103,12 @@ final class M3StringPool {
             this.coders = coders;
             this.atoms = atoms;
             this.bigEndian = bigEndian;
-            this.exactIndex =
-                    M3FrozenLexiconIndex.buildExact(
+            this.exactIndex = preparedIndex != null
+                    ? preparedIndex
+                    : M3FrozenLexiconIndex.buildExact(
                             offsets.length, this::exactKeyForRow, this::sameExactRows);
+            // Heap geometry keeps its historical row view. Mapped geometry stays in the
+            // image and has no heap row mirror, so this view is then empty.
             this.exactRows = exactIndex.rows();
             this.generation64 = generation64;
             this.available = true;
@@ -1187,14 +1218,28 @@ final class M3StringPool {
                 throw new IOException("unsupported MIndex lexicon image");
             }
             int version = mapped.getInt(8);
-            if (version != 1 && version != 2) {
+            if (version != 1 && version != 2 && version != 3) {
                 throw new IOException("unsupported MIndex lexicon version");
             }
             int count = mapped.getInt(12);
             int directoryBytes = version == 1 ? 8 : 12;
             long payload = mapped.getLong(16);
             long units = mapped.getLong(24);
-            if (count < 0
+            long textEnd = size;
+            if (version == 3) {
+                // Version 3 keeps the v2 directory and payload, then an optional trailer.
+                try {
+                    textEnd = Math.addExact(payload, Math.multiplyExact(2L, units));
+                } catch (ArithmeticException malformed) {
+                    throw new IOException("invalid MIndex lexicon dimensions", malformed);
+                }
+                if (count < 0
+                        || payload != LEXICON_HEADER + (long) directoryBytes * count
+                        || units < 0
+                        || textEnd > size) {
+                    throw new IOException("invalid MIndex lexicon dimensions");
+                }
+            } else if (count < 0
                     || payload != LEXICON_HEADER + (long) directoryBytes * count
                     || units < 0
                     || payload + 2L * units != size) {
@@ -1203,7 +1248,11 @@ final class M3StringPool {
 
             byte[] expected = new byte[32];
             mapped.get(32, expected);
-            byte[] actual = digestImage(mapped);
+            // The version-3 digest covers the canonical payload only, so its generation
+            // identity does not depend on the derived trailer.
+            byte[] actual = version == 3
+                    ? digestImage(mapped, (int) textEnd)
+                    : digestImage(mapped);
             if (!MessageDigest.isEqual(expected, actual)) {
                 throw new IOException("MIndex lexicon checksum mismatch");
             }
@@ -1221,9 +1270,9 @@ final class M3StringPool {
                 if (offset < 0 || length < 0 || (long) offset + length > units) {
                     throw new IOException("invalid MIndex lexicon record");
                 }
-                // All v2 UTF-16 payload units must belong to exactly one word.
+                // All v2/v3 UTF-16 payload units must belong to exactly one word.
                 // Retain the original v1 record semantics for compatibility.
-                if (version == 2 && offset != consumedUnits) {
+                if (version >= 2 && offset != consumedUnits) {
                     throw new IOException("noncontiguous MIndex lexicon UTF-16 records");
                 }
                 consumedUnits = offset + length;
@@ -1232,7 +1281,7 @@ final class M3StringPool {
                 long geometry = scanMappedGeometry(
                         mapped, (int) payload + (offset << 1), length, false);
                 int actualHash = (int) geometry;
-                javaHashes[row] = version == 2 ? mapped.getInt(entry + 8) : actualHash;
+                javaHashes[row] = version >= 2 ? mapped.getInt(entry + 8) : actualHash;
                 if (javaHashes[row] != actualHash) {
                     throw new IOException("MIndex lexicon Java hash mismatch");
                 }
@@ -1249,16 +1298,103 @@ final class M3StringPool {
                     throw new IOException("MIndex lexicon must be UTF-16 sorted");
                 }
             }
-            if (version == 2 && consumedUnits != units) {
+            if (version >= 2 && consumedUnits != units) {
                 throw new IOException("unreferenced MIndex lexicon UTF-16 payload");
             }
             long generation64 = ByteBuffer.wrap(actual).getLong();
+            if (version == 3) {
+                M3FrozenLexiconIndex prepared =
+                        mappedExactIndex(mapped, size, (int) textEnd, count, actual);
+                if (prepared != null) {
+                    Lexicon result = new Lexicon(
+                            mapped, (int) payload, offsets, lengths, javaHashes, atoms, coders,
+                            generation64, false, prepared);
+                    if (result.exactIndexSelectsEveryRow()) return result;
+                }
+                // Absent, refused or unproven derived geometry: build it in heap as v2 does.
+            }
             return new Lexicon(
                     mapped, (int) payload, offsets, lengths, javaHashes, atoms, coders, generation64);
         }
 
+        /**
+         * Reads the optional version-3 trailer at {@code indexStart}, the end of the
+         * authenticated UTF-16 payload. Returns null, never throws, for an absent,
+         * truncated, unknown, malformed or unbound trailer: the geometry is derived
+         * metadata, so its refusal leaves the canonical payload admitted.
+         *
+         * <p>Layout (big-endian): magic M3LXIDX2, seed, displacement count, row slot
+         * count, indexed rows (= directory rows), flags (0), then at +32 a SHA-256
+         * over the payload digest, trailer bytes [0, 32) and both lanes; the
+         * displacement lane and the row lane follow at +64.</p>
+         */
+        private static M3FrozenLexiconIndex mappedExactIndex(
+                ByteBuffer mapped, long size, int indexStart, int count, byte[] payloadDigest) {
+            if (size - indexStart < LEXICON_INDEX_HEADER
+                    || mapped.getLong(indexStart) != LEXICON_INDEX_MAGIC) {
+                return null;
+            }
+            long seed = mapped.getLong(indexStart + 8);
+            int displacementCount = mapped.getInt(indexStart + 16);
+            int rowSlotCount = mapped.getInt(indexStart + 20);
+            int indexedRows = mapped.getInt(indexStart + 24);
+            int flags = mapped.getInt(indexStart + 28);
+            if (displacementCount <= 0
+                    || rowSlotCount < 2
+                    || Integer.bitCount(displacementCount) != 1
+                    || Integer.bitCount(rowSlotCount) != 1
+                    || rowSlotCount > M3FrozenLexiconIndex.MAX_SLOTS
+                    || indexedRows != count
+                    || flags != 0) {
+                return null;
+            }
+            long displacementBytes = (long) displacementCount * Integer.BYTES;
+            long rowBytes = (long) rowSlotCount * Integer.BYTES;
+            if (indexStart + LEXICON_INDEX_HEADER + displacementBytes + rowBytes != size) {
+                return null;
+            }
+            byte[] bound = new byte[32];
+            mapped.get(indexStart + LEXICON_INDEX_DIGEST, bound);
+            if (!MessageDigest.isEqual(bound, digestIndex(mapped, indexStart, payloadDigest))) {
+                return null;
+            }
+            int displacementOffset = indexStart + LEXICON_INDEX_HEADER;
+            M3FrozenLexiconIndex prepared;
+            try {
+                prepared = M3FrozenLexiconIndex.mapped(
+                        mapped,
+                        seed,
+                        displacementOffset,
+                        displacementCount,
+                        Math.toIntExact(displacementOffset + displacementBytes),
+                        rowSlotCount);
+            } catch (IllegalArgumentException | ArithmeticException malformed) {
+                return null;
+            }
+            // Every slot names no row or one directory row, and exactly one slot per row
+            // is occupied; the caller then proves that each row selects its own slot.
+            int occupied = 0;
+            for (int slot = 0; slot < rowSlotCount; slot++) {
+                int encoded = prepared.rowAtSlot(slot);
+                if (encoded < 0 || encoded > count) return null;
+                if (encoded != 0) occupied++;
+            }
+            return occupied == count ? prepared : null;
+        }
+
+        /** Full proof of prepared geometry: every row's own exact key selects that row. */
+        private boolean exactIndexSelectsEveryRow() {
+            long seed = exactIndex.seed();
+            for (int row = 0; row < offsets.length; row++) {
+                if (exactIndex.candidateExact(exactKeyForRow(row, seed)) != row + 1) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         int findUnit(char unit) {
-            if (exactRows.length == 0) return findUnitBinary(unit);
+            if (!exactIndex.available()) return findUnitBinary(unit);
             int hash = unit;
             long exact = M3FrozenLexiconIndex.exactHashStart(exactIndex.seed(), 1);
             exact = M3FrozenLexiconIndex.exactHashUnit(exact, unit);
@@ -1297,7 +1433,7 @@ final class M3StringPool {
         }
 
         int findCodePoints(int[] value, int offset, int count, int utf16Length) {
-            if (exactRows.length == 0) {
+            if (!exactIndex.available()) {
                 return findCodePointsBinary(value, offset, count, utf16Length);
             }
             int hash = 0;
@@ -1395,7 +1531,7 @@ final class M3StringPool {
         }
 
         int findCompactBytes(byte[] value, int sourceOffset, int logicalLength, byte sourceCoder) {
-            if (exactRows.length == 0) {
+            if (!exactIndex.available()) {
                 return findCompactBytesBinary(value, sourceOffset, logicalLength, sourceCoder);
             }
             int hash = 0;
@@ -1480,7 +1616,7 @@ final class M3StringPool {
         }
 
         int find(char[] value, int offset, int logicalLength) {
-            if (exactRows.length == 0) return findBinary(value, offset, logicalLength);
+            if (!exactIndex.available()) return findBinary(value, offset, logicalLength);
             int hash = 0;
             long exact =
                     M3FrozenLexiconIndex.exactHashStart(exactIndex.seed(), logicalLength);
@@ -1781,6 +1917,36 @@ final class M3StringPool {
                 digest.update(
                         bytes.asReadOnlyBuffer()
                                 .slice(LEXICON_HEADER, bytes.limit() - LEXICON_HEADER));
+                return digest.digest();
+            } catch (NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
+
+        /** Version-3 payload digest: header bytes [0, 32) and [64, textEnd). */
+        private static byte[] digestImage(ByteBuffer bytes, int textEnd) {
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                digest.update(bytes.asReadOnlyBuffer().slice(0, 32));
+                digest.update(
+                        bytes.asReadOnlyBuffer().slice(LEXICON_HEADER, textEnd - LEXICON_HEADER));
+                return digest.digest();
+            } catch (NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
+
+        /**
+         * Version-3 trailer binding: the payload digest, trailer bytes [0, 32) and both
+         * geometry lanes. It ties the derived index to one exact payload generation.
+         */
+        private static byte[] digestIndex(ByteBuffer bytes, int indexStart, byte[] payloadDigest) {
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                digest.update(payloadDigest);
+                digest.update(bytes.asReadOnlyBuffer().slice(indexStart, LEXICON_INDEX_DIGEST));
+                int lanes = indexStart + LEXICON_INDEX_HEADER;
+                digest.update(bytes.asReadOnlyBuffer().slice(lanes, bytes.limit() - lanes));
                 return digest.digest();
             } catch (NoSuchAlgorithmException impossible) {
                 throw new AssertionError(impossible);
