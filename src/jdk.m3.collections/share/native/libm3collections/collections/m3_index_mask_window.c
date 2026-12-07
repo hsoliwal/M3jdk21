@@ -65,6 +65,7 @@ static jlong m3_window_scan_range(JNIEnv *env, jintArray rows, jbyteArray states
         return m3_window_result(first + count, count);
     }
 
+    unsigned int constrained = (unsigned int) (required | excluded);
     jbyte marks[M3_MASK_WINDOW_CHUNK];
     jint selected[M3_MASK_WINDOW_CHUNK];
     unsigned char offsets[M3_MASK_WINDOW_CHUNK];
@@ -84,8 +85,7 @@ static jlong m3_window_scan_range(JNIEnv *env, jintArray rows, jbyteArray states
         jint remaining = limit - written;
         while (consumed < take && matches < remaining) {
             unsigned int flags = (unsigned int) (unsigned char) marks[consumed];
-            if ((flags & (unsigned int) required) == (unsigned int) required
-                    && (flags & (unsigned int) excluded) == 0U) {
+            if ((flags & constrained) == (unsigned int) required) {
                 offsets[matches++] = (unsigned char) consumed;
             }
             consumed++;
