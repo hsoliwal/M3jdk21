@@ -226,13 +226,30 @@ public final class FilteredLists {
          * indexed fallback. Neither path retains a payload copy.
          */
         private E setPhysical(int physicalIndex, E value) {
+            return setPhysical(physicalIndex, value, null);
+        }
+
+        /**
+         * Refresh only a cursor whose owner required indexed replacement.
+         * Iterator-supported owners keep their existing acquisition trace;
+         * snapshot-backed cursors must observe their own successful write.
+         * Derive the physical boundary from the cursor's own primitive state,
+         * without another owner index query or predicate while rebinding.
+         */
+        private E setPhysical(int physicalIndex, E value, Cursor activeCursor) {
             ListIterator<E> setter = backing.listIterator(physicalIndex);
             E previous = setter.next();
             try {
                 setter.set(value);
                 return previous;
             } catch (UnsupportedOperationException unsupported) {
-                return backing.set(physicalIndex, value);
+                int boundary = activeCursor == null ? 0 : activeCursor.lastPhysical
+                        + ((activeCursor.state & Cursor.LAST_WAS_NEXT) != 0 ? 1 : 0);
+                E replaced = backing.set(physicalIndex, value);
+                if (activeCursor != null) {
+                    activeCursor.iterator = backing.listIterator(boundary);
+                }
+                return replaced;
             }
         }
 
@@ -463,7 +480,7 @@ public final class FilteredLists {
                 if (lastPhysical < 0) throw new IllegalStateException("set without delivered element");
                 requireAccepted(value);
                 checkForComodification();
-                setPhysical(lastPhysical, value);
+                setPhysical(lastPhysical, value, this);
                 discardProbes();
             }
 
