@@ -12,15 +12,15 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * Merge-loss case 12 restore: the trustedSelection fast path of {@link LongBitmapFilterPlan} (ordinals read straight
- * from a privately owned plain BitSet) must give exactly the results of the untrusted byte-mask path, which a BitSet
- * subclass input still takes. Differential over random projections and selections, including the set algebra.
+ * Merge-loss case 12 restore: privately owned ordinal selection must agree with the existing byte-mask selector.
+ * Both plain and subclass inputs are now defensively captured into owned BitSets; an independently constructed
+ * byte mask exercises the other selector. Differential over random projections and selections, including algebra.
  */
 final class LongBitmapFilterPlanTrustedSelectionTest {
     private static final long SEED = 0x4d33545255535431L;
     private static final int ROUNDS = 400;
 
-    /** A BitSet subclass: never trusted, so its plans take the byte-mask path. */
+    /** A subclass input whose actual bits must be captured just like an ordinary caller's bits. */
     private static final class ForeignBits extends BitSet {
         private static final long serialVersionUID = 1L;
 
@@ -54,11 +54,27 @@ final class LongBitmapFilterPlanTrustedSelectionTest {
         return bits;
     }
 
-    private static void same(LongBitmapFilterPlan trusted, LongBitmapFilterPlan foreign, String what) {
+    private static LongIndexProjection byteMaskSelection(LongIndexProjection source, BitSet expected) {
+        byte[] mask = new byte[source.size()];
+        for (int i = 0; i < mask.length; i++) {
+            if (expected.get(i)) mask[i] = 1;
+        }
+        return source.filtered(mask, 1, IndexMaskCompactor.Backend.JAVA);
+    }
+
+    private static void same(LongIndexProjection source, BitSet expected,
+            LongBitmapFilterPlan trusted, LongBitmapFilterPlan foreign, String what) {
+        LongIndexProjection oracle = byteMaskSelection(source, expected);
+        assertEquals(expected.cardinality(), trusted.size(), what + " independent size");
+        assertEquals(expected, trusted.bitsCopy(), what + " independent bits");
+        assertEquals(expected, foreign.bitsCopy(), what + " subclass bits");
+        assertArrayEquals(oracle.toArray(), trusted.toArray(), what + " independent values");
         assertEquals(foreign.size(), trusted.size(), what + " size");
         assertArrayEquals(foreign.toArray(), trusted.toArray(), what + " toArray");
         LongIndexProjection a = trusted.projection();
         LongIndexProjection b = foreign.projection();
+        assertArrayEquals(oracle.physicalIndices(), a.physicalIndices(), what + " byte-mask occurrences");
+        assertArrayEquals(oracle.physicalIndices(), b.physicalIndices(), what + " subclass occurrences");
         assertEquals(b.size(), a.size(), what + " projection size");
         for (int i = 0; i < a.size(); i++) {
             assertEquals(b.get(i), a.get(i), what + " projection get " + i);
@@ -66,9 +82,38 @@ final class LongBitmapFilterPlanTrustedSelectionTest {
         }
         LongIndexProjection up = trusted.sortedAscending();
         LongIndexProjection upForeign = foreign.sortedAscending();
+        assertArrayEquals(oracle.sortedAscending().physicalIndices(), up.physicalIndices(),
+                what + " stable sorted occurrences");
         for (int i = 0; i < up.size(); i++) {
             assertEquals(upForeign.get(i), up.get(i), what + " sortedAscending " + i);
         }
+    }
+
+    private static void verifyPlans(LongIndexProjection root, BitSet left, BitSet right, String what) {
+        int n = root.size();
+        LongBitmapFilterPlan trusted = LongBitmapFilterPlan.fromBits(root, left);
+        LongBitmapFilterPlan foreign = LongBitmapFilterPlan.fromBits(root, new ForeignBits(left));
+        LongBitmapFilterPlan otherTrusted = LongBitmapFilterPlan.fromBits(root, right);
+        LongBitmapFilterPlan otherForeign = LongBitmapFilterPlan.fromBits(root, new ForeignBits(right));
+        BitSet and = (BitSet) left.clone(); and.and(right);
+        BitSet or = (BitSet) left.clone(); or.or(right);
+        BitSet xor = (BitSet) left.clone(); xor.xor(right);
+        BitSet minus = (BitSet) left.clone(); minus.andNot(right);
+        BitSet not = (BitSet) left.clone(); not.flip(0, n);
+        BitSet refined = (BitSet) left.clone();
+        for (int i = 0; i < n; i++) {
+            if ((root.get(i) & 1L) != 0L) refined.clear(i);
+        }
+        same(root, left, trusted, foreign, what + " base");
+        same(root, and, trusted.and(otherTrusted), foreign.and(otherForeign), what + " and");
+        same(root, or, trusted.or(otherTrusted), foreign.or(otherForeign), what + " or");
+        same(root, xor, trusted.xor(otherTrusted), foreign.xor(otherForeign), what + " xor");
+        same(root, minus, trusted.minus(otherTrusted), foreign.minus(otherForeign), what + " minus");
+        same(root, not, trusted.not(), foreign.not(), what + " not");
+        same(root, refined, trusted.refine(v -> (v & 1L) == 0L), foreign.refine(v -> (v & 1L) == 0L),
+                what + " refine");
+        same(root, left, trusted, foreign, what + " left preserved");
+        same(root, right, otherTrusted, otherForeign, what + " right preserved");
     }
 
     @Test
@@ -79,17 +124,14 @@ final class LongBitmapFilterPlanTrustedSelectionTest {
             LongIndexProjection root = LongIndexProjection.snapshot(values(random, n));
             BitSet left = bits(random, n);
             BitSet right = bits(random, n);
-            LongBitmapFilterPlan trusted = LongBitmapFilterPlan.fromBits(root, left);
-            LongBitmapFilterPlan foreign = LongBitmapFilterPlan.fromBits(root, new ForeignBits(left));
-            LongBitmapFilterPlan otherTrusted = LongBitmapFilterPlan.fromBits(root, right);
-            LongBitmapFilterPlan otherForeign = LongBitmapFilterPlan.fromBits(root, new ForeignBits(right));
-            same(trusted, foreign, "round " + round + " base");
-            same(trusted.and(otherTrusted), foreign.and(otherForeign), "round " + round + " and");
-            same(trusted.or(otherTrusted), foreign.or(otherForeign), "round " + round + " or");
-            same(trusted.xor(otherTrusted), foreign.xor(otherForeign), "round " + round + " xor");
-            same(trusted.minus(otherTrusted), foreign.minus(otherForeign), "round " + round + " minus");
-            same(trusted.not(), foreign.not(), "round " + round + " not");
-            same(trusted.refine(v -> (v & 1L) == 0L), foreign.refine(v -> (v & 1L) == 0L), "round " + round + " refine");
+            verifyPlans(root, left, right, "round " + round);
+
+            // Preserve every original random draw, then add reordered/sliced domains.
+            LongIndexProjection ordered = round % 2 == 0 ? root.sortedAscending() : root.sortedDescending();
+            int from = (round * 17) % (n + 1);
+            int count = (round * 31 + 7) % (n - from + 1);
+            verifyPlans(ordered.slice(from, count), left.get(from, from + count),
+                    right.get(from, from + count), "round " + round + " reordered slice");
         }
     }
 
@@ -99,7 +141,7 @@ final class LongBitmapFilterPlanTrustedSelectionTest {
         LongIndexProjection root = LongIndexProjection.snapshot(values(random, 300));
         BitSet accepted = bits(random, 300);
         LongBitmapFilterPlan plan = LongBitmapFilterPlan.fromBits(root, accepted);
-        long[] before = plan.toArray();
+        long[] before = byteMaskSelection(root, accepted).toArray();
         accepted.flip(0, 300);
         assertArrayEquals(before, plan.toArray(), "fromBits must own a private copy of the caller's bits");
     }

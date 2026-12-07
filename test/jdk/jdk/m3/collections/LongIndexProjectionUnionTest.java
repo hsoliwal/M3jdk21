@@ -64,8 +64,8 @@ class LongIndexProjectionUnionTest {
                 }
             }
             // This package-private donor atom requires a private plain BitSet whose
-            // bounded extent and count were admitted together. Opaque origins use
-            // the existing bitmap-plan byte-mask route, covered separately below.
+            // bounded extent and count were admitted together. Bitmap-plan admission
+            // also snapshots opaque origins into privately owned bits, covered below.
             LongIndexProjection selected = source.filteredOrdinals(admitted, kept.size());
             int[] expected = kept.stream().mapToInt(Integer::intValue).toArray();
             assertArrayEquals(expected, selected.physicalIndices());
@@ -115,7 +115,7 @@ class LongIndexProjectionUnionTest {
     }
 
     @Test
-    void originalOpaqueBitmapOriginContractRemainsExecutable() throws Exception {
+    void opaqueBitmapOriginsRemainDefensiveSnapshots() throws Exception {
         BitmapOrdinalSelectionSelfTest.main(new String[0]);
     }
 
