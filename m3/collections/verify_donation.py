@@ -584,6 +584,22 @@ def include_current_source_custody_successor_20261207(previous_rows, receipt=_CU
                                     *_CUSTODY_20261207_SEAL[1:])
 
 
+# Append the exact wrapper-route witness without changing any historical receipt.
+_NATIVE_ROUTE_20261207_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261207-native-route.tsv'
+_NATIVE_ROUTE_20261207_SEAL = (
+    _NATIVE_ROUTE_20261207_RECEIPT,
+    '310c303ed1bf1264922e0ea994af35e0700ed2d1371822488f97ea7526cf3ebf',
+    'dbfb4d3e20ddb931a7aa9ac32c7235728efc80c36e8cc7ba46453bde7e77316e',
+    1, 2226, 2220,
+)
+
+
+def include_native_route_source_successor_20261207(previous_rows, receipt=_NATIVE_ROUTE_20261207_RECEIPT):
+    """Admit only the pinned wrapper-route jtreg source over the landed master seal."""
+    return admit_source_transitions(previous_rows, 'Native route source custody 20261207', receipt,
+                                    *_NATIVE_ROUTE_20261207_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -593,6 +609,7 @@ SOURCE_TRANSITION_SEALS = {
     'current_source_custody_successor_20261206': _CUSTODY_20261206_SEAL,
     'bitmap_snapshot_oracle_successor_20261206': _BITMAP_SNAPSHOT_ORACLE_20261206_SEAL,
     'current_source_custody_successor_20261207': _CUSTODY_20261207_SEAL,
+    'native_route_source_successor_20261207': _NATIVE_ROUTE_20261207_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -840,6 +857,7 @@ def main():
     rows = include_current_source_custody_successor_20261206(rows)
     rows = include_bitmap_snapshot_oracle_successor_20261206(rows)
     rows = include_current_source_custody_successor_20261207(rows)
+    rows = include_native_route_source_successor_20261207(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
