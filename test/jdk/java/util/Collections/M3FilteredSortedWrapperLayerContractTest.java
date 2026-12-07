@@ -5,11 +5,13 @@
 
 /*
  * @test
- * @summary Java 21 checked, synchronized, unmodifiable and bounded navigable wrappers preserve live backing, comparator, representative, and refusal contracts
+ * @summary Preserve live and snapshot semantics across Java 21 checked,
+ *          synchronized, unmodifiable and bounded navigable views
  * @run main M3FilteredSortedWrapperLayerContractTest
  */
 
 import java.util.ArrayList;
+import java.util.CollectionViews;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -31,6 +33,7 @@ public final class M3FilteredSortedWrapperLayerContractTest {
         navigableSetLayers();
         navigableMapLayers();
         checkedTypeRejection();
+        filteredLiveAndDetachedSnapshot();
         System.out.println("M3_FILTERED_SORTED_WRAPPER_LAYER_PASS checks=" + checks);
     }
 
@@ -120,6 +123,74 @@ public final class M3FilteredSortedWrapperLayerContractTest {
         NavigableMap rawMap = checkedMap;
         expect(ClassCastException.class, () -> rawMap.put("one", "invalid"));
         check(ownerMap.isEmpty(), "checked map rejects before mutation");
+    }
+
+
+    private record Ranked(String name, int rank, boolean visible) { }
+
+    private static void filteredLiveAndDetachedSnapshot() {
+        var alpha = new Ranked("ALPHA", 0, true);
+        var bravo = new Ranked("bravo", 1, true);
+        var hidden = new Ranked("CHARLIE", 0, false);
+        var delta = new Ranked("delta", 1, true);
+        var echo = new Ranked("ECHO", 2, true);
+        var hotel = new Ranked("hotel", 0, true);
+        var order = Comparator.comparing(Ranked::name, String.CASE_INSENSITIVE_ORDER);
+        var rank = Comparator.comparingInt(Ranked::rank);
+        var owner = new TreeSet<>(order);
+        owner.addAll(List.of(alpha, bravo, hidden, delta, echo, hotel));
+        var checked = Collections.checkedNavigableSet(owner, Ranked.class);
+        var readonly = Collections.unmodifiableNavigableSet(Collections.synchronizedNavigableSet(checked));
+        var descending = readonly.subSet(alpha, false, hotel, false).descendingSet();
+        var live = CollectionViews.filtered(descending, Ranked::visible);
+
+        var visits = new ArrayList<Ranked>();
+        List<Ranked> snapshot = CollectionViews.filteredSortedSnapshot(descending, element -> {
+            visits.add(element);
+            return element.visible();
+        }, rank);
+        check(visits.equals(List.of(echo, delta, hidden, bravo)),
+                "snapshot filters the bounded descending encounter order once");
+        check(new ArrayList<>(live).equals(List.of(echo, delta, bravo)),
+                "live filter keeps backing order rather than snapshot sort order");
+        check(snapshot.equals(List.of(delta, bravo, echo)),
+                "detached sort preserves descending encounter order for equal ranks");
+        check(snapshot.get(0) == delta && snapshot.get(1) == bravo && snapshot.get(2) == echo,
+                "snapshot retains the selected reference identities");
+        expect(UnsupportedOperationException.class, () -> snapshot.add(alpha));
+        expect(UnsupportedOperationException.class, live::pollFirst);
+        check(owner.equals(Set.of(alpha, bravo, hidden, delta, echo, hotel)),
+                "read-only boundaries preserve the backing owner");
+
+        visits.clear();
+        var failure = new IllegalStateException("predicate failure marker");
+        try {
+            CollectionViews.filteredSortedSnapshot(descending, element -> {
+                visits.add(element);
+                if (element == hidden) throw failure;
+                return element.visible();
+            }, rank);
+            throw new AssertionError("snapshot must propagate the predicate failure");
+        } catch (IllegalStateException caught) {
+            check(caught == failure, "snapshot propagates the original predicate failure");
+        }
+        check(visits.equals(List.of(echo, delta, hidden)),
+                "snapshot does not visit elements after the predicate failure");
+        check(owner.equals(Set.of(alpha, bravo, hidden, delta, echo, hotel)),
+                "failed snapshot leaves backing membership unchanged");
+
+        var cypress = new Ranked("CYPRESS", 0, true);
+        var zulu = new Ranked("zulu", -1, true);
+        owner.remove(delta);
+        owner.add(cypress);
+        owner.add(zulu);
+        check(new ArrayList<>(live).equals(List.of(echo, cypress, bravo)),
+                "live filter observes owner changes within the original bounds");
+        check(snapshot.equals(List.of(delta, bravo, echo)),
+                "earlier snapshot ignores later backing changes");
+        check(CollectionViews.filteredSortedSnapshot(descending, Ranked::visible, rank)
+                .equals(List.of(cypress, bravo, echo)),
+                "new snapshot sees the updated owner within the original bounds");
     }
 
     private static void expect(Class<? extends Throwable> failureType, Runnable action) {
