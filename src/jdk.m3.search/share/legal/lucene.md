@@ -21,6 +21,14 @@ under `m3/vendor/third_party/lucene-*`. Lucene is licensed under the Apache Lice
 - The multi-release sources of `lucene-core` for Java 19 to 21 (memory-segment index input, Panama
   vectorization: preview and incubator APIs on Java 21) are not carried; Lucene uses its scalar paths.
 
+### Changes made by Synexia (2026-12-07)
+
+- `org/apache/lucene/store/MMapDirectory.java`: when `MemorySegmentIndexInputProvider` (one of the
+  multi-release sources not carried) is absent, `lookupProvider()` returns the `MappedByteBuffer` index input
+  provider, as upstream does before Java 19, instead of throwing `LinkageError`; `FSDirectory.open` and
+  `MMapDirectory` therefore work in this module. The class documentation states it. This one class differs
+  from the class compiled from the unedited source.
+
 ### Apache Lucene NOTICE (9.10.0)
 
 <pre>

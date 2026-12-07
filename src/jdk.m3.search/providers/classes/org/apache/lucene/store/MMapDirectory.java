@@ -78,7 +78,9 @@ import org.apache.lucene.util.SuppressForbidden;
  *
  * <p>On exactly <b>Java 19 / 20 / 21</b> this class will use the modern {@code MemorySegment} API
  * which allows to safely unmap (if you discover any problems with this preview API, you can disable
- * it by using system property {@link #ENABLE_MEMORY_SEGMENTS_SYSPROP}).
+ * it by using system property {@link #ENABLE_MEMORY_SEGMENTS_SYSPROP}). The JDK module
+ * {@code jdk.m3.search} does not carry that implementation and uses the {@code MappedByteBuffer}
+ * one on every Java version.
  *
  * <p><b>NOTE:</b> Accessing this class either directly or indirectly from a thread while it's
  * interrupted can close the underlying channel immediately if at the same time the thread is
@@ -433,9 +435,11 @@ public class MMapDirectory extends FSDirectory {
       } catch (NoSuchMethodException | IllegalAccessException e) {
         throw new LinkageError(
             "MemorySegmentIndexInputProvider is missing correctly typed constructor", e);
-      } catch (ClassNotFoundException cnfe) {
-        throw new LinkageError(
-            "MemorySegmentIndexInputProvider is missing in Lucene JAR file", cnfe);
+      } catch (
+          @SuppressWarnings("unused")
+          ClassNotFoundException cnfe) {
+        // jdk.m3.search carries no multi-release sources (MemorySegment is a preview API on
+        // Java 21): use the MappedByteBuffer implementation, as on Java versions before 19.
       }
     }
     return new MappedByteBufferIndexInputProvider();
