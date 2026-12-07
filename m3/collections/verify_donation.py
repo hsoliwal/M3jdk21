@@ -9,6 +9,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: seal the LinearList index-bounds regression test as a transition-receipt successor after the conditional-remove successor.
 # Modified 2026 by Hitesh Soliwal and contributors: preserve the LinearList chain and seal the eight reviewed master-source transitions observed in the December 6 merge audit.
 # Modified 2026 by Hitesh Soliwal and contributors: append the immutable bitmap-snapshot test oracle successor without changing the production owner or any historical receipt.
+# Modified 2026 by Hitesh Soliwal and contributors: seal the twenty-one installed sources that the December 6-7 master merges refined or added after the bitmap-oracle successor, through the same transition atom.
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -565,6 +566,24 @@ def include_bitmap_snapshot_oracle_successor_20261206(previous_rows, receipt=_BI
                                     *_BITMAP_SNAPSHOT_ORACLE_20261206_SEAL[1:])
 
 
+# Exact twenty-one-transition successor for the installed sources that master merges refined or added after the
+# bitmap-oracle successor (#3508, #3602, #3609, #3613, #3618-#3624; commits and pull requests in m3-donation.json).
+# Every earlier receipt and the admission atom stay unchanged; source custody is not runtime proof.
+_CUSTODY_20261207_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv'
+_CUSTODY_20261207_SEAL = (
+    _CUSTODY_20261207_RECEIPT,
+    'a468c481b5e25108343f6398be2df087065d8980033e5eec95b7f5a9c7e97da8',
+    '72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4',
+    21, 2225, 2219,
+)
+
+
+def include_current_source_custody_successor_20261207(previous_rows, receipt=_CUSTODY_20261207_RECEIPT):
+    """Admit the sealed December 7 master transitions over the exact bitmap-oracle result."""
+    return admit_source_transitions(previous_rows, 'Current source custody 20261207', receipt,
+                                    *_CUSTODY_20261207_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -573,6 +592,7 @@ SOURCE_TRANSITION_SEALS = {
     'linear_list_index_bounds_successor': _LINEAR_LIST_INDEX_BOUNDS_SEAL,
     'current_source_custody_successor_20261206': _CUSTODY_20261206_SEAL,
     'bitmap_snapshot_oracle_successor_20261206': _BITMAP_SNAPSHOT_ORACLE_20261206_SEAL,
+    'current_source_custody_successor_20261207': _CUSTODY_20261207_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -819,6 +839,7 @@ def main():
     rows = include_linear_list_index_bounds_successor(rows)
     rows = include_current_source_custody_successor_20261206(rows)
     rows = include_bitmap_snapshot_oracle_successor_20261206(rows)
+    rows = include_current_source_custody_successor_20261207(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

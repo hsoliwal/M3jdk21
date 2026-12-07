@@ -7,6 +7,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: keep the 2026-11-25 custody record by name; regression-test the 2026-12-05 custody successor and its drift refusals.
 # Modified 2026 by Hitesh Soliwal and contributors: regression-test the LinearList index-bounds successor; the conditional-remove test reads its successor by name; the current source audit ends at the new successor.
 # Modified 2026 by Hitesh Soliwal and contributors: retain historical epoch assertions and exercise the eight-transition December 6 successor and its source/receipt/predecessor refusals.
+# Modified 2026 by Hitesh Soliwal and contributors: exercise the twenty-one-transition December 7 successor and its refusals; earlier epochs keep their sealed postimages while current bytes are checked against the complete chain.
 """Prove current collections manifest custody and reject ambiguous donation JSON."""
 import contextlib
 import copy
@@ -340,7 +341,8 @@ class DonationPacketTest(unittest.TestCase):
         historical_received = dict(VERIFIER.include_current_source_custody_successor_20261205(previous))
         _, latest_predecessor = self.chain_through_linear_list_index_bounds()
         custody_received = VERIFIER.include_current_source_custody_successor_20261206(latest_predecessor)
-        current_received = dict(VERIFIER.include_bitmap_snapshot_oracle_successor_20261206(custody_received))
+        current_received = dict(VERIFIER.include_current_source_custody_successor_20261207(
+            VERIFIER.include_bitmap_snapshot_oracle_successor_20261206(custody_received)))
         receipt = VERIFIER._CUSTODY_20261205_RECEIPT
         entries = [line.split(chr(9)) for line in receipt.read_text(encoding="utf-8").splitlines()]
         recorded = dict(previous)
@@ -388,7 +390,7 @@ class DonationPacketTest(unittest.TestCase):
         packet, previous = self.chain_through_20261206()
         name = "bitmap_snapshot_oracle_successor_20261206"
         record = packet[name]
-        self.assertEqual(name, packet["source_set_successor_current"])
+        self.assertEqual(name, packet["current_source_custody_successor_20261207"]["predecessor_successor"])
         self.assertEqual("current_source_custody_successor_20261206", record["predecessor_successor"])
         self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
         self.assertEqual("INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED", record["qualification_status"])
@@ -406,7 +408,10 @@ class DonationPacketTest(unittest.TestCase):
         self.assertEqual({key}, {path for path in before if before[path] != after[path]})
         self.assertEqual("42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8", before[key])
         self.assertEqual("6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c", after[key])
-        self.assertEqual(after[key], VERIFIER.digest(VERIFIER.located(key)))
+        # The December 7 successor admits only this exact postimage before its additive consolidation;
+        # the installed bytes must match the complete, independently sealed successor chain.
+        current = dict(VERIFIER.include_current_source_custody_successor_20261207(list(result)))
+        self.assertEqual(current[key], VERIFIER.digest(VERIFIER.located(key)))
         composed = hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in result).encode()).hexdigest()
         self.assertEqual("72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4", composed)
         self.assertEqual(record["resulting_composed_manifest_sha256"], composed)
@@ -426,7 +431,10 @@ class DonationPacketTest(unittest.TestCase):
         self.assertEqual(1, len(entries))
         path, inherited, after = entries[0]
         self.assertEqual(dict(previous)[path], inherited)
-        self.assertEqual(after, VERIFIER.digest(VERIFIER.located(path)))
+        # Keep this epoch's sealed postimage; current bytes match the complete successor chain.
+        current = dict(VERIFIER.include_current_source_custody_successor_20261207(
+            VERIFIER.include_bitmap_snapshot_oracle_successor_20261206(previous)))
+        self.assertEqual(current[path], VERIFIER.digest(VERIFIER.located(path)))
         self.assertNotEqual(inherited, after)
         counterfeit = [(key, "f" * 64 if key == path else value) for key, value in previous]
         with self.assertRaisesRegex(SystemExit, "Bitmap snapshot oracle 20261206 predecessor receipt chain drift"):
@@ -520,6 +528,125 @@ class DonationPacketTest(unittest.TestCase):
         self.assertEqual(predecessor_sha, hashlib.sha256(
             "".join(f"{path}\t{value}\n" for path, value in previous).encode()).hexdigest())
 
+    def chain_through_bitmap_oracle(self):
+        """Retain the exact nineteen-step predecessor of the December 7 custody successor."""
+        packet, previous = self.chain_through_20261206()
+        return packet, VERIFIER.include_bitmap_snapshot_oracle_successor_20261206(previous)
+
+    DECEMBER_7_REFINED = frozenset((
+        "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java",
+        "m3/collections/src/main/java/jdk/internal/m3/collections/LongLfuCache.java",
+        "m3/collections/src/main/java/jdk/internal/m3/collections/MaskViewportKernel.java",
+        "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongMaskPage.java",
+        "m3/collections/src/main/java/jdk/m3/collections/IndexMaskWindow.java",
+        "m3/collections/src/main/java/jdk/m3/collections/LongLongIndexedSortedView.java",
+        "m3/collections/src/test/java/jdk/internal/m3/collections/FilteredListsOwnerSetContract.java",
+        "m3/collections/src/test/java/jdk/internal/m3/collections/MaskViewportCheckedJniContract.java",
+        "m3/collections/src/test/java/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/FilteredCursorStateNativeProof.java",
+        "m3/collections/src/test/java/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/FilteredSortedContractGate20261029.java",
+        "m3/collections/src/test/java/jdk/m3/collections/FilteredSortedEdgesContract.java",
+        "m3/collections/src/test/java/jdk/m3/collections/LongBitmapFilterPlanTrustedSelectionTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/LongIndexProjectionUnionTest.java",
+    ))
+    DECEMBER_7_ADDED = frozenset((
+        "m3/collections/src/test/java/jdk/m3/collections/IndexMaskWindowTwoMaskTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/LongBitmapFilteredSortedWindowTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/LongLfuCacheClearTest.java",
+        "m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedMaskWindow.java",
+        "m3/collections/src/test/java/jdk/m3/collections/packed/PackedLongMaskPageDenseWordTest.java",
+    ))
+
+    def test_current_source_custody_20261207_preserves_the_predecessor_and_exact_membership(self):
+        packet, previous = self.chain_through_bitmap_oracle()
+        name = "current_source_custody_successor_20261207"
+        record = packet[name]
+        self.assertEqual(name, packet["source_set_successor_current"])
+        self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
+        self.assertEqual("INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED", record["qualification_status"])
+        self.assertEqual("bitmap_snapshot_oracle_successor_20261206", record["predecessor_successor"])
+        self.assertEqual(packet["bitmap_snapshot_oracle_successor_20261206"]["resulting_composed_manifest_sha256"],
+                         record["inherited_composed_manifest_sha256"])
+        self.assert_transition_receipt_successor(name, record)
+        historical_receipts = {seal[0]: seal[0].read_bytes()
+                               for key, seal in VERIFIER.SOURCE_TRANSITION_SEALS.items() if key != name}
+        prior_snapshot = list(previous)
+        result = VERIFIER.include_current_source_custody_successor_20261207(previous)
+        self.assertEqual(prior_snapshot, previous)
+        self.assertEqual(2220, len(previous))
+        self.assertEqual(2225, len(result))
+        self.assertEqual(2219, sum(path.endswith(".java") and "/src/" in path for path, _ in result))
+        self.assertEqual([path for path, _ in previous], [path for path, _ in result[:len(previous)]])
+        before, after = dict(previous), dict(result)
+        self.assertEqual(self.DECEMBER_7_REFINED, {path for path in before if before[path] != after[path]})
+        self.assertEqual(self.DECEMBER_7_ADDED, after.keys() - before.keys())
+        self.assertFalse(before.keys() - after.keys())
+        for path, expected in previous:
+            if path not in self.DECEMBER_7_REFINED:
+                self.assertEqual(expected, after[path], path)
+        for path in self.DECEMBER_7_REFINED | self.DECEMBER_7_ADDED:
+            self.assertEqual(after[path], VERIFIER.digest(VERIFIER.located(path)), path)
+        bitmap = "m3/collections/src/test/java/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java"
+        self.assertEqual("6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c", before[bitmap])
+        self.assertEqual("da477506c196b997b18752be2d60d6b350e113ca343890410970af5c7b9e1a39", after[bitmap])
+        changes = {change["path"]: (change["before_sha256"], change["after_sha256"])
+                   for change in record["source_changes"]}
+        self.assertEqual(len(changes), len(record["source_changes"]))
+        self.assertEqual({path: (before.get(path, "ABSENT"), after[path])
+                          for path in self.DECEMBER_7_REFINED | self.DECEMBER_7_ADDED}, changes)
+        for change in record["source_changes"]:
+            self.assertTrue(change["commits"], change["path"])
+            self.assertEqual(change["located"], VERIFIER.located(change["path"]).relative_to(VERIFIER.REPO).as_posix())
+        composed = "".join(f"{path}\t{value}\n" for path, value in result).encode("utf-8")
+        self.assertEqual("dbfb4d3e20ddb931a7aa9ac32c7235728efc80c36e8cc7ba46453bde7e77316e",
+                         hashlib.sha256(composed).hexdigest())
+        self.assertEqual(record["resulting_composed_manifest_sha256"], hashlib.sha256(composed).hexdigest())
+        for receipt, raw in historical_receipts.items():
+            self.assertEqual(raw, receipt.read_bytes(), str(receipt))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            VERIFIER.include_current_source_custody_successor_20261207(result)
+
+    def test_current_source_custody_20261207_refuses_predecessor_and_receipt_drift(self):
+        _, previous = self.chain_through_bitmap_oracle()
+        receipt, receipt_sha, predecessor_sha, transitions, result_rows, result_java = VERIFIER._CUSTODY_20261207_SEAL
+        raw = receipt.read_bytes()
+        entries = [line.split("\t") for line in raw.decode("utf-8").splitlines()]
+        self.assertEqual(21, len(entries))
+        before = dict(previous)
+        for path, inherited, after in entries:
+            with self.subTest(path=path):
+                self.assertEqual(inherited, before.get(path, "ABSENT"))
+                self.assertEqual(after, VERIFIER.digest(VERIFIER.located(path)))
+                self.assertNotEqual(before.get(path), after)
+        stale = "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java"
+        counterfeit = [(path, "f" * 64 if path == stale else expected) for path, expected in previous]
+        with self.assertRaisesRegex(SystemExit, "Current source custody 20261207 predecessor receipt chain drift"):
+            VERIFIER.include_current_source_custody_successor_20261207(counterfeit)
+        counterfeit_sha = hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in counterfeit).encode()).hexdigest()
+        with self.assertRaisesRegex(SystemExit, "inherited source preimage drift: " + stale):
+            VERIFIER.admit_source_transitions(counterfeit, "Current source custody 20261207",
+                receipt, receipt_sha, counterfeit_sha, transitions, result_rows, result_java)
+        occupied = "m3/collections/src/test/java/jdk/m3/collections/LongLfuCacheClearTest.java"
+        squatted = [*previous, (occupied, "f" * 64)]
+        squatted_sha = hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in squatted).encode()).hexdigest()
+        with self.assertRaisesRegex(SystemExit, "occupied source admission: " + occupied):
+            VERIFIER.admit_source_transitions(squatted, "Current source custody 20261207",
+                receipt, receipt_sha, squatted_sha, transitions, result_rows + 1, result_java + 1)
+        with tempfile.TemporaryDirectory() as directory:
+            tampered = Path(directory) / receipt.name
+            tampered.write_bytes(raw.replace(entries[0][2].encode(), b"e" * 64, 1))
+            tampered_bytes = tampered.read_bytes()
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                VERIFIER.include_current_source_custody_successor_20261207(previous, tampered)
+            self.assertEqual(tampered_bytes, tampered.read_bytes())
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                VERIFIER.include_current_source_custody_successor_20261207(previous, Path(directory) / "absent.tsv")
+        self.assertEqual(raw, receipt.read_bytes())
+        self.assertEqual(predecessor_sha, hashlib.sha256(
+            "".join(f"{path}\t{value}\n" for path, value in previous).encode()).hexdigest())
+
     def test_source_transitions_refuse_resealed_membership_counterfeits(self):
         path = "m3/collections/src/main/java/jdk/m3/collections/A.java"
         added = "m3/collections/src/test/java/jdk/m3/collections/BTest.java"
@@ -578,8 +705,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2220, len(rows))
-        self.assertEqual(2214, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2225, len(rows))
+        self.assertEqual(2219, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -594,8 +721,9 @@ class SourceAuditTest(unittest.TestCase):
             previous_steps += 1
         self.assertEqual(17, previous_steps)
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
+        oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(19, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(20, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -614,31 +742,52 @@ class SourceAuditTest(unittest.TestCase):
             "M3OriginalOwnersParity.java", "M3OriginalOwnersParityTest.java",
             "PrimitiveDirectIntMapMaxKeyTest.java")}
         bitmap = tests + "BitmapOrdinalSelectionSelfTest.java"
+        # Sources the twentieth (December 7) successor refines or adds stay outside each older epoch.
+        later_refined = DonationPacketTest.DECEMBER_7_REFINED
+        later_added = DonationPacketTest.DECEMBER_7_ADDED
+        self.assertIn(bitmap, later_refined)
+        self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
         actual_drifts = {row["path"] for row in refused["source_digest_drift"]}
-        self.assertEqual(original_master_drifts, actual_drifts - {bitmap})
-        self.assertEqual(original_master_drifts | {bitmap}, actual_drifts)
-        self.assertEqual(4, len(refused["source_digest_drift"]))
-        self.assertEqual(added, set(refused["java_unlisted_in_receipts"]))
+        self.assertEqual(original_master_drifts, actual_drifts - later_refined)
+        self.assertEqual(original_master_drifts | later_refined, actual_drifts)
+        self.assertEqual(3 + len(later_refined), len(refused["source_digest_drift"]))
+        self.assertEqual(added | later_added, set(refused["java_unlisted_in_receipts"]))
         self.assertFalse(refused["missing_paths"])
         self.assertFalse(refused["java_declared_not_in_source_roots"])
-        # The eighteen-step epoch remains historical: only the newly refined test drifts.
+        # The eighteen-step epoch remains historical: beyond the later successor, nothing drifts.
         self.assertEqual("2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f",
                          hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in custody).encode()).hexdigest())
         custody_refused = audit.audit(custody, observed, actual_java)
-        self.assertEqual([{
+        self.assertEqual(later_refined, {row["path"] for row in custody_refused["source_digest_drift"]})
+        self.assertIn({
             "path": bitmap,
             "expected": "42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8",
-            "actual": "6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c"
-        }], custody_refused["source_digest_drift"])
-        for key in ("java_unlisted_in_receipts", "missing_paths", "java_declared_not_in_source_roots"):
+            "actual": "da477506c196b997b18752be2d60d6b350e113ca343890410970af5c7b9e1a39"
+        }, custody_refused["source_digest_drift"])
+        self.assertEqual(later_added, set(custody_refused["java_unlisted_in_receipts"]))
+        for key in ("missing_paths", "java_declared_not_in_source_roots"):
             self.assertFalse(custody_refused[key], key)
+        # The nineteen-step oracle epoch keeps its sealed test postimage and refuses only the later changes.
+        self.assertEqual("72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4",
+                         hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in oracle).encode()).hexdigest())
+        self.assertEqual("42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8", dict(custody)[bitmap])
+        self.assertEqual("6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c", dict(oracle)[bitmap])
+        oracle_refused = audit.audit(oracle, observed, actual_java)
+        self.assertEqual(sorted((path, dict(oracle)[path], observed[path]) for path in later_refined),
+                         [(row["path"], row["expected"], row["actual"])
+                          for row in oracle_refused["source_digest_drift"]])
+        self.assertEqual(later_added, set(oracle_refused["java_unlisted_in_receipts"]))
+        for key in ("missing_paths", "java_declared_not_in_source_roots"):
+            self.assertFalse(oracle_refused[key], key)
         accepted = audit.audit(current, observed, actual_java)
         for key in ("source_digest_drift", "java_unlisted_in_receipts", "missing_paths",
                     "java_declared_not_in_source_roots"):
             self.assertFalse(accepted[key], key)
         # Change only an isolated copy; the real source tree and its receipt stay immutable.
-        keys = (main + "IntSparseSet.java", tests + "IntSparseSetMaxKeyTest.java", bitmap)
+        keys = (main + "IntSparseSet.java", tests + "IntSparseSetMaxKeyTest.java", bitmap,
+                "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java",
+                tests + "LongLfuCacheClearTest.java")
         with tempfile.TemporaryDirectory() as directory:
             altered = Path(directory) / "source.java"
             for key in keys:
@@ -655,20 +804,31 @@ class SourceAuditTest(unittest.TestCase):
     def test_current_chain_refuses_stale_or_changed_packet(self):
         audit = self.audit
         packet = audit.verifier.read_donation_packet()
-        final = "bitmap_snapshot_oracle_successor_20261206"
+        oracle = "bitmap_snapshot_oracle_successor_20261206"
+        final = "current_source_custody_successor_20261207"
         changes = (
             (None, "source_set_successor_current", "conditional_remove_classfile_successor"),
             (None, "source_set_successor_current", "linear_list_index_bounds_successor"),
             (None, "source_set_successor_current", "current_source_custody_successor_20261206"),
+            (None, "source_set_successor_current", oracle),
             (None, "installed_source_manifest", None),
             (None, "installed_source_manifest", 7),
             (None, "installed_source_manifest", []),
-            (final, "predecessor_successor", "current_source_custody_successor_20261205"),
+            (oracle, "predecessor_successor", "current_source_custody_successor_20261205"),
+            (oracle, "successor_receipt_sha256", "a" * 64),
+            (oracle, "inherited_composed_manifest_sha256", "a" * 64),
+            (oracle, "resulting_composed_manifest_sha256", "a" * 64),
+            (oracle, "resulting_rows", 2215),
+            (oracle, "exact_java_source_membership", 2209),
+            (final, "predecessor_successor", "current_source_custody_successor_20261206"),
+            (final, "successor_receipt", "test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv"),
             (final, "successor_receipt_sha256", "a" * 64),
+            (final, "successor_rows", 20),
+            (final, "inherited_rows", 2215),
             (final, "inherited_composed_manifest_sha256", "a" * 64),
             (final, "resulting_composed_manifest_sha256", "a" * 64),
-            (final, "resulting_rows", 2215),
-            (final, "exact_java_source_membership", 2209),
+            (final, "resulting_rows", 2220),
+            (final, "exact_java_source_membership", 2214),
         )
         for record, field, value in changes:
             with self.subTest(field=field):
