@@ -5,6 +5,10 @@
 # Modified 2026 by Hitesh Soliwal and contributors: restore exact collection receiving provenance and verification while retaining current owners and String phase authority.
 # Modified 2026 by Hitesh Soliwal and contributors: restore the Tools4j predecessor selector and seal the superset source set as an exact additive successor after the Tools4j refinement; historical receipts stay unchanged.
 # Modified 2026 by Hitesh Soliwal and contributors: seal the master source set (2026-10-31) as a transition-receipt successor after the superset seal, through one shared transition atom.
+# Modified 2026 by Hitesh Soliwal and contributors: seal the installed sources changed or added after the 2026-11-25 custody receipt as an exact transition-receipt successor (2026-12-05).
+# Modified 2026 by Hitesh Soliwal and contributors: seal the LinearList index-bounds regression test as a transition-receipt successor after the conditional-remove successor.
+# Modified 2026 by Hitesh Soliwal and contributors: preserve the LinearList chain and seal the eight reviewed master-source transitions observed in the December 6 merge audit.
+# Modified 2026 by Hitesh Soliwal and contributors: append the immutable bitmap-snapshot test oracle successor without changing the production owner or any historical receipt.
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -47,6 +51,13 @@ MOVED_PREFIXES = (
 MOVED_JAVA_ROOTS = ('src/jdk.m3.collections/share/classes/jdk/m3/collections',
                     'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections',
                     'test/jdk/jdk/m3/collections', 'test/jdk/jdk/internal/m3/collections')
+
+
+def requires_collection_providers(path):
+    """Match the complete-module tests owned by the product-image and Vavr jobs."""
+    root = REPO / 'test/jdk/jdk/m3/collections'
+    return (path.is_relative_to(root / 'providers')
+            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java')
 
 
 def located(path):
@@ -457,9 +468,111 @@ def include_current_source_custody_successor(previous_rows, receipt=_CURRENT_CUS
         _CURRENT_CUSTODY_TRANSITIONS, _CURRENT_CUSTODY_RESULT_ROWS, _CURRENT_CUSTODY_RESULT_JAVA)
 
 
+# Exact custody successor of the 2026-11-25 receipt: the installed sources changed or added on master after it
+# (2026-11-26 to 2026-12-04; commits and pull requests in m3-donation.json), replayed over the sealed chain.
+# Source custody only; installed acceptance still executes afresh below.
+_CUSTODY_20261205_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv'
+_CUSTODY_20261205_RECEIPT_SHA256 = 'a1dfbb2288e59a2d85b6015f6940f5ec373df2b0ee8e313038d011b61d3a0194'
+_CUSTODY_20261205_PREDECESSOR_SHA256 = '9b04f49d24c441cc34cd4fafe1540b543595529c00e569869f3dab696d8c2973'
+_CUSTODY_20261205_TRANSITIONS = 14
+_CUSTODY_20261205_RESULT_ROWS = 2213
+_CUSTODY_20261205_RESULT_JAVA = 2207
+
+
+def include_current_source_custody_successor_20261205(previous_rows, receipt=_CUSTODY_20261205_RECEIPT):
+    """Admit the sealed 2026-12-05 custody transitions over the exact 2026-11-25 result."""
+    return admit_source_transitions(previous_rows, 'Current source custody 20261205', receipt,
+        _CUSTODY_20261205_RECEIPT_SHA256, _CUSTODY_20261205_PREDECESSOR_SHA256,
+        _CUSTODY_20261205_TRANSITIONS, _CUSTODY_20261205_RESULT_ROWS, _CUSTODY_20261205_RESULT_JAVA)
+
+
+_LINEAR_LIST_BOUNDS_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv'
+_LINEAR_LIST_BOUNDS_SEAL = (
+    _LINEAR_LIST_BOUNDS_RECEIPT,
+    'c3380e5c607f2b34955d0c93460375bf97901c8d1c8f6e4a27357d83cf3bb758',
+    '87e7fbccaf6b015c8011c438039d4508db8415b7e0f868b4111986f903fb2e5b',
+    1, 2214, 2208,
+)
+
+
+def include_linear_list_set_bounds_successor(previous_rows, receipt=_LINEAR_LIST_BOUNDS_RECEIPT):
+    """Admit the LinearList bounds test over the sealed December 5 source set."""
+    return admit_source_transitions(previous_rows, 'LinearList set bounds', receipt,
+                                    *_LINEAR_LIST_BOUNDS_SEAL[1:])
+
+
+_CONDITIONAL_REMOVE_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
+_CONDITIONAL_REMOVE_SEAL = (
+    _CONDITIONAL_REMOVE_RECEIPT,
+    '04a9b279ed866699a2611a2c1a05556d7284304cda9b3581634b2f229a94ca9f',
+    '9c6c4a62473576a9a210835b119df42dfbcb7c59294ffd6e0008d459699e8766',
+    1, 2214, 2208,
+)
+
+
+def include_conditional_remove_classfile_successor(previous_rows, receipt=_CONDITIONAL_REMOVE_RECEIPT):
+    """Admit the packaged-classfile differential test over the LinearList source set."""
+    return admit_source_transitions(previous_rows, 'Conditional remove classfile', receipt,
+                                    *_CONDITIONAL_REMOVE_SEAL[1:])
+
+
+_LINEAR_LIST_INDEX_BOUNDS_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-linear-list-index-bounds.tsv'
+_LINEAR_LIST_INDEX_BOUNDS_SEAL = (
+    _LINEAR_LIST_INDEX_BOUNDS_RECEIPT,
+    '8835fdeea2c5da30a15b486d6d58b9ec7619800d610a3a13414d0037ad14fcb7',
+    '286dd0339b8a4d7f63c79a3eb7b707832502a437e934727cdc6a60cf7b903f16',
+    1, 2215, 2209,
+)
+
+
+def include_linear_list_index_bounds_successor(previous_rows, receipt=_LINEAR_LIST_INDEX_BOUNDS_RECEIPT):
+    """Admit the LinearList index-bounds test over the conditional-remove source set."""
+    return admit_source_transitions(previous_rows, 'LinearList index bounds', receipt,
+                                    *_LINEAR_LIST_INDEX_BOUNDS_SEAL[1:])
+
+
+# Exact eight-transition successor for the reviewed master refinements and tests.
+# Earlier receipts and admission behavior stay unchanged; source custody is not runtime proof.
+_CUSTODY_20261206_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv'
+_CUSTODY_20261206_SEAL = (
+    _CUSTODY_20261206_RECEIPT,
+    'c84301f9dccd6aa17025441fda9de3ea5373503a3169adc0854be1f26278c040',
+    '0bbdca57985fcd9a567bd83f92055c066411f922c7e504490fd021c7c75d4625',
+    8, 2220, 2214,
+)
+
+
+def include_current_source_custody_successor_20261206(previous_rows, receipt=_CUSTODY_20261206_RECEIPT):
+    """Admit eight reviewed master transitions over the exact LinearList index-bounds result."""
+    return admit_source_transitions(previous_rows, 'Current source custody 20261206', receipt,
+                                    *_CUSTODY_20261206_SEAL[1:])
+
+
+# The test oracle now requires an immutable snapshot from the unchanged defensive-copy owner.
+# Append its exact refinement after the eight-row custody epoch; preserve all earlier seals.
+_BITMAP_SNAPSHOT_ORACLE_20261206_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-bitmap-snapshot-oracle-20261206.tsv'
+_BITMAP_SNAPSHOT_ORACLE_20261206_SEAL = (
+    _BITMAP_SNAPSHOT_ORACLE_20261206_RECEIPT,
+    '95b9983a026d3973082b9fd80d2582d0ea32bbbbef6b656d92e46b3bc63ce812',
+    '2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f',
+    1, 2220, 2214,
+)
+
+
+def include_bitmap_snapshot_oracle_successor_20261206(previous_rows, receipt=_BITMAP_SNAPSHOT_ORACLE_20261206_RECEIPT):
+    """Admit the stronger immutable-snapshot test oracle over the exact custody predecessor."""
+    return admit_source_transitions(previous_rows, 'Bitmap snapshot oracle 20261206', receipt,
+                                    *_BITMAP_SNAPSHOT_ORACLE_20261206_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
+    'conditional_remove_classfile_successor': _CONDITIONAL_REMOVE_SEAL,
+    'linear_list_set_bounds_successor': _LINEAR_LIST_BOUNDS_SEAL,
+    'linear_list_index_bounds_successor': _LINEAR_LIST_INDEX_BOUNDS_SEAL,
+    'current_source_custody_successor_20261206': _CUSTODY_20261206_SEAL,
+    'bitmap_snapshot_oracle_successor_20261206': _BITMAP_SNAPSHOT_ORACLE_20261206_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -476,6 +589,9 @@ SOURCE_TRANSITION_SEALS = {
         _LONG_NATIVE_TRANSITIONS, _LONG_NATIVE_RESULT_ROWS, _LONG_NATIVE_RESULT_JAVA),
     'current_source_custody_successor_20261125': (_CURRENT_CUSTODY_RECEIPT, _CURRENT_CUSTODY_RECEIPT_SHA256, _CURRENT_CUSTODY_PREDECESSOR_SHA256,
         _CURRENT_CUSTODY_TRANSITIONS, _CURRENT_CUSTODY_RESULT_ROWS, _CURRENT_CUSTODY_RESULT_JAVA),
+    'current_source_custody_successor_20261205': (_CUSTODY_20261205_RECEIPT, _CUSTODY_20261205_RECEIPT_SHA256,
+        _CUSTODY_20261205_PREDECESSOR_SHA256, _CUSTODY_20261205_TRANSITIONS, _CUSTODY_20261205_RESULT_ROWS,
+        _CUSTODY_20261205_RESULT_JAVA),
 }
 
 
@@ -661,9 +777,9 @@ def main():
     evidence = target / 'evidence'
     evidence.mkdir(parents=True)
 
-    def run(name, command, *, env=None):
+    def run(name, command, *, env=None, cwd=REPO):
         command = [str(x) for x in command]
-        result = subprocess.run(command, cwd=REPO, capture_output=True, text=True, env=env)
+        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, env=env)
         output = result.stdout + result.stderr
         (evidence / (name + '.log')).write_text(
             '$ ' + repr(command) + '\n' + output + '\nEXIT=' + str(result.returncode) + '\n')
@@ -697,6 +813,12 @@ def main():
     rows = include_current_probe_source_successor(rows)
     rows = include_longlane_required_native_source_successor(rows)
     rows = include_current_source_custody_successor(rows)
+    rows = include_current_source_custody_successor_20261205(rows)
+    rows = include_linear_list_set_bounds_successor(rows)
+    rows = include_conditional_remove_classfile_successor(rows)
+    rows = include_linear_list_index_bounds_successor(rows)
+    rows = include_current_source_custody_successor_20261206(rows)
+    rows = include_bitmap_snapshot_oracle_successor_20261206(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
@@ -728,8 +850,11 @@ def main():
     test_classes.mkdir()
     common = [java_home / 'bin/javac', '--release', '21', '-Xlint:all,-module', '-Werror', '-Xpkginfo:always']
     run('02-module-compile', common + ['--module-path', array_jar, '-d', classes] + mains)
+    # The standalone jar contains share/classes. Keep every provider test in the
+    # sealed inventory above, and compile it in its owning product test job.
+    standalone_tests = [test for test in tests if not requires_collection_providers(test)]
     run('03-test-compile', common + ['-cp', os.pathsep.join(map(str, (classes, junit, array_jar))),
-                                   '-d', test_classes] + tests + probes)
+                                   '-d', test_classes] + standalone_tests + probes)
     test_resource_root = REPO / 'test/jdk/jdk/m3/collections/resources'
     for resource in test_resource_root.rglob('*'):
         if resource.is_file():
@@ -738,9 +863,13 @@ def main():
             shutil.copyfile(resource, destination)
     runtime_classpath = os.pathsep.join(map(str, (jar, test_classes, array_jar)))
     reports = target / 'junit-reports'
-    run('04-all-contract-tests', [java_home / 'bin/java', *native_vm, '-jar', junit, 'execute',
-                                '--disable-banner', '--class-path', runtime_classpath,
-                                '--scan-class-path', '--fail-if-no-tests', '--reports-dir', reports])
+    # Forked probes inherit java.class.path and module-relative source paths.
+    junit_classpath = os.pathsep.join((runtime_classpath, str(junit)))
+    run('04-all-contract-tests', [java_home / 'bin/java', *native_vm, '-cp', junit_classpath,
+                                  'org.junit.platform.console.ConsoleLauncher', 'execute',
+                                  '--disable-banner', '--scan-class-path', test_classes,
+                                  '--include-classname=.*', '--fail-if-no-tests',
+                                  '--reports-dir', reports], cwd=HERE)
     totals = {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
     for report in reports.glob('TEST-*.xml'):
         suite = ET.parse(report).getroot()
@@ -789,6 +918,8 @@ def main():
                'scope': 'SEPARATELY_BUILT_COLLECTION_MODULE',
                'installed_source_manifest_sha256': digest(manifest),
                'java_sources': len(mains), 'test_sources': len(tests), 'junit': totals,
+               'standalone_test_sources': len(standalone_tests),
+               'provider_test_sources': len(tests) - len(standalone_tests),
                'main_self_tests': ['LazyTreeMapSelfTest:PASS', 'LazyValueStateSelfTest:PASS'],
                'java_compile': '--release 21 -Xlint:all,-module -Werror -Xpkginfo:always; arrays module path',
                'full_build_head_sha': full['head_sha'],
