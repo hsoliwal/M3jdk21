@@ -1,0 +1,168 @@
+{
+  "schema": "M3_PRODUCT_CUSTODY_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "EXECUTED_POSTIMAGES_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-07",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_postimage_commit": "c11284ecc58943d3c6d51fabebc560672d45a827",
+  "product_postimage_commit_holds": "every after_* value below; the receipt commit on top adds only this file",
+  "product_preimage_revision": "c6f06561de01178236c3fcc6b22ece55fe001231",
+  "product_preimage_revision_holds": "every before_* value below; ABSENT paths are absent there",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "acc08458ab5eb24608f596fde8caf50f8872a098",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/20742",
+  "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+  "datasets": [
+    {
+      "order": 1,
+      "dataset": "m3jdk21-coll-custody-20261207",
+      "dataset_path": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261207",
+      "canonical_dataset_commit": "acc08458ab5eb24608f596fde8caf50f8872a098",
+      "baseline_ref": "c6f06561de01178236c3fcc6b22ece55fe001231",
+      "preimages": "the exact bytes of master c6f06561 at all eight paths",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "lanes": [
+        {
+          "lane": "text",
+          "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+          "recipe_owner_git_blob_sha1": "b9493d74552024b69972ffc31103e25631d6dcd0",
+          "recipe_owner_sha256": "febf26de663bc696336a4fbc3eeec362dbf1f960533c3232d5d5c03b70cc2e5e",
+          "manifest_git_blob_sha1": "e3f60b3a7ade49ad886f57dab6fe9189445fbc43",
+          "manifest_sha256": "a86054a08a6afe6ef3c9237d215d14ff929ab828e70299ddd1d5109c3997ea89"
+        }
+      ],
+      "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/qualification/m3jdk21-coll-custody-20261207",
+      "synexia_sdk": {
+        "executor": "com.synexia.rewrite.M3TaskRecipeTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "synexia_replay": {
+        "results": 8,
+        "postimages": "EXACT",
+        "second_pass": "FIXED_POINT",
+        "drift": "DRIFT_REFUSED"
+      },
+      "dataset_tree": "b8973c61acbd0ac1ac55415fb4a9c59615a502bc",
+      "receiver_replay_revision": "acc08458ab5eb24608f596fde8caf50f8872a098",
+      "synexia_engine_revision": "f00cff074adb8b61ad541feaf5d8aa4bdc464520"
+    }
+  ],
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_bytes_changed_by_this_receipt_commit": false,
+  "postimages": [
+    {
+      "path": ".github/workflows/checks-superset-08.yml",
+      "before_sha256": "b754242cbc24c0b54bfb38f65b95fa98d2e38d79fbf3baec84d791181c09d93c",
+      "before_git_blob_sha1": "d9623b54d31ac824d1f67d48a1b568a58e4b59b3",
+      "after_sha256": "c0464ae653cc73582deeae084e122248862161181fbcdf38e52aa798d09a320b",
+      "after_git_blob_sha1": "6fe85e69cc9b6e1f46013a475490c7a873eb4bcb",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": ".github/workflows/m3-index-path-masks-receiver.yml",
+      "before_sha256": "3c7a32c0f5098241be73cd3b4cc9d73cc1fc666fcf0d4147d0d7ac18a7e30c4a",
+      "before_git_blob_sha1": "c6a898e6786e7be7863f08156b5e582cafe26dd4",
+      "after_sha256": "2ab8d9c39606cadbb996dbdbdca20e680ac6d4c9ec0204ed8dc4ccc6de1da029",
+      "after_git_blob_sha1": "4e1ff3020ad1e90b41da14987b04efc2b60b222e",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": ".github/workflows/m3-mat-history-source-proof.yml",
+      "before_sha256": "87c23553e994288355c1e181b839cec444b10d54e87735880cc784fcb0418d78",
+      "before_git_blob_sha1": "2b2b469130b6f67a1ab1bf9b7d98f2e6a29cc3d9",
+      "after_sha256": "acd58bb81d249b6d4ef7e8d16bb9efde13849246ec8c6f1d7f29a77dfee765ca",
+      "after_git_blob_sha1": "1699ea9566edfea069fb06bce3a9ef8f49b5c89a",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": "m3/collections/m3-donation.json",
+      "before_sha256": "eef7d4dc13cbba6c234be9b48b8633bd3125a66d0d55fb1a48d09cff5b72a70f",
+      "before_git_blob_sha1": "856a5c13ba4e3b6357613230e1a394454a5d147c",
+      "after_sha256": "2bc72f8e8bc28ca05e48bd40006f3418153d53cefa25a75d3d771fb44577abd1",
+      "after_git_blob_sha1": "f79b109e277c21e38b9259a7e91601b98de04cd2",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": "m3/collections/qualification/installed_source_drift_audit.py",
+      "before_sha256": "55ff6164aec0d3f6fbeec2a1cfd3d599faf8308ce9b7240233a41914a9e053a0",
+      "before_git_blob_sha1": "641a23d65f34390e826a139bfcfc2baa9b926bff",
+      "after_sha256": "f7075acc1b716ecd0a776f3ecc27a4215a0832c8b7a7d30cd521183b3f804363",
+      "after_git_blob_sha1": "ac5ff9ec5aa7608ece2375cd56231bfa0c7c2242",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": "m3/collections/test_verify_donation.py",
+      "before_sha256": "1561ffc209268a97b0992de54f996cc79e1cf1b570651d2d9318b4991d54dc5c",
+      "before_git_blob_sha1": "a4d0b2e34f8c1d896238a5becf52070e08ed80b3",
+      "after_sha256": "ab91c9625e113da801eae2d829cd4d86f5c391ba0d4183131749c871b8aaf0b7",
+      "after_git_blob_sha1": "2b7b3bf94b6d52d3c31803ebdb4b01656bf65e4d",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": "m3/collections/verify_donation.py",
+      "before_sha256": "d645d198463e663432385cf4437be844c01092368daf5aa4a5f255c5af2523a0",
+      "before_git_blob_sha1": "e2f4b5a776548aa968e9f0e7e8c84a7b6a8e5af3",
+      "after_sha256": "90a907bae9307e34864e753b9c706748862f200f8956a3dc53e3e372eb1a4b46",
+      "after_git_blob_sha1": "f9f87daade0d144b0215cc8da40d9c2d6b9ff374",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    },
+    {
+      "path": "test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv",
+      "before_sha256": "ABSENT",
+      "before_git_blob_sha1": "ABSENT",
+      "after_sha256": "a468c481b5e25108343f6398be2df087065d8980033e5eec95b7f5a9c7e97da8",
+      "after_git_blob_sha1": "e25ef5bfffef0adb89eedeeb29cc0b13b372cae2",
+      "recipe_id": "com.synexia.m3.ProjectDelta20261021",
+      "dataset": "m3jdk21-coll-custody-20261207"
+    }
+  ],
+  "custody": {
+    "successor": "current_source_custody_successor_20261207",
+    "receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv",
+    "transitions": 21,
+    "refined": 16,
+    "added": 5,
+    "predecessor_composed_sha256": "72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4",
+    "resulting_rows": 2225,
+    "exact_java_source_membership": 2219,
+    "resulting_composed_sha256": "dbfb4d3e20ddb931a7aa9ac32c7235728efc80c36e8cc7ba46453bde7e77316e",
+    "source_pull_requests": [
+      3508,
+      3602,
+      3609,
+      3613,
+      3618,
+      3619,
+      3620,
+      3621,
+      3622,
+      3623,
+      3624
+    ]
+  },
+  "review_flags": [
+    "PR #3619 (LongLongIndexedSortedView.java, LongLongIndexedSortedMaskWindow.java) declares \"HOLD - review candidate only\" and \"No merge requested\" but was merged by the owner; custody records the installed bytes only."
+  ],
+  "rights": {
+    "all eight paths": "Apache-2.0 (Synexia first-party metadata, verifier and workflow text); sealed Java sources keep their own notices"
+  },
+  "product_gates_pending": [
+    "hosted m3-mat-history-source-proof job: historical worktree side (e48f465b) and the current bridge on the PR head",
+    "hosted checks-superset-08 and m3-index-path-masks-receiver jobs: Java 21, C17/JNI and Maven/JUnit proof with the new verifier digest",
+    "hosted Checks superset 02 installed Java 21 collections and JNI acceptance (verify_donation.py main) on the PR head",
+    "source-built M3 JDK image and jtreg for the 21 sealed sources",
+    "product CI on the PR head"
+  ]
+}

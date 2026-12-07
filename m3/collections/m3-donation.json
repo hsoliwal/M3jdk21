@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "bitmap_snapshot_oracle_successor_20261206",
+  "source_set_successor_current": "current_source_custody_successor_20261207",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -2054,5 +2054,510 @@
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-bitmap-oracle-20261206",
     "origin": "Test-only oracle correction over receiver 5185f983, preserving the merged defensive-copy production fix, the complete LinearList predecessor chain, the eight-row 20261206 custody receipt, historical hashes and historical opaqueTranscript evidence."
+  },
+  "current_source_custody_successor_20261207": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv",
+    "successor_receipt_sha256": "a468c481b5e25108343f6398be2df087065d8980033e5eec95b7f5a9c7e97da8",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "72dc2b572c6a176f006baf9638d9729a7c4a15e63df1ba2d67716b74962851e4",
+    "inherited_rows": 2220,
+    "successor_rows": 21,
+    "refined_rows": 16,
+    "added_rows": 5,
+    "removed_rows": 0,
+    "resulting_rows": 2225,
+    "exact_java_source_membership": 2219,
+    "resulting_composed_manifest_sha256": "dbfb4d3e20ddb931a7aa9ac32c7235728efc80c36e8cc7ba46453bde7e77316e",
+    "predecessor_successor": "bitmap_snapshot_oracle_successor_20261206",
+    "current_source_identity": {
+      "receiver_preimage_commit": "c6f06561de01178236c3fcc6b22ece55fe001231",
+      "receiver_preimage_tree": "d4a2027d1a3beb7936d4a3e9cb74cd342db5504d",
+      "predecessor_master_source_commit": "104436d1cdbef1547ccceb34fd9ad94f38a1175f",
+      "scope": "The exact twenty-one installed-source postimages of master c6f06561 extend the bitmap-oracle predecessor chain; this record does not equate the complete source trees or certify their runtime behavior."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "9328fb80c547354b1325eaee76175728a461e16a905026306169e52fbede380e",
+        "after_sha256": "d3ab59384f24ae88907365fc85c45ea116e17fd60d2f542772ca97ca848c8bf8",
+        "before_git_blob": "f158f8f28b06310a0e9ff6a07507ce96a41ad192",
+        "after_git_blob": "89166b96b2c08ba01ab3003a86eba3fcfced9204",
+        "commits": [
+          {
+            "commit": "6b22c4db339f6b0b3f340cc99903588b86a9ba5f",
+            "date": "2026-12-06T10:19:09Z",
+            "subject": "Fix filtered cursor readback after indexed replacement",
+            "pullRequest": 3622,
+            "merge_commit": "3e64ed56114190fa50101a4e14a0311aa4c1141e",
+            "merged_at": "2026-12-07T11:00:35Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/LongLfuCache.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongLfuCache.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "bcb03fda8b1d1d850f9531cf29af70fcde01cf7d21228e502049c63291131f88",
+        "after_sha256": "5e67b17149f57430a0a5e05c165491e6e4f325858f7f965ccde1d1ac8c179f53",
+        "before_git_blob": "e8b04e217d953c24b01f8e8abea56d2b2acab5f6",
+        "after_git_blob": "28f1c2bb9960c7ebccad1776463bf9b3c3be2817",
+        "commits": [
+          {
+            "commit": "b8371ab5a07cffae8afe4a297dd60283729f4fb4",
+            "date": "2026-12-06T10:15:58Z",
+            "subject": "jdk.m3.collections: clear retained LongLfuCache eviction history",
+            "pullRequest": 3621,
+            "merge_commit": "185a72fb0f38b75e2bec795134602efc6244b94d",
+            "merged_at": "2026-12-07T11:00:25Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/MaskViewportKernel.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MaskViewportKernel.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "23f777ec37d0074250003f43fd7a30a46052af9e9f62ec7b950fce339a2172b3",
+        "after_sha256": "ecbf240f8461afb5fcfec8490739b8b473fdf5a1e54fe32e58e0829de66102e5",
+        "before_git_blob": "6e0e169dd9c100fa3fc8c34f198fe0bc25959599",
+        "after_git_blob": "08decffbd2b9a4572c48020fc0ff5fd78ba46dd9",
+        "commits": [
+          {
+            "commit": "45fd829b5044faba396d41334894408df56fc149",
+            "date": "2026-12-06T10:19:14Z",
+            "subject": "Reuse existing viewport preflight and bounded JNI read helpers",
+            "pullRequest": 3623,
+            "merge_commit": "eb8d7a7f676afdb7d6c6fc90788804355f055161",
+            "merged_at": "2026-12-07T11:00:44Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongMaskPage.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongMaskPage.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "e53f822843695f5682fd11306bf6c69ad8b41471cbe3a29eedb22c2a0e1baa01",
+        "after_sha256": "b090b9d82d2f855992149d5445184e47b6643e8d3a004705b8c62ed8182c2fa4",
+        "before_git_blob": "6c12509b784c1e80b77e4a7d874b9d4b82abf379",
+        "after_git_blob": "ff7406f860ff71e69e2d425160abd171cc742f4b",
+        "commits": [
+          {
+            "commit": "beffad2695102ec161486a060be1fda1dff51265",
+            "date": "2026-12-06T10:14:57Z",
+            "subject": "Refine existing packed mask page Java and JNI dense spans",
+            "pullRequest": 3620,
+            "merge_commit": "56708350ca3b975898ef1fbffd6c6d09229f53f6",
+            "merged_at": "2026-12-07T11:00:15Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/IndexMaskWindow.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskWindow.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "147ba4e7e2352a085c08b6dab14438ee33a7cc534265a188c562cce979ceac7e",
+        "after_sha256": "33c0cc8957bbd448b2fd3525bb1948e3d554dc859232e896de2142e06e9da497",
+        "before_git_blob": "7b180c7bfa492a2c9a58421f407b386333dd3537",
+        "after_git_blob": "e5fb8222897777ce84c94196a69a7ad472002389",
+        "commits": [
+          {
+            "commit": "513d0e5d3927e3eb6fdad2dc1fef696fb55320fc",
+            "date": "2026-12-06T10:41:00Z",
+            "subject": "Fuse disjoint state constraints in IndexMaskWindow",
+            "pullRequest": 3624,
+            "merge_commit": "2bcb0374f3ba8c949afd11f988a263881dd86552",
+            "merged_at": "2026-12-07T11:00:54Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/LongLongIndexedSortedView.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongIndexedSortedView.java",
+        "transition": "REFINED",
+        "class": "OWNER_MERGED_SELF_DECLARED_REVIEW_HOLD",
+        "before_sha256": "0b7c916bd6aa3fb4349fe78e73437bd68f143f1f91ad115f8b53bce04d892201",
+        "after_sha256": "5a3a2c493315c687989703fdc5d78676e5549d8706d128e7a64a31d8b7313dd1",
+        "before_git_blob": "aecb8dae1178d8ca19675cf0485b4776e3f427fd",
+        "after_git_blob": "7988a72823d7bec990ebf1cd717430e11ffd3982",
+        "commits": [
+          {
+            "commit": "67f43c8902562ce2cb22b9ad5199dd3be94db81e",
+            "date": "2026-12-06T10:09:46Z",
+            "subject": "M3JDK21: reuse existing JNI range selection in sorted indexed view",
+            "pullRequest": 3619,
+            "merge_commit": "f259839158f29537b7216098bf191fb1d80c93b4",
+            "merged_at": "2026-12-07T11:00:04Z"
+          }
+        ],
+        "review_note": "Pull request #3619 declares \"HOLD - review candidate only\" and \"No merge requested\"; it was merged by the repository owner. Custody records the installed bytes only; its own NOT_RUN SDK, JDK build and jtreg gates remain open."
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/FilteredListsOwnerSetContract.java",
+        "located": "test/jdk/jdk/internal/m3/collections/FilteredListsOwnerSetContract.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "2ad31c426d0a8c7d336b259c62eefbf1d218c4bf8275c82360bc913c7cae9bbf",
+        "after_sha256": "41cd9665c9bdeb2c09b0aba14d9c2141505118a5d7eedb5340579e2d134c5300",
+        "before_git_blob": "3c7f89418ae08cc6e9135847f07027f5552733f3",
+        "after_git_blob": "3f61e45fe8f7c7eb4326b096ad8d006e312f3dd4",
+        "commits": [
+          {
+            "commit": "6b22c4db339f6b0b3f340cc99903588b86a9ba5f",
+            "date": "2026-12-06T10:19:09Z",
+            "subject": "Fix filtered cursor readback after indexed replacement",
+            "pullRequest": 3622,
+            "merge_commit": "3e64ed56114190fa50101a4e14a0311aa4c1141e",
+            "merged_at": "2026-12-07T11:00:35Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/MaskViewportCheckedJniContract.java",
+        "located": "test/jdk/jdk/internal/m3/collections/MaskViewportCheckedJniContract.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "4a22330ae9ae5aa9b757569c67f1d980cf7bdbc865ba7b6b74dd27e32cd61540",
+        "after_sha256": "651057851341c849b6a5aae8526f18c14bceb67bc87deb2fe70ffa2f4da75336",
+        "before_git_blob": "a61c50c67b25b0d3243debd4f4ab929cb1073950",
+        "after_git_blob": "1e3fd83b624970135cb96b7e085b6afe05995ed1",
+        "commits": [
+          {
+            "commit": "45fd829b5044faba396d41334894408df56fc149",
+            "date": "2026-12-06T10:19:14Z",
+            "subject": "Reuse existing viewport preflight and bounded JNI read helpers",
+            "pullRequest": 3623,
+            "merge_commit": "eb8d7a7f676afdb7d6c6fc90788804355f055161",
+            "merged_at": "2026-12-07T11:00:44Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "8f96a1c8aa36d6853b46a817de95f01edeb301bd54623bced0108d3304cd4b7e",
+        "after_sha256": "245d091a66ab1adf787099d54c587995b5f8509fc8c4bc67328a7634d93f8f51",
+        "before_git_blob": "0dce27f3f546f9e340c25d538718edbf7e92748c",
+        "after_git_blob": "29b759f79fffc7d7240302f0dc3d7ed19f181b80",
+        "commits": [
+          {
+            "commit": "892b43cc163eab73b84782d7d2eb908c229058c4",
+            "date": "2026-12-02T17:47:56Z",
+            "subject": "Restore collection contract selection and require actual JNI tests",
+            "pullRequest": 3508,
+            "merge_commit": "6e1488c22ddd1432136fd050c8d8d624262ed7f1",
+            "merged_at": "2026-12-06T07:13:42Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java",
+        "located": "test/jdk/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java",
+        "transition": "REFINED",
+        "class": "ADDITIVE_MERGE_CONSOLIDATION",
+        "before_sha256": "6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c",
+        "after_sha256": "da477506c196b997b18752be2d60d6b350e113ca343890410970af5c7b9e1a39",
+        "before_git_blob": "0278bf4447e6c1d26a6815a587b833d156e66857",
+        "after_git_blob": "82dbf0a2f96338927960419002a7f65e864343d7",
+        "commits": [
+          {
+            "commit": "adc1729d8eba920894628d98af92ac42714b0037",
+            "date": "2026-12-06T05:53:15Z",
+            "subject": "fix(m3): repair indexstring staging and bitmap snapshot tests",
+            "pullRequest": 3602,
+            "merge_commit": "9c7499e42579e3192e518b4559db9c3d2a171244",
+            "merged_at": "2026-12-07T10:57:33Z"
+          },
+          {
+            "commit": "b7a03b53169c7d523acf423cc477972a428ecbf4",
+            "date": "2026-12-07T11:43:21Z",
+            "subject": "Merge master into PR #3613: additive consolidation of the bitmap oracle",
+            "pullRequest": 3613,
+            "merge_commit": "e985761da735d74601669300034db793431c06db",
+            "merged_at": "2026-12-07T11:52:21Z"
+          }
+        ],
+        "origin": "#3579 postimage 6b1e1fe2 (detached-snapshot oracle) and master #3602 postimage 6cf0e553 (captured-selection oracle) consolidated by the #3613 merge b7a03b53; every named witness of both sides is retained and the production LongBitmapFilterPlan owner is unchanged."
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/FilteredCursorStateNativeProof.java",
+        "located": "test/jdk/jdk/m3/collections/FilteredCursorStateNativeProof.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "91aee2d7c202094b2418d89e75f8a23e12d76f93071e90a0c49d3b04d0ccbb95",
+        "after_sha256": "3be78d434493c6c9c59623733508816f098fdf504441e5b502cfeed8ae4403f8",
+        "before_git_blob": "c458f6e3de9bdc1a868b390cb98426fa4bf0a32e",
+        "after_git_blob": "6f57ff606e48be8be6a68fec34fd01f979654b7e",
+        "commits": [
+          {
+            "commit": "f7565c03f257a8b83892c05afe1989d90acaaee4",
+            "date": "2026-12-02T18:13:39Z",
+            "subject": "Exercise filtered cursors across unsigned masks and JNI chunks",
+            "pullRequest": 3508,
+            "merge_commit": "6e1488c22ddd1432136fd050c8d8d624262ed7f1",
+            "merged_at": "2026-12-06T07:13:42Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java",
+        "located": "test/jdk/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "04101e811e121e752cf5eb25aedd640da4a54066c48653bdbab9272a96dbb211",
+        "after_sha256": "d3d237a5e4f25314dc40cc773a5e3475ac2e173282232ad0ef730285b5977cb4",
+        "before_git_blob": "74f68a61f24de813b454f6214fb8bc1869d5ff88",
+        "after_git_blob": "56f005172785309018de967a0c0b64b856d0bacc",
+        "commits": [
+          {
+            "commit": "999042f54ed9592ebda1c43b288dee8bd24e62e8",
+            "date": "2026-12-01T08:49:07Z",
+            "subject": "Run existing filtered/sorted contracts on source-built JDK images",
+            "pullRequest": 3508,
+            "merge_commit": "6e1488c22ddd1432136fd050c8d8d624262ed7f1",
+            "merged_at": "2026-12-06T07:13:42Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/FilteredSortedContractGate20261029.java",
+        "located": "test/jdk/jdk/m3/collections/FilteredSortedContractGate20261029.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "7976d49f7c5191926f1fd41714cd53c6b891cd8d42c1a1d660f9f8b84d7bbbf7",
+        "after_sha256": "c364d508c496fa175ba9dfe2f9c7a402fba971a3d910eff4a711bdef5a392506",
+        "before_git_blob": "2691edd9aff3db2996116a3fe38502383ecfb3ef",
+        "after_git_blob": "5b4e40b378868bed17ec46ea63187e7f47d66001",
+        "commits": [
+          {
+            "commit": "999042f54ed9592ebda1c43b288dee8bd24e62e8",
+            "date": "2026-12-01T08:49:07Z",
+            "subject": "Run existing filtered/sorted contracts on source-built JDK images",
+            "pullRequest": 3508,
+            "merge_commit": "6e1488c22ddd1432136fd050c8d8d624262ed7f1",
+            "merged_at": "2026-12-06T07:13:42Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/FilteredSortedEdgesContract.java",
+        "located": "test/jdk/jdk/m3/collections/FilteredSortedEdgesContract.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "f0e4d2dcc64714cb3bc967f6d5b18403d4a5596e052c2189305e020b856a1808",
+        "after_sha256": "0c7c535bacc689985b7f4cfc1a9ce04a405b6561cdaad43bb642ae26cfa474f8",
+        "before_git_blob": "51855bb043ecc7b2ec339c1b5941c79e8e232ae6",
+        "after_git_blob": "adca662ee0638976c00d977b6cf737af1dd62988",
+        "commits": [
+          {
+            "commit": "999042f54ed9592ebda1c43b288dee8bd24e62e8",
+            "date": "2026-12-01T08:49:07Z",
+            "subject": "Run existing filtered/sorted contracts on source-built JDK images",
+            "pullRequest": 3508,
+            "merge_commit": "6e1488c22ddd1432136fd050c8d8d624262ed7f1",
+            "merged_at": "2026-12-06T07:13:42Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/IndexMaskWindowTwoMaskTest.java",
+        "located": "test/jdk/jdk/m3/collections/IndexMaskWindowTwoMaskTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "9f54eacbf85b9060838af31f4e180fab31685c29f6cec29132ae5b67b3aa829b",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "78db74f6cce4a8f834f8fbd8628ee710ff1a80d0",
+        "commits": [
+          {
+            "commit": "1df3caf4b0fb20a0157b08f677dbd4ab6360657b",
+            "date": "2026-12-06T09:54:38Z",
+            "subject": "test(collections): exhaust bounded Java and JNI two-mask semantics",
+            "pullRequest": 3609,
+            "merge_commit": "99b322f21ebb87b3f15b537d78da80a2f1558530",
+            "merged_at": "2026-12-07T10:58:32Z"
+          },
+          {
+            "commit": "04814af6a5892be09bc82f66123f1b472829ce61",
+            "date": "2026-12-06T09:56:49Z",
+            "subject": "Wrap jtreg directives without changing test arguments",
+            "pullRequest": 3609,
+            "merge_commit": "99b322f21ebb87b3f15b537d78da80a2f1558530",
+            "merged_at": "2026-12-07T10:58:32Z"
+          },
+          {
+            "commit": "acbc803c529ee9c17f4f5f08e7c84faf687ecf53",
+            "date": "2026-12-06T10:10:26Z",
+            "subject": "Exercise final partial JNI flush after a full staging buffer",
+            "pullRequest": 3609,
+            "merge_commit": "99b322f21ebb87b3f15b537d78da80a2f1558530",
+            "merged_at": "2026-12-07T10:58:32Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongBitmapFilterPlanTrustedSelectionTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongBitmapFilterPlanTrustedSelectionTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "a1998e7082f0ffd42767602bed9723e60ad857d93fca07949ce7fa7f3395d74c",
+        "after_sha256": "93c0c2ce6dbfe8ca4742d2d3eedd252be5955882efab4c1c554f5831e626e75f",
+        "before_git_blob": "167b36b57b8fd99af6e63420f3113ea812f3d4d0",
+        "after_git_blob": "d3e1f045599fefcc5bb2a5bb953143f79902b827",
+        "commits": [
+          {
+            "commit": "adc1729d8eba920894628d98af92ac42714b0037",
+            "date": "2026-12-06T05:53:15Z",
+            "subject": "fix(m3): repair indexstring staging and bitmap snapshot tests",
+            "pullRequest": 3602,
+            "merge_commit": "9c7499e42579e3192e518b4559db9c3d2a171244",
+            "merged_at": "2026-12-07T10:57:33Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongBitmapFilteredSortedWindowTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongBitmapFilteredSortedWindowTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "5351ec4101d36e4bee6b66203bc052d6e4265cc55f447fd62aa0b318ab723919",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "955741522ec83bc36d4b5aebb30fe7be3510bc59",
+        "commits": [
+          {
+            "commit": "a83dda75d4facab201a3d7cd774dcdea8b3d4218",
+            "date": "2026-12-06T10:00:04Z",
+            "subject": "Test stable sorted bitmap windows through the integrated ranged JNI selector",
+            "pullRequest": 3618,
+            "merge_commit": "112009876e1356fa2dd4c565d1519de379e5c4ae",
+            "merged_at": "2026-12-07T10:59:54Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongIndexProjectionUnionTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongIndexProjectionUnionTest.java",
+        "transition": "REFINED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "2768a314ecd26efb442825deee0bcb1cbdc52ad567682bde1b824f29b1724fa8",
+        "after_sha256": "7a3ec8fafc1c4c26fb9a6083ec57a172418cebcce1e5bee85604c80ca1b8c6e7",
+        "before_git_blob": "c464c5a7ff41770b9769d18bb1340cfc1f2bebdb",
+        "after_git_blob": "9fbd1b21c13e44338cdbbf08cdd1cebd1ab903ce",
+        "commits": [
+          {
+            "commit": "adc1729d8eba920894628d98af92ac42714b0037",
+            "date": "2026-12-06T05:53:15Z",
+            "subject": "fix(m3): repair indexstring staging and bitmap snapshot tests",
+            "pullRequest": 3602,
+            "merge_commit": "9c7499e42579e3192e518b4559db9c3d2a171244",
+            "merged_at": "2026-12-07T10:57:33Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongLfuCacheClearTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongLfuCacheClearTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "9c60f080b2c3bb4c3e6c686937e1193d968281219654302aea5cb4050417f7e7",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "9eafcc723dad0b74cab82c3c30664b1cea287dd0",
+        "commits": [
+          {
+            "commit": "b8371ab5a07cffae8afe4a297dd60283729f4fb4",
+            "date": "2026-12-06T10:15:58Z",
+            "subject": "jdk.m3.collections: clear retained LongLfuCache eviction history",
+            "pullRequest": 3621,
+            "merge_commit": "185a72fb0f38b75e2bec795134602efc6244b94d",
+            "merged_at": "2026-12-07T11:00:25Z"
+          }
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedMaskWindow.java",
+        "located": "test/jdk/jdk/m3/collections/LongLongIndexedSortedMaskWindow.java",
+        "transition": "ADDED",
+        "class": "OWNER_MERGED_SELF_DECLARED_REVIEW_HOLD",
+        "before_sha256": "ABSENT",
+        "after_sha256": "3ccaef748e1f41d81887543c547defd2129369a2054f6085513853a2b437f2dc",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "3f4cacf5c747f2319e5daca75d29efa02c7c6839",
+        "commits": [
+          {
+            "commit": "67f43c8902562ce2cb22b9ad5199dd3be94db81e",
+            "date": "2026-12-06T10:09:46Z",
+            "subject": "M3JDK21: reuse existing JNI range selection in sorted indexed view",
+            "pullRequest": 3619,
+            "merge_commit": "f259839158f29537b7216098bf191fb1d80c93b4",
+            "merged_at": "2026-12-07T11:00:04Z"
+          }
+        ],
+        "review_note": "Pull request #3619 declares \"HOLD - review candidate only\" and \"No merge requested\"; it was merged by the repository owner. Custody records the installed bytes only; its own NOT_RUN SDK, JDK build and jtreg gates remain open."
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/packed/PackedLongMaskPageDenseWordTest.java",
+        "located": "test/jdk/jdk/m3/collections/packed/PackedLongMaskPageDenseWordTest.java",
+        "transition": "ADDED",
+        "class": "LEGITIMATE_EVOLUTION",
+        "before_sha256": "ABSENT",
+        "after_sha256": "d9c828d9b4909767c9a62a9448f72e8875336e4f5e66083a5ec6ff945295b57e",
+        "before_git_blob": "ABSENT",
+        "after_git_blob": "af1b5cf194bf9c0ceda86ec85905b50d7fcd27e0",
+        "commits": [
+          {
+            "commit": "beffad2695102ec161486a060be1fda1dff51265",
+            "date": "2026-12-06T10:14:57Z",
+            "subject": "Refine existing packed mask page Java and JNI dense spans",
+            "pullRequest": 3620,
+            "merge_commit": "56708350ca3b975898ef1fbffd6c6d09229f53f6",
+            "merged_at": "2026-12-07T11:00:15Z"
+          }
+        ]
+      }
+    ],
+    "failure_evidence": {
+      "receiver_preimage_commit": "c6f06561de01178236c3fcc6b22ece55fe001231",
+      "unit_tests": "python3 -m unittest discover -s m3/collections -p test_verify_*.py: Ran 46, FAILED (failures=4)",
+      "failing_tests": [
+        "test_bitmap_snapshot_oracle_successor_preserves_every_previous_source_and_receipt",
+        "test_bitmap_snapshot_oracle_successor_refuses_predecessor_and_receipt_drift",
+        "test_current_chain_admits_the_complete_source_inventory",
+        "test_previous_epoch_refuses_the_eight_actual_master_source_changes"
+      ],
+      "installed_source_audit": "M3_COLLECTION_SOURCE_INVENTORY_HOLD source_digest_drift=16 source_missing_or_aliased=0 java_unlisted_in_receipts=5 java_declared_not_in_source_roots=0",
+      "source_digest_drift": 16,
+      "java_unlisted_in_receipts": 5,
+      "scope": "Local WSL Linux execution of the unchanged product verifier at the receiving preimage; logs and their SHA-256 are retained in the Synexia qualification packet."
+    },
+    "custody_guard_source_successor": {
+      "path": "m3/collections/verify_donation.py",
+      "historical_sha256": "d645d198463e663432385cf4437be844c01092368daf5aa4a5f255c5af2523a0",
+      "current_sha256": "90a907bae9307e34864e753b9c706748862f200f8956a3dc53e3e372eb1a4b46",
+      "scope": "Append one sealed source transition and preserve the original admission validator and every earlier successor."
+    },
+    "history_coverage": "Bounded: master first-parent merges 104436d1..c6f06561 (38 commits) diffed for every affected path, per-path commits back to the sealed predecessor digest within the history fetched since 2026-11-20, and associated merged PRs. Not a complete repository-history audit.",
+    "phase_advance": false,
+    "active_phase": "STRING",
+    "full_verifier_source_successor": "UNCHANGED (current_sha256 of current_source_custody_successor_20261125)",
+    "acceptance": "MUST_EXECUTE_AFRESH_AT_RECEIVING_HEAD",
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-coll-custody-20261207",
+    "origin": "Exact custody successor for master merges #3508, #3602, #3609, #3613, #3618, #3619, #3620, #3621, #3622, #3623 and #3624 over the bitmap-oracle successor, preserving every earlier receipt byte and record. The bitmap-oracle chain rejects master c6f06561 because sixteen source hashes changed and five Java tests were added; no Java runtime source or admission guard is weakened."
   }
 }
