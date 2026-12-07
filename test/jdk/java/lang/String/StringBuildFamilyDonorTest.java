@@ -298,12 +298,12 @@ public class StringBuildFamilyDonorTest {
 
     @Test
     void stringUtilsTest_testRepeat_StringStringInt() {
-        assertThrows(NullPointerException.class, () -> asString("").repeat(null, 2));
-        assertEquals("", asString("ab").repeat("", 0));
-        assertEquals("", asString("").repeat("", 2));
-        assertEquals("xx", asString("").repeat("x", 3));
-        assertEquals("?, ?, ?", asString("?").repeat(", ", 3));
-        assertThrows(IllegalArgumentException.class, () -> asString("?").repeat(", ",
+        assertThrows(NullPointerException.class, () -> asString("").repeatWithSeparator(null, 2));
+        assertEquals("", asString("ab").repeatWithSeparator("", 0));
+        assertEquals("", asString("").repeatWithSeparator("", 2));
+        assertEquals("xx", asString("").repeatWithSeparator("x", 3));
+        assertEquals("?, ?, ?", asString("?").repeatWithSeparator(", ", 3));
+        assertThrows(IllegalArgumentException.class, () -> asString("?").repeatWithSeparator(", ",
                 1_073_741_824));
     }
 
