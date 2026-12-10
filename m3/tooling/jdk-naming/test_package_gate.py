@@ -2,7 +2,11 @@
 # Copyright 2026 Hitesh Soliwal and contributors
 # SPDX-License-Identifier: Apache-2.0
 """Self-tests of package_gate.py on synthetic trees: unchanged passes, removals pass, and each kind of sprawl fails."""
+import argparse
+import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -54,4 +58,40 @@ expect(BASE + ["m3/search/src/main/java/jdk/m3/search/recipe/M3Agent.java"], ["N
        "prefixed type in a package named like an evidence segment")
 expect(BASE + ["m3/search/qualification/x/recipe/src/main/java/jdk/m3/search/M3Copy.java"], [],
        "prefixed type in an evidence copy root")
+# Exercise the actual Git plumbing, not only synthetic strings. Git's default
+# quotePath setting escapes non-ASCII bytes; those quoted names used to vanish
+# from SOURCE and PREFIXED matching. A space is also a legal path component.
+with tempfile.TemporaryDirectory() as directory:
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(directory)
+        def git(*args):
+            subprocess.run(["git", *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "core.quotePath", "true")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "commit", "-qm", "empty", "--allow-empty")
+        args = argparse.Namespace(paths=None, tree="HEAD")
+        assert g.read_paths(args) == [], "empty tree has no phantom path"
+        checks += 1
+        root = "m3/新規 module"
+        added = [f"{root}/pom.xml", f"{root}/src/main/java/jdk/m3/newpkg/M3Type.java"]
+        for name in added:
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "commit", "-qm", "unicode root")
+        for quote in ("true", "false"):
+            git("config", "core.quotePath", quote)
+            paths = g.read_paths(args)
+            assert sorted(paths) == sorted(added), f"quoted Git paths: {paths!r}"
+            bad, kinds, _ = g.check(paths, "")
+            assert kinds == {root: "REAL"}, kinds
+            assert sorted(row.split("\t")[0] for row in bad) == [
+                "NEW_PACKAGE", "NEW_PREFIXED_TYPE", "NEW_ROOT"], bad
+            checks += 1
+    finally:
+        os.chdir(old_cwd)
 print(f"PACKAGE_LAYOUT_GATE_SELF_TEST checks={checks} PASS")
