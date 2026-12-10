@@ -79,8 +79,10 @@ def read_paths(args):
     if args.paths:
         lines = Path(args.paths).read_text(encoding="utf-8").splitlines()
         return [line.split(" ", 1)[-1] for line in lines if line.strip()]
-    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", args.tree], capture_output=True, check=True)
-    return out.stdout.decode("utf-8").splitlines()
+    # -z disables Git's C-style path quoting and preserves literal path boundaries.
+    out = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", args.tree],
+                         capture_output=True, check=True)
+    return [p for p in out.stdout.decode("utf-8").split("\0") if p]
 
 
 def baseline_rows(paths):
