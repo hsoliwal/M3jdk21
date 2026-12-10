@@ -58,6 +58,7 @@ jobs:
             src/jdk.m3.collections/share/native/libm3arrays/**
             src/jdk.m3.collections/share/classes/jdk/m3/arrays/M3Arrays.java
             src/jdk.m3.collections/share/**
+            src/jdk.m3.collections/providers/classes/jdk/internal/m3/collections/StrategyHashMap.java
             src/java.base/share/classes/jdk/m3/text/SharedRelatedLexemeCatalog.java
             m3/arrays/src/main/java/module-info.java
             src/java.base/share/classes/java/util/Arrays.java
@@ -105,6 +106,7 @@ jobs:
             m3/collections/implementations/guava-33.4.8/guava/src/jdk/m3/collections/guava/collect/CompactHashMap.java
             m3/collections/implementations/guava-33.4.8/android/guava/src/jdk/m3/collections/guava/collect/CompactHashMap.java
             src/jdk.m3.io/share/classes/jdk/m3/optane/PmemCheckpoint.java
+            src/m3.parallel/share/classes/jdk/m3/parallel/BackendRegistry.java
             m3/collections/implementations/spring-core-6.2.0-collections/src/main/java/jdk/m3/collections/spring/MultiToSingleValueMapAdapter.java
             m3/collections/implementations/spring-core-6.2.0-collections/src/main/java/jdk/m3/collections/spring/SingleToMultiValueMapAdapter.java
             src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongLongHashMap.java
