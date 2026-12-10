@@ -38,6 +38,10 @@ V1_RECEIPT_SHA = "0fe3254fcbdd23a358a5176a8594a465ce7807b28c8202aa7465a62db4db4f
 CURRENT_RECEIPT = HERE.parent / "release-preparation/arrays-live-successor-v2.json"
 CURRENT_RECEIPT_BLOB = "b28cf5fd243ca9883c22a4d3291dc9779f9437da"
 CURRENT_RECEIPT_SHA = "8eb4cb45cda28664fc8caecc5ce67f56eed8377c7474338570b4dd6f55fed6c7"
+COMPANION_RECEIPT = CURRENT_RECEIPT.with_name("arrays-companion-named-defaults-v3.json")
+COMPANION_RECEIPT_BLOB = "3fb4238e274c1eeb48669911f1242a929b1874c1"
+COMPANION_RECEIPT_SHA = "d5c06cb624482cfa61e3f58396f323d91817754e23f5d66491e1ee1792bb8d1b"
+COMPANION_PATCH = CURRENT_RECEIPT.with_name("arrays-companion-named-defaults.patch.txt")
 CURRENT_PATCH = CURRENT_RECEIPT.with_name("arrays-live-successor.patch.txt")
 CURRENT_PATCH_BLOB = "fcc0e7620897279855999df1e5143f6e1792c21a"
 CURRENT_PATCH_SHA = "38eecd500e05afedb6c64d9a177961ad9ded7b3b2cd2bb2636bdb34aa9a9a28c"
@@ -58,10 +62,10 @@ def read(file):
     return file.read_bytes()
 
 
-def _reverse_exact_patch(current, patch):
+def _reverse_exact_patch(current, patch, source=SOURCE):
     with tempfile.TemporaryDirectory(prefix="m3-jdk-8309665-") as name:
         root = Path(name)
-        file = root / SOURCE
+        file = root / source
         file.parent.mkdir(parents=True)
         file.write_bytes(current)
         diff = root / "jdk-8309665.patch.txt"
@@ -93,6 +97,43 @@ def reconstruct_source_chain(current, successor_patch, original_patch):
     pinned(historical, NEW_BLOB, NEW_SHA)
     original = reverse_patch(historical, original_patch)
     return historical, original
+
+
+def verify_companion(record, successor_bytes, live, patch, current_receipt):
+    pinned(successor_bytes, COMPANION_RECEIPT_BLOB, COMPANION_RECEIPT_SHA)
+    successor = json.loads(successor_bytes)
+    if (successor["schema"] != "M3_ARRAYS_RELEASE_COMPANION_SUCCESSOR_V3"
+            or successor["predecessor"] != {
+                "path": CURRENT_RECEIPT.relative_to(ROOT).as_posix(),
+                "blob": CURRENT_RECEIPT_BLOB, "sha256": CURRENT_RECEIPT_SHA}
+            or successor["source"] != {"commit": CURRENT_COMMIT, "blob": CURRENT_BLOB}
+            or successor["patch"]["path"] != COMPANION_PATCH.relative_to(ROOT).as_posix()):
+        raise ValueError("companion successor lineage altered")
+    previous = successor["previous_target"]
+    live_target = successor["current_target"]
+    if {k: v for k, v in previous.items() if k != "commit"} != current_receipt["companion"]:
+        raise ValueError("prior companion receipt altered")
+
+    def select(rows, spec):
+        matches = [r for r in rows if r.get("path") == COMPANION
+                   and r.get("commit") == spec["commit"]]
+        keys = ("path", "module", "symbol", "commit", "sha256")
+        if (len(matches) != 1 or tuple(matches[0].get(k) for k in keys) != tuple(spec[k] for k in keys)
+                or matches[0].get("git_blob_sha1") != spec["blob"]):
+            raise ValueError("companion mapping identity drift")
+
+    select(record["targets"], live_target)
+    select(record["lineage"]["previous_targets"], previous)
+    if (sum(r.get("path") == COMPANION for r in record["targets"]) != 1
+            or record["sync"].get("source_revision") != CURRENT_COMMIT
+            or record["sync"].get("target_revision") != live_target["commit"]):
+        raise ValueError("companion/sync changed")
+    pinned(live, live_target["blob"], live_target["sha256"])
+    pinned(patch, successor["patch"]["blob"], successor["patch"]["sha256"])
+    restored = _reverse_exact_patch(live, patch, COMPANION)
+    pinned(restored, previous["blob"], previous["sha256"])
+    if restored == live:
+        raise ValueError("no actual companion transition")
 
 
 def verify(root=ROOT):
@@ -137,15 +178,8 @@ def verify(root=ROOT):
                 row.get("module"), row.get("symbol")) != (
                 commit, blob, digest, "java.base", "java.util.Arrays"):
             raise ValueError("original or successor source pin mismatches")
-    target = [x for x in record["targets"] if x.get("path") == COMPANION]
-    companion = current_receipt["companion"]
-    if (len(target) != 1 or target[0].get("git_blob_sha1") != companion["blob"]
-            or target[0].get("sha256") != companion["sha256"]
-            or target[0].get("module") != companion["module"]
-            or target[0].get("symbol") != companion["symbol"]
-            or record["sync"].get("source_revision") != CURRENT_COMMIT):
-        raise ValueError("companion/sync changed")
-    pinned(read(root / COMPANION), companion["blob"], companion["sha256"])
+    verify_companion(record, read(COMPANION_RECEIPT), read(root / COMPANION),
+                     read(COMPANION_PATCH), current_receipt)
     receipt = json.loads(read(HERE / "RECEIPT.json"))
     if (receipt["schema"] != "M3_ARRAYS_JDK8309665_SOURCE_SUCCESSOR_V1"
             or receipt["old"]["blob"] != OLD_BLOB
@@ -158,7 +192,7 @@ def verify(root=ROOT):
         current, read(CURRENT_PATCH), read(HERE / "jdk-8309665.patch.txt"))
     if current == historical or historical == original:
         raise ValueError("no actual JDK successor transition")
-    return "M3_ARRAYS_JDK8309665_SUCCESSOR_PASS original=1 historical=1 current=1 patches=2 companion=1"
+    return "M3_ARRAYS_JDK8309665_SUCCESSOR_PASS original=1 historical=1 current=1 patches=2 companion=1 companion_patches=1"
 
 
 if __name__ == "__main__":
