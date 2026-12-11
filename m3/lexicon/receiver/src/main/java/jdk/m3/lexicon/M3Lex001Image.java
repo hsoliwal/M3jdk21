@@ -117,7 +117,8 @@ public final class M3Lex001Image {
             return verifyIndexed(map, size, count, payload, units);
         }
         M3LexiconFormatException.require(count >= 0 && payload == HEADER + (long) directory * count
-                && units >= 0 && payload + 2L * units == size, "invalid dimensions");
+                && payload <= size && units >= 0 && units <= (size - payload) / 2
+                && payload + 2L * units == size, "invalid dimensions");
         byte[] actual = digest(map);
         byte[] expected = new byte[32];
         map.get(32, expected);
@@ -136,7 +137,7 @@ public final class M3Lex001Image {
             throw new M3LexiconFormatException("invalid dimensions");
         }
         M3LexiconFormatException.require(count >= 0 && payload == HEADER + 12L * count && units >= 0
-                && textEnd + DIRECT_INDEX_HEADER <= size, "invalid dimensions");
+                && textEnd <= size - DIRECT_INDEX_HEADER, "invalid dimensions");
         byte[] actual = payloadDigest(map, (int) textEnd);
         byte[] expected = new byte[32];
         map.get(32, expected);

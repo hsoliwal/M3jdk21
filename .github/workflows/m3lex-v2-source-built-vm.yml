@@ -8,6 +8,7 @@ on:
       - 'm3/lexicon/receiver/**'
       - 'test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java'
       - 'test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java'
       - '.github/workflows/m3lex-v2-source-built-vm.yml'
   push:
     branches:
@@ -19,6 +20,7 @@ on:
       - 'm3/lexicon/receiver/**'
       - 'test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java'
       - 'test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java'
       - '.github/workflows/m3lex-v2-source-built-vm.yml'
   workflow_dispatch:
 
@@ -51,9 +53,10 @@ jobs:
               echo "::error::Unreviewed source changed: $file"; exit 1;
             }
           }
-          check_blob src/java.base/share/classes/java/lang/M3StringPool.java 8af5157de9901ffe17be5b2694635cbc9138c075
-          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java 212afb4d317ab82a87344af1276aac233e012f13
-          check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java 9dad19a602832803790fdf75a9e84cb6ba132a20
+          check_blob src/java.base/share/classes/java/lang/M3StringPool.java 837e16d65b7194c7ac0b4c33fd467979667e9467
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java bd5026ec6aceac90d7fb223eaa7eaf283fa0a3c1
+          check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java 7c682f4f220521686876c4301afad1dfd64f100a
+          check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 060dbcb5b2a654fea0fe69428e5fb61ef1e6d4c4
           # V3 implementation and receiver proofs are sealed individually.
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001DirectIndex.java 60dda3729d385f801c4cad98521b932d95b9caa8
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3LexiconFormat.java b45449936160be57baf4950a678d68b101a7648f
@@ -216,7 +219,8 @@ jobs:
             -encoding UTF-8 -Xlint:all -Werror \
             -d "$RUNNER_TEMP/m3lex-vm-test" \
             test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java \
-            test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java
+            test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java
       - name: Execute ACTUAL java.lang.M3StringPool mmap reader in three VM modes
         shell: bash
         run: |
@@ -242,6 +246,11 @@ jobs:
               | tee "$RUNNER_TEMP/m3lex-v3-vm-$mode.log"
             grep -q '^M3_LEXICON_MAPPED_INDEX_PASS checks=' \
               "$RUNNER_TEMP/m3lex-v3-vm-$mode.log"
+            "$jdk/bin/java" "${args[@]}" \
+              --add-opens=java.base/java.lang=ALL-UNNAMED \
+              -cp "$classpath" M3LexiconLegacyDimensionTest \
+              | tee "$RUNNER_TEMP/m3lex-legacy-$mode.log"
+            grep -q '^VM_READER_PASS [0-9][0-9]*$' "$RUNNER_TEMP/m3lex-legacy-$mode.log"
             echo "M3LEX_REAL_MAPPED_VM_PASS mode=$mode v2+v3"
           done
           {
@@ -254,6 +263,20 @@ jobs:
             done
             echo 'Formal jtreg harness, GC, Windows and production corpus admission remain separate.'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run receiver dimension regression on the exact SOURCE-BUILT JDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk="$M3_SOURCE_BUILT_JDK_HOME"
+          mkdir -p "$RUNNER_TEMP/m3lex-receiver-test"
+          mapfile -d '' -t sources < <(find m3/lexicon/receiver/src/main/java -name '*.java' -type f -print0 | sort -z)
+          "$jdk/bin/javac" --release 21 -encoding UTF-8 -Xlint:all -Werror \
+            -d "$RUNNER_TEMP/m3lex-receiver-test" "${sources[@]}" \
+            m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java
+          "$jdk/bin/java" -cp "$RUNNER_TEMP/m3lex-receiver-test" M3Lex001ContiguousV2Test \
+            | tee "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
+          grep -q '^M3LEX_DIMENSION_BOUNDS_PASS checks=' "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
+          grep -q '^M3LEX_V2_CONTIGUOUS_JAVA21_PASS assertions=' "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
       - name: Run formal JTReg harness against the exact SOURCE-BUILT JDK
         shell: bash
         run: |
@@ -266,6 +289,7 @@ jobs:
             -r:"$RUNNER_TEMP/jtreg-report" \
             test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java \
             test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java \
             | tee "$RUNNER_TEMP/m3lex-real-jtreg.log"
           echo "M3LEX_V2_SOURCE_BUILT_JTREG_PASS jdk=$jdk"
           echo "Formal Jtreg: M3LEX_V2_SOURCE_BUILT_JTREG_PASS" >> "$GITHUB_STEP_SUMMARY"
