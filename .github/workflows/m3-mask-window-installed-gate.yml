@@ -3,7 +3,7 @@
 name: 'M3JDK21 #3624 installed mask-window jtreg'
 "on":
   push:
-    branches: [codex/m3jdk21-hosted-gate-3624-20261206]
+    branches: [codex/m3jdk21-hosted-gate-3624-20261211]
     paths:
       - '.github/workflows/build-linux.yml'
       - '.github/workflows/m3-mask-window-installed-gate.yml'
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   prepare-pinned-jtreg:
-    if: github.repository == 'hsoliwal/M3jdk21' && github.ref == 'refs/heads/codex/m3jdk21-hosted-gate-3624-20261206'
+    if: github.repository == 'hsoliwal/M3jdk21' && github.ref == 'refs/heads/codex/m3jdk21-hosted-gate-3624-20261211'
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
@@ -149,17 +149,32 @@ jobs:
 
           root = pathlib.Path(sys.argv[1])
           jtr = (root / "IndexMaskWindowTwoMaskTest.jtr").read_text(encoding="utf-8")
-          if not jtr.rstrip().endswith("test result: Passed. Execution successful"):
+          success = "Passed. Execution successful"
+          if not jtr.rstrip().endswith("test result: " + success):
               raise SystemExit("Missing successful jtreg result")
-          runs = re.split(r"(?m)^#section:main[ \t]*$", jtr)[1:]
+          sections = re.split(r"(?m)^#section:([^\r\n]+)$", jtr)
+          if re.findall(r"(?m)^execStatus=([^\r\n]+)$", sections[0]) != [success]:
+              raise SystemExit("Missing successful jtreg header status")
+          runs = [body for name, body in zip(sections[1::2], sections[2::2]) if name == "main"]
           if len(runs) != 2:
               raise SystemExit("Expected one mixed and one interpreted jtreg action")
           for interpreted, run in zip((False, True), runs):
-              if not re.search(r"(?m)^execStatus=Passed\. Execution successful[ \t]*$", run):
+              if re.findall(r"(?m)^result: ([^\r\n]+)$", run) != [success]:
                   raise SystemExit("jtreg main action failed")
-              if len(re.findall(r"(?m)^INDEX_MASK_TWO_MASK_PASS comparisons=393222[ \t]*$", run)) != 1:
+              stdout = re.findall(r"(?ms)^----------System\.out:[^\r\n]*\n(.*?)(?=^----------|\Z)", run)
+              if len(stdout) != 1 or stdout[0].splitlines().count(
+                      "INDEX_MASK_TWO_MASK_PASS comparisons=393222") != 1:
                   raise SystemExit("Missing or ambiguous genuine comparison result")
-              if "-Xcheck:jni" not in run or ("-Xint" in run) != interpreted:
+              if run.splitlines().count("INDEX_MASK_TWO_MASK_PASS comparisons=393222") != 1:
+                  raise SystemExit("Ambiguous comparison result across jtreg streams")
+              command = re.findall(r"(?m)^command: main ([^\r\n]+)$", run)
+              expected_options = ["-Xint", "-Xcheck:jni"] if interpreted else ["-Xcheck:jni"]
+              tokens = command[0].split() if len(command) == 1 else []
+              expected_class = "jdk.m3.collections.IndexMaskWindowTwoMaskTest"
+              if (tokens[:len(expected_options) + 1] != expected_options + ["--patch-module"]
+                      or len(tokens) != len(expected_options) + 3
+                      or not tokens[-2].startswith("jdk.m3.collections=")
+                      or tokens[-1] != expected_class):
                   raise SystemExit("Wrong checked-JNI runtime mode")
           flags = (r"WARNING[^\n]*(?:JNI|native method)|JNI DETECTED ERROR|"
                    r"FATAL ERROR in native method|UnsatisfiedLinkError|SIGSEGV|"
