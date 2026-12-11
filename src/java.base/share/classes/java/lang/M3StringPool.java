@@ -1241,7 +1241,9 @@ final class M3StringPool {
                 }
             } else if (count < 0
                     || payload != LEXICON_HEADER + (long) directoryBytes * count
+                    || payload > size
                     || units < 0
+                    || units > (size - payload) / 2
                     || payload + 2L * units != size) {
                 throw new IOException("invalid MIndex lexicon dimensions");
             }
