@@ -775,7 +775,12 @@
    "pull_request": {
     "paths": [
      "m3/collections/**",
-     ".github/workflows/m3-long-direct-address-kernel.yml"
+     ".github/workflows/m3-long-direct-address-kernel.yml",
+     "m3/arrays/pom.xml",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java",
+     "test/jdk/jdk/m3/collections/LongAddress*.java",
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_long_address_kernel.c"
     ]
    },
    "workflow_dispatch": {
@@ -9871,6 +9876,7 @@
      "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java",
      "test/jdk/jdk/m3/collections/FilteredCursorState*.java",
      "m3/collections/qualification/descending-groupmask-20261021/**",
+     "test/jdk/jdk/m3/collections/installed-source-descending-group-mask.tsv",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java",
      "test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskSelfTest.java",
      "test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskTest.java",
