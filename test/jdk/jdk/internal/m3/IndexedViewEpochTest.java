@@ -71,17 +71,23 @@ public class IndexedViewEpochTest {
         owner.append(1);
         AtomicInteger predicates = new AtomicInteger();
         AtomicInteger comparisons = new AtomicInteger();
+        Comparator<Integer> ascending = (left, right) -> {
+            comparisons.incrementAndGet();
+            return Integer.compare(left, right);
+        };
         List<Integer> view = owner.filteredSorted(value -> {
             predicates.incrementAndGet();
             return value % 2 != 0;
-        }, (left, right) -> {
-            comparisons.incrementAndGet();
-            return Integer.compare(left, right);
-        });
+        }, ascending);
         Spliterator<Integer> cursor = view.spliterator();
         require(cursor.characteristics() == (Spliterator.ORDERED
-                | Spliterator.SIZED | Spliterator.SUBSIZED), "honest List characteristics");
-        expect(IllegalStateException.class, cursor::getComparator);
+                | Spliterator.SORTED | Spliterator.SIZED | Spliterator.SUBSIZED),
+                "forward sorted view characteristics");
+        require(cursor.getComparator() == ascending, "exact comparator before binding");
+        Spliterator<Integer> plain = owner.filtered(value -> true).spliterator();
+        require(plain.characteristics() == (Spliterator.ORDERED
+                | Spliterator.SIZED | Spliterator.SUBSIZED), "unsorted List characteristics");
+        expect(IllegalStateException.class, plain::getComparator);
         expect(NullPointerException.class, () -> cursor.tryAdvance(null));
         expect(NullPointerException.class, () -> cursor.forEachRemaining(null));
         require(predicates.get() == 0 && comparisons.get() == 0, "metadata/null action do not bind");

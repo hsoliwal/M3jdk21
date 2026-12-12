@@ -52,6 +52,9 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check origin/master...HEAD
+          test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/IndexedView.java)" = 29843663f5aafe943a9486b8efcbc8709377ac85
+          test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java)" = 3b94c11a3a98c42f8026a29fb37d07894978bca6
+          test "$(git hash-object src/java.base/share/classes/java/util/ReverseOrderListView.java)" = d89e0d115f98025a2521d4294b6db344bd775c88
           test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/IndexedArray.java)" = 0971cfe79047685f79409f4ef711d23ec7fb2cfb
           test "$(git hash-object src/java.base/share/classes/java/util/CollectionViews.java)" = b4320ea7fe4e98e5b83e07535918fe5a6b9dc49e
           test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java)" = 67bc838c29ec98d0f4d3d0d66c20af4bb3998d55
@@ -67,11 +70,15 @@ jobs:
           out="$RUNNER_TEMP/m3-current-convergence"
           mkdir -p "$out/patch" "$out/tests" "$out/patch-src/jdk/internal/m3" "$out/patch-src/java/util"
           cp src/java.base/share/classes/jdk/internal/m3/IndexedArray.java "$out/patch-src/jdk/internal/m3/"
+          cp src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java "$out/patch-src/jdk/internal/m3/"
+          cp src/java.base/share/classes/java/util/ReverseOrderListView.java "$out/patch-src/java/util/"
           cp src/java.base/share/classes/jdk/internal/m3/IndexedView.java "$out/patch-src/jdk/internal/m3/"
           cp src/java.base/share/classes/java/util/CollectionViews.java "$out/patch-src/java/util/"
           javac --release 21 -proc:none -Xlint:all -Werror \
             --patch-module java.base="$out/patch-src" -d "$out/patch" \
             "$out/patch-src/jdk/internal/m3/IndexedArray.java" \
+            "$out/patch-src/jdk/internal/m3/ReverseIndexSpliteratorSource.java" \
+            "$out/patch-src/java/util/ReverseOrderListView.java" \
             "$out/patch-src/jdk/internal/m3/IndexedView.java" \
             "$out/patch-src/java/util/CollectionViews.java"
           javac --release 21 -proc:none -Xlint:all -Werror             --patch-module java.base="$out/patch:test/jdk/jdk/internal/m3"             -d "$out/patch"             test/jdk/jdk/internal/m3/FusedMaskedFilteredSortedViewTest.java

@@ -6717,7 +6717,14 @@
      "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java",
      "test/jdk/jdk/internal/m3/M3IndexedArrayGrowth*.java",
      ".github/workflows/m3-indexed-array-atomic-growth.yml",
-     "m3/qualification/indexed-array-atomic-growth/**"
+     "m3/qualification/indexed-array-atomic-growth/**",
+     "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java",
+     "src/java.base/share/classes/java/util/ReverseOrderListView.java",
+     "src/java.base/share/classes/jdk/internal/m3/IndexedView.java",
+     "test/jdk/jdk/internal/m3/IndexedArrayGrowth*.java",
+     "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java",
+     "test/jdk/jdk/internal/m3/IndexedArrayTest.java",
+     "test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java"
     ]
    },
    "workflow_dispatch": {
@@ -9166,7 +9173,11 @@
      "src/java.base/share/classes/jdk/internal/m3/IndexedView.java",
      "test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java",
      "m3/tooling/shared-frontend/recipe-custody/datasets/m3-state-masked-views-20261019/**",
-     ".github/workflows/m3-state-masked-indexed-views-20261019.yml"
+     ".github/workflows/m3-state-masked-indexed-views-20261019.yml",
+     "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java",
+     "src/java.base/share/classes/java/util/ReverseOrderListView.java",
+     "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java",
+     "test/jdk/jdk/internal/m3/IndexedArrayTest.java"
     ]
    },
    "workflow_dispatch": {
@@ -9566,7 +9577,9 @@
      "m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java"
+     "test/jdk/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java",
+     "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java",
+     "src/java.base/share/classes/java/util/ReverseOrderListView.java"
     ]
    },
    "workflow_dispatch": {
