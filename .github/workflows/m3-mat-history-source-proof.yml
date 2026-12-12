@@ -19,7 +19,7 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-bitmap-snapshot-oracle-20261206.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207-native-route.tsv'
-      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261212-projection.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv'
   workflow_dispatch:
 
 permissions:

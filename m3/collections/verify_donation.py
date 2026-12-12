@@ -600,7 +600,7 @@ def include_native_route_source_successor_20261207(previous_rows, receipt=_NATIV
                                     *_NATIVE_ROUTE_20261207_SEAL[1:])
 
 
-_PROJECTION_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261212-projection.tsv'
+_PROJECTION_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv'
 _PROJECTION_SEAL = (
     _PROJECTION_RECEIPT,
     '9ce209892370c9a232b0701680947ad68ee14dd23485e940e1f2280edf98f6c4',

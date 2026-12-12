@@ -2603,7 +2603,7 @@
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
-    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261212-projection.tsv",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv",
     "successor_receipt_sha256": "9ce209892370c9a232b0701680947ad68ee14dd23485e940e1f2280edf98f6c4",
     "receipt_columns": [
       "path",
