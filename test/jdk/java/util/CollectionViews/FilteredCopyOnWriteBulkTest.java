@@ -138,7 +138,37 @@ public class FilteredCopyOnWriteBulkTest {
         }
     }
 
+    private static void wrappedCopyOnWrite() {
+        for (int mode = 0; mode < 3; mode++) {
+            Set<Integer> owner = new CopyOnWriteArraySet<>(List.of(1, 2, 3, 4, 6));
+            Set<Integer> checked = java.util.Collections.checkedSet(owner, Integer.class);
+            Set<Integer> wrapped = switch (mode) {
+                case 0 -> checked;
+                case 1 -> java.util.Collections.synchronizedSet(owner);
+                default -> java.util.Collections.synchronizedSet(checked);
+            };
+            var selected = CollectionViews.filtered(wrapped, value -> (value & 1) == 0);
+            synchronized (wrapped) {
+                if (!selected.removeIf(value -> value == 2)
+                        || !selected.removeAll(List.of(1, 4))
+                        || !owner.equals(Set.of(1, 3, 6))) {
+                    throw new AssertionError("wrapped mutation " + mode);
+                }
+                Set<Integer> locked = java.util.Collections.unmodifiableSet(wrapped);
+                try {
+                    CollectionViews.filtered(locked, value -> (value & 1) == 0).clear();
+                    throw new AssertionError("write through read-only view");
+                } catch (UnsupportedOperationException expected) {
+                    if (!owner.contains(6)) throw new AssertionError("lost visible element");
+                }
+                selected.clear();
+                if (!owner.equals(Set.of(1, 3))) throw new AssertionError("lost hidden elements");
+            }
+        }
+    }
+
     public static void main(String[] args) {
+        wrappedCopyOnWrite();
         listBulkOperations();
         setBulkOperations();
         exactTypeOnly();

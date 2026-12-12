@@ -267,7 +267,29 @@ public final class DeepFilterCompositionProof {
         Collection<Integer> reentrant = CollectionViews.filtered(view, value -> immutable.contains(value));
         check(reentrant.contains(9), "reentrant traversal state corruption");
     }
+    private static void projectionCharacteristics() {
+        for (Map<Integer, Integer> source : List.<Map<Integer, Integer>>of(
+                new LinkedHashMap<>(), new TreeMap<>())) {
+            for (int i = 0; i < 64; i++) source.put(i, i & 1);
+            var view = FilteredMaps.filtered(source, (key, value) -> (key & 1) == 0);
+            checkDistinct(view.keySet().spliterator(), true);
+            checkDistinct(view.entrySet().spliterator(), true);
+            checkDistinct(view.values().spliterator(), false);
+            equal(1L, view.values().stream().distinct().count(), "repeated values");
+        }
+    }
+
+    private static void checkDistinct(Spliterator<?> cursor, boolean expected) {
+        equal(expected, cursor.hasCharacteristics(Spliterator.DISTINCT), "parent");
+        Spliterator<?> prefix = cursor.trySplit();
+        if (prefix != null) {
+            equal(expected, prefix.hasCharacteristics(Spliterator.DISTINCT), "prefix");
+            equal(expected, cursor.hasCharacteristics(Spliterator.DISTINCT), "suffix");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        projectionCharacteristics();
         int depth = Integer.getInteger("m3.deep.depth", 65_536);
         if (depth < 2) throw new IllegalArgumentException("depth must be >= 2");
         if (args.length != 0 && args[0].equals("collection-witness")) {

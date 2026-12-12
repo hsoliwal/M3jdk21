@@ -55,8 +55,8 @@ jobs:
           }
           check_blob src/java.base/share/classes/java/lang/M3StringPool.java 837e16d65b7194c7ac0b4c33fd467979667e9467
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java bd5026ec6aceac90d7fb223eaa7eaf283fa0a3c1
-          check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java 7c682f4f220521686876c4301afad1dfd64f100a
-          check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 060dbcb5b2a654fea0fe69428e5fb61ef1e6d4c4
+          check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java cc475cc379905c9bc5f70a24f854cf11a8bd27e5
+          check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 665811163879e704f967008b98d17b07d4b58246
           # V3 implementation and receiver proofs are sealed individually.
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001DirectIndex.java 60dda3729d385f801c4cad98521b932d95b9caa8
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3LexiconFormat.java b45449936160be57baf4950a678d68b101a7648f

@@ -53,13 +53,13 @@ jobs:
           set -euo pipefail
           git diff --check origin/master...HEAD
           test "$(git hash-object src/java.base/share/classes/jdk/internal/m3/IndexedArray.java)" = 0971cfe79047685f79409f4ef711d23ec7fb2cfb
-          test "$(git hash-object src/java.base/share/classes/java/util/CollectionViews.java)" = 4a1fcb4ea517ad7dbb78631e819077dc97993833
+          test "$(git hash-object src/java.base/share/classes/java/util/CollectionViews.java)" = b4320ea7fe4e98e5b83e07535918fe5a6b9dc49e
           test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java)" = 67bc838c29ec98d0f4d3d0d66c20af4bb3998d55
-          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java)" = f158f8f28b06310a0e9ff6a07507ce96a41ad192
+          test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java)" = 89166b96b2c08ba01ab3003a86eba3fcfced9204
           test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredDeques.java)" = 56c5f94fb6aa5c2f90c2d42bf4c3b6738a21078f
           test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedLiveView.java)" = 45e4d046ff5b4c43cf9a7038c49090ab84020d72
           test "$(git hash-object src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/NativeFiveLibrarySdk.java)" = f9250ad8487c22f64ab14f3e3c7d638dc4fe6be6
-          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh --current-source-20261203
+          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh --current-source-20261212
       - name: Compile actual java.base array/mask and CollectionViews owners
         shell: bash
         run: |
@@ -85,8 +85,8 @@ jobs:
           java -XX:TieredStopAtLevel=1 --patch-module java.base="$out/patch" jdk.internal.m3.IndexedViewSortedSpliteratorTest
           java -XX:-TieredCompilation -Xbatch --patch-module java.base="$out/patch" jdk.internal.m3.IndexedViewSortedSpliteratorTest
           P=test/jdk/java/util/CollectionViews
-          javac --release 21 -proc:none -Xlint:all -Werror --patch-module java.base="$out/patch" --add-modules jdk.management -d "$out/tests" "$P/RunSearchJni.java" "$P/CollectionViewsContract.java" "$P/M3CollectionViewsCursorMaskContract.java" "$P/FilteredBulkMutationContractTest.java" "$P/FilteredCopyOnWriteBulkTest.java" "$P/FilteredIsEmptyDirectTest.java" "$P/FilteredListRemoveContractTest.java" "$P/FilteredOwnerMembershipTest.java" "$P/FilteredRepresentativeContractTest.java" "$P/FilteredSortedSpliteratorMetadataTest.java"
-          for klass in             FilteredBulkMutationContractTest             FilteredCopyOnWriteBulkTest             FilteredIsEmptyDirectTest             FilteredListRemoveContractTest             FilteredOwnerMembershipTest             FilteredRepresentativeContractTest             FilteredSortedSpliteratorMetadataTest             CollectionViewsContract M3CollectionViewsCursorMaskContract; do
+          javac --release 21 -proc:none -Xlint:all -Werror --patch-module java.base="$out/patch" --add-modules jdk.management -d "$out/tests" "$P/RunSearchJni.java" "$P/CollectionViewsContract.java" "$P/M3CollectionViewsCursorMaskContract.java" "$P/FilteredBulkMutationContractTest.java" "$P/FilteredCopyOnWriteBulkTest.java" "$P/FilteredIsEmptyDirectTest.java" "$P/FilteredSizeSaturationTest.java" "$P/FilteredListRemoveContractTest.java" "$P/FilteredOwnerMembershipTest.java" "$P/FilteredRepresentativeContractTest.java" "$P/FilteredSortedSpliteratorMetadataTest.java"
+          for klass in             FilteredBulkMutationContractTest             FilteredCopyOnWriteBulkTest             FilteredIsEmptyDirectTest FilteredSizeSaturationTest             FilteredListRemoveContractTest             FilteredOwnerMembershipTest             FilteredRepresentativeContractTest             FilteredSortedSpliteratorMetadataTest             CollectionViewsContract M3CollectionViewsCursorMaskContract; do
             java --patch-module java.base="$out/patch"               --add-modules jdk.management               --add-opens java.base/java.util=ALL-UNNAMED               -cp "$out/tests" "$klass"
           done
 

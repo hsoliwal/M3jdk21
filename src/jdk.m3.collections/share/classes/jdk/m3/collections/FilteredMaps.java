@@ -212,7 +212,8 @@ public final class FilteredMaps {
                 return mapIterator(selectedEntries().iterator(), GuardedEntry::new);
             }
             @Override public Spliterator<Entry<K, V>> spliterator() {
-                return mapSpliterator(selectedEntries().spliterator(), GuardedEntry::new);
+                return mapSpliterator(selectedEntries().spliterator(),
+                        GuardedEntry::new, Spliterator.DISTINCT);
             }
             @Override public boolean contains(Object value) {
                 if (!(value instanceof Entry<?, ?> probe)) return false;
@@ -249,7 +250,8 @@ public final class FilteredMaps {
                 return mapIterator(selectedEntries().iterator(), Entry::getKey);
             }
             @Override public Spliterator<K> spliterator() {
-                return mapSpliterator(selectedEntries().spliterator(), Entry::getKey);
+                return mapSpliterator(selectedEntries().spliterator(),
+                        Entry::getKey, Spliterator.DISTINCT);
             }
             @Override public void clear() { FilteredMap.this.clear(); }
             @Override public boolean remove(Object key) {
@@ -279,7 +281,8 @@ public final class FilteredMaps {
                 return mapIterator(selectedEntries().iterator(), Entry::getValue);
             }
             @Override public Spliterator<V> spliterator() {
-                return mapSpliterator(selectedEntries().spliterator(), Entry::getValue);
+                return mapSpliterator(selectedEntries().spliterator(),
+                        Entry::getValue, 0);
             }
             @Override public void clear() { FilteredMap.this.clear(); }
             @Override public boolean remove(Object value) {
@@ -412,23 +415,25 @@ public final class FilteredMaps {
     }
     /**
      * One projection descriptor per cursor (and per explicit split), never a
-     * Stream pipeline or retained per-entry array. JDK Stream.map clears the
-     * source's DISTINCT, SORTED, NONNULL, CONCURRENT and IMMUTABLE flags: retain
-     * only ORDERED/SIZED/SUBSIZED, matching the original map() contract.
+     * Stream pipeline or retained per-entry array. Entry and key sets guarantee
+     * distinct elements. Values can repeat even when the entries are distinct.
      */
     private static <F, T> Spliterator<T> mapSpliterator(
-            Spliterator<F> source, Function<? super F, ? extends T> map) {
+            Spliterator<F> source, Function<? super F, ? extends T> map, int guaranteed) {
         return new ProjectingSpliterator<>(
                 Objects.requireNonNull(source, "source"),
-                Objects.requireNonNull(map, "map"));
+                Objects.requireNonNull(map, "map"), guaranteed);
     }
 
     private static final class ProjectingSpliterator<F, T> implements Spliterator<T> {
         private final Spliterator<F> source;
         private final Function<? super F, ? extends T> mapper;
 
-        private ProjectingSpliterator(
-                Spliterator<F> source, Function<? super F, ? extends T> mapper) {
+        private final int guaranteed;
+
+        private ProjectingSpliterator(Spliterator<F> source,
+                Function<? super F, ? extends T> mapper, int guaranteed) {
+            this.guaranteed = guaranteed;
             this.source = source;
             this.mapper = mapper;
         }
@@ -445,7 +450,7 @@ public final class FilteredMaps {
 
         @Override public Spliterator<T> trySplit() {
             Spliterator<F> prefix = source.trySplit();
-            return prefix == null ? null : new ProjectingSpliterator<>(prefix, mapper);
+            return prefix == null ? null : new ProjectingSpliterator<>(prefix, mapper, guaranteed);
         }
 
         @Override public long estimateSize() {
@@ -453,7 +458,7 @@ public final class FilteredMaps {
         }
 
         @Override public int characteristics() {
-            return source.characteristics() & (ORDERED | SIZED | SUBSIZED);
+            return (source.characteristics() & (ORDERED | SIZED | SUBSIZED)) | guaranteed;
         }
 
         @Override public Comparator<? super T> getComparator() {

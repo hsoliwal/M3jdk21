@@ -7,13 +7,28 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 manifest="$root/m3/collections/qualification/current-wrapper-arraymask-convergence/SOURCE_MANIFEST.tsv"
 [[ -f "$manifest" ]] || { echo "FAIL absent receiving manifest"; exit 11; }
 # Explicit successor checks current owners without reinterpreting the historical receipt.
-if [[ "${1:-}" == --current-source-20261203 ]]; then
+if [[ "${1:-}" == --current-source-20261203 || "${1:-}" == --current-source-20261212 ]]; then
     [[ "$#" -eq 1 ]] || { echo "FAIL unexpected successor arguments"; exit 10; }
     [[ "$(sha256sum "$manifest" | cut -d' ' -f1)" == 97cce5052db4c500baaabd554a786908f26dd6a3b3e08799cd60cc1d9eb30dd9 ]] || {
         echo "FAIL historical manifest drift"; exit 18;
     }
     count=0
+    # Only these two existing owners have advanced since the previous receipt.
+    declare -A successor_sha successor_blob
+    if [[ "$1" == --current-source-20261212 ]]; then
+        while read -r sha git_id owner; do
+            successor_sha[$owner]=$sha
+            successor_blob[$owner]=$git_id
+        done <<'CHANGED_20261212'
+d133235b8a8abcb503b54086cb3f67fa3aa2ad922719de1f0a0087971302d51d b4320ea7fe4e98e5b83e07535918fe5a6b9dc49e src/java.base/share/classes/java/util/CollectionViews.java
+d3ab59384f24ae88907365fc85c45ea116e17fd60d2f542772ca97ca848c8bf8 89166b96b2c08ba01ab3003a86eba3fcfced9204 src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java
+CHANGED_20261212
+    fi
     while read -r after blob path; do
+        if [[ -n "${successor_sha[$path]:-}" ]]; then
+            after=${successor_sha[$path]}
+            blob=${successor_blob[$path]}
+        fi
         [[ -f "$root/$path" ]] || { echo "FAIL absent successor owner $path"; exit 14; }
         [[ "$(sha256sum "$root/$path" | cut -d' ' -f1)" == "$after" ]] || {
             echo "FAIL SHA-256 successor drift $path"; exit 15;
@@ -33,7 +48,7 @@ b67c0f3d495cb546b646c511c3ed22db9c306645a9001b0f738e03dfe1fddccf 7cf038d2494924d
 3ba021662133982619ad7c7b709d7a8a877b8c05a4c3e84f46362e0a0d6a4372 1bec856822c9278708d7c5a25c3fda771e4400ea test/jdk/jdk/m3/collections/FilteredCursorStateTest.java
 CURRENT_SOURCE_20261203
     [[ "$count" -eq 8 ]] || { echo "FAIL expected 8 successor owners"; exit 17; }
-    echo "PASS: eight exact current-source-20261203 owners; historical receipt preserved"
+    echo "PASS: eight exact ${1#--} owners; historical receipt preserved"
     echo "NOTE: source identity is not JVM compilation, JNI, jtreg or SDK_EXECUTION evidence"
     exit 0
 fi
