@@ -5,7 +5,15 @@ set -euo pipefail
 export LC_ALL=C
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 manifest="$repo_root/m3/collections/qualification/descending-groupmask-20261021/SOURCE_MANIFEST.tsv"
-previous=''
+if [[ "$#" -eq 1 && "$1" == --current-source-20261212 ]]; then
+  [[ "$(sha256sum "$manifest" | cut -d' ' -f1)" == 4d11d89a94593e49724822422792e8c729b5fcdc478959a6d40b216be058377b ]] || exit 15
+  manifest="$repo_root/m3/collections/qualification/descending-groupmask-20261021/SOURCE_MANIFEST_20261212.tsv"
+  [[ "$(sha256sum "$manifest" | cut -d' ' -f1)" == f7bb4d69131180eaca486384681dde31c1a735466ea7faeca8c7198f3786cb3c ]] || exit 16
+elif [[ "$#" -ne 0 ]]; then
+  echo "FAIL: unknown manifest option" >&2
+  exit 17
+fi
+previous=
 count=0
 while IFS=$'\t' read -r path before after git_blob; do
   [[ -z "${path:-}" || "${path:0:1}" == '#' ]] && continue

@@ -32,6 +32,8 @@ jobs:
             .github/workflows/m3-state-masked-indexed-views-20261019.yml
             src/java.base/share/classes/jdk/internal/m3/IndexedArray.java
             src/java.base/share/classes/jdk/internal/m3/IndexedView.java
+            src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java
+            src/java.base/share/classes/java/util/ReverseOrderListView.java
             test/jdk/jdk/internal/m3/IndexedArrayTest.java
             test/jdk/jdk/internal/m3/IndexedViewEpochTest.java
             test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java
@@ -60,6 +62,8 @@ jobs:
             --patch-module java.base=src/java.base/share/classes \
             -d out/m3-state-views/classes \
             src/java.base/share/classes/jdk/internal/m3/IndexedArray.java \
+            src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java \
+            src/java.base/share/classes/java/util/ReverseOrderListView.java \
             src/java.base/share/classes/jdk/internal/m3/IndexedView.java
           javac -Xlint:all,-serial -Werror \
             --patch-module java.base=out/m3-state-views/classes \

@@ -126,7 +126,8 @@ public final class M3Lex001ContiguousV2Test {
     }
 }
 
-// M3 / Synexia contributors, 2026. Original dimension regression, retained in this existing test source.
+// M3 / Synexia contributors, 2026. Original dimension regression,
+// retained in this existing test source.
 /** Checks malformed header arithmetic before checksum, directory and trailer access. */
 final class M3Lex001DimensionBoundsTest {
     private static int checks;
@@ -157,9 +158,11 @@ final class M3Lex001DimensionBoundsTest {
             refuse(header(version, count, payload, units, size), "invalid dimensions");
             long textEnd = Long.MAX_VALUE - 1 - 2L * random.nextInt(32);
             long v3Payload = 64 + 12L * count;
-            refuse(header(3, count, v3Payload, (textEnd - v3Payload) / 2, 128), "invalid dimensions");
+            refuse(header(3, count, v3Payload, (textEnd - v3Payload) / 2, 128),
+                    "invalid dimensions");
         }
-        List<String> words = List.of("", "Aa", "BB", "a", "e\u0301", "\u00e9", "\u732b", "\ud83d\ude00");
+        List<String> words = List.of("", "Aa", "BB", "a",
+                "e\u0301", "\u00e9", "\u732b", "\ud83d\ude00");
         for (int n = 0; n <= words.size(); n++) {
             List<String> subset = words.subList(0, n);
             byte[] v2 = M3Lex001Image.write(subset);
@@ -195,9 +198,11 @@ final class M3Lex001DimensionBoundsTest {
         return header(version, 1, payload, Long.MAX_VALUE - ((payload - 64) / 2 - 1), 64);
     }
 
-    private static byte[] header(int version, int count, long payload, long units, int size) throws Exception {
+    private static byte[] header(int version, int count, long payload, long units, int size)
+            throws Exception {
         ByteBuffer image = ByteBuffer.allocate(size);
-        image.putLong(0, MAGIC).putInt(8, version).putInt(12, count).putLong(16, payload).putLong(24, units);
+        image.putLong(0, MAGIC).putInt(8, version).putInt(12, count)
+                .putLong(16, payload).putLong(24, units);
         seal(image.array());
         return image.array();
     }

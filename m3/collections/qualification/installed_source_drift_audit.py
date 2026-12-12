@@ -44,6 +44,7 @@ CURRENT_TRANSITIONS = (
     ("bitmap_snapshot_oracle_successor_20261206", "include_bitmap_snapshot_oracle_successor_20261206"),
     ("current_source_custody_successor_20261207", "include_current_source_custody_successor_20261207"),
     ("native_route_source_successor_20261207", "include_native_route_source_successor_20261207"),
+    ("filtered_map_projection_successor_20261212", "include_filtered_map_projection_successor_20261212"),
 )
 
 

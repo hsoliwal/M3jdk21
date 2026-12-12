@@ -41,34 +41,36 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check origin/master...HEAD
-          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh
-          bash m3/collections/qualification/descending-groupmask-20261021/verify.sh
+          bash m3/collections/qualification/filtered-cursor-mask-20261021/verify.sh --current-source-20261212
+          bash m3/collections/qualification/descending-groupmask-20261021/verify.sh --current-source-20261212
       - name: Strict Java 21 actual M3 List/Deque/Sorted wrappers and existing oracles
         shell: bash
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/m3-filtered"
-          mkdir -p "$out/classes" "$out/native" "$out/patch-src/java/util" "$out/patch" "$out/test" "$out/sourcepath/com/m3"
+          mkdir -p "$out/classes" "$out/native" "$out/patch-src/java/util" "$out/patch" "$out/test" "$out/sourcepath"
           test -f src/jdk.m3.collections/share/classes/jdk/m3/collections/M3TreeMap.java
-          test -f src/jdk.m3.collections/share/classes/jdk/m3/collections/M3OrderedSlotMap.java
-          ln -s "$PWD/src/jdk.m3.collections/share/classes/jdk/m3/collections" "$out/sourcepath/jdk/m3/collections"
+          test -f src/jdk.m3.collections/share/classes/jdk/m3/collections/OrderedSlotMap.java
+          ln -s "$PWD/src/jdk.m3.collections/share/classes/jdk" "$out/sourcepath/jdk"
           javac --release 21 -proc:none -Xlint:all -Werror -sourcepath "$out/sourcepath" -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotSpliterators.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredLists.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredDeques.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java \
-            test/jdk/jdk/m3/collections/M3FilteredCursorStateProof.java \
-            test/jdk/jdk/m3/collections/M3FilteredDequeContract.java \
-            test/jdk/jdk/m3/collections/M3FilteredListsDeepCompositionProof.java \
-            test/jdk/jdk/m3/collections/M3FilteredListsOwnerRemovalContract.java \
-            test/jdk/jdk/m3/collections/M3FilteredViewsContract.java
-          java -cp "$out/classes" jdk.m3.collections.M3FilteredCursorStateProof
-          java -cp "$out/classes" jdk.m3.collections.M3FilteredDequeContract
-          java -cp "$out/classes" jdk.m3.collections.M3FilteredViewsContract
-          java -cp "$out/classes" jdk.m3.collections.M3FilteredListsDeepCompositionProof
-          java -cp "$out/classes" jdk.m3.collections.M3FilteredListsOwnerRemovalContract
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskSelfTest.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotSpliterators.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredDeques.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java \
+            test/jdk/jdk/m3/collections/FilteredCursorStateProof.java \
+            test/jdk/jdk/m3/collections/FilteredDequeContract.java \
+            test/jdk/jdk/internal/m3/collections/FilteredListsDeepCompositionProof.java \
+            test/jdk/jdk/internal/m3/collections/FilteredListsOwnerRemovalContract.java \
+            test/jdk/jdk/m3/collections/FilteredViewsContract.java
+          java -cp "$out/classes" jdk.m3.collections.FilteredCursorStateProof
+          java -cp "$out/classes" jdk.m3.collections.IndexedDescendingGroupMaskSelfTest
+          java -cp "$out/classes" jdk.m3.collections.FilteredDequeContract
+          java -cp "$out/classes" jdk.m3.collections.FilteredViewsContract
+          java -cp "$out/classes" jdk.internal.m3.collections.FilteredListsDeepCompositionProof
+          java -cp "$out/classes" jdk.internal.m3.collections.FilteredListsOwnerRemovalContract
           java -Xint -Xss256k -cp "$out/classes" \
-            jdk.m3.collections.M3FilteredCursorStateProof
+            jdk.m3.collections.FilteredCursorStateProof
       - name: Compile actual modified java.base CollectionViews, not a facade
         shell: bash
         run: |
@@ -97,14 +99,14 @@ jobs:
           out="$RUNNER_TEMP/m3-filtered"
           javac --release 21 -proc:none -Xlint:all -Werror \
             -cp "$out/classes" -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            test/jdk/jdk/m3/collections/M3FilteredCursorStateNativeProof.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            test/jdk/jdk/m3/collections/FilteredCursorStateNativeProof.java
           gcc -std=c11 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic \
             -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$out/native/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$out/native" \
-            -cp "$out/classes" jdk.m3.collections.M3FilteredCursorStateNativeProof
+            -cp "$out/classes" jdk.m3.collections.FilteredCursorStateNativeProof
 
   owning-maven-junit:
     runs-on: ubuntu-24.04
@@ -127,10 +129,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am \
+          mvn -B -ntp -f m3/pom.xml -pl :m3-collections -am \
             -Dsurefire.failIfNoSpecifiedTests=false \
-            -Dtest=M3FilteredCursorStateTest,M3IndexedDescendingGroupMaskTest,M3IndexedFilterSortFusionTest,M3FilteredDequesTest,M3FilteredViewsTest,M3FilteredListsTest,M3FilteredListsOwnerRemovalTest \
+            -Dtest=FilteredCursorStateTest,IndexedDescendingGroupMaskTest,IndexedFilterSortFusionTest,FilteredDequesTest,FilteredViewsTest,FilteredListsTest,FilteredListsOwnerRemovalTest \
             test
-          for klass in M3FilteredCursorStateTest M3IndexedDescendingGroupMaskTest M3IndexedFilterSortFusionTest M3FilteredDequesTest M3FilteredViewsTest M3FilteredListsTest M3FilteredListsOwnerRemovalTest; do
-            test -s "m3/collections/target/surefire-reports/TEST-jdk.m3.collections.${klass}.xml"
-          done
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          expected = {'jdk.m3.collections.FilteredCursorStateTest': 1, 'jdk.m3.collections.IndexedDescendingGroupMaskTest': 1, 'jdk.m3.collections.IndexedFilterSortFusionTest': 1, 'jdk.m3.collections.FilteredDequesTest': 3, 'jdk.m3.collections.FilteredViewsTest': 4, 'jdk.m3.collections.FilteredListsTest': 3, 'jdk.m3.collections.FilteredListsOwnerRemovalTest': 1}
+          for name, count in expected.items():
+              module = 'arrays' if name.startswith('jdk.m3.arrays.') else 'collections'
+              reports = pathlib.Path('m3') / module / 'target/surefire-reports'
+              suite = ET.parse(reports / ('TEST-' + name + '.xml')).getroot()
+              assert suite.tag == 'testsuite' and suite.get('name') == name, name
+              assert tuple(int(suite.get(k, '-1')) for k in ('tests', 'failures', 'errors', 'skipped')) == (count, 0, 0, 0), name
+              cases = suite.findall('testcase')
+              assert len(cases) == count and len({c.get('name') for c in cases}) == count, name
+              assert all(c.get('classname') == name and not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) for c in cases), name
+          print('M3_SELECTED_REPORTS_PASS classes=' + str(len(expected)) + ' tests=' + str(sum(expected.values())))
+          PY

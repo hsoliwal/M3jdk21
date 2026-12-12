@@ -153,7 +153,8 @@ public final class M3LexiconLegacyDimensionTest {
         byte[] bytes = f.bytes();
         ByteBuffer b = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN);
         long payload = b.getLong(16), units = b.getLong(24);
-        BigInteger exactEnd = BigInteger.valueOf(payload).add(BigInteger.valueOf(units).shiftLeft(1));
+        BigInteger exactEnd = BigInteger.valueOf(payload)
+                .add(BigInteger.valueOf(units).shiftLeft(1));
         if (!Arrays.equals(digest(bytes), Arrays.copyOfRange(bytes, 32, HEADER))
                 || (exactEnd.equals(BigInteger.valueOf(bytes.length)) != f.valid())
                 || payload + 2L * units != bytes.length) {

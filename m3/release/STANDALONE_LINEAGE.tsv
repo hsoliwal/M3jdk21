@@ -4,7 +4,7 @@
 # (re-review, then re-pin or fix). Never list a file that checks out, fetches from or builds against another repository.
 path	blob	reason
 m3/collections/interop/recipe/m3jdk21-five-provider-key-groups-20261018/verify.py	60329cb197f1b72f900f55463722825921717a57	RECEIPT_ROW: expected provenance row (donor PR) of the five-provider key-group receipt; positional, not pinned elsewhere
-m3/compatibility/test_m3_string_phase_checker_successor.py	75d8b90bc372855e578d892e7b4eeca5c66f2535	EXPECTED_RECEIPT: expected successor receipt naming the donor repository in positional JSON; not pinned elsewhere
+m3/compatibility/test_m3_string_phase_checker_successor.py	3e7ae521a5631d38452bde1962824d563a3a5302	EXPECTED_RECEIPT: expected successor receipt naming the donor repository in positional JSON; not pinned elsewhere
 m3/evidence/arrays/qualification/empty-segments-20261017/recipe-custody/authoring/progress-job-20261018/prepare_progress_job.py	62413e656f49045b82c9762700f2b7e109f14a08	SEALED_HANDOFF_RECORD: recipe_owner field of the 2026-10-18 progress-job record; blob pinned in HANDOFF-progress-job-20261018.json
 m3/evidence/compiler/reference-flow/recipe/relocate.py	3fe02e2a2e52942b62d11b0cc4abe712fc596edd	PROVENANCE_ROW: writes the donor repository column of relocation provenance rows (local git only); not pinned elsewhere
 m3/file/recipe/changemap-lower-bound-20261106/reseal.py	e6ffaa563d7b04c233433fbd700f135906f19405	RESEAL_MANIFEST_TEXT: writes the donor crate lineage line into the sealed changemap manifest; not pinned elsewhere

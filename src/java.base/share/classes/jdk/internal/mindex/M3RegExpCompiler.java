@@ -273,8 +273,9 @@ public final class M3RegExpCompiler {
 
     private M3Automaton parseConcat() {
         List<M3Automaton> parts = new ArrayList<>();
+        skipEmptyQuotes();
         while (more() && peekUnit() != '|' && peekUnit() != ')') {
-            M3Automaton part = parseRepeat();
+            M3Automaton part = parseRepeat(parts);
             if (part != null) {
                 parts.add(part);
             }
@@ -288,10 +289,45 @@ public final class M3RegExpCompiler {
         return minimize(M3AutomatonOps.concatenate(parts.toArray(new M3Automaton[0])));
     }
 
-    private M3Automaton parseRepeat() {
+    /** Empty quoted runs contribute no atom, even between an atom and its quantifier. */
+    private void skipEmptyQuotes() {
+        while (p.startsWith("\\Q\\E", pos)) {
+            pos += 4;
+        }
+    }
+
+    /** Emit a literal prefix only when a quantifier binds to the final code point. */
+    private M3Automaton quotedAtom(List<M3Automaton> parts) {
+        int start = pos + 2;
+        int end = p.indexOf("\\E", start);
+        if (end < 0) {
+            pos = p.length();
+            return literalString(p.substring(start));
+        }
+        pos = end + 2;
+        skipEmptyQuotes();
+        if (!more() || !isQuantifierStart(peekUnit())) {
+            return literalString(p.substring(start, end));
+        }
+        int last = p.codePointBefore(end);
+        int split = end - Character.charCount(last);
+        if (start < split) {
+            parts.add(literalString(p.substring(start, split)));
+        }
+        return literal(last);
+    }
+
+    private M3Automaton parseRepeat(List<M3Automaton> parts) {
         int anchorBefore = startAnchorDepth;
         int depthBefore = depth;
-        M3Automaton a = parseAtom();
+        M3Automaton a;
+        if (p.startsWith("\\Q", pos)) {
+            consumedAny = true;
+            a = quotedAtom(parts);
+        } else {
+            a = parseAtom();
+            skipEmptyQuotes();
+        }
         boolean quantified = more() && isQuantifierStart(peekUnit());
         if (a == null) {
             if (quantified) {
@@ -306,8 +342,10 @@ public final class M3RegExpCompiler {
             throw new Unsupported("ANCHOR_QUANTIFIED");
         }
         a = quantifier(a);
+        skipEmptyQuotes();
         if (more() && peekUnit() == '?') {
             pos++;
+            skipEmptyQuotes();
         } else if (more() && peekUnit() == '+') {
             throw new Unsupported("POSSESSIVE");
         }
@@ -452,14 +490,6 @@ public final class M3RegExpCompiler {
         if (!more()) {
             throw new Unsupported("TRAILING_ESCAPE");
         }
-        int e = p.codePointAt(pos);
-        if (e == 'Q') {
-            pos++;
-            int end = p.indexOf("\\E", pos);
-            String quoted = end < 0 ? p.substring(pos) : p.substring(pos, end);
-            pos = end < 0 ? p.length() : end + 2;
-            return literalString(quoted);
-        }
         int[] predefined = predefinedSet();
         if (predefined != null) {
             return set(predefined);
@@ -526,7 +556,14 @@ public final class M3RegExpCompiler {
                 if (!more()) {
                     throw new Unsupported("BAD_CONTROL");
                 }
-                return p.charAt(pos++) ^ 64;
+                // The JDK resolves quoting before reading a control operand. Defer
+                // ambiguous backslash operands to Pattern rather than consume a marker.
+                if (p.startsWith("\\Q", pos) || p.startsWith("\\\\Q", pos)) {
+                    throw new Unsupported("BAD_CONTROL");
+                }
+                int operand = p.codePointAt(pos);
+                pos += Character.charCount(operand);
+                return operand ^ 64;
             default:
                 break;
         }

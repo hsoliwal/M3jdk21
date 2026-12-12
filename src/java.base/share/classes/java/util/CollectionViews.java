@@ -287,7 +287,8 @@ public final class CollectionViews {
         public int size() {
             int count = 0;
             for (E element : backing) {
-                if (visible(element)) {
+                // Saturation must not suppress later predicate calls or exceptions.
+                if (visible(element) && count < Integer.MAX_VALUE) {
                     count++;
                 }
             }
@@ -427,11 +428,24 @@ public final class CollectionViews {
             return removeMatching(element -> !elements.contains(element));
         }
 
+        /** Inspect forwarding wrappers only. All mutations go through the outer owner. */
+        private static boolean usesCopyOnWriteStorage(Collection<?> owner) {
+            for (;;) {
+                if (owner instanceof Collections.CheckedCollection<?> checked) {
+                    owner = checked.c;
+                } else if (owner instanceof Collections.SynchronizedCollection<?> locked) {
+                    owner = locked.c;
+                } else {
+                    return owner instanceof java.util.concurrent.CopyOnWriteArrayList<?>
+                            || owner instanceof java.util.concurrent.CopyOnWriteArraySet<?>;
+                }
+            }
+        }
+
         private boolean removeMatching(Predicate<? super E> condition) {
             // Snapshot iterators refuse removal even for CopyOnWrite subclasses.
             // Ask the existing owner to perform its atomic bulk mutation.
-            if (backing instanceof java.util.concurrent.CopyOnWriteArrayList<?>
-                    || backing instanceof java.util.concurrent.CopyOnWriteArraySet<?>) {
+            if (usesCopyOnWriteStorage(backing)) {
                 return backing.removeIf(element -> visible(element) && condition.test(element));
             }
             boolean changed = false;
