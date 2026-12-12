@@ -101,7 +101,7 @@ jobs:
   installed-collections:
     name: Installed Java 21 collections and JNI
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:

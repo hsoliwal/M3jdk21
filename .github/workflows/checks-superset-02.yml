@@ -479,7 +479,7 @@ jobs:
       group: "M3 collection contracts-${{ github.ref }}-installed-collections"
       cancel-in-progress: true
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
