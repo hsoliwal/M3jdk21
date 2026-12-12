@@ -600,6 +600,21 @@ def include_native_route_source_successor_20261207(previous_rows, receipt=_NATIV
                                     *_NATIVE_ROUTE_20261207_SEAL[1:])
 
 
+_PROJECTION_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-successor-20261212-projection.tsv'
+_PROJECTION_SEAL = (
+    _PROJECTION_RECEIPT,
+    '9ce209892370c9a232b0701680947ad68ee14dd23485e940e1f2280edf98f6c4',
+    'f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b',
+    2, 2226, 2220,
+)
+
+
+def include_filtered_map_projection_successor_20261212(previous_rows, receipt=_PROJECTION_RECEIPT):
+    """Replace only the two pinned projection sources and retain every source position."""
+    return admit_source_transitions(previous_rows, 'Filtered map projection 20261212', receipt,
+                                    *_PROJECTION_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -610,6 +625,7 @@ SOURCE_TRANSITION_SEALS = {
     'bitmap_snapshot_oracle_successor_20261206': _BITMAP_SNAPSHOT_ORACLE_20261206_SEAL,
     'current_source_custody_successor_20261207': _CUSTODY_20261207_SEAL,
     'native_route_source_successor_20261207': _NATIVE_ROUTE_20261207_SEAL,
+    'filtered_map_projection_successor_20261212': _PROJECTION_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -858,6 +874,7 @@ def main():
     rows = include_bitmap_snapshot_oracle_successor_20261206(rows)
     rows = include_current_source_custody_successor_20261207(rows)
     rows = include_native_route_source_successor_20261207(rows)
+    rows = include_filtered_map_projection_successor_20261212(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

@@ -723,7 +723,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(21, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(22, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -742,8 +742,9 @@ class SourceAuditTest(unittest.TestCase):
             "M3OriginalOwnersParity.java", "M3OriginalOwnersParityTest.java",
             "PrimitiveDirectIntMapMaxKeyTest.java")}
         bitmap = tests + "BitmapOrdinalSelectionSelfTest.java"
-        # Sources the twentieth (December 7) successor refines or adds stay outside each older epoch.
-        later_refined = DonationPacketTest.DECEMBER_7_REFINED
+        # Each earlier epoch must still reject all and only its subsequent refinements.
+        later_refined = DonationPacketTest.DECEMBER_7_REFINED | {
+            main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {"m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java"}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
@@ -801,9 +802,46 @@ class SourceAuditTest(unittest.TestCase):
                                      drift["source_digest_drift"])
                     self.assertEqual(raw, audit.verifier.located(key).read_bytes())
 
+    def native_route_rows(self):
+        audit = self.audit
+        rows = audit.exact_rows()
+        for name, step in audit.CURRENT_TRANSITIONS:
+            rows = getattr(audit.verifier, step)(rows)
+            if name == "native_route_source_successor_20261207":
+                return rows
+        self.fail("missing native route predecessor")
+
+    def test_filtered_projection_preserves_membership_and_rejects_receipt_drift(self):
+        audit = self.audit
+        previous = self.native_route_rows()
+        current = audit.current_rows()
+        apply = audit.verifier.include_filtered_map_projection_successor_20261212
+        self.assertEqual(current, apply(previous))
+        self.assertEqual([k for k, _ in previous], [k for k, _ in current])
+        expected = {
+            "m3/collections/src/main/java/jdk/m3/collections/FilteredMaps.java": (
+                "a4b69742a8ae7e808beff9dd57e7cf5f5dc350bbf81c95ebae1f3bdf4158a029",
+                "cb28d1efd1a0d0ed478b1704c5e5d45e584a44ba85fb26a72176a09c800d6e14"),
+            "m3/collections/src/test/java/jdk/m3/collections/DeepFilterCompositionProof.java": (
+                "ce492fa4029b163f076829f660808e315a182e2aa79562dd0bd5e00c26bf6f96",
+                "2ef6247c90f243ac8b849b11a3259a8a8e133422195ebbbc3582f6c81b9584de"),
+        }
+        actual = {k: (a, b) for (k, a), (_, b) in zip(previous, current) if a != b}
+        self.assertEqual(expected, actual)
+        for key, (_, digest) in expected.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(key))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "receipt.tsv"
+            receipt = audit.verifier._PROJECTION_RECEIPT
+            altered.write_bytes(receipt.read_bytes().replace(b"FilteredMaps", b"FilteredSets"))
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
     def test_native_route_source_successor_adds_one_source_and_refuses_a_wrong_predecessor(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.native_route_rows()
         previous = current[:-1]
         self.assertEqual(2225, len(previous))
         self.assertEqual(("m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java", "3afef7e6abdb888ce95151e099bc29a6c36d07845ffc3ab26bf2980087c9c3e4"), current[-1])
@@ -827,6 +865,10 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "linear_list_index_bounds_successor"),
             (None, "source_set_successor_current", "current_source_custody_successor_20261206"),
             (None, "source_set_successor_current", oracle),
+            (None, "source_set_successor_current", "native_route_source_successor_20261207"),
+            ("filtered_map_projection_successor_20261212", "successor_rows", 1),
+            ("filtered_map_projection_successor_20261212", "successor_receipt_sha256", "0" * 64),
+            ("filtered_map_projection_successor_20261212", "resulting_composed_manifest_sha256", "0" * 64),
             (None, "installed_source_manifest", None),
             (None, "installed_source_manifest", 7),
             (None, "installed_source_manifest", []),

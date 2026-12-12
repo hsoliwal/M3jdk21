@@ -9865,7 +9865,23 @@
      "src/java.base/share/classes/java/util/CollectionViews.java",
      "test/jdk/java/util/CollectionViews/M3CollectionViewsCursorMaskContract.java",
      "m3/collections/qualification/filtered-cursor-mask-20261021/**",
-     ".github/workflows/m3-filtered-cursor-mask-20261021.yml"
+     ".github/workflows/m3-filtered-cursor-mask-20261021.yml",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredDeques.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java",
+     "test/jdk/jdk/m3/collections/FilteredCursorState*.java",
+     "m3/collections/qualification/descending-groupmask-20261021/**",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java",
+     "test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskSelfTest.java",
+     "test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
+     "test/jdk/jdk/m3/collections/FilteredCursorStateTest.java",
+     "test/jdk/jdk/m3/collections/IndexedFilterSortFusionTest.java",
+     "test/jdk/jdk/m3/collections/FilteredDequesTest.java",
+     "test/jdk/jdk/m3/collections/FilteredViewsTest.java",
+     "test/jdk/jdk/m3/collections/FilteredListsTest.java",
+     "test/jdk/jdk/m3/collections/FilteredListsOwnerRemovalTest.java"
     ]
    },
    "workflow_dispatch": {

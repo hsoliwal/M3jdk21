@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "native_route_source_successor_20261207",
+  "source_set_successor_current": "filtered_map_projection_successor_20261212",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -2598,5 +2598,53 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "Synexia #20748 pinned test, no product Java or JNI change."
+  },
+  "filtered_map_projection_successor_20261212": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-successor-20261212-projection.tsv",
+    "successor_receipt_sha256": "9ce209892370c9a232b0701680947ad68ee14dd23485e940e1f2280edf98f6c4",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b",
+    "inherited_rows": 2226,
+    "successor_rows": 2,
+    "refined_rows": 2,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2226,
+    "exact_java_source_membership": 2220,
+    "resulting_composed_manifest_sha256": "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0",
+    "predecessor_successor": "native_route_source_successor_20261207",
+    "current_source_identity": {
+      "receiver_preimage_commit": "1d264998e10b7feba15d477ac08e91305221af0c",
+      "scope": "Filtered entry and key spliterator characteristics and their differential proof."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/FilteredMaps.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredMaps.java",
+        "before_sha256": "a4b69742a8ae7e808beff9dd57e7cf5f5dc350bbf81c95ebae1f3bdf4158a029",
+        "after_sha256": "cb28d1efd1a0d0ed478b1704c5e5d45e584a44ba85fb26a72176a09c800d6e14",
+        "commits": [
+          "3aeb2e931059974d8a5877758ae7d66023f58cef"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/DeepFilterCompositionProof.java",
+        "located": "test/jdk/jdk/m3/collections/DeepFilterCompositionProof.java",
+        "before_sha256": "ce492fa4029b163f076829f660808e315a182e2aa79562dd0bd5e00c26bf6f96",
+        "after_sha256": "2ef6247c90f243ac8b849b11a3259a8a8e133422195ebbbc3582f6c81b9584de",
+        "commits": [
+          "3aeb2e931059974d8a5877758ae7d66023f58cef"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK21 #3639. Two previously registered Java sources. No membership or JNI change."
   }
 }
