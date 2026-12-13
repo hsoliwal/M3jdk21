@@ -293,6 +293,8 @@ def check_m3string_layout() -> None:
     command = [java, "--source", "21",
                str(ROOT / "m3/runtime-integration/src/main/java/M3StringLayout.java"),
                str(ROOT / "src/java.base/share/classes/java/lang/M3String.java")]
+    command.extend(str(ROOT / "src/java.base/share/classes/java/lang" / (name + ".java"))
+                   for name in ("M3StringOwner", "M3StringAtom", "M3StringTuple", "M3StringFacts"))
     try:
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=45)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -319,27 +321,6 @@ def check_m3string_replacement_routes() -> None:
 
 
 check_m3string_replacement_routes()
-
-# M3String direct instance fields are compiler-checked above as owner + coordinate only.
-# A static nested projection is not retained state of that canonical value.
-# Keep the remaining owner/fact array guards unchanged.
-for path, text in [
-    ("M3StringOwner.java", owner),
-    ("M3StringAtom.java", atom),
-    ("M3StringTuple.java", tuple_),
-    ("M3StringFacts.java", facts),
-]:
-    retained_arrays = re.findall(
-        r"^\s*(?:private|protected|public)?\s*(?:volatile\s+)?(?:final\s+)?[\w.<>?]+\[\]\s+\w+\s*;",
-        text,
-        flags=re.MULTILINE,
-    )
-    # Static implementation metadata is outside the value object; no instance array fields
-    # are allowed on the canonical value/owner/fact graph.
-    if path == "M3String.java":
-        retained_arrays = [row for row in retained_arrays if "static" not in row]
-    if retained_arrays:
-        fail(f"{path} retains array field(s): {retained_arrays!r}")
 
 # Replacement-enabled generic encoders reproduce JDK21's ArrayEncoder ASCII-compatible
 # fast path without materializing a source byte[]: fixed ASCII facts + canonical bulk projection.
@@ -412,7 +393,9 @@ for forbidden in [
 for fragment in [
     "if (prepared.ascii) {",
     "(!asciiOnly && prepared.latin1)",
-    "if (prepared.latin1) {",
+    "if (checked == StandardCharsets.ISO_8859_1) {",
+    "if (coder() == String.LATIN1 || facts().latin1) {",
+    "if (charAt(index) > 0xff) throw unmappable(index, 1);",
     "getBytes(output, 0, 0, String.LATIN1, length());",
 ]:
     if fragment not in m3:
@@ -955,8 +938,11 @@ for marker in [
     if marker not in literal_atom:
         fail(f"indexed literal replacement owner lost guard/composition: {marker}")
 for marker in [
-    "Pattern.compile(regex).matcher(this).replaceFirst(replacement)",
-    "Pattern.compile(regex).matcher(this).replaceAll(replacement)",
+    "compiledRegex(regex).matcher(this).replaceFirst(replacement)",
+    "compiledRegex(regex).matcher(this).replaceAll(replacement)",
+    "return Pattern.compile(regex);",
+    "return RegexMemo.compiled(regex);",
+    "Pattern compiled = Pattern.compile(regex);",
 ]:
     if marker not in string:
         fail(f"regex replacement lost JDK semantic fallback: {marker}")

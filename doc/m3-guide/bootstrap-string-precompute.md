@@ -191,9 +191,11 @@ a pair crossing into/out of the range must not be collapsed.
 | `lowerBound(int[],int)` | Returns the first sorted offset not less than the key; private binary-search primitive. |
 | `Entry(WeakReference,long,Geometry)` | Holds weak owner, coordinate and geometry; geometry length participates in reuse checks. |
 
-`String.codePointCount` first checks public bounds, tries geometry and, on
-refusal, gets exact facts for the selected M3 slice. Thus the actual fallback
-is not always a byte-array traversal and may prepare fixed facts.
+`String.codePointCount` validates the range first. It returns the range length
+for Latin-1 or when prepared facts prove one code point per UTF-16 unit.
+Otherwise it tries the bounded geometry when M3 storage is present. If storage
+or geometry is unavailable, `StringUTF16.codePointCount` counts the requested
+range directly over `value` without preparing facts for a slice.
 `String.offsetByCodePoints` can first answer by long-valued unit arithmetic for
 a Latin1 owner or already-prepared one-unit-per-code-point facts. Otherwise it
 tries geometry; refused/unavailable geometry or an invalid public index goes

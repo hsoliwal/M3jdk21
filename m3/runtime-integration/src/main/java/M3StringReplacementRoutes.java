@@ -75,6 +75,7 @@ public final class M3StringReplacementRoutes {
                     && owner.getModifiers().getFlags().contains(Modifier.FINAL), "String class contract");
             literal(method(owner, "replace", List.of("CharSequence", "CharSequence"), Modifier.PUBLIC));
             helper(method(owner, "m3Replace", List.of("M3String", "String", "M3String", "String", "M3String"), Modifier.PRIVATE));
+            regexCompiler(owner);
             regex(method(owner, "replaceFirst", List.of("String", "String"), Modifier.PUBLIC), true);
             regex(method(owner, "replaceAll", List.of("String", "String"), Modifier.PUBLIC), false);
         }
@@ -165,6 +166,47 @@ public final class M3StringReplacementRoutes {
         }
     }
 
+    // Check the direct String members, including the exact cache hit and both compiler paths.
+    private static void regexCompiler(ClassTree owner) {
+        var helpers = owner.getMembers().stream()
+                .filter(t -> t instanceof MethodTree m && m.getName().contentEquals("compiledRegex"))
+                .toList();
+        require(helpers.size() == 1, "missing or duplicate compiledRegex");
+        expect(helpers.getFirst(), """
+                private static Pattern compiledRegex(String regex) {
+                    if (regex == null || regex.length() > RegexMemo.MAX_REGEX_UNITS) {
+                        return Pattern.compile(regex);
+                    }
+                    return RegexMemo.compiled(regex);
+                }
+                """, "regex compiler dispatch");
+        var memo = owner.getMembers().stream()
+                .filter(t -> t instanceof ClassTree c && c.getSimpleName().contentEquals("RegexMemo"))
+                .toList();
+        require(memo.size() == 1, "missing or duplicate RegexMemo");
+        expect(memo.getFirst(), """
+                private static final class RegexMemo {
+                    static final int MAX_REGEX_UNITS = 256;
+                    private static final int SLOTS = 256;
+                    private static final java.util.concurrent.atomic.AtomicReferenceArray<
+                            java.lang.ref.SoftReference<Pattern>> TABLE =
+                            new java.util.concurrent.atomic.AtomicReferenceArray<>(SLOTS);
+
+                    private RegexMemo() {}
+
+                    static Pattern compiled(String regex) {
+                        int slot = regex.hashCode() & (SLOTS - 1);
+                        java.lang.ref.SoftReference<Pattern> stored = TABLE.get(slot);
+                        Pattern known = stored == null ? null : stored.get();
+                        if (known != null && known.pattern().equals(regex)) return known;
+                        Pattern compiled = Pattern.compile(regex);
+                        TABLE.set(slot, new java.lang.ref.SoftReference<>(compiled));
+                        return compiled;
+                    }
+                }
+                """, "regex cache lookup and compilation");
+    }
+
     private static void regex(MethodTree method, boolean firstOnly) {
         var statements = method.getBody().getStatements();
         require(statements.size() == 3, "regex entry geometry: " + method.getName());
@@ -174,7 +216,7 @@ public final class M3StringReplacementRoutes {
         require(body.size() == 2 && guard.getElseStatement() == null, "regex guard geometry");
         expect(body.get(0), "String replaced = storage.replaceLiteralRegex(this, regex, replacement, " + firstOnly + ");", "regex literal route");
         expect(body.get(1), "if (replaced != null) return replaced;", "regex refusal fallback");
-        expect(statements.get(2), "return Pattern.compile(regex).matcher(this)." + method.getName() + "(replacement);", "stock regex fallback");
+        expect(statements.get(2), "return compiledRegex(regex).matcher(this)." + method.getName() + "(replacement);", "stock regex fallback");
     }
 
     private static IfTree branch(StatementTree statement, String condition, String label) {

@@ -113,8 +113,39 @@ class StringReplacementRoutesTest(unittest.TestCase):
                                           'storage.replaceLiteralRegex(this, regex, replacement, false)'))
 
     def test_regex_fallback_loss_refuses(self):
-        self.assert_refused(self.changed('return Pattern.compile(regex).matcher(this).replaceFirst(replacement);',
+        self.assert_refused(self.changed('return compiledRegex(regex).matcher(this).replaceFirst(replacement);',
                                           'return this;'))
+
+    def test_regex_all_wrong_matcher_refuses(self):
+        self.assert_refused(self.changed('compiledRegex(regex).matcher(this).replaceAll(replacement)',
+                                         'compiledRegex(regex).matcher(regex).replaceAll(replacement)'))
+
+    def test_regex_helper_wrong_overload_refuses(self):
+        self.assert_refused(self.changed('private static Pattern compiledRegex(String regex)',
+                                         'private static Pattern compiledRegex(Object regex)'))
+
+    def test_regex_bypass_compile_loss_refuses(self):
+        self.assert_refused(self.changed('return Pattern.compile(regex);', 'return null;'))
+
+    def test_regex_bypass_threshold_refuses(self):
+        self.assert_refused(self.changed('regex.length() > RegexMemo.MAX_REGEX_UNITS',
+                                         'regex.length() < RegexMemo.MAX_REGEX_UNITS'))
+
+    def test_regex_cache_collision_reuse_refuses(self):
+        self.assert_refused(self.changed('known != null && known.pattern().equals(regex)',
+                                         'known != null'))
+
+    def test_regex_cache_miss_compile_loss_refuses(self):
+        self.assert_refused(self.changed('Pattern compiled = Pattern.compile(regex);',
+                                         'Pattern compiled = known;'))
+
+    def test_regex_cache_wrong_publication_refuses(self):
+        self.assert_refused(self.changed('TABLE.set(slot, new java.lang.ref.SoftReference<>(compiled));',
+                                         'TABLE.set(slot, new java.lang.ref.SoftReference<>(known));'))
+
+    def test_regex_unrelated_helper_refuses(self):
+        self.assert_refused(self.changed('return RegexMemo.compiled(regex);',
+                                         'return Other.compiled(regex);'))
 
     def test_regex_result_admission_loss_refuses(self):
         self.assert_refused(self.changed('if (replaced != null) return replaced;', 'return replaced;'))

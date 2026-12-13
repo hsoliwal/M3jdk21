@@ -4,6 +4,7 @@
 """Compile the source gate and exercise its real Java parser plus Python failure boundary."""
 import ast
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import tempfile
@@ -83,9 +84,6 @@ class StringLayoutTest(unittest.TestCase):
         call = next(n for n in tree.body if isinstance(n, ast.Expr)
                     and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)
                     and n.value.func.id == "check_m3string_layout")
-        scan = next(n for n in tree.body if isinstance(n, ast.For)
-                    and any(isinstance(v, ast.Constant) and v.value == "M3StringOwner.java"
-                            for v in ast.walk(n.iter)))
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             target = root / "src/java.base/share/classes/java/lang/M3String.java"
@@ -96,13 +94,17 @@ class StringLayoutTest(unittest.TestCase):
             checker.write_bytes((BASE / "src/main/java/M3StringLayout.java").read_bytes())
             def fail(message):
                 raise SystemExit(message)
-            scope = dict(Path=Path, ROOT=root, os=os, subprocess=subprocess, fail=fail,
-                         re=__import__("re"), m3=source)
+            scope = dict(Path=Path, ROOT=root, os=os, subprocess=subprocess, fail=fail)
             for key, name in [("owner", "M3StringOwner"), ("atom", "M3StringAtom"),
                               ("tuple_", "M3StringTuple"), ("facts", "M3StringFacts")]:
-                scope[key] = (ROOT / ("src/java.base/share/classes/java/lang/" + name + ".java")).read_text()
-            scope.update(overrides or {})
-            exec(compile(ast.Module(body=[layout, call, scan], type_ignores=[]),
+                relative = Path("src/java.base/share/classes/java/lang") / (name + ".java")
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                if key in (overrides or {}):
+                    anchor, replacement = overrides[key]
+                    self.assertIn(anchor, text)
+                    text = replacement.join(text.rsplit(anchor, 1))
+                (root / relative).write_text(text, encoding="utf-8")
+            exec(compile(ast.Module(body=[layout, call], type_ignores=[]),
                          "production-owner-layout", "exec"), scope)
 
     def test_current_nested_snapshot_is_not_retained_string_payload(self):
@@ -135,12 +137,53 @@ class StringLayoutTest(unittest.TestCase):
                   'private final M3StringOwner owner; private final long value;\n}')
         for key in ["owner", "atom", "tuple_", "facts"]:
             with self.subTest(owner=key), self.assertRaisesRegex(SystemExit, "retains array field"):
-                self.check_owner_scope(source, {key: "final byte[] payload;\n"})
+                self.check_owner_scope(source, {key: ("}", "final byte[] payload = new byte[1]; }")})
+
+    def test_segment_fields_cannot_hide_text_or_extra_arrays(self):
+        source = (ROOT / "src/java.base/share/classes/java/lang/M3String.java").read_text()
+        for replacement in ["final char[] ends;", "final int[] ends; final byte hidden[];",
+                            "final int[] ends; static class Extra { int[][] payload; }",
+                            "final int[] ends; final Object payload;"]:
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(SystemExit, "retains array"):
+                self.check_owner_scope(source, {"tuple_": ("final int[] ends;", replacement)})
+
+    def test_tuple_index_must_preserve_limit_and_fallback(self):
+        source = (ROOT / "src/java.base/share/classes/java/lang/M3String.java").read_text()
+        for change in [("SEGMENT_MAX_COUNT = 1024;", "SEGMENT_MAX_COUNT = 2048;"),
+                       ("count == SEGMENT_MAX_COUNT", "count > SEGMENT_MAX_COUNT")]:
+            with self.subTest(change=change), self.assertRaisesRegex(SystemExit, "tuple segment limit"):
+                self.check_owner_scope(source, {"tuple_": change})
 
     def test_owner_scan_cannot_bypass_missing_compiler(self):
         with patch.object(subprocess, "run", side_effect=FileNotFoundError("no compiler")):
             with self.assertRaisesRegex(SystemExit, "compiler unavailable"):
                 self.check_owner_scope("package java.lang; final class M3String {}")
+
+
+class CodePointGeometryTest(unittest.TestCase):
+    def test_bounded_count_and_offset_routes(self):
+        gate = runpy.run_path(str(BASE / "check-m3string-codepoint-geometry.py"))
+        check, source = gate["check_routes"], gate["string"]
+        check(source)
+        start = source.index("    public int codePointCount(")
+        before, methods = source[:start], source[start:]
+        fallback = "return StringUTF16.codePointCount(value, beginIndex, endIndex);"
+        for old, new in [
+            ("Objects.checkFromToIndex(beginIndex, endIndex, length());", ""),
+            ("prepared.codePointCount == storage.length()", "prepared.codePointCount > 0"),
+            ("storage.factsIfPrepared()", "storage.facts()"),
+            ("M3StringCodePointPrecompute.prepare(storage)", "null"),
+            ("geometry.codePointCount(beginIndex, endIndex)", "endIndex - beginIndex"),
+            (fallback, "return storage.slice(beginIndex, endIndex).facts().codePointCount;"),
+            (fallback, "// " + fallback + "\n        return 0;"),
+            ("index <= storage.length()", "index < storage.length()"),
+            ("geometry.offsetByCodePoints(index, codePointOffset)", "index"),
+            ("Character.offsetByCodePoints(this, index, codePointOffset)", "index"),
+        ]:
+            with self.subTest(old=old, new=new):
+                self.assertIn(old, methods)
+                with self.assertRaisesRegex(SystemExit, "M3_CODEPOINT_GEOMETRY_FAIL"):
+                    check(before + methods.replace(old, new, 1))
 
 
 class StringLeafPathTest(unittest.TestCase):
