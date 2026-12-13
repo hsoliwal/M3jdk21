@@ -59,7 +59,20 @@ public class M3StringFactsScanWindowTest {
         Field window = factsClass.getDeclaredField("SCAN_WINDOW");
         window.setAccessible(true);
         check(window.getInt(null) == 1024, "declared window");
+        checkWindowEnds(factsClass, window.getInt(null));
         emptyFacts = facts.invoke(atom(""));
+    }
+
+    // Check every final window width without materializing a multi-gigabyte atom.
+    private static void checkWindowEnds(Class<?> factsClass, int capacity) throws Exception {
+        Method advance = accessible(factsClass.getDeclaredMethod("scanWindowEnd", int.class, int.class));
+        for (int remaining = 0; remaining <= capacity * 2; remaining++) {
+            int length = Integer.MAX_VALUE;
+            int base = length - remaining;
+            int end = (int) advance.invoke(null, base, length);
+            long expected = Math.min((long) length, (long) base + capacity);
+            check(end == expected, "window base=" + base + " end=" + end);
+        }
     }
 
     private static void deterministic() throws Exception {
