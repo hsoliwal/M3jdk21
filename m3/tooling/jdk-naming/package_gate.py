@@ -16,6 +16,8 @@ Source root = the directory before /src/main/java/ of a Java main source. Kinds:
 Product packages are the packages of REAL and LOOSE roots.
 
   package_gate.py baseline [--tree REV | --paths FILE]   print the baseline of a tree
+  --paths uses one literal UTF-8 path per line. Use --paths-format size for SIZE SPACE PATH
+  records, or --paths-format nul for unquoted git ls-files -z output.
   package_gate.py check    [--tree REV | --paths FILE] [--baseline FILE]
 check fails (exit 1) on: a source root (any kind) absent from the baseline; a product package absent from the
 baseline; a product package declared by more source roots than the baseline allows (SPLIT rows; an unlisted package
@@ -77,8 +79,27 @@ def layout(paths):
 
 def read_paths(args):
     if args.paths:
-        lines = Path(args.paths).read_text(encoding="utf-8").splitlines()
-        return [line.split(" ", 1)[-1] for line in lines if line.strip()]
+        # A space, including one after leading digits, is a legal part of a path.
+        # Do not infer metadata from the spelling of a filename.
+        mode = getattr(args, "paths_format", "plain")
+        raw = Path(args.paths).read_bytes().decode("utf-8")
+        if mode == "nul":
+            if raw and not raw.endswith("\0"):
+                raise ValueError("expected NUL-terminated paths")
+            return [path for path in raw.split("\0") if path]
+        if "\0" in raw:
+            raise ValueError("NUL in path list, use --paths-format nul")
+        paths = []
+        for number, line in enumerate(raw.split("\n"), 1):
+            line = line.removesuffix("\r")
+            if not line.strip():
+                continue
+            if mode == "size":
+                size, _, line = line.partition(" ")
+                if not re.fullmatch(r"[0-9]+", size) or not line:
+                    raise ValueError(f"expected SIZE SPACE PATH at line {number}")
+            paths.append(line)
+        return paths
     # -z disables Git's C-style path quoting and preserves literal path boundaries.
     out = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", args.tree],
                          capture_output=True, check=True)
@@ -119,10 +140,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("mode", choices=("baseline", "check"))
     ap.add_argument("--tree", default="HEAD")
-    ap.add_argument("--paths")
+    ap.add_argument("--paths", help="UTF-8 manifest of literal paths, one per line by default")
+    ap.add_argument("--paths-format", choices=("plain", "size", "nul"),
+                    help="plain paths, size-prefixed records, or git ls-files -z output")
     ap.add_argument("--baseline", default=str(HERE / "PACKAGE_BASELINE.tsv"))
     args = ap.parse_args()
-    paths = read_paths(args)
+    if args.paths_format and not args.paths:
+        ap.error("--paths-format requires --paths")
+    try:
+        paths = read_paths(args)
+    except ValueError as error:
+        ap.error(str(error))
     if args.mode == "baseline":
         print("\n".join(baseline_rows(paths)))
         return 0
