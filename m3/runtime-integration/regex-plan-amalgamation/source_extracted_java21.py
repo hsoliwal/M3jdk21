@@ -19,8 +19,8 @@ STRING = "src/java.base/share/classes/java/lang/M3String.java"
 FACTS = "src/java.base/share/classes/java/lang/M3StringFacts.java"
 BEFORE = "e8320c0669740b7d3a579a9c1e408f6291b3d01f"
 BEFORE_SHA = "f875210dfb605799b6c8dbee53b28ad6383e000d90da775f7fd285464da7b2d3"
-AFTER_SHA = "3029950078524419af52edbcbaaccab545bd5b1bed824ee80218250b8c748ef4"
-TEST_SHA = "b9bbf14010da526e41d0e78945e728d5e9aa1cab8ccc732a815a9a14a253ee2a"
+AFTER_SHA = "3a27ef72d4ee9e1abedba1be37843b5ca9260b2953002b5e57f84b3399cd013a"
+TEST_SHA = "05236a2f1fd79624e71737fba095626f12bcf413af0875c282c91d35c578d822"
 
 def run(command, **kwargs):
     outcome = subprocess.run(command, check=False, **kwargs)
