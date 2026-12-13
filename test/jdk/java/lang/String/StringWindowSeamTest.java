@@ -5,6 +5,7 @@
  * @test
  * @summary The scanning String methods answer alike on every storage form of texts longer than a
  *          bulk window (512 units), with the deciding unit placed at the window seams
+ * @modules java.base/java.lang:+open
  * @run junit StringWindowSeamTest
  * @run junit/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
  *      StringWindowSeamTest
@@ -14,10 +15,12 @@
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -29,6 +32,20 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 public class StringWindowSeamTest {
     private static final String PAIR = new String(Character.toChars(0x1D400));
+
+    @Test
+    void lastWindowAtIntLimit() throws ReflectiveOperationException {
+        Method end = String.class.getDeclaredMethod("scanWindowEnd", int.class, int.class, int.class);
+        end.setAccessible(true);
+        for (int capacity : new int[] {1, 511, 512}) {
+            for (int remaining = 0; remaining <= 2 * capacity; remaining++) {
+                int length = Integer.MAX_VALUE;
+                int from = length - remaining;
+                long expected = Math.min((long) length, (long) from + capacity);
+                assertEquals(expected, (int) end.invoke(null, from, length, capacity));
+            }
+        }
+    }
 
     static Stream<String> texts() {
         String[] marks = {"ZQX", PAIR, PAIR + "q", String.valueOf((char) 0xD835),

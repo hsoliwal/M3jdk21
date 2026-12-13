@@ -494,7 +494,7 @@ public final class M3RegExpCompiler {
         if (predefined != null) {
             return set(predefined);
         }
-        return literal(escapeCodePoint());
+        return literal(escapeCodePoint(false));
     }
 
     /** Parses \d \D \s \S \w \W \p{..} \P{..} at pos (after the backslash) or returns null without moving. */
@@ -539,7 +539,7 @@ public final class M3RegExpCompiler {
     }
 
     /** Parses a single-code-point escape at pos (after the backslash). */
-    private int escapeCodePoint() {
+    private int escapeCodePoint(boolean inClass) {
         int e = p.codePointAt(pos);
         pos += Character.charCount(e);
         switch (e) {
@@ -549,7 +549,7 @@ public final class M3RegExpCompiler {
             case 'f': return '\f';
             case 'a': return 7;
             case 'e': return 27;
-            case '0': return octal();
+            case '0': return octal(inClass);
             case 'x': return hexEscape();
             case 'u': return unicodeEscape();
             case 'c':
@@ -573,10 +573,17 @@ public final class M3RegExpCompiler {
         return e;
     }
 
-    private int octal() {
+    private int octal(boolean inClass) {
         int value = 0;
         int digits = 0;
-        while (more() && digits < 3 && p.charAt(pos) >= '0' && p.charAt(pos) <= '7') {
+        while (digits < 3) {
+            // Pattern removes empty quotes before deciding how many octal digits to consume.
+            if (!inClass) {
+                skipEmptyQuotes();
+            }
+            if (!more() || peekUnit() < '0' || peekUnit() > '7') {
+                break;
+            }
             int next = value * 8 + (p.charAt(pos) - '0');
             if (next > 0377) {
                 break;
@@ -683,7 +690,7 @@ public final class M3RegExpCompiler {
                     acc = union(acc, predefined);
                     continue;
                 }
-                acc = union(acc, rangeAfter(escapeCodePoint()));
+                acc = union(acc, rangeAfter(escapeCodePoint(true)));
                 continue;
             }
             int cp = p.codePointAt(pos);
@@ -712,7 +719,7 @@ public final class M3RegExpCompiler {
                         || e == 'Q') {
                     throw new Unsupported("BAD_RANGE");
                 }
-                hi = escapeCodePoint();
+                hi = escapeCodePoint(true);
             } else {
                 hi = p.codePointAt(pos);
                 pos += Character.charCount(hi);

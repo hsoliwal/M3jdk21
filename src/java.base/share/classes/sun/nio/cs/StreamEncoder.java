@@ -202,7 +202,7 @@ public final class StreamEncoder extends Writer {
         if (off == end) return;
         char[] window = new char[Math.min(end - off, STRING_WINDOW_CHARS)];
         boolean sized = false;
-        for (int base = off; base < end; base += window.length) {
+        for (int base = off; base < end; ) {
             int count = Math.min(window.length, end - base);
             str.getChars(base, base + count, window, 0);
             CharBuffer cb = CharBuffer.wrap(window, 0, count);
@@ -214,6 +214,8 @@ public final class StreamEncoder extends Writer {
                 sized = true;
             }
             encodeRemaining(cb);
+            // A full stride past a partial tail can wrap when end is near Integer.MAX_VALUE.
+            base += count;
         }
     }
 

@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check origin/master...HEAD
-          bash m3/collections/qualification/descending-groupmask-20261021/verify.sh
+          bash m3/collections/qualification/descending-groupmask-20261021/verify.sh --current-source-20261212
       - name: Strict actual-owner Java21 and comparator/exception JDK differential
         shell: bash
         run: |
@@ -45,23 +45,25 @@ jobs:
           out="$RUNNER_TEMP/m3-groupmask"
           mkdir -p "$out/classes" "$out/native"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexSort.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java \
-            test/jdk/jdk/m3/collections/M3IndexedDescendingGroupMaskSelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3IndexedDescendingGroupMaskSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexSort.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java \
+            test/jdk/jdk/m3/collections/IndexedDescendingGroupMaskSelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.IndexedDescendingGroupMaskSelfTest
       - name: Build original JNI path-mask selector and run native-required oracle
         shell: bash
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/m3-groupmask"
           gcc -std=c11 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic \
-            -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
+            -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" -I m3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o "$out/native/libm3_collections_pathmask.so"
           java -Xcheck:jni -Djava.library.path="$out/native" -cp "$out/classes" \
-            jdk.m3.collections.M3IndexedDescendingGroupMaskSelfTest native
+            jdk.m3.collections.IndexedDescendingGroupMaskSelfTest native
 
   full-original-collections-junit:
     runs-on: ubuntu-24.04
@@ -77,10 +79,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/pom.xml -Pm3-extended -pl :m3-collections -am \
+          mvn -B -ntp -f m3/pom.xml -pl :m3-collections -am \
             -Dsurefire.failIfNoSpecifiedTests=false \
-            -Dtest=M3IndexedDescendingGroupMaskTest,M3IndexedFilterSortFusionTest,M3IndexedSnapshotPositionTest \
+            -Dtest=IndexedDescendingGroupMaskTest,IndexedFilterSortFusionTest,IndexedSnapshotPositionTest \
             test
-          for suite in M3IndexedDescendingGroupMaskTest M3IndexedFilterSortFusionTest M3IndexedSnapshotPositionTest; do
-            test -s "m3/collections/target/surefire-reports/TEST-jdk.m3.collections.${suite}.xml"
-          done
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          reports = Path("m3/collections/target/surefire-reports")
+          for suite in ("IndexedDescendingGroupMaskTest", "IndexedFilterSortFusionTest", "IndexedSnapshotPositionTest"):
+              name = "jdk.m3.collections." + suite
+              report = ET.parse(reports / ("TEST-" + name + ".xml")).getroot()
+              counts = tuple(int(report.get(k, "-1")) for k in ("tests", "failures", "errors", "skipped"))
+              if report.tag != "testsuite" or report.get("name") != name or counts != (1, 0, 0, 0):
+                  raise SystemExit(f"Invalid or incomplete test report for {name}: {counts}")
+              cases = report.findall("testcase")
+              if len(cases) != 1 or cases[0].get("classname") != name or any(cases[0].find(k) is not None for k in ("skipped", "failure", "error")):
+                  raise SystemExit(f"Missing or unsuccessful test case for {name}")
+              print("PASS", name)
+          PY

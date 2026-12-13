@@ -222,7 +222,7 @@ public final class M3AutomatonOps {
     /** Kleene star. */
     public static M3Automaton repeat(M3Automaton a) {
         if (a.getNumStates() == 0) {
-            return a;
+            return makeEmptyString();
         }
         M3Automaton.Builder builder = new M3Automaton.Builder();
         builder.createState();

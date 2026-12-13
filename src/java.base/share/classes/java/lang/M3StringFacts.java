@@ -143,6 +143,11 @@ final class M3StringFacts implements java.util.function.LongPredicate {
      */
     private static final int SCAN_WINDOW = 1024;
 
+    /** Bound the distance before adding it, including the final partial window at MAX_VALUE. */
+    private static int scanWindowEnd(int base, int length) {
+        return base + Math.min(SCAN_WINDOW, length - base);
+    }
+
     /**
      * Code-unit signal bits for every Latin-1 unit, folded once at class initialization: the
      * per-unit scan and the flat-needle folds read the table instead of mixing twice per unit.
@@ -194,9 +199,10 @@ final class M3StringFacts implements java.util.function.LongPredicate {
         int lineTerminators = 0;
 
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int base = 0; base < length; base += window.length) {
-            int count = Math.min(window.length, length - base);
-            value.getChars(base, base + count, window, 0);
+        for (int base = 0, end; base < length; base = end) {
+            end = scanWindowEnd(base, length);
+            int count = end - base;
+            value.getChars(base, end, window, 0);
             for (int offset = 0; offset < count; offset++) {
                 int index = base + offset;
                 char unit = window[offset];

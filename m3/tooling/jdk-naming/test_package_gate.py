@@ -92,6 +92,34 @@ with tempfile.TemporaryDirectory() as directory:
             assert sorted(row.split("\t")[0] for row in bad) == [
                 "NEW_PACKAGE", "NEW_PREFIXED_TYPE", "NEW_ROOT"], bad
             checks += 1
+        # A manifest must preserve the same root, package, and prefix decisions as a Git tree.
+        manifest = Path("paths.txt")
+        extra = ["123 root/src/main/java/jdk/m3/search/A.java",
+                 "m3/vendor/lib name/src/main/java/jdk/m3/vendor/M3Ignored.java",
+                 "m3/fixture/copy dir/src/main/java/jdk/m3/copy/M3Ignored.java",
+                 " leading and trailing ", "m3/line\u2028separator"]
+        expected = added + extra
+        args = argparse.Namespace(paths=manifest)
+        manifest.write_bytes(("\r\n".join(expected) + "\r\n\r\n").encode())
+        assert g.read_paths(args) == expected
+        assert g.check(g.read_paths(args), "") == g.check(expected, "")
+        checks += 1
+        for mode, data in (("size", "".join("123 " + p + "\n" for p in expected)),
+                           ("nul", "\0".join(expected) + "\0")):
+            args.paths_format = mode
+            manifest.write_bytes(data.encode())
+            assert g.read_paths(args) == expected, mode
+            checks += 1
+        for mode, data in (("size", b"not-a-size path"), ("size", b"12 "), ("plain", b"a\0b"),
+                           ("nul", b"truncated")):
+            args.paths_format = mode
+            manifest.write_bytes(data)
+            try:
+                g.read_paths(args)
+            except ValueError:
+                checks += 1
+            else:
+                raise AssertionError(f"accepted malformed {mode} manifest")
     finally:
         os.chdir(old_cwd)
 print(f"PACKAGE_LAYOUT_GATE_SELF_TEST checks={checks} PASS")

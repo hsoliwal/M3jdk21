@@ -3985,8 +3985,8 @@ public final class String
     private int windowIndexOfAny(char[] chars, long low, long high, boolean wide, UnitSet set) {
         int length = length();
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int to = Math.min(length, from + window.length);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             for (int at = 0; at < to - from; at++) {
                 char unit = window[at];
@@ -4012,7 +4012,7 @@ public final class String
         int length = length();
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -4031,8 +4031,8 @@ public final class String
     /** {@link #containsWhitespace()} over M3 storage, read in bulk windows. */
     private boolean windowContainsWhitespace(int length) {
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int to = Math.min(length, from + window.length);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             for (int at = 0; at < to - from; at++) {
                 if (Character.isWhitespace(window[at])) return true;
@@ -4495,8 +4495,8 @@ public final class String
     private boolean windowSpaceNormalized(int length) {
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         int previous = 1;
-        for (int from = 0; from < length && previous >= 0; from += window.length) {
-            int to = Math.min(length, from + window.length);
+        for (int from = 0, to; from < length && previous >= 0; from = to) {
+            to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             for (int at = 0; at < to - from && previous >= 0; at++) {
                 previous = spaceStep(window[at], previous);
@@ -4551,8 +4551,8 @@ public final class String
                 return out.toString();
             }
             char[] window = new char[Math.min(length - index, SCAN_WINDOW)];
-            for (int from = index; from < length; from += window.length) {
-                int to = Math.min(length, from + window.length);
+            for (int from = index, to; from < length; from = to) {
+                to = scanWindowEnd(from, length, window.length);
                 getChars(from, to, window, 0);
                 for (int at = 0; at < to - from; at++) {
                     out.append(table[window[at]]);
@@ -4573,8 +4573,8 @@ public final class String
             return true;
         }
         char[] window = new char[Math.min(length - from, SCAN_WINDOW)];
-        for (int start = from; start < length; start += window.length) {
-            int to = Math.min(length, start + window.length);
+        for (int start = from, to; start < length; start = to) {
+            to = scanWindowEnd(start, length, window.length);
             getChars(start, to, window, 0);
             for (int at = 0; at < to - start; at++) {
                 if (window[at] > 0xFF) return false;
@@ -5311,6 +5311,11 @@ public final class String
     /** Units copied per bulk read of UTF-16 or M3 storage by the scanning methods. */
     private static final int SCAN_WINDOW = 512;
 
+    /** Exclusive end of a bulk read. Limit the distance before adding it to a large offset. */
+    private static int scanWindowEnd(int from, int length, int capacity) {
+        return from + Math.min(capacity, length - from);
+    }
+
     /** Whether every code point of this string is in one of the given classes. */
     private boolean allInClass(int classes) {
         return foldClasses(classes, true) != CLASS_MISSING;
@@ -5342,7 +5347,7 @@ public final class String
         }
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length && (each || seen != classes); ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -5723,10 +5728,11 @@ public final class String
         int count = Math.min(length(), other.length());
         char[] mine = new char[Math.min(count, SCAN_WINDOW)];
         char[] theirs = new char[mine.length];
-        for (int from = 0; from < count; from += mine.length) {
-            int n = Math.min(mine.length, count - from);
-            getChars(from, from + n, mine, 0);
-            other.getChars(from, from + n, theirs, 0);
+        for (int from = 0, to; from < count; from = to) {
+            to = scanWindowEnd(from, count, mine.length);
+            int n = to - from;
+            getChars(from, to, mine, 0);
+            other.getChars(from, to, theirs, 0);
             for (int k = 0; k < n; k++) {
                 char a = asciiLower(mine[k]);
                 char b = asciiLower(theirs[k]);
@@ -6886,9 +6892,10 @@ public final class String
         M3StringFacts facts = storage == null ? null : storage.factsIfPrepared();
         char[] reversed = new char[length];
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int count = Math.min(window.length, length - from);
-            getChars(from, from + count, window, 0);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
+            int count = to - from;
+            getChars(from, to, window, 0);
             for (int k = 0; k < count; k++) {
                 reversed[length - 1 - from - k] = window[k];
             }
@@ -7676,9 +7683,10 @@ public final class String
         ArrayList<String> lines = new ArrayList<>();
         int begin = 0;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int count = Math.min(window.length, length - from);
-            getChars(from, from + count, window, 0);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
+            int count = to - from;
+            getChars(from, to, window, 0);
             for (int k = 0; k < count; k++) {
                 int at = from + k;
                 if (at < begin || !isPythonLineBoundary(window[k])) continue;
@@ -7746,9 +7754,10 @@ public final class String
         ArrayList<String> parts = new ArrayList<>();
         int begin = 0;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int count = Math.min(window.length, length - from);
-            getChars(from, from + count, window, 0);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
+            int count = to - from;
+            getChars(from, to, window, 0);
             for (int k = 0; k < count; k++) {
                 char unit = window[k];
                 boolean separates = chars == null ? Character.isWhitespace(unit)
@@ -7848,7 +7857,7 @@ public final class String
         int runType = -1;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -8234,9 +8243,10 @@ public final class String
         int length = length();
         Splicer edits = new Splicer(this);
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int count = Math.min(window.length, length - from);
-            getChars(from, from + count, window, 0);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
+            int count = to - from;
+            getChars(from, to, window, 0);
             for (int k = 0; k < count; k++) {
                 char unit = window[k];
                 int at = !(unit < 128 ? inMask(unit, low, high) : wide) ? -1
@@ -8520,7 +8530,7 @@ public final class String
         Splicer edits = new Splicer(this);
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -8907,7 +8917,7 @@ public final class String
         char[] mine = new char[Math.min(length, SCAN_WINDOW)];
         char[] theirs = new char[mine.length];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + mine.length);
+            int to = scanWindowEnd(from, length, mine.length);
             getChars(from, to, mine, 0);
             other.getChars(from, to, theirs, 0);
             int count = to - from;
@@ -8962,7 +8972,7 @@ public final class String
         boolean emitted = false;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -9761,7 +9771,7 @@ public final class String
         int copied = 0;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int read = to - from;
             int count = to < length ? read - ESC_LOOKAHEAD : read;
@@ -10265,7 +10275,7 @@ public final class String
         int copied = 0;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -10316,7 +10326,7 @@ public final class String
         }
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -10404,7 +10414,7 @@ public final class String
         int copied = first;
         char[] window = new char[Math.min(length - first, SCAN_WINDOW)];
         for (int from = first; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;
@@ -10446,9 +10456,10 @@ public final class String
             return -1;
         }
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int from = 0; from < length; from += window.length) {
-            int count = Math.min(window.length, length - from);
-            getChars(from, from + count, window, 0);
+        for (int from = 0, to; from < length; from = to) {
+            to = scanWindowEnd(from, length, window.length);
+            int count = to - from;
+            getChars(from, to, window, 0);
             for (int at = 0; at < count; at++) {
                 char unit = window[at];
                 if (unit < 0x80 ? inMask(unit, low, high) : wide) return from + at;
@@ -11196,7 +11207,7 @@ public final class String
         int copied = 0;
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
         for (int from = 0; from < length; ) {
-            int to = Math.min(length, from + window.length);
+            int to = scanWindowEnd(from, length, window.length);
             getChars(from, to, window, 0);
             int count = to - from;
             if (to < length && count > 1 && Character.isHighSurrogate(window[count - 1])) count--;

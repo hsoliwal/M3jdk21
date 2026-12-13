@@ -4867,8 +4867,18 @@
    "key": "m3-indexed-descending-groupmask-20261021",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java",
-     "test/jdk/jdk/m3/collections/M3IndexedDescendingGroupMask*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexSort.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java",
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c",
+     "m3/native/include/m3_jni_core.h",
+     "test/jdk/jdk/m3/collections/IndexedDescendingGroupMask*.java",
+     "test/jdk/jdk/m3/collections/IndexedFilterSortFusion*.java",
+     "test/jdk/jdk/m3/collections/IndexedSnapshotPosition*.java",
+     "test/jdk/jdk/m3/collections/installed-source-descending-group-mask.tsv",
      "m3/collections/qualification/descending-groupmask-20261021/**",
      ".github/workflows/m3-indexed-descending-groupmask-20261021.yml"
     ]
