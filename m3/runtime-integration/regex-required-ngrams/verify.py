@@ -7,8 +7,8 @@ import sys
 root = Path(__file__).resolve().parents[3]
 expected = {
   "src/java.base/share/classes/java/lang/M3StringFacts.java": "a74a79835772a1ebcec8b29283e377e5273036685f4aaa35b6b1c0baa236bd7a",
-  "src/java.base/share/classes/java/lang/M3StringRegexDp.java": "3029950078524419af52edbcbaaccab545bd5b1bed824ee80218250b8c748ef4",
-  "test/jdk/java/lang/String/M3StringRegexDpTest.java": "b9bbf14010da526e41d0e78945e728d5e9aa1cab8ccc732a815a9a14a253ee2a",
+  "src/java.base/share/classes/java/lang/M3StringRegexDp.java": "3a27ef72d4ee9e1abedba1be37843b5ca9260b2953002b5e57f84b3399cd013a",
+  "test/jdk/java/lang/String/M3StringRegexDpTest.java": "05236a2f1fd79624e71737fba095626f12bcf413af0875c282c91d35c578d822",
 }
 for relative, wanted in expected.items():
   p = root / relative
