@@ -65,6 +65,7 @@ public final class M3AutomatonDifferentialTest {
         require(REGEX_ROOT.equals(root("M3_REGEX_10K_CORPUS_V1\n", regexes)), "REGEX_10K_ROOT_DRIFT");
         require(STRING_ROOT.equals(root("M3_REGEX_64_STRINGS_V1\n", inputs)), "STRING_64_ROOT_DRIFT");
         lexicalDifferential();
+        repetitionAndOctalDifferential();
         Map<String, Integer> refusals = new TreeMap<>();
         int admitted = 0;
         int javaInvalid = 0;
@@ -110,6 +111,43 @@ public final class M3AutomatonDifferentialTest {
         System.out.println("lexicalValid=" + lexicalValid + " lexicalInvalid=" + lexicalInvalid
                 + " lexicalFallback=" + lexicalFallback);
         System.out.println("PASS M3AutomatonDifferentialTest");
+    }
+
+    /** Keep targeted parser and empty-language cases separate from the frozen corpus. */
+    private static void repetitionAndOctalDifferential() {
+        int cases = 0;
+        for (String atom : List.of("[^\\s\\S]", "[^\\d\\D]", "[^\\w\\W]", "(?:a[^\\d\\D])")) {
+            for (String form : List.of("%s*", "%s*?", "%s{0,}", "a%s*b", "^%s*$",
+                    "%s", "%s+", "%s{1,}", "%s{0,2}", "%s?", "(?:%s*)+")) {
+                cases += compareDecisions(form.formatted(atom),
+                        List.of("", "a", "b", "ab", "xab", "aab", "0", "\r\n"));
+            }
+        }
+        for (String regex : List.of("\\01\\Q\\E2", "\\012\\Q\\E3", "\\01\\Q\\E\\Q\\E23",
+                "\\01\\Q\\E2*", "\\04\\Q\\E00", "\\01\\Q\\E8", "\\01\\Q2\\E", "\\0123\\Q\\E4")) {
+            cases += compareDecisions(regex, List.of("", "\n", "\n\n", "\001", "\0012", "\00123",
+                    "\n3", "S", "S4", " 0", "\00400", "\0018", "x\ny"));
+        }
+        require("CLASS_QUOTE".equals(M3RegExpCompiler.compile("[\\01\\Q\\E2]", 0).refusal()),
+                "CLASS_QUOTE_FALLBACK_CHANGED");
+        System.out.println("repetitionAndOctalCases=" + cases);
+    }
+
+    private static int compareDecisions(String regex, List<String> inputs) {
+        Pattern oracle = Pattern.compile(regex);
+        M3RegExpCompiler.Compiled candidate = M3RegExpCompiler.compile(regex, 0);
+        require(candidate.admitted(), "Refused " + regex + " " + candidate.refusal());
+        for (String input : inputs) {
+            String detail = " /" + regex + "/ on '" + printable(input) + "'";
+            Matcher matcher = oracle.matcher(input);
+            require(candidate.matches(input) == (matcher.matches() ? M3RunTable.TRUE : M3RunTable.FALSE),
+                    "matches" + detail);
+            require(candidate.lookingAt(input) == (matcher.reset().lookingAt() ? M3RunTable.TRUE : M3RunTable.FALSE),
+                    "lookingAt" + detail);
+            require(candidate.find(input) == (matcher.reset().find() ? M3RunTable.TRUE : M3RunTable.FALSE),
+                    "find" + detail);
+        }
+        return inputs.size();
     }
 
     /** Numeric lexemes are ASCII syntax; Unicode text and unsupported grammar retain their prior fallback. */
