@@ -615,6 +615,21 @@ def include_filtered_map_projection_successor_20261212(previous_rows, receipt=_P
                                     *_PROJECTION_SEAL[1:])
 
 
+_HISTOGRAM_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride-20261214.tsv'
+_HISTOGRAM_20261214_SEAL = (
+    _HISTOGRAM_20261214_RECEIPT,
+    '29b99def16b4e7c8da04251a5a8f3b66e23bbb01a79938c7337172b5caf7e962',
+    '77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0',
+    1, 2226, 2220,
+)
+
+
+def include_state_histogram_stride_source_successor_20261214(previous_rows, receipt=_HISTOGRAM_20261214_RECEIPT):
+    """Admit the one reviewed Java source refinement over the exact installed source chain."""
+    return admit_source_transitions(previous_rows, 'State histogram stride custody 20261214', receipt,
+                                    *_HISTOGRAM_20261214_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -626,6 +641,7 @@ SOURCE_TRANSITION_SEALS = {
     'current_source_custody_successor_20261207': _CUSTODY_20261207_SEAL,
     'native_route_source_successor_20261207': _NATIVE_ROUTE_20261207_SEAL,
     'filtered_map_projection_successor_20261212': _PROJECTION_SEAL,
+    'state_histogram_stride_source_successor_20261214': _HISTOGRAM_20261214_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -875,6 +891,7 @@ def main():
     rows = include_current_source_custody_successor_20261207(rows)
     rows = include_native_route_source_successor_20261207(rows)
     rows = include_filtered_map_projection_successor_20261212(rows)
+    rows = include_state_histogram_stride_source_successor_20261214(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
