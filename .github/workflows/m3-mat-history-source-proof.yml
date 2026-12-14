@@ -20,6 +20,7 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207-native-route.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit-20261214.tsv'
   workflow_dispatch:
 
 permissions:
@@ -162,8 +163,8 @@ jobs:
           assert current["status"] == "PASS"
           assert current["expected"] == current["observed"] == 2226
           assert current["declared_java"] == 2220
-          assert len(current["source_receipt_chain"]) == 22
-          assert current["source_receipt_chain"][-10:] == [
+          assert len(current["source_receipt_chain"]) == 23
+          assert current["source_receipt_chain"][-11:] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
@@ -174,12 +175,14 @@ jobs:
               "include_current_source_custody_successor_20261207",
               "include_native_route_source_successor_20261207",
               "include_filtered_map_projection_successor_20261212",
+              "include_fenwick_lowbit_source_successor_20261214",
           ]
           assert current["source_set_successor_current"] == packet["source_set_successor_current"]
-          assert current["source_set_successor_current"] == "filtered_map_projection_successor_20261212"
-          assert current["composed_manifest_sha256"] == packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"]
+          assert current["source_set_successor_current"] == "fenwick_lowbit_source_successor_20261214"
+          assert current["composed_manifest_sha256"] == packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"]
           assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
-          assert current["composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
+          assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
+          assert current["composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
