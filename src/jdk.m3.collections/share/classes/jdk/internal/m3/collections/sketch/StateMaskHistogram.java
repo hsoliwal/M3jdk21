@@ -64,8 +64,10 @@ public final class StateMaskHistogram {
         for (int count : histogram) if (count != 0) seen++;
         this.distinct = seen;
         for (int bit = 1; bit < STATES; bit <<= 1) {
-            for (int mask = 0; mask < STATES; mask++) {
-                if ((mask & bit) == 0) supersets[mask] += supersets[mask | bit];
+            for (int base = 0; base < STATES; base += 2 * bit) {
+                for (int mask = base; mask < base + bit; mask++) {
+                    supersets[mask] += supersets[mask + bit];
+                }
             }
         }
         if (supersets[0] != total) {
