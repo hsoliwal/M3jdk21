@@ -54,7 +54,7 @@ jobs:
     needs: prepare-pinned-jtreg
     uses: ./.github/workflows/build-linux.yml
     with:
-      source-sha: 47be3ff1730bef1017fd1c73e8bea950c05baacf
+      source-sha: fa94347ed8aa13edd80e02d4d8d5baa78070af3b
       platform: linux-x64
       gcc-major-version: '10'
       debug-levels: '["debug"]'
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     env:
-      EXPECTED_SOURCE_SHA: 47be3ff1730bef1017fd1c73e8bea950c05baacf
+      EXPECTED_SOURCE_SHA: fa94347ed8aa13edd80e02d4d8d5baa78070af3b
       HISTOGRAM_SOURCE: src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java
       HISTOGRAM_NATIVE_SOURCE: src/jdk.m3.collections/share/native/libm3collections/collections/m3_state_mask_histogram.c
       INDEXED_CONTROL: test/jdk/jdk/internal/m3/collections/sketch/StateMaskHistogramIndexedNativeContract.java
@@ -84,6 +84,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
           test "$(git hash-object --no-filters "$HISTOGRAM_SOURCE")" = f04a888c1de863cfa71093565cf675f3de8d0e6c
           test "$(git hash-object --no-filters "$HISTOGRAM_NATIVE_SOURCE")" = b68ea4c6999c37b42a07a136d2c88b9b34ddfc14
+          test "$(git hash-object --no-filters make/modules/jdk.m3.collections/Lib.gmk)" = 7397a100403ddca47c4dc48c14e21a325bb9dbc2
           test "$(git hash-object --no-filters "$INDEXED_CONTROL")" = 0cff0f510730eabfb83d042483c61a4710d2d36b
           test "$(git hash-object --no-filters "$SELF_TEST")" = 8b360dd61bd0a29220e6813663d3d36121ae2edb
           git diff --quiet HEAD --
