@@ -615,7 +615,7 @@ def include_filtered_map_projection_successor_20261212(previous_rows, receipt=_P
                                     *_PROJECTION_SEAL[1:])
 
 
-_HISTOGRAM_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride-20261214.tsv'
+_HISTOGRAM_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride.tsv'
 _HISTOGRAM_20261214_SEAL = (
     _HISTOGRAM_20261214_RECEIPT,
     '29b99def16b4e7c8da04251a5a8f3b66e23bbb01a79938c7337172b5caf7e962',
