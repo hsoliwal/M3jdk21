@@ -615,7 +615,7 @@ def include_filtered_map_projection_successor_20261212(previous_rows, receipt=_P
                                     *_PROJECTION_SEAL[1:])
 
 
-_FENWICK_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit-20261214.tsv'
+_FENWICK_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit.tsv'
 _FENWICK_20261214_SEAL = (
     _FENWICK_20261214_RECEIPT,
     '9336aa95c9793f28acf168eb7ebd7f66aa39be48f417f72e52ee0ecd334bb85c',

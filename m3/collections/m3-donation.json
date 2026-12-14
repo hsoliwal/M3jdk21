@@ -2651,7 +2651,7 @@
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
-    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit-20261214.tsv",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit.tsv",
     "successor_receipt_sha256": "9336aa95c9793f28acf168eb7ebd7f66aa39be48f417f72e52ee0ecd334bb85c",
     "receipt_columns": [
       "path",
