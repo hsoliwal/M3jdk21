@@ -1,0 +1,271 @@
+# SPDX-License-Identifier: Apache-2.0
+# Exact #3646 review gate. The reusable provider builds the pinned M3JDK21 head.
+name: 'M3JDK21 #3646 installed histogram Java and JNI'
+"on":
+  push:
+    branches: [codex/m3jdk21-hosted-statehist-3646-20261214]
+    paths:
+      - '.github/workflows/build-linux.yml'
+      - '.github/workflows/m3-statehist-installed-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-pinned-jtreg:
+    if: github.repository == 'hsoliwal/M3jdk21' && github.ref == 'refs/heads/codex/m3jdk21-hosted-statehist-3646-20261214'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      jar-sha256: ${{ steps.engine.outputs.jar-sha256 }}
+    steps:
+      - name: Checkout original OpenJDK JTReg 8.2.1+1 at its peeled commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: openjdk/jtreg
+          ref: 5afa26a21f06e3f231982f0d0abc50c33d68167c
+          path: jtreg-src
+          persist-credentials: false
+      - name: Build and fingerprint the original engine, with no version-cache substitution
+        id: engine
+        shell: bash
+        working-directory: jtreg-src
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5afa26a21f06e3f231982f0d0abc50c33d68167c
+          CODE_TOOLS_URL_BASE=https://github.com/openjdk bash make/build.sh --jdk "$JAVA_HOME_17_X64"
+          engine=build/images/jtreg
+          "$JAVA_HOME_17_X64/bin/java" -jar "$engine/lib/jtreg.jar" -version
+          test -f "$engine/lib/jtreg.jar"
+          (cd "$engine" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/jtreg-files.sha256"
+          mv "$RUNNER_TEMP/jtreg-files.sha256" "$engine/JTREG_FILES.sha256"
+          printf 'jar-sha256=%s\n' "$(sha256sum "$engine/lib/jtreg.jar" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Upload the engine under the canonical provider's same-run artifact name
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: bundles-jtreg-8.2.1+1
+          path: jtreg-src/build/images/jtreg/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 5
+
+  source-built-linux:
+    needs: prepare-pinned-jtreg
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      source-sha: 47be3ff1730bef1017fd1c73e8bea950c05baacf
+      platform: linux-x64
+      gcc-major-version: '10'
+      debug-levels: '["debug"]'
+      make-target: 'product-bundles test-bundles'
+
+  installed-histogram:
+    needs: [source-built-linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      EXPECTED_SOURCE_SHA: 47be3ff1730bef1017fd1c73e8bea950c05baacf
+      HISTOGRAM_SOURCE: src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java
+      HISTOGRAM_NATIVE_SOURCE: src/jdk.m3.collections/share/native/libm3collections/collections/m3_state_mask_histogram.c
+      INDEXED_CONTROL: test/jdk/jdk/internal/m3/collections/sketch/StateMaskHistogramIndexedNativeContract.java
+      SELF_TEST: test/jdk/jdk/internal/m3/collections/sketch/StateMaskHistogramSelfTest.java
+    steps:
+      - name: Checkout exact M3JDK21 source and original owner tests
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ env.EXPECTED_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Admit exact Java, native and original test inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$(git hash-object --no-filters "$HISTOGRAM_SOURCE")" = f04a888c1de863cfa71093565cf675f3de8d0e6c
+          test "$(git hash-object --no-filters "$HISTOGRAM_NATIVE_SOURCE")" = b68ea4c6999c37b42a07a136d2c88b9b34ddfc14
+          test "$(git hash-object --no-filters "$INDEXED_CONTROL")" = 0cff0f510730eabfb83d042483c61a4710d2d36b
+          test "$(git hash-object --no-filters "$SELF_TEST")" = 8b360dd61bd0a29220e6813663d3d36121ae2edb
+          git diff --quiet HEAD --
+          grep -Fx 'JTREG_VERSION=8.2.1+1' make/conf/github-actions.conf
+      - name: Get the source-built debug image from this run
+        uses: ./.github/actions/get-bundles
+        id: bundles
+        with:
+          platform: linux-x64
+          debug-suffix: '-debug'
+      - name: Run the original controls and boundary oracle with installed JNI
+        shell: bash
+        env:
+          JDK_IMAGE_DIR: ${{ steps.bundles.outputs.jdk-path }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          unset CLASSPATH JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS LD_LIBRARY_PATH LD_PRELOAD
+          evidence="$RUNNER_TEMP/m3-statehist-installed"
+          scratch="$RUNNER_TEMP/m3-statehist-test"
+          package=jdk/internal/m3/collections/sketch
+          module=jdk.m3.collections
+          main=jdk.internal.m3.collections.sketch.StateMaskHistogramInstalledProbe
+          mkdir -p "$evidence" "$scratch/src/$package" "$scratch/classes" "$scratch/empty"
+          stage=image-custody
+          trap 'status=$?; printf "stage=%s\nexit_status=%d\n" "$stage" "$status" > "$evidence/exit.txt"; exit "$status"' EXIT
+          jdk="$(realpath -e "$JDK_IMAGE_DIR")"
+          native="$(realpath -e "$jdk/lib/libm3_collections_statehist.so")"
+          test "$native" = "$jdk/lib/libm3_collections_statehist.so"
+          "$jdk/bin/java" --version > "$evidence/java-version.txt" 2> "$evidence/java-version.stderr"
+          grep -Fq "$EXPECTED_SOURCE_SHA" "$evidence/java-version.txt"
+          "$jdk/bin/java" --list-modules > "$evidence/java-modules.txt" 2> "$evidence/java-modules.stderr"
+          grep -Eq '^jdk\.m3\.collections(@|$)' "$evidence/java-modules.txt"
+          sha256sum "$jdk/bin/java" "$jdk/bin/javac" "$jdk/release" "$jdk/lib/modules" "$native" > "$evidence/image.sha256"
+          printf '%s\n' "$EXPECTED_SOURCE_SHA" "$(git rev-parse HEAD^{tree})" > "$evidence/source-head-and-tree.txt"
+          sha256sum "$HISTOGRAM_SOURCE" "$HISTOGRAM_NATIVE_SOURCE" "$INDEXED_CONTROL" "$SELF_TEST" > "$evidence/source.sha256"
+          stage=compile-original-controls
+          cp -- "$INDEXED_CONTROL" "$SELF_TEST" "$scratch/src/$package/"
+          probe="$scratch/src/$package/StateMaskHistogramInstalledProbe.java"
+          cat > "$probe" <<'PROBE'
+          // SPDX-License-Identifier: Apache-2.0
+          // Copyright 2026 Hitesh Soliwal and contributors
+          package jdk.internal.m3.collections.sketch;
+          
+          import java.lang.reflect.Method;
+          import java.util.Arrays;
+          import java.util.Random;
+          import jdk.internal.m3.collections.sketch.StateMaskHistogram.Backend;
+          
+          public final class StateMaskHistogramInstalledProbe {
+              private static long digest = 0xcbf29ce484222325L;
+              private static int checks;
+          
+              private static void equal(int expected, int actual) {
+                  if (actual != expected) {
+                      throw new AssertionError("expected " + expected + ", got " + actual);
+                  }
+                  checks++;
+                  digest = (digest ^ actual) * 0x100000001b3L;
+              }
+          
+              public static void main(String[] args) throws Exception {
+                  if (!StateMaskHistogram.nativeAvailable()) {
+                      throw new AssertionError("the actual compiled JNI library must have loaded");
+                  }
+                  var owner = StateMaskHistogram.class;
+                  if (!"jdk.m3.collections".equals(owner.getModule().getName()) ||
+                          !"jrt:/jdk.m3.collections/jdk/internal/m3/collections/sketch/StateMaskHistogram.class"
+                              .equals(owner.getResource("StateMaskHistogram.class").toString())) {
+                      throw new AssertionError("histogram owner did not resolve from the installed runtime image");
+                  }
+                  Method abi = StateMaskHistogram.class.getDeclaredMethod("indexedAbiNative");
+                  abi.setAccessible(true);
+                  equal(1, (Integer) abi.invoke(null));
+                  StateMaskHistogramIndexedNativeContract.main(new String[0]);
+                  StateMaskHistogramSelfTest.main(new String[0]);
+                  Random random = new Random(0x14122026L);
+                  byte[] states = new byte[2051];
+                  random.nextBytes(states);
+                  for (int magnitude : new int[] {1, 2, 3, 7, 127, 128, 129, 255, 256, 257}) {
+                      int batch = 1 + 255 / magnitude;
+                      for (int count : new int[] {0, 1, 2, batch - 1, batch, batch + 1, 2 * batch + 1, 1025}) {
+                          int[] offsets = new int[2 + magnitude * Math.max(0, count - 1)];
+                          // Offsets outside the logical stride are intentionally invalid.
+                          // Copies may include them, but the native lane must never visit them.
+                          Arrays.fill(offsets, -1);
+                          int[] expected = new int[256];
+                          for (int i = 0; i < count; i++) {
+                              int physical = random.nextInt(states.length);
+                              offsets[1 + i * magnitude] = physical;
+                              expected[states[physical] & 0xff]++;
+                          }
+                          for (int direction : new int[] {1, -1}) {
+                              int first = direction > 0 || count == 0 ? 1 : offsets.length - 1;
+                              StateMaskHistogram javaHist = StateMaskHistogram.indexed(offsets, states,
+                                      first, count, direction * magnitude, Backend.JAVA);
+                              StateMaskHistogram nativeHist = StateMaskHistogram.indexed(offsets, states,
+                                      first, count, direction * magnitude, Backend.NATIVE_REQUIRED);
+                              equal(count, nativeHist.size());
+                              for (int state = 0; state < 256; state++) {
+                                  equal(expected[state], javaHist.countExactly(state));
+                                  equal(expected[state], nativeHist.countExactly(state));
+                              }
+                              for (int required : new int[] {0, 1, 19, 64, 128, 231, 255}) {
+                                  for (int excluded : new int[] {0, 2, 8, 112, 128, 214, 255}) {
+                                      int matches = 0;
+                                      for (int state = 0; state < 256; state++) {
+                                          if ((state & required) == required && (state & excluded) == 0) {
+                                              matches += expected[state];
+                                          }
+                                      }
+                                      equal(matches, javaHist.countMatching(required, excluded));
+                                      equal(matches, nativeHist.countMatching(required, excluded));
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  System.out.printf("STATE_HIST_STRIDE_PASS checks=%d digest=%016x%n", checks, digest);
+              }
+          
+          }
+          PROBE
+          cp -- "$probe" "$evidence/StateMaskHistogramInstalledProbe.java"
+          "$jdk/bin/javac" -proc:none -Xlint:all -Werror -sourcepath "$scratch/empty" \
+            --patch-module "$module=$scratch/src" -d "$scratch/classes" \
+            "$scratch/src/$package/StateMaskHistogramIndexedNativeContract.java" \
+            "$scratch/src/$package/StateMaskHistogramSelfTest.java" "$probe" \
+            > "$evidence/compile.stdout" 2> "$evidence/compile.stderr"
+          printf '%s\n' "$package/StateMaskHistogramIndexedNativeContract.class" \
+            "$package/StateMaskHistogramInstalledProbe.class" "$package/StateMaskHistogramSelfTest.class" > "$evidence/expected-test-classes.txt"
+          (cd "$scratch/classes" && find . -type f -printf '%P\n' | sort) > "$evidence/test-classes.txt"
+          cmp "$evidence/expected-test-classes.txt" "$evidence/test-classes.txt"
+          for mode in mixed interpreted; do
+            stage="$mode"
+            flags=()
+            if [ "$mode" = interpreted ]; then flags+=(-Xint); fi
+            "$jdk/bin/java" "${flags[@]}" -Xcheck:jni -XX:-CreateCoredumpOnCrash \
+              "-Xlog:library=debug:file=$evidence/$mode-library.log" \
+              "-Xlog:class+load=info:file=$evidence/$mode-class-load.log" \
+              "-Djava.library.path=$jdk/lib" --patch-module "$module=$scratch/classes" \
+              -m "$module/$main" > "$evidence/$mode.stdout" 2> "$evidence/$mode.stderr"
+            grep -Fx 'M3_INDEXED_NATIVE_HISTOGRAM_PASS checks=101604' "$evidence/$mode.stdout"
+            grep -Fx 'M3StateMaskHistogramSelfTest PASS checks=421946 native=true' "$evidence/$mode.stdout"
+            grep -Fx 'STATE_HIST_STRIDE_PASS checks=97761 digest=d2654dabc39da130' "$evidence/$mode.stdout"
+            grep -F 'jdk.internal.m3.collections.sketch.StateMaskHistogram source: jrt:/jdk.m3.collections' "$evidence/$mode-class-load.log"
+            python3 - "$evidence" "$mode" "$native" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          evidence, mode, native = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          log = (evidence / f"{mode}-library.log").read_text(encoding="utf-8")
+          marker = rf"Loaded library {re.escape(native)}, handle (0x[0-9a-f]+)"
+          handles = re.findall(marker, log)
+          if len(handles) != 1:
+              raise SystemExit("Expected one load of the exact installed JNI library")
+          symbol = "Java_jdk_internal_m3_collections_sketch_StateMaskHistogram_tallyIndexedNative"
+          if f"Found {symbol} in library with handle {handles[0]}" not in log:
+              raise SystemExit("Indexed JNI did not resolve from the installed library handle")
+          reports = [
+              (evidence / f"{mode}.{name}").read_text(encoding="utf-8") for name in ("stdout", "stderr")
+          ]
+          diagnostic = r"WARNING[^\n]*(?:JNI|native method)|JNI DETECTED ERROR|FATAL ERROR in native method|UnsatisfiedLinkError|SIGSEGV|A fatal error has been detected"
+          if any(re.search(diagnostic, report, re.I) for report in reports):
+              raise SystemExit("Native/JNI diagnostic detected")
+          PY
+          done
+          stage=postrun-custody
+          cmp "$evidence/mixed.stdout" "$evidence/interpreted.stdout"
+          sha256sum --check "$evidence/image.sha256" > "$evidence/image-recheck.log"
+          sha256sum --check "$evidence/source.sha256" > "$evidence/source-recheck.log"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          git diff --quiet HEAD --
+          git diff --cached --quiet HEAD --
+          stage=pass
+          printf '%s\n' 'PASS_EXACT_SOURCE_BUILT_M3JDK21_INSTALLED_HISTOGRAM checks=621311 modes=2' | tee "$evidence/status.txt"
+      - name: Retain installed acceptance or failed-stage evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: m3-statehist-installed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m3-statehist-installed/
+          if-no-files-found: ignore
+          retention-days: 14
