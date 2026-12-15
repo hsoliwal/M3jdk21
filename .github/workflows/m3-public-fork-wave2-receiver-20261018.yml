@@ -12,6 +12,8 @@ name: M3 Public Fork Wave2 Java21 Recipe Proof
 #         - '.github/workflows/m3-public-fork-wave2-receiver-20261018.yml'
 #         - 'm3/collections/qualification/**'
 #         - 'm3/collections/src/**'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java'
 #     push:
 #       branches:
 #         - 'work/apply-m3-public-recipe-wave2-20261018'
@@ -68,14 +70,9 @@ jobs:
           java -cp "$cp" jdk.internal.m3.M3SdkSortedContractRecipe --selftest
           java -cp "$cp" jdk.internal.m3.M3LongDirectAddressKernelRecipe --selftest
           java -cp "$cp" jdk.internal.m3.M3CollectionSdkNamesRecipe --selftest
-      - name: Apply only the already-exact bitmap plan and prove fixed point
+      - name: Replay exact historical bitmap fixed point and verify current receiving custody
         shell: bash
         run: |
           set -euo pipefail
           cp="/tmp/m3-wave2-recipe-classes:m3/collections/qualification/m3-counted-sdk-20261017/recipe/src/main/resources:m3/collections/qualification/m3-generic-object-list-20261017/recipe/src/main/resources:m3/collections/qualification/m3-long-bitmap-algebra-20261017/recipe/src/main/resources:m3/collections/qualification/m3-sdk-provider-names-20261017/recipe/src/main/resources:m3/collections/qualification/m3-linked-list-live-mask-20261017/recipe/src/main/resources:m3/collections/qualification/sdk-bulk-capture-20261017/recipe/src/main/resources:m3/collections/qualification/sdk-mask-bounded-current-20261017/recipe/src/main/resources:m3/collections/qualification/m3-sdk-families-20261017/recipe-v3/src/main/resources:m3/collections/qualification/m3-long-direct-address-kernel-20261017/recipe/src/main/resources:m3/collections/qualification/m3-sdk-families-20261017/recipe/src/main/resources"
-          root="$GITHUB_WORKSPACE"
-          java -cp "$cp" jdk.internal.m3.M3LongBitmapFilterPlanRecipe --check "$root"
-          java -cp "$cp" jdk.internal.m3.M3LongBitmapFilterPlanRecipe --apply "$root"
-          java -cp "$cp" jdk.internal.m3.M3LongBitmapFilterPlanRecipe --check "$root"
-          git diff --exit-code -- m3/collections/src m3/collections/interop
-          test -z "$(git status --porcelain --untracked-files=all -- m3/collections/src m3/collections/interop)"
+          bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh history "$cp"

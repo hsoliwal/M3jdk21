@@ -11,6 +11,17 @@ name: M3 long bitmap algebra Java/JNI receiver
 #         - 'test/jdk/jdk/m3/collections/M3LongBitmapFilterPlanSelfTest.java'
 #         - 'm3/collections/qualification/m3-long-bitmap-algebra-20261017/**'
 #         - '.github/workflows/m3-long-bitmap-algebra-20261017.yml'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapStateWindowTest.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java'
+#         - 'src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c'
 #     workflow_dispatch:
 on:
   workflow_dispatch:
@@ -27,35 +38,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Exact source-sealed recipe verification
+      - name: Exact historical source-sealed recipe and current receiving custody
         run: |
-          set -eu
+          set -euo pipefail
           RECIPE=m3/collections/qualification/m3-long-bitmap-algebra-20261017/recipe
           mvn -B -ntp -f "$RECIPE/pom.xml" verify
-          java -cp "$RECIPE/target/classes" jdk.internal.m3.M3LongBitmapFilterPlanRecipe --check .
+          bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh history "$RECIPE/target/classes"
+      - name: Real current selected-source Java/JNI parity, ownership and UBSan
+        run: |
+          set -euo pipefail
+          bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh runtime
       - name: Owning collection Maven tests
         run: |
           mvn -B -ntp -f m3/arrays/pom.xml -Pnative-linux -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" test
-      - name: Real selected-source Java/JNI parity and UBSan
-        run: |
-          set -eu
-          CLASSES="$RUNNER_TEMP/m3-bitmap-algebra/classes"
-          NATIVE="$RUNNER_TEMP/m3-bitmap-algebra/native"
-          mkdir -p "$CLASSES" "$NATIVE"
-          PKG=src/jdk.m3.collections/share/classes/jdk/m3/collections
-          javac --release 21 -proc:none -Xlint:all -Werror -d "$CLASSES" \
-            "$PKG/M3LongIterator.java" \
-            "$PKG/M3LongCollection.java" \
-            "$PKG/M3IndexMaskCompactor.java" \
-            "$PKG/M3LongIndexProjection.java" \
-            "$PKG/M3LongBitmapFilterPlan.java" \
-            test/jdk/jdk/m3/collections/M3LongBitmapFilterPlanSelfTest.java
-          java -cp "$CLASSES" jdk.m3.collections.M3LongBitmapFilterPlanSelfTest
-          cc -std=c17 -fPIC -shared -O1 -g -Wall -Wextra -Werror \
-            -fsanitize=undefined -fno-sanitize-recover=all \
-            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
-            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
-            -o "$NATIVE/libm3_collections_mask.so"
-          java -Xcheck:jni -Djava.library.path="$NATIVE" -cp "$CLASSES" \
-            jdk.m3.collections.M3LongBitmapFilterPlanSelfTest

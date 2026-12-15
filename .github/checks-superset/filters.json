@@ -4980,7 +4980,18 @@
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongBitmapFilterPlan.java",
      "test/jdk/jdk/m3/collections/M3LongBitmapFilterPlanSelfTest.java",
      "m3/collections/qualification/m3-long-bitmap-algebra-20261017/**",
-     ".github/workflows/m3-long-bitmap-algebra-20261017.yml"
+     ".github/workflows/m3-long-bitmap-algebra-20261017.yml",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
+     "test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java",
+     "test/jdk/jdk/m3/collections/LongBitmapStateWindowTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java",
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c"
     ]
    },
    "workflow_dispatch": {
@@ -5300,7 +5311,9 @@
      "m3/docs/m3-public-fork-wave2-20261018.md",
      ".github/workflows/m3-public-fork-wave2-receiver-20261018.yml",
      "m3/collections/qualification/**",
-     "m3/collections/src/**"
+     "m3/collections/src/**",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
+     "test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java"
     ]
    },
    "push": {
