@@ -137,3 +137,40 @@ jobs:
           python -I -S -B "$M3_Q/verify.py"
           M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
           git diff --exit-code
+
+  current-queue-projection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            src/jdk.m3.collections/share/classes/jdk/m3/collections
+            src/jdk.m3.collections/share/native/libm3collections/collections
+            .github/workflows
+      - uses: actions/checkout@v4
+        with:
+          ref: 64bff99374862f0231b08e397f49fe76440b3c0c
+          path: historical-queue-packet
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            .github/workflows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Qualify current queue and mask owners against the immutable oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-current"
+          mkdir -p "$M3_TASK_OUT"
+          M3_PROVIDER="$M3_TASK_OUT/guava-33.4.8-jre.jar"
+          curl --fail --location --silent --show-error --output "$M3_PROVIDER" https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar
+          python -I -S -B m3/collections/qualification/owned-guava-evicting-queue-20261018/current_projection.py --root "$GITHUB_WORKSPACE" --historical "$GITHUB_WORKSPACE/historical-queue-packet" --provider "$M3_PROVIDER" --out "$M3_TASK_OUT/current"
+          git diff --exit-code
