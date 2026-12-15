@@ -377,7 +377,10 @@ outside the source tree. It executes the complete default `m3/pom.xml` reactor
 with `clean verify`, offline dependencies, tests enabled and Maven build-cache
 reuse disabled. It accepts no module-selection, profile or arbitrary-goal options.
 Repository Maven CLI/JVM configuration and ambient Maven/JVM options require
-separate review; they cannot silently narrow the product gate. The Maven toolchain output,
+separate review; they cannot silently narrow the product gate. The control-reactor
+workflow opts out of setup-java's automatic ambient `MAVEN_ARGS=-ntp`; the fixed
+producer command already supplies `-ntp`, and the producer still refuses all
+nonempty ambient Maven/JVM options. The Maven toolchain output,
 source identities, inspected POM hashes, exact command, exit status and raw build
 log are retained. A timeout terminates the Maven process group. Source changes
 before or during execution refuse a passing receipt.
@@ -405,7 +408,10 @@ recipe. The producer explicitly reports HOLD while executable candidates remain
 in the existing legacy recipe roots or a declared POM closure contains recipe or
 external Synexia build dependencies. Unresolved coordinates, local-parent identity
 mismatches, external parents and skip configurations also require review. It
-preserves all modules and profiles. Resolve the
+preserves all modules and profiles. On a legacy-root HOLD, the producer also
+emits `recipe-migration-blockers.json`, listing every blocking candidate with its
+exact source commit, tree, path, Git object and mode. This hash-bound inventory
+is a migration work queue, not execution authority or a release receipt. Resolve the
 source custody and affected consumers through the existing Synexia recipe before
 rerunning this producer; do not remove modules simply to obtain PASS.
 
