@@ -114,4 +114,3 @@ java -Xcheck:jni -Djava.library.path="$CURRENT/native" -cp "$CURRENT/classes" "$
   | tee "$CURRENT/native-indexed.log"
 grep -Eq '^M3_INDEXED_NATIVE_HISTOGRAM_PASS checks=[1-9][0-9]*$' "$CURRENT/native-indexed.log"
 printf '%s\n' 'BOUNDED_JAVA21_C17_JNI_PASS historical=true current=true'
-
