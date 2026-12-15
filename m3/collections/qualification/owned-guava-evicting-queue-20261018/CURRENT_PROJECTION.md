@@ -39,3 +39,9 @@ mask-owner blobs before failing strict `javac`: `IndexMaskCompactor` now exposes
 `firstEqualBits(PrimitiveKind, ...)`. Include and bind the real same-package
 `PrimitiveKind.java` source in the selected compile, not a stub or a relaxed lint
 rule. Runtime qualification remains pending the next hosted run.
+
+The bitmap receiver's actual hosted `javac` diagnostic subsequently established
+the next same-package dependency: `PrimitiveKind.java:347/348` calls
+`DenseHash.mix(int/long)`. The real `DenseHash.java` has no non-JDK dependencies.
+This receiver now binds all three current mask-related source files and compiles
+them together with strict lint; no replacement class or stub is introduced.
