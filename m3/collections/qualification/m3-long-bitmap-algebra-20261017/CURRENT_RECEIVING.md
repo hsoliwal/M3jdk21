@@ -36,3 +36,13 @@ hide that result.
 
 This is a source-receiving repair, not a claim that the full M3JDK21 builds.
 Hosted execution is required to qualify the new gate.
+
+## Hosted follow-up
+
+The Wave2 Java 21 historical fixed-point job passed. The bitmap receiver's
+isolated current compile exposed two `cannot find symbol` diagnostics at
+`PrimitiveKind.java:347/348`: the owner calls `DenseHash.mix(int/long)`.
+The real same-package `DenseHash.java` has no non-JDK dependencies. Include
+it in the selected Java 21 source closure and its PR trigger, while preserving
+strict compiler and JNI/UBSan flags. Current runtime qualification remains
+pending.

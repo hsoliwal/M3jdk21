@@ -95,7 +95,7 @@ runtime() {
     mkdir -p "$classes" "$native" "$empty"
     javac --release 21 -proc:none -Xlint:all -Werror -d "$classes" \
         "$pkg/LongIterator.java" "$pkg/LongCollection.java" \
-        "$pkg/PrimitiveKind.java" "$pkg/IndexMaskCompactor.java" \
+        "$pkg/DenseHash.java" "$pkg/PrimitiveKind.java" "$pkg/IndexMaskCompactor.java" \
         "$pkg/LongAddressKernel.java" "$pkg/IndexPathMasks.java" \
         "$pkg/LongIndexProjection.java" "$OWNER" "$ORACLE" \
         "$tests/LongBitmapStateWindowTest.java" \
