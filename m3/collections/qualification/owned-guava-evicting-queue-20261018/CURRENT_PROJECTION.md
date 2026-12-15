@@ -19,7 +19,8 @@ the current queue owner and current JDK mask owner, including required real
 JNI, original complete protocol/surface/projection comparisons and the
 serialization regression. Independent compiler and runtime tasks run in a
 bounded pool of up to four workers; every task must return success. The
-current source and native blob IDs and current commit are printed in the log.
+current source (including the public mask owner's `PrimitiveKind` dependency)
+and native blob IDs and current commit are printed in the log.
 The original provider comparison, regression counts, and all 180 source
 bindings remain unchanged.
 
@@ -29,3 +30,12 @@ module, or recipe receiving jobs. Those jobs still require their own
 relocation convergence. It does not claim the entire collections module or
 full M3JDK21 build has passed. Hosted execution is required before claiming
 this successor passes.
+
+## Hosted follow-up
+
+The first successor job verified the historical packet (`source_custody: PASS`,
+180 rows, exact provider), the five owner naming edits and the relocated current
+mask-owner blobs before failing strict `javac`: `IndexMaskCompactor` now exposes
+`firstEqualBits(PrimitiveKind, ...)`. Include and bind the real same-package
+`PrimitiveKind.java` source in the selected compile, not a stub or a relaxed lint
+rule. Runtime qualification remains pending the next hosted run.

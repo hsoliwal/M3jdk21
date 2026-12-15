@@ -19,6 +19,7 @@ QUEUE = Path("m3/collections/implementations/guava-evicting-queue/src/main/java"
 OLD_OWNER = QUEUE / "com/m3/collections/guava/M3EvictingQueue.java"
 OWNER = QUEUE / "jdk/m3/collections/guava/M3EvictingQueue.java"
 CORE = Path("src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java")
+CORE_KIND = CORE.with_name("PrimitiveKind.java")
 NATIVE = Path("src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c")
 PROTOCOL = "GuavaEvictingQueueProtocolProof"
 SURFACE = "GuavaEvictingQueuePublicSurfaceProof"
@@ -91,7 +92,7 @@ def main():
     run([sys.executable, "-I", "-S", "-B", historical / Q / "verify.py",
          "--root", historical, "--jar", provider], historical, env)
 
-    bindings = {str(path): checked_blob(root, path) for path in (OWNER, CORE, NATIVE)}
+    bindings = {str(path): checked_blob(root, path) for path in (OWNER, CORE_KIND, CORE, NATIVE)}
     print(json.dumps({"historicalCommit": HISTORICAL_COMMIT,
                       "currentCommit": git(root, "rev-parse", "HEAD"),
                       "currentOwnerBlobs": bindings}, sort_keys=True), flush=True)
@@ -119,7 +120,7 @@ def main():
     java_home = Path(env["JAVA_HOME"])
     lib = dirs["native"] / "libm3_collections_mask.so"
     parallel([
-        (javac + ["-d", dirs["core"], root / CORE], None),
+        (javac + ["-d", dirs["core"], root / CORE_KIND, root / CORE], None),
         (javac + ["-d", dirs["classes"], root / OWNER], None),
         (["gcc", "-std=c17", "-O2", "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared",
           "-I" + str(java_home / "include"), "-I" + str(java_home / "include/linux"),
