@@ -28,22 +28,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 64bff99374862f0231b08e397f49fe76440b3c0c
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/collections
-            src/jdk.m3.collections/share
-            test/jdk/jdk/m3/collections
-            test/jdk/jdk/internal/m3/collections
             .github/workflows
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Verify exact provider and run frozen owned/public-surface/primitive JNI protocols
+      - name: Historical replay - Verify exact provider and run frozen owned/public-surface/primitive JNI protocols
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "64bff99374862f0231b08e397f49fe76440b3c0c"
+          test "$(git rev-parse HEAD:m3/collections/qualification/owned-guava-evicting-queue-20261018/source-bindings.json)" = "77822b16ff281f009cce61ada9bda8ebdf4608dd"
           M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue"
           mkdir -p "$M3_TASK_OUT/core" "$M3_TASK_OUT/classes" "$M3_TASK_OUT/proofs" "$M3_TASK_OUT/native" "$M3_TASK_OUT/tmp"
           export TMPDIR="$M3_TASK_OUT/tmp" TEMP="$M3_TASK_OUT/tmp" TMP="$M3_TASK_OUT/tmp"
@@ -52,46 +52,47 @@ jobs:
           curl --fail --location --silent --show-error --output "$M3_PROVIDER" https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar
           M3_Q="m3/collections/qualification/owned-guava-evicting-queue-20261018"
           python -I -S -B "$M3_Q/verify.py" --jar "$M3_PROVIDER"
-          find m3/collections/src/main/java src/jdk.m3.collections/share/classes/jdk/m3/collections src/jdk.m3.collections/share/classes/jdk/internal/m3/collections -name '*.java' | sort > "$M3_TASK_OUT/core.args"
+          find m3/collections/src/main/java -name '*.java' | sort > "$M3_TASK_OUT/core.args"
           javac -J-Djava.io.tmpdir="$M3_TASK_OUT/tmp" --release 21 -g -proc:none -Xlint:all,-module -Werror -d "$M3_TASK_OUT/core" @"$M3_TASK_OUT/core.args"
-          javac -J-Djava.io.tmpdir="$M3_TASK_OUT/tmp" --release 21 -g -proc:none -Xlint:all -Werror -d "$M3_TASK_OUT/classes" m3/collections/implementations/guava-evicting-queue/src/main/java/jdk/m3/collections/guava/M3EvictingQueue.java
+          javac -J-Djava.io.tmpdir="$M3_TASK_OUT/tmp" --release 21 -g -proc:none -Xlint:all -Werror -d "$M3_TASK_OUT/classes" m3/collections/implementations/guava-evicting-queue/src/main/java/com/m3/collections/guava/M3EvictingQueue.java
           javac -J-Djava.io.tmpdir="$M3_TASK_OUT/tmp" --release 21 -g -proc:none -Xlint:all,-module -Werror -cp "$M3_TASK_OUT/core" -d "$M3_TASK_OUT/proofs" "$M3_Q/GuavaEvictingQueueProtocolProof.java" "$M3_Q/GuavaEvictingQueuePublicSurfaceProof.java" "$M3_Q/GuavaEvictingQueueMaskProjectionProof.java" "$M3_Q/GuavaEvictingQueueSerializationProof.java"
-          gcc -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c -o "$M3_TASK_OUT/native/libm3_collections_mask.so"
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" m3/collections/src/main/native/collections/m3_index_mask_compactor.c -o "$M3_TASK_OUT/native/libm3_collections_mask.so"
           M3_PROVIDER_CP="$M3_TASK_OUT/proofs:$M3_TASK_OUT/core:$M3_PROVIDER"
           M3_OWNED_CP="$M3_TASK_OUT/proofs:$M3_TASK_OUT/core:$M3_TASK_OUT/classes"
           java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_PROVIDER_CP" GuavaEvictingQueueProtocolProof com.google.common.collect.EvictingQueue > "$M3_TASK_OUT/provider-protocol.json"
-          java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_OWNED_CP" GuavaEvictingQueueProtocolProof jdk.m3.collections.guava.M3EvictingQueue > "$M3_TASK_OUT/owned-protocol.json"
+          java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_OWNED_CP" GuavaEvictingQueueProtocolProof com.m3.collections.guava.M3EvictingQueue > "$M3_TASK_OUT/owned-protocol.json"
           java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -cp "$M3_TASK_OUT/proofs:$M3_TASK_OUT/classes:$M3_PROVIDER" GuavaEvictingQueuePublicSurfaceProof > "$M3_TASK_OUT/surface.json"
           java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_PROVIDER_CP" GuavaEvictingQueueMaskProjectionProof com.google.common.collect.EvictingQueue java > "$M3_TASK_OUT/provider-projection.json"
-          java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_OWNED_CP" GuavaEvictingQueueMaskProjectionProof jdk.m3.collections.guava.M3EvictingQueue java > "$M3_TASK_OUT/owned-projection-java.json"
-          java -Xmx512m -XX:-UsePerfData -Xcheck:jni -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/native" -cp "$M3_OWNED_CP" GuavaEvictingQueueMaskProjectionProof jdk.m3.collections.guava.M3EvictingQueue native > "$M3_TASK_OUT/owned-projection-native.json"
-          java -Xmx256m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -cp "$M3_OWNED_CP" GuavaEvictingQueueSerializationProof jdk.m3.collections.guava.M3EvictingQueue > "$M3_TASK_OUT/owned-serialization.jsonl"
+          java -Xmx512m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/absent" -cp "$M3_OWNED_CP" GuavaEvictingQueueMaskProjectionProof com.m3.collections.guava.M3EvictingQueue java > "$M3_TASK_OUT/owned-projection-java.json"
+          java -Xmx512m -XX:-UsePerfData -Xcheck:jni -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -Djava.library.path="$M3_TASK_OUT/native" -cp "$M3_OWNED_CP" GuavaEvictingQueueMaskProjectionProof com.m3.collections.guava.M3EvictingQueue native > "$M3_TASK_OUT/owned-projection-native.json"
+          java -Xmx256m -XX:-UsePerfData -Djava.io.tmpdir="$M3_TASK_OUT/tmp" -cp "$M3_OWNED_CP" GuavaEvictingQueueSerializationProof com.m3.collections.guava.M3EvictingQueue > "$M3_TASK_OUT/owned-serialization.jsonl"
           python -I -S -B "$M3_Q/compare.py" "$M3_TASK_OUT"
           python -I -S -B "$M3_Q/verify.py" --jar "$M3_PROVIDER"
           M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
           git diff --exit-code
+
   receiving:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 64bff99374862f0231b08e397f49fe76440b3c0c
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/collections
-            src/jdk.m3.collections/share
-            test/jdk/jdk/m3/collections
-            test/jdk/jdk/internal/m3/collections
             .github/workflows
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Run exact receiving Maven host
+      - name: Historical replay - Run exact receiving Maven host
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "64bff99374862f0231b08e397f49fe76440b3c0c"
+          test "$(git rev-parse HEAD:m3/collections/qualification/owned-guava-evicting-queue-20261018/source-bindings.json)" = "77822b16ff281f009cce61ada9bda8ebdf4608dd"
           M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-receiving"
           mkdir -p "$M3_TASK_OUT/tmp" "$M3_TASK_OUT/m2"
           export TMPDIR="$M3_TASK_OUT/tmp" TEMP="$M3_TASK_OUT/tmp" TMP="$M3_TASK_OUT/tmp"
@@ -103,28 +104,29 @@ jobs:
           python -I -S -B "$M3_Q/verify.py"
           M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
           git diff --exit-code
+
   module:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 64bff99374862f0231b08e397f49fe76440b3c0c
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/collections
-            src/jdk.m3.collections/share
-            test/jdk/jdk/m3/collections
-            test/jdk/jdk/internal/m3/collections
             .github/workflows
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Package standalone JDK-only owned module with retained licenses
+      - name: Historical replay - Package standalone JDK-only owned module with retained licenses
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "64bff99374862f0231b08e397f49fe76440b3c0c"
+          test "$(git rev-parse HEAD:m3/collections/qualification/owned-guava-evicting-queue-20261018/source-bindings.json)" = "77822b16ff281f009cce61ada9bda8ebdf4608dd"
           M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-module"
           mkdir -p "$M3_TASK_OUT/tmp" "$M3_TASK_OUT/m2"
           export TMPDIR="$M3_TASK_OUT/tmp" TEMP="$M3_TASK_OUT/tmp" TMP="$M3_TASK_OUT/tmp"
@@ -135,5 +137,122 @@ jobs:
           mvn -B -ntp -f m3/collections/implementations/guava-evicting-queue/pom.xml -Dmaven.repo.local="$M3_TASK_OUT/m2" -Dm3.module.output="$M3_TASK_OUT/target" package
           python -I -S -B "$M3_Q/verify_module.py" "$M3_TASK_OUT/target/m3-owned-guava-evicting-queue-0.1.0-SNAPSHOT.jar"
           python -I -S -B "$M3_Q/verify.py"
+          M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
+          git diff --exit-code
+
+  current-queue-projection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            src/jdk.m3.collections/share/classes/jdk/m3/collections
+            src/jdk.m3.collections/share/native/libm3collections/collections
+            .github/workflows
+      - uses: actions/checkout@v4
+        with:
+          ref: 64bff99374862f0231b08e397f49fe76440b3c0c
+          path: historical-queue-packet
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            .github/workflows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Qualify current queue and mask owners against the immutable oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-current"
+          mkdir -p "$M3_TASK_OUT"
+          M3_PROVIDER="$M3_TASK_OUT/guava-33.4.8-jre.jar"
+          curl --fail --location --silent --show-error --output "$M3_PROVIDER" https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar
+          python -I -S -B m3/collections/qualification/owned-guava-evicting-queue-20261018/verify.py --current-projection --root "$GITHUB_WORKSPACE" --historical "$GITHUB_WORKSPACE/historical-queue-packet" --provider "$M3_PROVIDER" --out "$M3_TASK_OUT/current"
+          git diff --exit-code
+
+  current-receiving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            .github/workflows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Qualify live owner recipe postimage and canonical receiving engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-current-receiving"
+          mkdir -p "$M3_TASK_OUT/tmp" "$M3_TASK_OUT/m2"
+          export TMPDIR="$M3_TASK_OUT/tmp" TEMP="$M3_TASK_OUT/tmp" TMP="$M3_TASK_OUT/tmp"
+          export MAVEN_OPTS="-Xmx512m -XX:-UsePerfData -Djava.io.tmpdir=$M3_TASK_OUT/tmp"
+          python -I -S -B -c 'import os,shutil; assert shutil.disk_usage(os.environ["TMPDIR"]).free >= 8*1024**3+512*1024**2'
+          M3_R="m3/collections/recipe/owned-guava-evicting-queue-20261018"
+          M3_OWNER="m3/collections/implementations/guava-evicting-queue/src/main/java/jdk/m3/collections/guava/M3EvictingQueue.java"
+          M3_RES="$M3_R/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/owned-guava-evicting-queue"
+          verify_current_receiving() {
+            cmp "$M3_OWNER" "$M3_RES/M3EvictingQueue.java.txt"
+            read -r engine_path engine_blob engine_sha engine_bytes < "$M3_RES/engine-receipt.tsv"
+            test "$(git hash-object --no-filters "$M3_R/$engine_path")" = "$engine_blob"
+            printf '%s  %s\n' "$engine_sha" "$M3_R/$engine_path" | sha256sum --check --status
+            test "$(wc -c < "$M3_R/$engine_path")" -eq "$engine_bytes"
+          }
+          verify_current_receiving
+          mvn -B -ntp -f "$M3_R/pom.xml" -Dmaven.repo.local="$M3_TASK_OUT/m2" -Dm3.recipe.output="$M3_TASK_OUT/target" test
+          verify_current_receiving
+          M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
+          git diff --exit-code
+
+  current-module:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            .github/workflows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Package live Java21 standalone owner and verify original license custody
+        shell: bash
+        run: |
+          set -euo pipefail
+          M3_TASK_OUT="$RUNNER_TEMP/m3-guava-evicting-queue-current-module"
+          mkdir -p "$M3_TASK_OUT/tmp" "$M3_TASK_OUT/m2"
+          export TMPDIR="$M3_TASK_OUT/tmp" TEMP="$M3_TASK_OUT/tmp" TMP="$M3_TASK_OUT/tmp"
+          export MAVEN_OPTS="-Xmx512m -XX:-UsePerfData -Djava.io.tmpdir=$M3_TASK_OUT/tmp"
+          python -I -S -B -c 'import os,shutil; assert shutil.disk_usage(os.environ["TMPDIR"]).free >= 8*1024**3+512*1024**2'
+          M3_Q="m3/collections/qualification/owned-guava-evicting-queue-20261018"
+          M3_M="m3/collections/implementations/guava-evicting-queue"
+          verify_original_licenses() {
+            sha256sum --check <<'LICENSE_SHA256'
+          cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  m3/collections/implementations/guava-evicting-queue/LICENSE.txt
+          bdd8b7d5699e3720277bf2d2b521a2d7cf265815378b6c2e095cbc72d5b0e981  m3/collections/implementations/guava-evicting-queue/NOTICE.txt
+          60bef975f162dcacf13ac38f3e68ba247511ab3a99eba465757cbbec2c457663  m3/collections/implementations/guava-evicting-queue/THIRD_PARTY_NOTICES.md
+          LICENSE_SHA256
+          }
+          verify_original_licenses
+          mvn -B -ntp -f "$M3_M/pom.xml" -Dmaven.repo.local="$M3_TASK_OUT/m2" -Dm3.module.output="$M3_TASK_OUT/target" package
+          python -I -S -B "$M3_Q/verify_module.py" "$M3_TASK_OUT/target/m3-owned-guava-evicting-queue-0.1.0-SNAPSHOT.jar"
+          verify_original_licenses
           M3_BUDGET_OUT="$M3_TASK_OUT" python -I -S -B -c 'import os,shutil; from pathlib import Path; p=Path(os.environ["M3_BUDGET_OUT"]); assert sum(f.stat().st_size for f in p.rglob("*") if f.is_file())<=512*1024**2; assert shutil.disk_usage(p).free>=8*1024**3'
           git diff --exit-code
