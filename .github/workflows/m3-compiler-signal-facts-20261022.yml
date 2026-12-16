@@ -79,8 +79,8 @@ jobs:
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_signal_order_jni.c \
             -o "$out/native/libm3signalorder.so"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrderNative.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrder.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrderNative.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrder.java \
             m3/collections/signal-codegen/src/main/java/jdk/m3/collections/sortable/M3CompilerFacts.java \
             m3/collections/signal-codegen/qualification/m3-compiler-signal-facts-20261022/M3CompilerFactsJniProof.java
           java -Xcheck:jni -Dm3.collections.signal.native=true \

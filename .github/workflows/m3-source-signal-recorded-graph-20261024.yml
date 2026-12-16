@@ -37,15 +37,15 @@ jobs:
           out="$RUNNER_TEMP/m3-recorded-binding"
           mkdir -p "$out/classes" "$out/plugin/META-INF/services" "$out/fixture-classes" "$out/demo"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java \
-            test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java \
+            test/jdk/jdk/m3/collections/SourceSignalQualityFactorySelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
       - name: Execute original javac M3SourceSignals plugin and parse real S/T/E evidence
         shell: bash
         run: |
@@ -67,8 +67,8 @@ jobs:
             "-Xplugin:M3SourceSignals out=$out/facts.tsv include=all" \
             -d "$out/fixture-classes" "$out/demo/Example.java"
           test -s "$out/facts.tsv"
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest "$out/facts.tsv"
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest "$out/facts.tsv"
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest "$out/facts.tsv"
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest "$out/facts.tsv"
   original-owning-junit:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -92,4 +92,4 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SourceSignalQualityFactoryTest test
+            -Dtest=SourceSignalQualityFactoryTest test

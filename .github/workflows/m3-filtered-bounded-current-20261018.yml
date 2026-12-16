@@ -202,4 +202,4 @@ jobs:
           test -s "$ARRAYS_JAR"
           jar --describe-module --file "$ARRAYS_JAR" | grep -q '^jdk.m3.arrays'
       - name: Original owning Maven JUnit gate (must be green before promotion)
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3BoundedFilteredNavigationTest,M3FilteredNavigationReconciliationTest test
+        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=BoundedFilteredNavigationTest,M3FilteredNavigationReconciliationTest test

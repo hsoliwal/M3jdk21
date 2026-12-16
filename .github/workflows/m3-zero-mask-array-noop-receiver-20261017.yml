@@ -99,17 +99,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3ZeroMaskArrayFastPathTest,M3LongArrayListTest,M3IndexMaskCompactorTest \
+            -Dtest=ZeroMaskArrayFastPathTest,LongArrayListTest,IndexMaskCompactorTest \
             test
-          for name in M3ZeroMaskArrayFastPathTest M3LongArrayListTest M3IndexMaskCompactorTest; do
+          for name in ZeroMaskArrayFastPathTest LongArrayListTest IndexMaskCompactorTest; do
             REPORT="m3/collections/target/surefire-reports/jdk.m3.collections.${name}.txt"
             test -s "$REPORT"
             grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' "$REPORT"
           done
           java -ea -Xmx384m \
             -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3StateMaskArraysSelfTest
+            jdk.m3.collections.StateMaskArraysSelfTest
   inherited-native-c17-jni:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -125,14 +126,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests test-compile
           B="$(mktemp -d)"
           trap 'rm -rf "$B"' EXIT
           javac --release 21 -proc:none -Xlint:all -Werror -h "$B" -d "$B" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java
-          test -s "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
-          grep -Fq Java_jdk_m3_collections_M3IndexMaskCompactor_selectNative \
-            "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java
+          test -s "$B/jdk_m3_collections_IndexMaskCompactor.h"
+          grep -Fq Java_jdk_m3_collections_IndexMaskCompactor_selectNative \
+            "$B/jdk_m3_collections_IndexMaskCompactor.h"
           gcc -std=c17 -O2 -fPIC -shared -Wall -Wextra -Werror -pedantic \
             -fsanitize=undefined -fno-sanitize-recover=undefined \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
@@ -141,4 +145,4 @@ jobs:
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" \
               -cp m3/collections/target/classes:m3/collections/target/test-classes \
-              jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+              jdk.m3.collections.IndexMaskCompactorSelfTest --native

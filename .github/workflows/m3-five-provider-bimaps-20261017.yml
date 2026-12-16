@@ -51,7 +51,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Compile/install actual M3 core
-        run: mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
       - name: Compile with Guava 33.4.8-jre, Apache 4.5.0, Eclipse 11.1.0 and Spring 6.2.0 real jars
         run: mvn -B -ntp -f m3/collections/interop/pom.xml clean verify
       - name: Exercise retained bounded C17/JNI primitive mask backend
@@ -59,12 +61,26 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/m3-bimap/classes" "$RUNNER_TEMP/m3-bimap/native"
           javac --release 21 -Xlint:all -Werror -d "$RUNNER_TEMP/m3-bimap/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedLongList.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PrimitiveBits.java \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared -O1 -g \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$RUNNER_TEMP/m3-bimap/native/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$RUNNER_TEMP/m3-bimap/native" \
-            -cp "$RUNNER_TEMP/m3-bimap/classes" jdk.m3.collections.M3IndexMaskCompactorSelfTest
+            -cp "$RUNNER_TEMP/m3-bimap/classes" jdk.m3.collections.IndexMaskCompactorSelfTest

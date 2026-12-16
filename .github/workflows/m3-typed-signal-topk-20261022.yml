@@ -69,7 +69,7 @@ jobs:
       - name: Owning M3JDK21 collection JUnit suites
         run: >
           mvn -B -ntp -f m3/collections/pom.xml
-          -Dtest=M3SignalTopKTest,M3SignalColumnsTest,M3SignalDimensionsTest
+          -Dtest=SignalTopKTest,SignalColumnsTest,SignalDimensionsTest
           test
 
   portable-qualified-junit:
@@ -92,7 +92,7 @@ jobs:
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp \
             -f m3/collections/qualification/typed-signal-topk-20261022/pom.xml \
-            -Dtest=M3SignalTopKTest,M3SignalColumnsTest test
+            -Dtest=SignalTopKTest,SignalColumnsTest test
       - name: Scope limitation
         run: |
           echo "ALTERNATE_JUNIT: ordinary test-only JUnit 5.11.4 for original sources."

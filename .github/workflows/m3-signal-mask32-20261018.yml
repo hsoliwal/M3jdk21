@@ -56,4 +56,6 @@ jobs:
           java-version: '21'
       - name: MAT collections JUnit and source compilation
         shell: bash
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3SignalMask32Test test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=SignalMask32Test test

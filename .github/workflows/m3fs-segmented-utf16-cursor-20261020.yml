@@ -61,5 +61,8 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y cmake libsqlite3-dev
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/file/pom.xml -DskipTests install
           mvn -B -ntp -f m3/fs/pom.xml \
             -Dtest=M3SegmentedUtf16FsTest,M3FsSegmentedCursorTest test

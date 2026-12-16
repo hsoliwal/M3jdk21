@@ -34,15 +34,17 @@ jobs:
         run: |
           mkdir -p build/statehist
           javac --release 21 -Xlint:all -Werror -proc:none -d build/statehist \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskHistogram.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            test/jdk/jdk/m3/collections/M3StateMaskAdaptiveCountContract.java
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            test/jdk/jdk/m3/collections/StateMaskAdaptiveCountContract.java
       - name: Real array offset bit mask and native availability oracle
         run: |
           java -ea -Xcheck:jni -cp build/statehist \
-            jdk.m3.collections.M3StateMaskAdaptiveCountContract
+            jdk.m3.collections.StateMaskAdaptiveCountContract
       - name: Interpreter oracle
         run: |
           java -Xint -ea -cp build/statehist \
-            jdk.m3.collections.M3StateMaskAdaptiveCountContract
+            jdk.m3.collections.StateMaskAdaptiveCountContract

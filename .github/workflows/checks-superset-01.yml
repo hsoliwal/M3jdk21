@@ -2820,6 +2820,12 @@ jobs:
           javac --release 21 -Xlint:all -Werror -d build/m3-build-state \
             src/java.base/share/classes/jdk/m3/db/Artifact.java \
             src/java.base/share/classes/jdk/m3/db/M3DB.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticCodec.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticEdge.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticFingerprint.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticIndex.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticKind.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticNode.java \
             src/java.base/share/classes/jdk/m3/db/BuildState.java \
             test/jdk/jdk/m3/db/BuildStateContract.java
           java -cp build/m3-build-state jdk.m3.db.BuildStateContract

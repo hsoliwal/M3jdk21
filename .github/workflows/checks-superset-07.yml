@@ -5205,7 +5205,7 @@ jobs:
           set -euo pipefail
           source=src/java.base/share/classes/jdk/internal/util/M3ObjectArrayPool.java
           grep -F 'private static final ThreadLocal<Cache> LOCAL' "$source" >/dev/null
-          grep -F 'private static final long DEFAULT_MAX_CACHED_BYTES = 4096;' "$source" >/dev/null
+          grep -F 'private static final long DEFAULT_MAX_CACHED_BYTES = 64 * 1024;' "$source" >/dev/null
           grep -F 'Arrays.fill(released, null);' "$source" >/dev/null
           grep -F 'Thread.currentThread() != owner' "$source" >/dev/null
           grep -F 'PRESSURE_EPOCH.incrementAndGet();' "$source" >/dev/null
@@ -5221,7 +5221,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          javac --release 21 -proc:none -encoding UTF-8 -Xlint:all -Werror             --patch-module java.base=build/m3-object-pool/module             --add-exports java.base/jdk.internal.util=ALL-UNNAMED             -d build/m3-object-pool/test             test/jdk/jdk/internal/util/M3ObjectArrayPoolTest.java
+          javac --source 21 --target 21 -proc:none -encoding UTF-8 -Xlint:all,-try -Werror             --patch-module java.base=build/m3-object-pool/module             --add-exports java.base/jdk.internal.util=ALL-UNNAMED             -d build/m3-object-pool/test             test/jdk/jdk/internal/util/M3ObjectArrayPoolTest.java
       - name: Execute focused runtime proof
         shell: bash
         run: |

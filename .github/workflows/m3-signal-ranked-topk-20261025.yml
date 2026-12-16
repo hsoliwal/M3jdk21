@@ -40,22 +40,23 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-ranked-topk"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java \
-            test/jdk/jdk/m3/collections/M3SignalRankedQuerySelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalRankedQuerySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalRankedQuerySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java \
+            test/jdk/jdk/m3/collections/SignalRankedQuerySelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalRankedQuerySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalRankedQuerySelfTest
 
   original-owning-junit:
     runs-on: ubuntu-24.04
@@ -80,10 +81,10 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalRankedQueryTest,M3SignalTopKTest,M3SignalBooleanQueryTest,M3SignalViewportWindowTest,M3SignalExecutionPressureTest test
+            -Dtest=SignalRankedQueryTest,SignalTopKTest,SignalBooleanQueryTest,SignalViewportWindowTest,SignalExecutionPressureTest test
       - name: Repeat original ranked proof in interpreted mode
         shell: bash
         run: |
           set -euo pipefail
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalRankedQuerySelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalRankedQuerySelfTest

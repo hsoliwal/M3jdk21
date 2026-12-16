@@ -83,5 +83,9 @@ jobs:
           java-version: '21'
       - name: Bootstrap source-vendored JUnit
         run: mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl junit-platform-launcher-1.10.2,junit-jupiter-5.10.2 -am -DskipTests install
+      - name: Build the arrays module and its JNI library, which this test needs
+        run: mvn -B -ntp -f m3/arrays/pom.xml -Pnative-linux -DskipTests install
       - name: Owning M3 collections JUnit
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ObjectPhysicalMaskTest test
+        run: >
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ObjectPhysicalMaskTest
+          "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" test

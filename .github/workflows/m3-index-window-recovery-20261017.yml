@@ -61,4 +61,6 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run owning-module contract tests, not only focused standalone oracle
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3IndexMaskWindowRecoveryTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=IndexMaskWindowRecoveryTest test

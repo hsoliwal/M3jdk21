@@ -37,10 +37,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/m3-signal-classes"
           javac --release 21 -proc:none -Xlint:all -Werror \
             -d "$RUNNER_TEMP/m3-signal-classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            test/jdk/jdk/m3/collections/M3SignalColumnsSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            test/jdk/jdk/m3/collections/SignalColumnsSelfTest.java
           java -cp "$RUNNER_TEMP/m3-signal-classes" \
-            jdk.m3.collections.M3SignalColumnsSelfTest
+            jdk.m3.collections.SignalColumnsSelfTest
   original-maven-junit:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -60,4 +60,4 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalColumnsTest,M3SignalDimensionsTest test
+            -Dtest=SignalColumnsTest,SignalDimensionsTest test

@@ -86,28 +86,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ROOT=m3/collections/src
           B="$(mktemp -d)"
           trap 'rm -rf "$B"' EXIT
           # Compile the entire actual M3 module and test owners before the native gate.
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests test-compile
           # Generate the JNI header from the exact Java declaration independently.
           javac --release 21 -proc:none -Xlint:all -Werror -h "$B" -d "$B" \
-            "$ROOT/main/java/jdk/m3/collections/M3IndexMaskCompactor.java"
-          test -s "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
-          grep -Fq 'Java_jdk_m3_collections_M3IndexMaskCompactor_selectNative' \
-            "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java
+          test -s "$B/jdk_m3_collections_IndexMaskCompactor.h"
+          grep -Fq 'Java_jdk_m3_collections_IndexMaskCompactor_selectNative' \
+            "$B/jdk_m3_collections_IndexMaskCompactor.h"
           gcc -std=c17 -O2 -fPIC -shared -Wall -Wextra -Werror -pedantic \
             -fsanitize=undefined -fno-sanitize-recover=undefined \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
-            "$ROOT/main/native/collections/m3_index_mask_compactor.c" \
+            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$B/libm3_collections_mask.so"
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3LongIndexProjectionMaskOffsetProof
+            jdk.m3.collections.LongIndexProjectionMaskOffsetProof
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
   maven-full-collections:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -124,10 +126,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3LongIndexProjectionMaskOffsetTest,M3IndexMaskCompactorTest,M3IndexMaskWindowTest \
+            -Dtest=LongIndexProjectionMaskOffsetTest,IndexMaskCompactorTest,IndexMaskWindowTest \
             test
-          for suite in M3LongIndexProjectionMaskOffsetTest M3IndexMaskCompactorTest M3IndexMaskWindowTest; do
+          for suite in LongIndexProjectionMaskOffsetTest IndexMaskCompactorTest IndexMaskWindowTest; do
             REPORT="m3/collections/target/surefire-reports/jdk.m3.collections.${suite}.txt"
             test -s "$REPORT"
             grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' "$REPORT"

@@ -81,8 +81,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3BitLane28FenwickTest \
+            -Dtest=BitLane28FenwickTest \
             -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Retain actual test results
         if: always()

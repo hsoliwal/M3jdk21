@@ -2878,17 +2878,17 @@ jobs:
           TEST="test/jdk/jdk/m3/collections"
           mkdir -p "$OUT/main" "$OUT/test"
           javac --release 21 -Xlint:all -Werror -d "$OUT/main" \
-            "$MAIN/M3Address28.java" \
-            "$MAIN/M3IntLane28.java" \
-            "$MAIN/M3BitLane28.java" \
-            "$MAIN/M3SlotAllocator28.java" \
-            "$MAIN/M3ObjectResidency.java" \
-            "$MAIN/M3Residency.java"
+            "$MAIN/Address28.java" \
+            "$MAIN/IntLane28.java" \
+            "$MAIN/BitLane28.java" \
+            "$MAIN/SlotAllocator28.java" \
+            "$MAIN/ObjectResidency.java" \
+            "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Residency.java"
           javac --release 21 -Xlint:all -Werror \
             -cp "$OUT/main:$RUNNER_TEMP/m3-junit-console.jar" \
             -d "$OUT/test" \
-            "$TEST/M3ObjectResidencyTest.java" \
-            "$TEST/M3ObjectResidencyBorrowTest.java"
+            "$TEST/ObjectResidencyTest.java" \
+            "$TEST/ObjectResidencyBorrowTest.java"
       - name: Execute unchanged and new contract under small heap
         shell: bash
         run: |
@@ -2897,8 +2897,8 @@ jobs:
           java -ea -Xms16m -Xmx128m -jar "$RUNNER_TEMP/m3-junit-console.jar" \
             execute --disable-banner --fail-if-no-tests \
             --class-path "$OUT/main:$OUT/test" \
-            --select-class jdk.m3.collections.M3ObjectResidencyTest \
-            --select-class jdk.m3.collections.M3ObjectResidencyBorrowTest
+            --select-class jdk.m3.collections.ObjectResidencyTest \
+            --select-class jdk.m3.collections.ObjectResidencyBorrowTest
 
   m3-doop-projection-reuse__verified-handoff:
     name: "M3 DOOP verified projection reuse contract / verified-handoff"
@@ -2938,18 +2938,18 @@ jobs:
           OUT="$RUNNER_TEMP/m3-doop-reuse"
           mkdir -p "$OUT/main" "$OUT/test"
           javac --release 21 -Xlint:all -Werror -d "$OUT/main" \
-            "$MAIN/M3Address28.java" \
-            "$MAIN/M3IntLane28.java" \
-            "$MAIN/M3BitLane28.java" \
-            "$MAIN/M3SlotAllocator28.java" \
-            "$MAIN/M3ObjectResidency.java" \
-            "$MAIN/M3Residency.java"
+            "$MAIN/Address28.java" \
+            "$MAIN/IntLane28.java" \
+            "$MAIN/BitLane28.java" \
+            "$MAIN/SlotAllocator28.java" \
+            "$MAIN/ObjectResidency.java" \
+            "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Residency.java"
           javac --release 21 -Xlint:all -Werror \
             -cp "$OUT/main:$RUNNER_TEMP/m3-junit-console.jar" \
             -d "$OUT/test" \
-            "$TEST/M3ObjectResidencyTest.java" \
-            "$TEST/M3ObjectResidencyBorrowTest.java" \
-            "$TEST/M3ObjectResidencyReuseTest.java"
+            "$TEST/ObjectResidencyTest.java" \
+            "$TEST/ObjectResidencyBorrowTest.java" \
+            "$TEST/ObjectResidencyReuseTest.java"
       - name: Test before and after handoff, without invoking System.gc()
         shell: bash
         run: |
@@ -2958,9 +2958,9 @@ jobs:
           java -ea -Xms16m -Xmx128m -jar "$RUNNER_TEMP/m3-junit-console.jar" \
             execute --disable-banner --fail-if-no-tests \
             --class-path "$OUT/main:$OUT/test" \
-            --select-class jdk.m3.collections.M3ObjectResidencyTest \
-            --select-class jdk.m3.collections.M3ObjectResidencyBorrowTest \
-            --select-class jdk.m3.collections.M3ObjectResidencyReuseTest
+            --select-class jdk.m3.collections.ObjectResidencyTest \
+            --select-class jdk.m3.collections.ObjectResidencyBorrowTest \
+            --select-class jdk.m3.collections.ObjectResidencyReuseTest
 
   m3-entry-facade-cache-20261018__entry-facade-cache:
     name: "M3 array-backed entry facade cache / entry-facade-cache"
@@ -3179,7 +3179,7 @@ jobs:
           test -s "$ARRAYS_JAR"
           jar --describe-module --file "$ARRAYS_JAR" | grep -q '^jdk.m3.arrays'
       - name: Original owning Maven JUnit gate (must be green before promotion)
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3BoundedFilteredNavigationTest,M3FilteredNavigationReconciliationTest test
+        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=BoundedFilteredNavigationTest,M3FilteredNavigationReconciliationTest test
 
   m3-filtered-cursor-mask-20261021__original-owner-java21-jni:
     name: "M3JDK21 direct filtered sorted cursor masks Java21 JNI / original-owner-java21-jni"
@@ -3702,7 +3702,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run owning-module contract tests, not only focused standalone oracle
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3IndexMaskWindowRecoveryTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=IndexMaskWindowRecoveryTest test
 
   m3-indexed-live-views-20261021__qualify:
     name: "M3JDK21 indexed live views — source-sealed Java21 and recipe / qualify"
@@ -3766,17 +3768,17 @@ jobs:
           root=src/jdk.m3.collections/share/classes/jdk/m3/collections
           test=test/jdk/jdk/m3/collections
           mkdir -p m3/collections/target/filter-balance
-          javac --release 21 -proc:none -Xlint:all -Werror             -d m3/collections/target/filter-balance             "$root/M3LongIterator.java" "$root/M3LongCollection.java"             "$root/M3LongSortedSet.java" "$root/M3LongFilteredView.java"             "$root/M3LongSortedViews.java" "$root/M3LongPredicates.java"             "$test/M3LongDeepFilterSelfTest.java"
+          javac --release 21 -proc:none -Xlint:all -Werror             -d m3/collections/target/filter-balance             "$root/LongIterator.java" "$root/LongCollection.java"             "$root/LongSortedSet.java" "$root/LongFilteredView.java"             "$root/LongSortedViews.java" "$root/LongPredicates.java"             src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/Packed{ArrayCapacity,FlatArrays,HeapAtoms,HeapGrowth,LongArrayOps,LongPowerSort,LongSortedSet,PrimitiveArrayOps,Support}.java             "$test/LongDeepFilterSelfTest.java"
       - name: Deep predicate and sorted live-wrapper oracle
         shell: bash
         run: >
           java -Xss256k -cp m3/collections/target/filter-balance
-          jdk.m3.collections.M3LongDeepFilterSelfTest
+          jdk.m3.collections.LongDeepFilterSelfTest
       - name: Verify interpreter without JIT masking stack hazards
         shell: bash
         run: >
           java -Xint -Xss256k -cp m3/collections/target/filter-balance
-          jdk.m3.collections.M3LongDeepFilterSelfTest
+          jdk.m3.collections.LongDeepFilterSelfTest
 
   m3-long-index-path-jni-20261018__verify:
     name: "M3 long path JNI Java21 C17 differential / verify"
@@ -3945,28 +3947,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ROOT=m3/collections/src
           B="$(mktemp -d)"
           trap 'rm -rf "$B"' EXIT
           # Compile the entire actual M3 module and test owners before the native gate.
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests test-compile
           # Generate the JNI header from the exact Java declaration independently.
           javac --release 21 -proc:none -Xlint:all -Werror -h "$B" -d "$B" \
-            "$ROOT/main/java/jdk/m3/collections/M3IndexMaskCompactor.java"
-          test -s "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
-          grep -Fq 'Java_jdk_m3_collections_M3IndexMaskCompactor_selectNative' \
-            "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java
+          test -s "$B/jdk_m3_collections_IndexMaskCompactor.h"
+          grep -Fq 'Java_jdk_m3_collections_IndexMaskCompactor_selectNative' \
+            "$B/jdk_m3_collections_IndexMaskCompactor.h"
           gcc -std=c17 -O2 -fPIC -shared -Wall -Wextra -Werror -pedantic \
             -fsanitize=undefined -fno-sanitize-recover=undefined \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
-            "$ROOT/main/native/collections/m3_index_mask_compactor.c" \
+            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$B/libm3_collections_mask.so"
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3LongIndexProjectionMaskOffsetProof
+            jdk.m3.collections.LongIndexProjectionMaskOffsetProof
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
 
   m3-long-index-projection-mask-direct-20261017__maven-full-collections:
     name: "M3 indexed long projection direct offset-mask filtering / maven-full-collections"
@@ -3992,10 +3996,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3LongIndexProjectionMaskOffsetTest,M3IndexMaskCompactorTest,M3IndexMaskWindowTest \
+            -Dtest=LongIndexProjectionMaskOffsetTest,IndexMaskCompactorTest,IndexMaskWindowTest \
             test
-          for suite in M3LongIndexProjectionMaskOffsetTest M3IndexMaskCompactorTest M3IndexMaskWindowTest; do
+          for suite in LongIndexProjectionMaskOffsetTest IndexMaskCompactorTest IndexMaskWindowTest; do
             REPORT="m3/collections/target/surefire-reports/jdk.m3.collections.${suite}.txt"
             test -s "$REPORT"
             grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' "$REPORT"
@@ -4150,9 +4155,9 @@ jobs:
           javac --release 21 -Xlint:all,-module -Werror -d "$out/arrays" @"$out/arrays.sources"
           javac --release 21 -Xlint:all,-module -Werror --module-path "$out/arrays" \
             -d "$out/collections" @"$out/collections.sources"
-          javap -classpath "$out/collections" jdk.m3.collections.M3LongRankIndex \
+          javap -classpath "$out/collections" jdk.internal.m3.collections.LongRankIndex \
             | grep -Fq 'int[] lowerUpperBounds(long[])'
-          javap -classpath "$out/collections" jdk.m3.collections.M3LongRankIndex \
+          javap -classpath "$out/collections" jdk.internal.m3.collections.LongRankIndex \
             | grep -Fq 'void fillLowerUpperBounds(long[], int[])'
 
   m3-long-sorted-late-binding__sorted-view-contract:
@@ -4182,12 +4187,13 @@ jobs:
           trap 'rm -rf "$classes"' EXIT
           root=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -proc:none -Xlint:all -Werror -d "$classes" \
-            "$root/M3LongCollection.java" "$root/M3LongIterator.java" \
-            "$root/M3LongSortedSet.java" "$root/M3LongFilteredView.java" \
-            "$root/M3LongSortedViews.java" \
-            test/jdk/jdk/m3/collections/M3LongSortedLateBindingSelfTest.java
-          java -ea -cp "$classes" jdk.m3.collections.M3LongSortedLateBindingSelfTest
-          java -Xint -ea -cp "$classes" jdk.m3.collections.M3LongSortedLateBindingSelfTest
+            "$root/LongCollection.java" "$root/LongIterator.java" \
+            "$root/LongSortedSet.java" "$root/LongFilteredView.java" \
+            "$root/LongSortedViews.java" "$root/LongPredicates.java" \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/Packed{ArrayCapacity,FlatArrays,HeapAtoms,HeapGrowth,LongArrayOps,LongPowerSort,LongSortedSet,PrimitiveArrayOps,Support}.java \
+            test/jdk/jdk/m3/collections/LongSortedLateBindingSelfTest.java
+          java -ea -cp "$classes" jdk.m3.collections.LongSortedLateBindingSelfTest
+          java -Xint -ea -cp "$classes" jdk.m3.collections.LongSortedLateBindingSelfTest
           git diff --check
 
   m3-longtree-mask-compact-20261022__original-java21-source:
@@ -4802,33 +4808,34 @@ jobs:
           mkdir -p build/m3-physical-mask
           dir=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -Xlint:all -Werror -d build/m3-physical-mask \
-            "$dir/M3IndexMaskCompactor.java" \
-            "$dir/M3IndexPathMasks.java" \
-            "$dir/M3IndexedListSnapshot.java" \
-            test/jdk/jdk/m3/collections/M3PhysicalStateSnapshotProof.java
-            test/jdk/jdk/m3/collections/M3StagedPhysicalStateSnapshotProof.java
+            "$dir/IndexMaskCompactor.java" "$dir/DenseHash.java" "$dir/PrimitiveKind.java" \
+            "$dir/IndexPathMasks.java" "$dir/IndexSort.java" \
+            "$dir/IndexedListSnapshot.java" \
+            test/jdk/jdk/m3/collections/PhysicalStateSnapshotProof.java \
+            test/jdk/jdk/m3/collections/StagedPhysicalStateSnapshotProof.java
       - name: Pure Java JDK-oracle proof
-        run: java -cp build/m3-physical-mask jdk.m3.collections.M3PhysicalStateSnapshotProof
+        run: java -cp build/m3-physical-mask jdk.m3.collections.PhysicalStateSnapshotProof
       - name: Multi-plane Java JDK-oracle proof
-        run: java -cp build/m3-physical-mask jdk.m3.collections.M3StagedPhysicalStateSnapshotProof
+        run: java -cp build/m3-physical-mask jdk.m3.collections.StagedPhysicalStateSnapshotProof
       - name: Compile existing C17 JNI index-path kernel
         shell: bash
         run: |
           set -euo pipefail
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o build/m3-physical-mask/libm3_collections_pathmask.so
       - name: Actual JNI parity and checked JNI access
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-physical-mask \
             -cp build/m3-physical-mask \
-            jdk.m3.collections.M3PhysicalStateSnapshotProof --native
+            jdk.m3.collections.PhysicalStateSnapshotProof --native
       - name: Multi-plane JNI physical-index parity
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-physical-mask \
             -cp build/m3-physical-mask \
-            jdk.m3.collections.M3StagedPhysicalStateSnapshotProof --native
+            jdk.m3.collections.StagedPhysicalStateSnapshotProof --native
 
   m3-physical-state-superset-20261019__current-owner-java-jni:
     name: "M3 physical-state additive recovery Java21 JNI / current-owner-java-jni"
@@ -4969,7 +4976,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Compile retained M3 collections and focused JUnit contract
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ResidencyStateMaskTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ResidencyStateMaskTest test
 
   m3-sdk-current-recovery-20261017__sdk-recovery:
     name: "M3 SDK historical partition + primitive bag recovery / sdk-recovery"
@@ -5134,22 +5143,23 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-boolean-query"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java \
-            test/jdk/jdk/m3/collections/M3SignalBooleanQuerySelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalBooleanQuerySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalBooleanQuerySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java \
+            test/jdk/jdk/m3/collections/SignalBooleanQuerySelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalBooleanQuerySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalBooleanQuerySelfTest
 
   m3-signal-boolean-query-20261024__original-collections-junit:
     name: "M3JDK21 original source typed signal Boolean query Java21 / original-collections-junit"
@@ -5182,7 +5192,7 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalBooleanQueryTest test
+            -Dtest=SignalBooleanQueryTest test
 
   m3-signal-dependency-epochs-20261024__original-java21-compiler-and-graph-oracle:
     name: "M3JDK21 original source signal dependency epochs / original-java21-compiler-and-graph-oracle"
@@ -5208,21 +5218,21 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-epochs"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java \
-            test/jdk/jdk/m3/collections/M3SignalDependencyEpochsSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalQualitySchemaSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java
-          java -Xss256k -cp "$out/classes" jdk.m3.collections.M3SignalDependencyEpochsSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalDependencyEpochsSelfTest
-          java -cp "$out/classes" jdk.m3.collections.M3SignalQualitySchemaSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalQualitySchemaSelfTest
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java \
+            test/jdk/jdk/m3/collections/SignalDependencyEpochsSelfTest.java \
+            test/jdk/jdk/m3/collections/SignalQualitySchemaSelfTest.java \
+            test/jdk/jdk/m3/collections/SourceSignalQualityFactorySelfTest.java
+          java -Xss256k -cp "$out/classes" jdk.m3.collections.SignalDependencyEpochsSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalDependencyEpochsSelfTest
+          java -cp "$out/classes" jdk.m3.collections.SignalQualitySchemaSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalQualitySchemaSelfTest
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
 
   m3-signal-dependency-epochs-20261024__original-source-junit:
     name: "M3JDK21 original source signal dependency epochs / original-source-junit"
@@ -5259,7 +5269,7 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalDependencyEpochsTest,M3SignalQualitySchemaTest,M3SourceSignalQualityFactoryTest test
+            -Dtest=SignalDependencyEpochsTest,SignalQualitySchemaTest,SourceSignalQualityFactoryTest test
 
   m3-signal-exact-range-20261024__original-source-java21:
     name: "M3JDK21 original typed signal exact range Java21 / original-source-java21"
@@ -5285,19 +5295,20 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-exact-range"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            test/jdk/jdk/m3/collections/M3SignalExactRangeIndexSelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalExactRangeIndexSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalExactRangeIndexSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            test/jdk/jdk/m3/collections/SignalExactRangeIndexSelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalExactRangeIndexSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalExactRangeIndexSelfTest
 
   m3-signal-exact-range-20261024__original-junit:
     name: "M3JDK21 original typed signal exact range Java21 / original-junit"
@@ -5330,7 +5341,7 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalExactRangeIndexTest test
+            -Dtest=SignalExactRangeIndexTest test
 
   m3-signal-execution-pressure-20261024__original-owning-java21-junit:
     name: "M3JDK21 exact Boolean query cancellation and mask fusion Java21 / original-owning-java21-junit"
@@ -5367,15 +5378,15 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalExecutionPressureTest,M3SignalBooleanQueryTest,M3SignalExactRangeIndexTest test
+            -Dtest=SignalExecutionPressureTest,SignalBooleanQueryTest,SignalExactRangeIndexTest test
       - name: Original interpreted Java21 selftests using actual compiled product sources
         shell: bash
         run: |
           set -euo pipefail
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalExecutionPressureSelfTest
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalBooleanQuerySelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalExecutionPressureSelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalBooleanQuerySelfTest
 
   m3-signal-mask-order-20261017__focused-contract:
     name: "M3JDK21 Signal Mask Order Java JNI / focused-contract"
@@ -5448,7 +5459,9 @@ jobs:
           java-version: '21'
       - name: MAT collections JUnit and source compilation
         shell: bash
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3SignalMask32Test test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=SignalMask32Test test
 
   m3-signal-nearest-boolean-20261025__consolidated-original-source-and-junit:
     name: "M3JDK21 consolidated source-sealed signal acceptance / consolidated-original-source-and-junit"
@@ -5595,22 +5608,23 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-ranked-topk"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java \
-            test/jdk/jdk/m3/collections/M3SignalRankedQuerySelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalRankedQuerySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalRankedQuerySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java \
+            test/jdk/jdk/m3/collections/SignalRankedQuerySelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalRankedQuerySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalRankedQuerySelfTest
 
   m3-signal-ranked-topk-20261025__original-owning-junit:
     name: "M3JDK21 original ranked Boolean signal Top-K Java21 / original-owning-junit"
@@ -5643,13 +5657,13 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalRankedQueryTest,M3SignalTopKTest,M3SignalBooleanQueryTest,M3SignalViewportWindowTest,M3SignalExecutionPressureTest test
+            -Dtest=SignalRankedQueryTest,SignalTopKTest,SignalBooleanQueryTest,SignalViewportWindowTest,SignalExecutionPressureTest test
       - name: Repeat original ranked proof in interpreted mode
         shell: bash
         run: |
           set -euo pipefail
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalRankedQuerySelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalRankedQuerySelfTest
 
   m3-signal-viewport-window-20261024__real-original-source-java21:
     name: "M3JDK21 exact signal viewport windows Java21 / real-original-source-java21"
@@ -5675,23 +5689,24 @@ jobs:
           out="$RUNNER_TEMP/m3-viewport-signal-window"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java \
-            test/jdk/jdk/m3/collections/M3SignalBooleanQuerySelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalExecutionPressureSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalViewportWindowSelfTest.java
-          for oracle in M3SignalBooleanQuerySelfTest M3SignalExecutionPressureSelfTest M3SignalViewportWindowSelfTest; do
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java \
+            test/jdk/jdk/m3/collections/SignalBooleanQuerySelfTest.java \
+            test/jdk/jdk/m3/collections/SignalExecutionPressureSelfTest.java \
+            test/jdk/jdk/m3/collections/SignalViewportWindowSelfTest.java
+          for oracle in SignalBooleanQuerySelfTest SignalExecutionPressureSelfTest SignalViewportWindowSelfTest; do
             java -cp "$out/classes" "jdk.m3.collections.$oracle"
             java -Xint -cp "$out/classes" "jdk.m3.collections.$oracle"
           done
@@ -5727,7 +5742,7 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalViewportWindowTest,M3SignalBooleanQueryTest,M3SignalExecutionPressureTest,M3SignalExactRangeIndexTest test
+            -Dtest=SignalViewportWindowTest,SignalBooleanQueryTest,SignalExecutionPressureTest,SignalExactRangeIndexTest test
 
   m3-source-signal-image-20261022__actual-javac-source-to-primitive-image:
     name: "M3JDK21 source-time typed signal CSR Java21 / actual-javac-source-to-primitive-image"
@@ -5820,10 +5835,12 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           python3 m3/vendor/third_party/junit-jupiter-5.10.2/verify_source.py \
             m3/vendor/third_party/junit-jupiter-5.10.2/target/junit-jupiter-5.10.2-m3-source-1.jar
+      - name: Build the arrays module the collections module depends on
+        run: mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
       - name: Original M3 collections typed-signal and CSR tests
         run: >
           mvn -B -ntp -f m3/collections/pom.xml
-          -Dtest=M3SignalColumnsTest,M3SignalDimensionsTest,M3SourceSignalImageTest
+          -Dtest=SignalColumnsTest,SignalDimensionsTest,SourceSignalImageTest
           test
 
   m3-stable-descending-index__stable-descending-java-jni:
@@ -5848,24 +5865,26 @@ jobs:
           mkdir -p build/m3-stable-descending
           src=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -Xlint:all -Werror -d build/m3-stable-descending \
-            "$src/M3IndexMaskCompactor.java" "$src/M3IndexPathMasks.java" \
-            "$src/M3IndexedListSnapshot.java" \
-            test/jdk/jdk/m3/collections/M3StableDescendingSnapshotProof.java
+            "$src/IndexMaskCompactor.java" "$src/IndexPathMasks.java" \
+            "$src/IndexedListSnapshot.java" "$src/IndexSort.java" \
+            "$src/DenseHash.java" "$src/PrimitiveKind.java" \
+            test/jdk/jdk/m3/collections/StableDescendingSnapshotProof.java
       - name: Java reference oracle
-        run: java -cp build/m3-stable-descending jdk.m3.collections.M3StableDescendingSnapshotProof
+        run: java -cp build/m3-stable-descending jdk.m3.collections.StableDescendingSnapshotProof
       - name: Compile unchanged target JNI C17 selector strictly
         shell: bash
         run: |
           set -euo pipefail
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o build/m3-stable-descending/libm3_collections_pathmask.so
       - name: Native-required JNI reference oracle
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-stable-descending \
             -cp build/m3-stable-descending \
-            jdk.m3.collections.M3StableDescendingSnapshotProof --native
+            jdk.m3.collections.StableDescendingSnapshotProof --native
 
   m3-statehist-adaptive-master-20261021__exhaustive-parity:
     name: "M3 statehist adaptive mask Java21 / exhaustive-parity"
@@ -5888,18 +5907,20 @@ jobs:
         run: |
           mkdir -p build/statehist
           javac --release 21 -Xlint:all -Werror -proc:none -d build/statehist \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskHistogram.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            test/jdk/jdk/m3/collections/M3StateMaskAdaptiveCountContract.java
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            test/jdk/jdk/m3/collections/StateMaskAdaptiveCountContract.java
       - name: Real array offset bit mask and native availability oracle
         run: |
           java -ea -Xcheck:jni -cp build/statehist \
-            jdk.m3.collections.M3StateMaskAdaptiveCountContract
+            jdk.m3.collections.StateMaskAdaptiveCountContract
       - name: Interpreter oracle
         run: |
           java -Xint -ea -cp build/statehist \
-            jdk.m3.collections.M3StateMaskAdaptiveCountContract
+            jdk.m3.collections.StateMaskAdaptiveCountContract
 
   m3-stored-representative-receiver-20261017__source-and-behavior:
     name: "M3JDK21 filtered stored representative receiver Java21 / source-and-behavior"
@@ -6099,10 +6120,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/m3-signal-classes"
           javac --release 21 -proc:none -Xlint:all -Werror \
             -d "$RUNNER_TEMP/m3-signal-classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            test/jdk/jdk/m3/collections/M3SignalColumnsSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            test/jdk/jdk/m3/collections/SignalColumnsSelfTest.java
           java -cp "$RUNNER_TEMP/m3-signal-classes" \
-            jdk.m3.collections.M3SignalColumnsSelfTest
+            jdk.m3.collections.SignalColumnsSelfTest
 
   m3-typed-signal-columns-20261022__original-maven-junit:
     name: "M3JDK21 typed signal facts Java 21 / original-maven-junit"
@@ -6131,7 +6152,7 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalColumnsTest,M3SignalDimensionsTest test
+            -Dtest=SignalColumnsTest,SignalDimensionsTest test
 
   m3-zero-slot-growth-20261017__selected-source:
     name: "M3 zero-key primitive collection admission / selected-source"
@@ -6173,4 +6194,6 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run owning collection-module JUnit (does not imply jtreg)
-        run: ./mvnw -B -ntp -f m3/collections/pom.xml -Dtest=M3ZeroSlotCapacityTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ZeroSlotCapacityTest test

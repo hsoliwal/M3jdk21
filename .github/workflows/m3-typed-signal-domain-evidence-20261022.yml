@@ -117,4 +117,4 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalDomainPolicyTest,M3SignalColumnsTest,M3SignalTopKTest test
+            -Dtest=SignalDomainPolicyTest,SignalColumnsTest,SignalTopKTest test

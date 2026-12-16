@@ -40,4 +40,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Compile retained M3 collections and focused JUnit contract
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ResidencyStateMaskTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ResidencyStateMaskTest test

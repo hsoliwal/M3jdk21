@@ -37,20 +37,20 @@ jobs:
           mkdir -p /tmp/m3-progressive-signal-evidence
           javac --release 21 -proc:none -Xlint:all -Werror \
             -d /tmp/m3-progressive-signal-evidence \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrder.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrderNative.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressiveSignalEvidence.java \
-            test/jdk/jdk/m3/collections/M3SignalOrderContract.java \
-            test/jdk/jdk/m3/collections/M3ProgressiveSignalEvidenceContract.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrder.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrderNative.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java \
+            test/jdk/jdk/m3/collections/SignalOrderContract.java \
+            test/jdk/jdk/m3/collections/ProgressiveSignalEvidenceContract.java
       - name: Existing native-capable signal sorter Java oracle
-        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.M3SignalOrderContract
+        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.SignalOrderContract
       - name: Progressive multidimensional differential oracle
-        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.M3ProgressiveSignalEvidenceContract
+        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.ProgressiveSignalEvidenceContract
       - name: Source fence against duplicate engines and dependency
         shell: bash
         run: |
           set -euo pipefail
-          file=src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressiveSignalEvidence.java
+          file=src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java
           grep -F 'long[] evaluated' "$file"
           grep -F 'Double.compare(a, b)' "$file"
           ! grep -F 'System.loadLibrary(' "$file"

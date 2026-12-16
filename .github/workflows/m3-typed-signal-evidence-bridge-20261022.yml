@@ -81,7 +81,7 @@ jobs:
       - name: Original owning Maven/JUnit tests (unchanged collections POM)
         run: >
           mvn -B -ntp -f m3/collections/pom.xml
-          -Dtest=M3SignalEvidenceBridgeTest,M3SignalColumnsTest,M3SignalTopKTest
+          -Dtest=SignalEvidenceBridgeTest,SignalColumnsTest,SignalTopKTest
           test
 
   portable-test-only-original-owners:
@@ -103,4 +103,4 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/qualification/typed-signal-evidence-bridge-20261022/pom.xml \
-            -Dtest=M3SignalEvidenceBridgeTest test
+            -Dtest=SignalEvidenceBridgeTest test

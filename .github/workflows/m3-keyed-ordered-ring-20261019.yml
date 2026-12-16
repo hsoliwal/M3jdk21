@@ -41,7 +41,9 @@ jobs:
       - name: Qualify actual OpenRewrite SDK receipt and fixed-point/refusals
         run: mvn -B -ntp -f m3/collections/recipe/keyed-ordered-ring-20261019/pom.xml clean test
       - name: Run owning M3JDK21 collection JUnit contracts
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3KeyedOrderRingTest,M3ObjectStreamContractTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=KeyedOrderRingTest,ObjectStreamContractTest test
       - name: Retain verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
