@@ -32,13 +32,14 @@ class Apache450TransitionTest(unittest.TestCase):
             folder = Path(tmp)
             target = folder / self.filename
             for tampered in (
-                original.replace('bd03c0a1', 'fd03c0a1', 1),
+                original.replace('e02ad3bd', 'f02ad3bd', 1),
                 original.replace('M3ApacheBagContractTest.java',
                                  'M3ApacheBagRuntimeTest.java', 1),
                 original.replace('PENDING_REAL_DONOR_JUNIT', 'PASS', 1),
                 original.replace('4a88b2321a1295ce10b05ef897d6c2fa1e265a13',
                                  '9' * 40, 1),
             ):
+                self.assertNotEqual(original, tampered)
                 target.write_text(tampered, encoding='utf-8')
                 with self.assertRaisesRegex(
                         ValueError, 'unadmitted Apache450 source or test successor'):
