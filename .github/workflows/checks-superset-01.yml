@@ -4656,12 +4656,41 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf make pkg-config zip unzip zlib1g-dev \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev libegl-dev libgles-dev
       - name: Get repository JTReg
         id: jtreg
         uses: ./.github/actions/get-jtreg
+      - name: Acquire hash-pinned bundled Skia build tools
+        run: |
+          set -euo pipefail
+          tools_dir="$RUNNER_TEMP/m3-native-build-tools"
+          mkdir -p "$tools_dir/gn" "$tools_dir/ninja"
+          curl --fail --location --retry 3 \
+            'https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/git_revision:b2afae122eeb6ce09c52d63f67dc53fc517dbdc8' \
+            -o "$tools_dir/gn.zip"
+          printf '%s  %s\n' \
+            '6a3bfc53d825bccac5e5b4b7bdcc10ce9396a04a689ac684ec3308ca5c7f3d9c' \
+            "$tools_dir/gn.zip" | sha256sum --check -
+          unzip -q "$tools_dir/gn.zip" -d "$tools_dir/gn"
+          curl --fail --location --retry 3 \
+            'https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip' \
+            -o "$tools_dir/ninja.zip"
+          printf '%s  %s\n' \
+            '6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255' \
+            "$tools_dir/ninja.zip" | sha256sum --check -
+          unzip -q "$tools_dir/ninja.zip" -d "$tools_dir/ninja"
+          "$tools_dir/gn/gn" --version | tee "$RUNNER_TEMP/m3-gn-version.log"
+          "$tools_dir/ninja/ninja" --version | tee "$RUNNER_TEMP/m3-ninja-version.log"
+          grep -Fx '2175 (b2afae122eeb)' "$RUNNER_TEMP/m3-gn-version.log"
+          grep -Fx '1.12.1' "$RUNNER_TEMP/m3-ninja-version.log"
+          printf 'M3_GN=%s\n' "$tools_dir/gn/gn" >> "$GITHUB_ENV"
+          printf 'M3_NINJA=%s\n' "$tools_dir/ninja/ninja" >> "$GITHUB_ENV"
       - name: Configure
-        run: bash configure --with-debug-level=fastdebug --with-jvm-variants=server --with-jtreg="${{ steps.jtreg.outputs.path }}"
+        run: |
+          set -euo pipefail
+          bash configure --with-debug-level=fastdebug --with-jvm-variants=server \
+            --with-jtreg="${{ steps.jtreg.outputs.path }}" \
+            --with-skia=bundled --with-gn="$M3_GN" --with-ninja="$M3_NINJA"
       - name: Build java.base
         run: make java.base-java-only
       - name: Build matching runtime image
@@ -4719,19 +4748,46 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf make pkg-config gcc-12 g++-12 zip unzip zlib1g-dev \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev libegl-dev libgles-dev
           sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 100 \
             --slave /usr/bin/g++ g++ /usr/bin/g++-12
       - name: Set up Python for target regex verification
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Acquire hash-pinned bundled Skia build tools
+        run: |
+          set -euo pipefail
+          tools_dir="$RUNNER_TEMP/m3-native-build-tools"
+          mkdir -p "$tools_dir/gn" "$tools_dir/ninja"
+          curl --fail --location --retry 3 \
+            'https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/git_revision:b2afae122eeb6ce09c52d63f67dc53fc517dbdc8' \
+            -o "$tools_dir/gn.zip"
+          printf '%s  %s\n' \
+            '6a3bfc53d825bccac5e5b4b7bdcc10ce9396a04a689ac684ec3308ca5c7f3d9c' \
+            "$tools_dir/gn.zip" | sha256sum --check -
+          unzip -q "$tools_dir/gn.zip" -d "$tools_dir/gn"
+          curl --fail --location --retry 3 \
+            'https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip' \
+            -o "$tools_dir/ninja.zip"
+          printf '%s  %s\n' \
+            '6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255' \
+            "$tools_dir/ninja.zip" | sha256sum --check -
+          unzip -q "$tools_dir/ninja.zip" -d "$tools_dir/ninja"
+          "$tools_dir/gn/gn" --version | tee "$RUNNER_TEMP/m3-gn-version.log"
+          "$tools_dir/ninja/ninja" --version | tee "$RUNNER_TEMP/m3-ninja-version.log"
+          grep -Fx '2175 (b2afae122eeb)' "$RUNNER_TEMP/m3-gn-version.log"
+          grep -Fx '1.12.1' "$RUNNER_TEMP/m3-ninja-version.log"
+          printf 'M3_GN=%s\n' "$tools_dir/gn/gn" >> "$GITHUB_ENV"
+          printf 'M3_NINJA=%s\n' "$tools_dir/ninja/ninja" >> "$GITHUB_ENV"
       - name: Configure matching runtime
         run: |
+          set -euo pipefail
           bash configure --with-conf-name=linux-x64-string-keys \
             --with-debug-level=fastdebug --with-jvm-variants=server \
             --with-boot-jdk="${{ steps.bootjdk.outputs.path }}" \
-            --with-jtreg="${{ steps.jtreg.outputs.path }}" --with-zlib=system
+            --with-jtreg="${{ steps.jtreg.outputs.path }}" --with-zlib=system \
+            --with-skia=bundled --with-gn="$M3_GN" --with-ninja="$M3_NINJA"
       - name: Build matching runtime image
         run: make CONF=linux-x64-string-keys JOBS=2 images
       - name: Verify regex product modes with the matching image
