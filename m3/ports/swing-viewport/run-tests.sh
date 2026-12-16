@@ -11,6 +11,8 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 vendor=$(cd "$here/../../vendor/third_party" && pwd)
+# java.desktop owns these packages; the tests here run against its sources, not against this port's older copy.
+product=$(cd "$here/../../.." && pwd)/src/java.desktop/share/classes/jdk/m3/swing
 jdk=${M3JDK21:-"/c/Program Files/Java/jdk-21"}
 out=${OUT:-"$here/target/standalone"}
 junit=${JUNIT_OUT:-"$out.junit"}
@@ -38,7 +40,8 @@ vendored_junit() {
 compile() {
   vendored_junit
   rm -rf "$out"; mkdir -p "$out/main" "$out/test"
-  find "$here/src/main/java" -name '*.java' | while read -r f; do win "$f"; echo; done > "$out/main.txt"
+  [ -d "$product" ] || { echo "missing product source: src/java.desktop/share/classes/jdk/m3/swing" >&2; exit 3; }
+  find "$product" -name '*.java' | while read -r f; do win "$f"; echo; done > "$out/main.txt"
   "$jdk/bin/javac" -J-Xmx512m --release 21 -Xlint:all,-serial,-this-escape -Werror -d "$(win "$out/main")" @"$(win "$out/main.txt")"
   if [ -d "$here/src/test/java" ]; then
     find "$here/src/test/java" -name '*.java' | while read -r f; do win "$f"; echo; done > "$out/test.txt"

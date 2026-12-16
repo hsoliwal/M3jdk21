@@ -67,18 +67,19 @@ public final class M3GridPinnedRowsSmoke {
         check(grid.rowAtPoint(new Point(120, 155)) == 7, "bottom view-row hit");
         check(grid.rowAtPoint(new Point(120, 100)) == 5, "body row retains stock coordinates");
         BufferedImage image = paint(scroll.getViewport(), 160, 100);
-        pixel(image, 10, 10, Color.MAGENTA, "top-left frozen cell");
+        // x=70 and x=100 are right of the short cell labels in any font.
+        pixel(image, 70, 10, Color.MAGENTA, "top-left frozen cell");
         pixel(image, 100, 10, Color.RED, "top scrolled-body column");
-        pixel(image, 10, 90, Color.ORANGE, "bottom-left frozen cell");
+        pixel(image, 70, 90, Color.ORANGE, "bottom-left frozen cell");
         pixel(image, 100, 90, Color.BLUE, "bottom scrolled-body column");
-        pixel(image, 10, 45, Color.YELLOW, "center frozen column");
+        pixel(image, 70, 45, Color.YELLOW, "center frozen column");
         pixel(image, 100, 45, Color.GREEN, "center scrolling body");
         long before = grid.getPinnedPaintedCells();
         check(before > 0, "pinned row paint instrumentation");
         // Changing the viewport vertical offset must not move fixed headers/footers.
         scroll.getViewport().setViewPosition(new Point(100, 40));
         image = paint(scroll.getViewport(), 160, 100);
-        pixel(image, 10, 10, Color.MAGENTA, "top remains on scrolling");
+        pixel(image, 70, 10, Color.MAGENTA, "top remains on scrolling");
         pixel(image, 100, 90, Color.BLUE, "bottom remains on scrolling");
         grid.setRowHeight(0, 30);
         grid.setRowHeight(7, 15);

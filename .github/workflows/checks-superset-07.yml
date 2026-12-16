@@ -3848,6 +3848,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /m3/ports/swing-viewport/
+            /src/java.desktop/share/classes/jdk/m3/swing/
             /m3/vendor/third_party/opentest4j/
             /m3/vendor/third_party/apiguardian-api/
             /m3/vendor/third_party/junit-platform-commons-1.10.2/
