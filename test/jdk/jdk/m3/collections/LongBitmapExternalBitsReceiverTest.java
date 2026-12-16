@@ -54,7 +54,8 @@ public final class LongBitmapExternalBitsReceiverTest {
         leakedCopy.clear();
         check(plan.includesOrdinal(0), "exported bits are not private words");
         if (nativeRequired) {
-            check(Arrays.equals(plan.projection(IndexMaskCompactor.Backend.NATIVE_REQUIRED).toArray(),
+            check(Arrays.equals(
+                    plan.projection(IndexMaskCompactor.Backend.NATIVE_REQUIRED).toArray(),
                     new long[] {7, 7}), "explicit JNI projection");
         }
 
