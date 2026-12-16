@@ -42,7 +42,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 	private short[] masonryColumn = new short[0];
 	private int[] masonryHeights = new int[0];
 	private long masonryExtent;
-	private boolean masonryPlanned;
+    private boolean masonryPlanned;
 
 	public M3CollectionModel(String concept, int role, int mode, int shape, int variant) {
 		super(concept, role, mode, shape, variant);
@@ -84,12 +84,12 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		}
 	}
 
-	/** Every lane change lays out again; scrolling alone keeps the masonry plan. */
-	@Override
-	public void layout(int w, int h) {
-		masonryPlanned = false;
-		super.layout(w, h);
-	}
+    /** Every lane change lays out again; scrolling alone keeps the masonry plan. */
+    @Override
+    public void layout(int w, int h) {
+        masonryPlanned = false;
+        super.layout(w, h);
+    }
 
 	/** Positions per row: equal tiles or bounded shortest-column masonry, else 1. */
 	protected int perRow() {
@@ -116,13 +116,13 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 				return;
 			}
 			// Starts are monotone: each next tile is placed in the shortest column.
-			// Look back by the maximum tile height to include overlapping tall items,
-			// then pass the ones that end above the viewport.
+            // Look back by the maximum tile height to include overlapping tall items,
+            // then pass the ones that end above the viewport.
 			int first = masonryLowerBound(Math.max(0L, scroll - (long) itemExtent * 4));
 			int end = masonryLowerBound(scroll + viewLength());
-			while (first < end && masonryTop[first] + masonryHeights[first] <= scroll) {
-				first++;
-			}
+            while (first < end && masonryTop[first] + masonryHeights[first] <= scroll) {
+                first++;
+            }
 			window[0] = first;
 			window[1] = end;
 			window[2] = Math.max(0, first - overscan);
@@ -141,9 +141,9 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 
 	/** Stable shortest-column assignment; never materializes per-tile objects. */
 	private void planMasonry() {
-		if (masonryPlanned && residentOnlyLayout) {
-			return; // Unknown subclasses may write the lanes themselves: plan those every time.
-		}
+        if (masonryPlanned && residentOnlyLayout) {
+            return; // Unknown subclasses may write the lanes themselves: plan those every time.
+        }
 		int n = logicalCount(), per = perRow();
 		if (masonryTop.length < n) {
 			masonryTop = new long[n];
@@ -170,7 +170,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		for (long d : depth) {
 			masonryExtent = Math.max(masonryExtent, d);
 		}
-		masonryPlanned = true;
+        masonryPlanned = true;
 	}
 
 	private int masonryLowerBound(long target) {

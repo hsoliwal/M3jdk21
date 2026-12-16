@@ -16,10 +16,14 @@ public final class CpuToolReceiverAdmissionChecks {
         String dh = "module\tmain_class\tfamily\tstatus\tlicense\n";
         String mh = "source_module\tcandidate_target_module\tintake_mode\tphase\tstatus\n";
         String hh = "source_module\tdisposition\tproblem_category\trationale\n";
-        String cpu = "com.synexia.m3.text.regex\tcom.synexia.m3.text.regex.RegexMatcher\tTEXT\tIMPLEMENTED\tApache-2.0\n";
-        String mapped = "com.synexia.m3.text.regex\tcom.m3.tools.text.regex\tINDEPENDENT_APACHE_MODULE\tOPTIONAL_TOOLING\tQUALIFICATION_PENDING\n";
-        String gpu = "com.synexia.m3.compute.webgpu\tcom.synexia.m3.compute.webgpu.WebGpuCompute\tWEBGPU\tIMPLEMENTED\tApache-2.0\n";
-        String hold = "com.synexia.m3.compute.webgpu\tSEPARATE_QUALIFICATION_PENDING\tOPTIONAL_GPU_NATIVE\tNative proof pending\n";
+        String cpu = "com.synexia.m3.text.regex\tcom.synexia.m3.text.regex.RegexMatcher\t"
+                + "TEXT\tIMPLEMENTED\tApache-2.0\n";
+        String mapped = "com.synexia.m3.text.regex\tcom.m3.tools.text.regex\t"
+                + "INDEPENDENT_APACHE_MODULE\tOPTIONAL_TOOLING\tQUALIFICATION_PENDING\n";
+        String gpu = "com.synexia.m3.compute.webgpu\tcom.synexia.m3.compute.webgpu.WebGpuCompute\t"
+                + "WEBGPU\tIMPLEMENTED\tApache-2.0\n";
+        String hold = "com.synexia.m3.compute.webgpu\tSEPARATE_QUALIFICATION_PENDING\t"
+                + "OPTIONAL_GPU_NATIVE\tNative proof pending\n";
         var receipt = CpuToolReceiverAdmission.verify(dh + cpu + gpu, mh + mapped, hh + hold);
         yes(receipt.donorCount() == 2 && receipt.mappedCount() == 1 && receipt.deferredCount() == 1);
         yes(receipt.deferredModules().equals(java.util.List.of("com.synexia.m3.compute.webgpu")));
@@ -52,8 +56,12 @@ public final class CpuToolReceiverAdmissionChecks {
         refuses(dh + cpu, mh + mapped.replace("QUALIFICATION_PENDING", "PASSED"), hh);
         refuses(dh + cpu.replace("Apache-2.0", "UNKNOWN"), mh + mapped, hh);
         refuses(dh + cpu, mh + mapped, hh + "bad");
-        refuses(dh + cpu, mh + mapped, hh + "com.synexia.m3.text.foo\tSEPARATE_QUALIFICATION_PENDING\tCPU_MODEL_MATH\twrong\n");
-        refuses(dh + cpu, mh + mapped, hh + "com.synexia.m3.text.regex\tSEPARATE_QUALIFICATION_PENDING\tCPU_MODEL_MATH\twrong\n");
+        refuses(dh + cpu, mh + mapped, hh
+                + "com.synexia.m3.text.foo\tSEPARATE_QUALIFICATION_PENDING\t"
+                + "CPU_MODEL_MATH\twrong\n");
+        refuses(dh + cpu, mh + mapped, hh
+                + "com.synexia.m3.text.regex\tSEPARATE_QUALIFICATION_PENDING\t"
+                + "CPU_MODEL_MATH\twrong\n");
         System.out.println("CPU_TOOL_RECEIVER_CHECKS_PASS checks=" + count);
     }
 }

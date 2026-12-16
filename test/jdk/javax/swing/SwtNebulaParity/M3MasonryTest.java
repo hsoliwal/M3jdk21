@@ -47,7 +47,7 @@ public final class M3MasonryTest {
 		independentPackingOracle();
 		filteredAndEmpty();
 		deepScrollAndCustomLayout();
-		exactVisibleWindow();
+        exactVisibleWindow();
 		extremeCoordinatesDoNotWrap();
 		SwingUtilities.invokeAndWait(M3MasonryTest::componentContract);
 		System.out.println("Masonry contracts passed: packing oracle, filters, RTL, bounded residency, subclasses, EDT events and pixels");
@@ -150,43 +150,50 @@ public final class M3MasonryTest {
 		check(found, "custom off-window painting retained");
 	}
 
-	/** The window starts at the first tile that reaches into the viewport, also after scrolls that keep the plan. */
-	private static void exactVisibleWindow() {
-		M3MasonryModel uniform = new M3MasonryModel();
-		uniform.setLogicalCount(1_000_000);
-		uniform.setItemExtent(4096);
-		uniform.layout(360, 260);
-		uniform.scrollTo(uniform.logicalExtent() / 2);
-		check(uniform.window(0) == (int) (uniform.scrollOffset() / 4096) && uniform.residentCount() <= 6,
-				"uniform tiles resolve to the row window");
-		Random random = new Random(0x3A50L);
-		for (int trial = 0; trial < 60; trial++) {
-			int count = 1 + random.nextInt(400), extent = 1 + random.nextInt(120), width = 1 + random.nextInt(900), view = 1 + random.nextInt(300);
-			M3MasonryModel model = new M3MasonryModel();
-			model.setLogicalCount(count);
-			model.setItemExtent(extent);
-			for (int i = 0; i < count; i++) { model.setTileHeight(i, random.nextInt(extent * 5)); }
-			model.layout(width, view);
-			for (int step = 0; step < 12; step++) {
-				if (step % 4 == 3) { model.setTileHeight(random.nextInt(count), 1 + random.nextInt(extent * 5)); }
-				if (step % 6 == 5 && count > 1) { model.remove(random.nextInt(count)); count--; }
-				model.scrollTo((long) (random.nextDouble() * model.logicalExtent()));
-				long scroll = model.scrollOffset();
-				int columns = Math.max(1, Math.min(8, width / extent)), first = -1, end = 0;
-				long[] depth = new long[columns];
-				for (int i = 0; i < count; i++) {
-					int shortest = 0;
-					for (int c = 1; c < columns; c++) { if (depth[c] < depth[shortest]) { shortest = c; } }
-					long top = depth[shortest], bottom = top + (model.tileHeight(i) <= 0 ? extent : Math.min(model.tileHeight(i), extent * 4));
-					depth[shortest] = bottom;
-					if (first < 0 && bottom > scroll) { first = i; }
-					if (top < scroll + view) { end = i + 1; }
-				}
-				check(first >= 0 && model.window(0) == first && model.window(1) == end,
-						"visible window, trial " + trial + " step " + step);
-			}
-		}
-	}
+    /** The window starts at the first visible tile, also after scrolls that keep the plan. */
+    private static void exactVisibleWindow() {
+        M3MasonryModel uniform = new M3MasonryModel();
+        uniform.setLogicalCount(1_000_000);
+        uniform.setItemExtent(4096);
+        uniform.layout(360, 260);
+        uniform.scrollTo(uniform.logicalExtent() / 2);
+        check(uniform.window(0) == (int) (uniform.scrollOffset() / 4096)
+                && uniform.residentCount() <= 6, "uniform tiles resolve to the row window");
+        Random random = new Random(0x3A50L);
+        for (int trial = 0; trial < 60; trial++) {
+            int count = 1 + random.nextInt(400), extent = 1 + random.nextInt(120);
+            int width = 1 + random.nextInt(900), view = 1 + random.nextInt(300);
+            M3MasonryModel model = new M3MasonryModel();
+            model.setLogicalCount(count);
+            model.setItemExtent(extent);
+            for (int i = 0; i < count; i++) { model.setTileHeight(i, random.nextInt(extent * 5)); }
+            model.layout(width, view);
+            for (int step = 0; step < 12; step++) {
+                if (step % 4 == 3) {
+                    model.setTileHeight(random.nextInt(count), 1 + random.nextInt(extent * 5));
+                }
+                if (step % 6 == 5 && count > 1) { model.remove(random.nextInt(count)); count--; }
+                model.scrollTo((long) (random.nextDouble() * model.logicalExtent()));
+                long scroll = model.scrollOffset();
+                int columns = Math.max(1, Math.min(8, width / extent)), first = -1, end = 0;
+                long[] depth = new long[columns];
+                for (int i = 0; i < count; i++) {
+                    int shortest = 0;
+                    for (int c = 1; c < columns; c++) {
+                        if (depth[c] < depth[shortest]) { shortest = c; }
+                    }
+                    int height = model.tileHeight(i);
+                    long top = depth[shortest];
+                    long bottom = top + (height <= 0 ? extent : Math.min(height, extent * 4));
+                    depth[shortest] = bottom;
+                    if (first < 0 && bottom > scroll) { first = i; }
+                    if (top < scroll + view) { end = i + 1; }
+                }
+                check(first >= 0 && model.window(0) == first && model.window(1) == end,
+                        "visible window, trial " + trial + " step " + step);
+            }
+        }
+    }
 
 	private static void componentContract() {
 		check(SwingUtilities.isEventDispatchThread(), "EDT");

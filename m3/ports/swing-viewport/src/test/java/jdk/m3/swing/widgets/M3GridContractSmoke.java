@@ -77,11 +77,13 @@ public final class M3GridContractSmoke {
         check(grid.columnAtPoint(new Point(125,8))==0,"body overlay hit maps to frozen column");
         check(grid.getTableHeader().columnAtPoint(new Point(125,8))==0,"header hit maps to frozen column");
         // x=70 is inside the first 90 px column and right of its short label in any font.
-        check((paint(scroll.getViewport(),180,72).getRGB(70,10) & 0xffffff)==(Color.RED.getRGB()&0xffffff),
+        check((paint(scroll.getViewport(),180,72).getRGB(70,10) & 0xffffff)
+                ==(Color.RED.getRGB()&0xffffff),
                 "fixed red body pixel");
         check((paint(scroll.getViewport(),180,72).getRGB(100,10) & 0xffffff)==(Color.GREEN.getRGB()&0xffffff),
                 "body still scrolls independently");
-        check((paint(scroll.getColumnHeader(),180,20).getRGB(70,9) & 0xffffff)==(Color.RED.getRGB()&0xffffff),
+        check((paint(scroll.getColumnHeader(),180,20).getRGB(70,9) & 0xffffff)
+                ==(Color.RED.getRGB()&0xffffff),
                 "fixed header draws matching column");
         long beforeBodyDamage = grid.getFrozenPaintedCells();
         Rectangle visible = grid.getVisibleRect();
@@ -100,9 +102,11 @@ public final class M3GridContractSmoke {
         // checked above, and actual click/drag behavior remains a native gate.
         grid.getColumnModel().moveColumn(3,0);
         check(grid.convertColumnIndexToModel(0)==3,"view order remains authoritative");
-        check((paint(scroll.getViewport(),180,72).getRGB(70,10) & 0xffffff)==(Color.YELLOW.getRGB()&0xffffff),
+        check((paint(scroll.getViewport(),180,72).getRGB(70,10) & 0xffffff)
+                ==(Color.YELLOW.getRGB()&0xffffff),
                 "frozen view plane moves with model column reorder");
-        check((paint(scroll.getColumnHeader(),180,20).getRGB(70,9) & 0xffffff)==(Color.YELLOW.getRGB()&0xffffff),
+        check((paint(scroll.getColumnHeader(),180,20).getRGB(70,9) & 0xffffff)
+                ==(Color.YELLOW.getRGB()&0xffffff),
                 "frozen header moves with reorder");
         TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
         grid.setRowSorter(sorter);

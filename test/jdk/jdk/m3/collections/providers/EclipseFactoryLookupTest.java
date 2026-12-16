@@ -5,9 +5,10 @@
 
 /*
  * @test
- * @summary Eclipse Collections factories are found on first access through every kind of context class
- *          loader, another provider keeps its effect, and the module descriptor lists none of them, so a
- *          virtual machine that uses no collection does not create their service entries at start
+ * @summary Eclipse Collections factories are found on first access through every kind of context
+ *          class loader, another provider keeps its effect, and the module descriptor lists none of
+ *          them, so a virtual machine that uses no collection does not create their service entries
+ *          at start
  * @modules jdk.m3.collections/jdk.m3.collections.eclipse.api.factory:+open
  *          jdk.m3.collections/jdk.m3.collections.eclipse.api.factory.bag
  *          jdk.m3.collections/jdk.m3.collections.eclipse.impl.bag.immutable
@@ -58,8 +59,10 @@ public class EclipseFactoryLookupTest {
         everyFactory(services, application, "application loader");
         everyFactory(services, null, "no context loader");
         everyFactory(services, ClassLoader.getPlatformClassLoader(), "platform loader");
-        everyFactory(services, new URLClassLoader(new URL[0], application), "loader below the application loader");
-        everyFactory(services, new URLClassLoader(new URL[0], null), "loader that does not reach the module");
+        everyFactory(services, new URLClassLoader(new URL[0], application),
+                "loader below the application loader");
+        everyFactory(services, new URLClassLoader(new URL[0], null),
+                "loader that does not reach the module");
         holders();
         otherProvider(application);
         System.out.println("ECLIPSE_FACTORY_LOOKUP_PASS checks=" + checks);
@@ -68,12 +71,13 @@ public class EclipseFactoryLookupTest {
     private static void descriptorListsNoFactory() {
         ModuleDescriptor descriptor = ServiceLoaderUtils.class.getModule().getDescriptor();
         check(descriptor.name().equals("jdk.m3.collections"), "owner module " + descriptor.name());
-        check(descriptor.uses().stream().noneMatch(name -> name.startsWith(LIBRARY)), "descriptor uses");
-        check(descriptor.provides().stream().noneMatch(entry -> entry.service().startsWith(LIBRARY)),
-                "descriptor provides");
+        check(descriptor.uses().stream().noneMatch(name -> name.startsWith(LIBRARY)),
+                "descriptor uses");
+        check(descriptor.provides().stream()
+                .noneMatch(entry -> entry.service().startsWith(LIBRARY)), "descriptor provides");
     }
 
-    /** The library's table of services and implementations, without the services it has no interface for. */
+    /** The library's table of services and implementations, where the interface exists. */
     private static Map<Class<?>, String> services() throws Exception {
         Field table = ServiceLoaderUtils.class.getDeclaredField("FACTORY_IMPL");
         table.setAccessible(true);
@@ -82,19 +86,21 @@ public class EclipseFactoryLookupTest {
             try {
                 services.put(Class.forName((String) entry.getKey()), (String) entry.getValue());
             } catch (ClassNotFoundException noSuchInterface) {
-                // The table also names sixteen Boolean map factories that the library does not have.
+                // The table also names sixteen Boolean map factories the library does not have.
             }
         }
         check(services.size() == SERVICES, "services found: " + services.size());
         return services;
     }
 
-    private static void everyFactory(Map<Class<?>, String> services, ClassLoader context, String message) {
+    private static void everyFactory(Map<Class<?>, String> services, ClassLoader context,
+            String message) {
         withContext(context, () -> {
             for (Map.Entry<Class<?>, String> entry : services.entrySet()) {
                 Object factory = ServiceLoaderUtils.loadServiceClass(entry.getKey());
                 check(factory.getClass().getName().equals(entry.getValue()),
-                        message + ": " + entry.getKey().getName() + " found " + factory.getClass().getName());
+                        message + ": " + entry.getKey().getName() + " found "
+                                + factory.getClass().getName());
             }
         });
     }
@@ -108,18 +114,21 @@ public class EclipseFactoryLookupTest {
     private static void otherProvider(ClassLoader application) throws IOException {
         Path directory = Files.createTempDirectory(Path.of("").toAbsolutePath(), "other-provider-");
         Path entries = Files.createDirectories(directory.resolve("META-INF").resolve("services"));
-        Files.writeString(entries.resolve(ImmutableBagFactory.class.getName()), OtherBagFactory.class.getName() + "\n");
+        Files.writeString(entries.resolve(ImmutableBagFactory.class.getName()),
+                OtherBagFactory.class.getName() + "\n");
         URL url = directory.toUri().toURL();
 
         // Beside the module's own factory: the library refuses to choose, on use of the factory.
         withContext(new URLClassLoader(new URL[] {url}, application), () -> {
-            ImmutableBagFactory refused = ServiceLoaderUtils.loadServiceClass(ImmutableBagFactory.class);
+            ImmutableBagFactory refused =
+                    ServiceLoaderUtils.loadServiceClass(ImmutableBagFactory.class);
             try {
                 refused.empty();
             } catch (IllegalStateException expected) {
-                check(expected.getMessage().contains("Found multiple implementations of ImmutableBagFactory")
-                                && expected.getMessage().contains("ImmutableBagFactoryImpl, OtherBagFactory"),
-                        "message names both: " + expected.getMessage());
+                String message = expected.getMessage();
+                check(message.contains("Found multiple implementations of ImmutableBagFactory")
+                                && message.contains("ImmutableBagFactoryImpl, OtherBagFactory"),
+                        "message names both: " + message);
                 return;
             }
             throw new AssertionError("two factories for one service were not refused");
@@ -127,8 +136,10 @@ public class EclipseFactoryLookupTest {
 
         // Through a loader that does not reach the module, the other provider is the only one.
         withContext(new Detached(url), () -> {
-            ImmutableBagFactory other = ServiceLoaderUtils.loadServiceClass(ImmutableBagFactory.class);
-            check(other.getClass() == OtherBagFactory.class, "the only visible provider is used: " + other.getClass());
+            ImmutableBagFactory other =
+                    ServiceLoaderUtils.loadServiceClass(ImmutableBagFactory.class);
+            check(other.getClass() == OtherBagFactory.class,
+                    "the only visible provider is used: " + other.getClass());
         });
     }
 

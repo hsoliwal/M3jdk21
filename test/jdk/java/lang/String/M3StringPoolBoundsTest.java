@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
 // Modified 2026-11-15: account for unrelated M3 owners and fill the actual native lane.
-// Modified 2026-12-16: let atoms that died earlier return their bytes before the replacement readings.
+// Modified 2026-12-16: let atoms that died earlier return their bytes before the replacement
+// readings.
 /*
  * @test
  * @summary Pool bounds: the VM-local native byte budget is reserved at admission and released
