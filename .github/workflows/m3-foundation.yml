@@ -110,11 +110,8 @@ jobs:
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py
           trap - EXIT
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py --check
-      - name: Verify OpenRewrite convergence DAG
-        run: |
-          java -version
-          mvn -version
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml clean verify
+      # The m3/tooling/migration-recipes suite is gated from hsoliwal/com.synexia #14661
+      # (.github/workflows/m3jdk21-moved-legacy-recipe-gates.yml), against this repository, since 9d818cd1a06.
       - name: Build and exercise immutable foundation
         run: bash ./m3/build.sh
       - name: Compare pinned Synexia content and range contract

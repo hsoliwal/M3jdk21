@@ -251,3 +251,6 @@ m3/compatibility/test_m3_a3_regex_memory_receipt.py	PIN	checks the donor recipe 
 m3/compatibility/test_m3_m3index_ownership_policy.py	PIN	checks the schema and column recorded in m3-m3index-family-handoff.tsv
 m3/compatibility/test_m3_string_concat_dag_successor.py	PIN	compares the donor resource paths recorded in m3/docs/name-mapping.json
 m3/compatibility/test_m3_string_focused_recipe_receipt.py	PIN	checks the donor recipe IDs and paths recorded in the focused string recipe receipt
+.github/workflows/m3-filtered-bounded-current-20261018.yml	MAVEN_COORDINATE	local-repository path of com.m3:m3-arrays, the group its pom declares
+m3/m3-import/pure-int-recipe-custody/install.sh	MAVEN_COORDINATE	local-repository path of com.m3:m3-openrewrite-recipes, the group its pom declares
+m3/m3-import/pure-int-recipe-custody/test_source_bootstrap.py	MAVEN_COORDINATE	fixture artifact at the local-repository path install.sh checks
