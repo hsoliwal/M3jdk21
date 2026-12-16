@@ -49,6 +49,7 @@ CURRENT_TRANSITIONS = (
     ("state_histogram_stride_source_successor_20261214", "include_state_histogram_stride_source_successor_20261214"),
     (verifier._BITMAP_EXTERNAL_BITS_KEY, "include_bitmap_external_bits_source_successor_20261216"),
     ("factory_lookup_source_successor_20261216", "include_factory_lookup_source_successor_20261216"),
+    ("catalog_owner_packages_source_successor_20261216", "include_catalog_owner_packages_source_successor_20261216"),
 )
 
 

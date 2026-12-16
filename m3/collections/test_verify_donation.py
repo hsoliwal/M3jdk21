@@ -73,7 +73,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "factory_lookup_source_successor_20261216":
+        if packet["source_set_successor_current"] == "catalog_owner_packages_source_successor_20261216":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -734,7 +734,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(26, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(27, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -757,7 +757,8 @@ class SourceAuditTest(unittest.TestCase):
         later_refined = DonationPacketTest.DECEMBER_7_REFINED | {
             main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java",
             "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
-            "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java"}
+            "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
+            self.CATALOG_SELF_TEST}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
@@ -860,7 +861,7 @@ class SourceAuditTest(unittest.TestCase):
     def test_fenwick_successor_preserves_membership_and_refuses_drift(self):
         audit = self.audit
         previous = audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows())
-        current = audit.current_rows()
+        current = self.rows_before_catalog_owners()
         apply = audit.verifier.include_fenwick_lowbit_source_successor_20261214
         final = current[:-2]
         current = apply(previous)
@@ -884,7 +885,7 @@ class SourceAuditTest(unittest.TestCase):
         audit = self.audit
         previous = audit.verifier.include_fenwick_lowbit_source_successor_20261214(
             audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows()))
-        current = audit.current_rows()[:-2]
+        current = self.rows_before_catalog_owners()[:-2]
         apply = audit.verifier.include_state_histogram_stride_source_successor_20261214
         self.assertEqual(current, apply(previous))
         self.assertEqual([path for path, _ in previous], [path for path, _ in current])
@@ -912,7 +913,7 @@ class SourceAuditTest(unittest.TestCase):
                      "state_histogram_stride_source_successor_20261214"):
             previous = getattr(verifier, "include_" + step)(previous)
         prior = list(previous)
-        current = audit.current_rows()[:-1]
+        current = self.rows_before_catalog_owners()[:-1]
         key = "m3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
         digest = "b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621"
         apply = verifier.include_bitmap_external_bits_source_successor_20261216
@@ -955,7 +956,7 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_factory_lookup_successor_adds_one_test_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_catalog_owners()
         previous = current[:-1]
         path = "m3/collections/src/test/java/jdk/m3/collections/providers/EclipseFactoryLookupTest.java"
         digest = "4ebbcdc0fd079598d4132af02aaf7a22c86dcac907679d635744dc61fc43f793"
@@ -969,6 +970,32 @@ class SourceAuditTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             altered = Path(directory) / "tampered.tsv"
             altered.write_bytes(audit.verifier._FACTORY_LOOKUP_20261216_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    CATALOG_SELF_TEST = "m3/collections/src/test/java/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java"
+
+    def rows_before_catalog_owners(self):
+        """The current rows with the digest the catalogue self-test had before its own step."""
+        before = "a5609e4e2481ba702bcf80a78d45b0ee0aa5857a824ee8596eaac13de5672132"
+        return [(path, before if path == self.CATALOG_SELF_TEST else digest)
+                for path, digest in self.audit.current_rows()]
+
+    def test_catalog_owner_successor_refines_one_test_and_refuses_drift(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_catalog_owners()
+        digest = "800efdaf933f587239e22cd80b09e588314d7394a81cb1d39bbfc94935a48ad7"
+        apply = audit.verifier.include_catalog_owner_packages_source_successor_20261216
+        self.assertEqual([path for path, _ in previous], [path for path, _ in current])
+        self.assertEqual([(self.CATALOG_SELF_TEST, digest)], [row for row in current if row not in previous])
+        self.assertEqual(current, apply(previous))
+        self.assertEqual(("FILE", digest), audit.guarded_source(self.CATALOG_SELF_TEST))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._CATALOG_OWNERS_20261216_RECEIPT.read_bytes() + b"\n")
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
@@ -1003,6 +1030,8 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "fenwick_lowbit_source_successor_20261214"),
             (None, "source_set_successor_current", "state_histogram_stride_source_successor_20261214"),
             (None, "source_set_successor_current", "bitmap_external_bits_source_successor_20261216"),
+            (None, "source_set_successor_current", "factory_lookup_source_successor_20261216"),
+            ("catalog_owner_packages_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("factory_lookup_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("fenwick_lowbit_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
             ("state_histogram_stride_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
