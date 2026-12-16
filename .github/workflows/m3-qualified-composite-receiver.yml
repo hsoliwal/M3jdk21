@@ -9,7 +9,7 @@ name: M3 qualified-composite receiver preflight (not runtime admission)
 #   on:
 #     pull_request:
 #       paths:
-#         - 'm3/synexia-import/qualification/qualified-composites-20261117.json'
+#         - 'm3/m3-import/qualification/qualified-composites-20261117.json'
 #         - 'm3/tooling/qualified-composite-receiver/**'
 #         - 'm3/docs/M3_QUALIFIED_COMPOSITE_RECEIVER.md'
 #         - '.github/workflows/m3-qualified-composite-receiver.yml'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR EPL-2.0
 # Copyright (c) 2026 Synexia, Hitesh Soliwal (hsoliwal@gmail.com) and others
-# e1_rebase.sh <tag>: CURATE_E pass E1 on the current M3jdk21 master, end to end.
+# e1_rebase.sh <tag>: CURATE_E pass E1 on the current M3JDK 21 master, end to end.
 #   1. bcw -> origin/master; census + LANDED_MAP; draft map; carry the proven placement (carry_map_e1.py)
 #   2. base tree base_<tag> (m3/arrays + m3/collections + jdk-naming, aggregator pom)
 #   3. placement fixed point (curate_e_fastloop.sh, javac without error cap)

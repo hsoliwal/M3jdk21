@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Qualify exact M3JDK21 sparse-range receiver source using stock Java 21/Linux.
+# Qualify exact M3JDK 21 sparse-range receiver source using stock Java 21/Linux.
 # No install-image, Maven/OpenRewrite or multi-platform acceptance is claimed.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"

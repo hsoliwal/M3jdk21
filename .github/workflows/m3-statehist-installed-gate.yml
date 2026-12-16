@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Exact #3646 review gate. The reusable provider builds the pinned M3JDK21 head.
+# Exact #3646 review gate. The reusable provider builds the pinned M3JDK 21 head.
 name: 'M3JDK21 #3646 installed histogram Java and JNI'
 "on":
   push:

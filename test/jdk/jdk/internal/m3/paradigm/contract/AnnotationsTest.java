@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Comprehensive tests for all annotation interfaces in synexia-iop.
+ * Comprehensive tests for all annotation interfaces in m3-iop.
  *
  * <p>
  * Tests annotation metadata, retention, and target elements.

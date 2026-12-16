@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Exact #3645 review gate. The reusable provider builds the pinned M3JDK21 head.
+# Exact #3645 review gate. The reusable provider builds the pinned M3JDK 21 head.
 name: 'M3JDK21 #3645 installed Fenwick jtreg'
 "on":
   push:
@@ -134,7 +134,7 @@ jobs:
           
           /*
            * @test
-           * @summary Fenwick operations use the exact installed M3JDK21 module
+           * @summary Fenwick operations use the exact installed M3JDK 21 module
            * @modules jdk.m3.collections/jdk.m3.collections.range
            * @run main/othervm LongFenwickTreeInstalledTest
            * @run main/othervm -Xint LongFenwickTreeInstalledTest

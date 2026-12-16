@@ -42,7 +42,7 @@ import javax.accessibility.AccessibleContext;
  * insets. The inherited component orientation resolves leading/trailing badge
  * placement. Badge text is included in the accessible description.
  *
- * <p>This is an M3JDK21 additive Swing widget, not a Java SE 21 API. Callers
+ * <p>This is an M3JDK 21 additive Swing widget, not a Java SE 21 API. Callers
  * use the ordinary Swing event-dispatch-thread policy.
  */
 @SuppressWarnings("serial")

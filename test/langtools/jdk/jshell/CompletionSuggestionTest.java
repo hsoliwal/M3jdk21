@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2015, 2022, Oracle and/or its affiliates. All rights reserved.
  * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
- * the expected completions list the exact M3JDK21 API surface.
+ * the expected completions list the exact M3JDK 21 API surface.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -73,12 +73,12 @@ public class CompletionSuggestionTest extends KullaTesting {
         assertEval("class Test { static void test() { } }");
         assertCompletion("Test.t|", "test()");
         assertEval("Test ccTestInstance = new Test();");
-        // M3JDK21 fork surface: Object.toAdapter (#1082) and its toAdpater alias (#2320),
+        // M3JDK 21 fork surface: Object.toAdapter (#1082) and its toAdpater alias (#2320),
         // locked by test/jdk/java/lang/Object/M3RuntimeCompatibilityHold.java.
         assertCompletion("ccTestInstance.t|", "toAdapter(", "toAdpater(", "toString()");
         assertCompletion(" ccTe|", "ccTestInstance");
         assertCompletion("String value = ccTestInstance.to|", "toAdapter(", "toAdpater(", "toString()");
-        // M3JDK21 fork surface: the public java.util.CollectionViews class (#1551).
+        // M3JDK 21 fork surface: the public java.util.CollectionViews class (#1551).
         assertCompletion("java.util.Coll|", "Collection", "CollectionViews", "Collections");
         assertCompletion("String.cla|", "class");
         assertCompletion("boolean.cla|", "class");
@@ -829,9 +829,9 @@ public class CompletionSuggestionTest extends KullaTesting {
     @Test
     public void testStatements() {
         assertEval("String s = \"\";");
-        // M3JDK21 fork surface: the String SEARCH family (#3215) adds the contains* methods.
+        // M3JDK 21 fork surface: the String SEARCH family (#3215) adds the contains* methods.
         assertCompletion("if (s.conta|", (Boolean) null, CONTAINS);
-        // M3JDK21 fork surface: chomp and chop (EDGE family, #3217), chunked (SPLIT_JOIN, #3252).
+        // M3JDK 21 fork surface: chomp and chop (EDGE family, #3217), chunked (SPLIT_JOIN, #3252).
         assertCompletion("if (s.ch|", (Boolean) null, "charAt(", "chars()", "chomp()", "chop()", "chunked(");
         assertCompletion("while (s.conta|", (Boolean) null, CONTAINS);
         assertCompletion("do {} while (s.conta|", (Boolean) null, CONTAINS);

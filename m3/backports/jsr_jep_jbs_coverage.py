@@ -26,7 +26,7 @@ import jep_source_witness
 import release_jep_authority
 
 # Strict release-specification crosswalk for the existing JDK 22..27 authority.
-# M3JDK21's locked baseline is JSR 396 / source 21 / classfile 65.
+# M3JDK 21's locked baseline is JSR 396 / source 21 / classfile 65.
 PLATFORM = (
     (22, 397, 66, 2384),
     (23, 398, 67, 2355),

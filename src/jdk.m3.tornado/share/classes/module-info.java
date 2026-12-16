@@ -16,7 +16,7 @@
  */
 
 /**
- * Optional TornadoVM execution for the M3JDK21 parallel and internal bulk APIs.
+ * Optional TornadoVM execution for the M3JDK 21 parallel and internal bulk APIs.
  * Historical RV32IM types and module dependencies retain their existing names.
  */
 module jdk.m3.tornado {

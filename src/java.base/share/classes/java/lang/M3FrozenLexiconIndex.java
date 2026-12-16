@@ -39,7 +39,7 @@ import sun.nio.ch.DirectBuffer;
  * ({@link #mapped}). The mapped form keeps no heap row or displacement mirror:
  * its two big-endian {@code int} lanes are read from the mapping, which this
  * index retains so the mapping outlives every lookup. Restored from the
- * unmerged M3jdk21 commit 1650d46495cbbcefb0597ae8a267d0568618beeb (blob
+ * unmerged M3JDK 21 commit 1650d46495cbbcefb0597ae8a267d0568618beeb (blob
  * 97c7831efb2b75b8e3fded30004d37561b02825e), with the raw-address factory
  * replaced by a bounds-checked mapping-owned factory.</p>
  */
