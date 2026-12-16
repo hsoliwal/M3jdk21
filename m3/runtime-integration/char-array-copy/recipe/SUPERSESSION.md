@@ -50,3 +50,24 @@ workflow change does not weaken `git diff --check`; it makes the existing check 
 - unknown source drift refuses;
 - recipe-home policy tests run after a valid diff-hygiene step;
 - no public JDK API, native ABI, coverage threshold, existing test, or Synexia canonical owner changes.
+
+## Subsequent merged-owner receipt — 2026-12-15
+
+The foundation gate failed closed at `apply.py --check` on the stale exact
+`8ddd767e9198f5716ebde4aada80b91591125d9d` owner seal. At examined master
+`7b40492b4632bff4bceb86e6f6d115f0a4d76aa0`, the replacement source is
+`d0420ab1eac42f22351c411aa9b6f1c69bffdb52` from commit `5503666a743ba36d74e8513ddce1a16f7886a88f`.
+
+The manifest retains every earlier receipt and appends the 16 exact
+M3String path-history blobs returned from that sealed predecessor through the
+current owner. Each source was fetched at its recorded commit. The complete
+`M3String.getChars(int, int, char[], int)` forwarding body is byte-identical
+across all 17 inspected versions. The delegated `M3StringOwner.getChars`
+body is also byte-identical between parent seal and examined master (owner blobs
+`329c0ba4d3751a2d76d686237439a2f94831658e` and `20765665af34cb50d962da5a15df746653c5730a`).
+The invariant test owner retains its existing blob `a39f876f0d3065d0754f8381e57aa097b6051e35`.
+
+This is attribution and source-identity evidence, not behavioral proof. The
+existing fail-closed check, historical reversal, unknown/missing-owner and
+symlink tests are unchanged; the lineage assertion checks ordered commit/blob
+pairs and the active seal. All runtime and full JDK gates remain required.

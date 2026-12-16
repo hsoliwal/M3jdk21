@@ -101,18 +101,60 @@ class CharArrayCopyRecipeTest(unittest.TestCase):
     def test_git_blob_uses_the_repository_nul_framing(self):
         source = RECIPE.ROOT / "src/java.base/share/classes/java/lang/M3String.java"
         self.assertEqual(
-            "8ddd767e9198f5716ebde4aada80b91591125d9d",
+            "d0420ab1eac42f22351c411aa9b6f1c69bffdb52",
             RECIPE.git_blob(source.read_bytes()),
         )
-        lineage = MANIFEST["files"][RECIPE.ENGINE]["supersession_history"]
+        seal = MANIFEST["files"][RECIPE.ENGINE]
+        lineage = seal["supersession_history"]
+        expected = [
+            ("4402dca8d07dc7a98eb70bc6d003a78a1f08803f",
+             "bcbe4d4da2903dc27ad65155aa5d632c0c57c759"),
+            ("5eeb841168ed420085223806fefcfca8d1b6b3ca",
+             "8a57ca4f085e4e8f1f1d9f2ec0fdb2fc5888597e"),
+            ("9237d21cccc0d700555ccc4eab3b87edb2833af3",
+             "8ddd767e9198f5716ebde4aada80b91591125d9d"),
+            ("a1d954c40142227f05e85e219bfe51373f0b8247",
+             "8e6210786da64740068e7b2414fb7adc67ede204"),
+            ("c557eaac543e7e9f57d62e4b9c0d236ed20af6d4",
+             "e9ec53202cf21d162c6b0f70341c2ab2563cf20d"),
+            ("0191692eb132899e6cd492450e5ef530cd7b319b",
+             "0e9c5297b3f8938e3744a313966520662607d952"),
+            ("f962f6c1e702e3f6c5eb8bbb2378832111b8706a",
+             "5359383ecd2d5e541483b626a2eebe34b7d97d17"),
+            ("fa049a8467cf4842799b272eac68adb70e5fcdff",
+             "9f03fef9e983f3e8048fa6b40b5b4f3048fd35a0"),
+            ("1eebe9719db79a811424ae66e9149d4980401343",
+             "dcbb95461751324555586df2dc70b3163b3c069c"),
+            ("3d382da0639597258445fbe81137d1d763a5e10e",
+             "ec0515c40ba40193cdd84976fec180e361bc0b40"),
+            ("59a42d8c1842ea9d3af9eea96467e78f5e28de27",
+             "8a48a69fb8f861fe83e400325ebd4526fa340a6c"),
+            ("31b1943156e95ffbb79b7f19c8851b9fc4b05be4",
+             "adf6e2be41d7ea928aae8ae70447d90d394cd0d1"),
+            ("085dc06fa2519806fcb1e817357e42b5128ad189",
+             "f47dde4912517b4638ec690e31499e6dbe8f39dd"),
+            ("b0c9c41e16949a5dbe0c522cb0d4031774e5cc05",
+             "d4a3553749b62f11507bd6e648fe2f09337ef17c"),
+            ("2bef6c5e77a83df77c70ad6f68a421ed1f12cb10",
+             "428e527043dbc093117257fc917da067364819cd"),
+            ("82abfa566ab954bda0154f28891b63b6adefea4c",
+             "18755e06deeaf6854370a2ca97203bae8711751f"),
+            ("b1d13d047ad2c4d391db1b1e492f80997006e2cf",
+             "9e47de7bda49ef640df42a4e2c58bff56b816bf5"),
+            ("a6d76f7e4e7b2d447d9dbb0f4015c270d65a1468",
+             "fa78f49ecc4effbea4a5ac7d9a209ceac5ffdb50"),
+            ("5503666a743ba36d74e8513ddce1a16f7886a88f",
+             "d0420ab1eac42f22351c411aa9b6f1c69bffdb52"),
+        ]
         self.assertEqual(
-            ["bcbe4d4da2903dc27ad65155aa5d632c0c57c759", "8a57ca4f085e4e8f1f1d9f2ec0fdb2fc5888597e", "8ddd767e9198f5716ebde4aada80b91591125d9d"],
-            [record["git_blob"] for record in lineage],
+            expected,
+            [(record["source_commit"], record["git_blob"]) for record in lineage],
         )
-        self.assertEqual(
-            ["4402dca8d07dc7a98eb70bc6d003a78a1f08803f", "5eeb841168ed420085223806fefcfca8d1b6b3ca", "9237d21cccc0d700555ccc4eab3b87edb2833af3"],
-            [record["source_commit"] for record in lineage],
-        )
+        self.assertEqual(len(expected), len({item[0] for item in expected}))
+        self.assertEqual(len(expected), len({item[1] for item in expected}))
+        self.assertTrue(all(record["source_path"] == seal["superseded_by"]["path"]
+                            for record in lineage))
+        self.assertEqual(expected[-1][1], seal["superseded_by"]["git_blob"])
 
     def test_manifest_superseded_hashes_are_current_exact_sources(self):
         for name, hashes in MANIFEST["files"].items():
