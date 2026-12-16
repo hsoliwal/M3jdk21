@@ -4832,7 +4832,7 @@
   },
   "m3-guava-minmax-compiler-diagnostics": {
    "file": "m3-guava-minmax-compiler-diagnostics.yml",
-   "name": "M3 Guava MinMax original compiler diagnostic capture",
+   "name": "M3 Guava MinMax compiler diagnostic capture",
    "profile": "narrow",
    "shard": "05",
    "key": "m3-guava-minmax-compiler-diagnostics",

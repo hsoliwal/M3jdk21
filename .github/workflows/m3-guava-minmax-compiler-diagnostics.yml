@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-name: M3 Guava MinMax original compiler diagnostic capture
+name: M3 Guava MinMax compiler diagnostic capture
 # Former triggers (below, as of the move) now start job(s) 'm3-guava-minmax-compiler-diagnostics__*' in
 # .github/workflows/checks-superset-05.yml, gated by the same filters (.github/checks-superset/filters.json).
 # This file keeps the jobs as the source of truth and runs by hand; after editing them run
@@ -24,59 +24,55 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            src/jdk.m3.collections/share
+            .github/workflows
+      # The untouched oracle: the last commit where the frozen packet was whole (see m3-owned-guava-minmax-priority-queue.yml).
+      - uses: actions/checkout@v4
+        with:
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          path: historical-minmax-packet
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/arrays
-            src/jdk.m3.collections/share
-            make/m3/arrays
-            test/jdk/jdk/m3/arrays
             m3/collections
-            test/jdk/jdk/m3/collections
-            test/jdk/jdk/internal/m3/collections
             .github/workflows
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Original Guava Java21/JNI work with compiler stderr retained
+      - name: Qualify today's owner with compiler stderr retained
         shell: bash
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/m3-minmax-compiler-diagnostic"
           python3 -I -S -B \
             m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py \
-            --root . --out "$out" --job java
+            --root . --historical historical-minmax-packet --out "$out" --job java
           result=$?
-          echo "Original MinMax java job exit=$result"
-          if [[ -f "$out/strict-original-arrays-module.stderr" ]]; then
-            echo '--- ORIGINAL strict-original-arrays-module.stderr (first 180 lines) ---'
-            sed -n '1,180p' "$out/strict-original-arrays-module.stderr"
-          fi
-          if [[ -f "$out/strict-original-arrays-module.stdout" ]]; then
-            echo '--- ORIGINAL strict-original-arrays-module.stdout (first 60 lines) ---'
-            sed -n '1,60p' "$out/strict-original-arrays-module.stdout"
-          fi
-          if [[ -f "$out/strict-selected-core130.stderr" ]]; then
-            echo '--- ORIGINAL strict-selected-core130.stderr (first 180 lines) ---'
-            sed -n '1,180p' "$out/strict-selected-core130.stderr"
-          else
-            echo 'Original strict-selected-core130.stderr not produced'
-          fi
-          if [[ -f "$out/strict-selected-core130.stdout" ]]; then
-            echo '--- ORIGINAL strict-selected-core130.stdout (first 60 lines) ---'
-            sed -n '1,60p' "$out/strict-selected-core130.stdout"
-          fi
+          echo "MinMax java job exit=$result"
+          for stage in strict-current-core-closure strict-owner-and-frozen-fixtures strict-owned-generic-mirror; do
+            for stream in stderr stdout; do
+              if [[ -f "$out/$stage.$stream" ]]; then
+                echo "--- $stage.$stream (first 180 lines) ---"
+                sed -n '1,180p' "$out/$stage.$stream"
+              else
+                echo "$stage.$stream not produced"
+              fi
+            done
+          done
           exit "$result"
-      - name: Retain bounded original javac stderr and stdout
+      - name: Retain bounded javac stderr and stdout
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m3-minmax-original-javac-${{ github.sha }}
+          name: m3-minmax-javac-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-original-arrays-module.stderr
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-original-arrays-module.stdout
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-selected-core130.stderr
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-selected-core130.stdout
+            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-*.stderr
+            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-*.stdout
             ${{ runner.temp }}/m3-minmax-compiler-diagnostic/result.json
           if-no-files-found: warn
