@@ -45,6 +45,7 @@ CURRENT_TRANSITIONS = (
     ("current_source_custody_successor_20261207", "include_current_source_custody_successor_20261207"),
     ("native_route_source_successor_20261207", "include_native_route_source_successor_20261207"),
     ("filtered_map_projection_successor_20261212", "include_filtered_map_projection_successor_20261212"),
+    (verifier._BITMAP_EXTERNAL_BITS_KEY, "include_bitmap_external_bits_source_successor_20261216"),
 )
 
 
@@ -100,6 +101,17 @@ def current_rows(packet=None):
         record = packet[name]
         if not isinstance(record, dict):
             raise ValueError("malformed current source successor: " + name)
+        if name == verifier._BITMAP_EXTERNAL_BITS_KEY:
+            # The new terminal addition is stored in the existing packet rather
+            # than introducing a new public receipt file. Its dedicated verifier
+            # checks the complete record, exact predecessor and resulting membership.
+            if record.get("predecessor_successor") != previous:
+                raise ValueError("current source predecessor metadata drift: " + name)
+            rows = getattr(verifier, step)(rows, record)
+            composed = hashlib.sha256("".join(path + "\t" + digest + "\n"
+                                              for path, digest in rows).encode("utf-8")).hexdigest()
+            previous = name
+            continue
         receipt, receipt_sha, inherited_sha, transitions, result_rows, result_java = (
             verifier.SOURCE_TRANSITION_SEALS[name])
         if (record["predecessor_successor"] != previous or
