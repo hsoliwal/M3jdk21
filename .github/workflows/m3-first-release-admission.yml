@@ -234,6 +234,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          # The fixed producer command already supplies -ntp and rejects ambient MAVEN_ARGS.
+          show-download-progress: true
       - name: Execute the complete product Maven control reactor
         env:
           EXPECTED_SOURCE_COMMIT: ${{ github.sha }}

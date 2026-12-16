@@ -48,10 +48,40 @@ def snapshot(root: Path) -> tuple[str, str]:
             release.git(root, "rev-parse", "HEAD^{tree}"))
 
 
-def reactor_preflight(root: Path, tracked: set[str]) -> list[dict]:
+def write_migration_inventory(root: Path, source: tuple[str, str],
+                              residue: list[str], out: Path) -> None:
+    """Record every blocking candidate from the exact commit, not a moving HEAD."""
+    commit, tree = source
+    if release.git(root, "rev-parse", commit + "^{tree}") != tree:
+        raise ValueError("migration inventory commit/tree identity differs")
+    entries = {}
+    for item in release.git_paths(root, "ls-tree", "-r", "-z", commit,
+                                  "--", *release.RECIPE_ROOTS):
+        metadata, path = item.split("\t", 1)
+        if release.recipe_candidate(path):
+            mode, kind, oid = metadata.split(" ")
+            if path in entries:
+                raise ValueError("duplicate migration inventory path: " + path)
+            entries[path] = {"path": path, "mode": mode, "object_type": kind,
+                             "git_object": oid}
+    if set(entries) != set(residue):
+        raise ValueError("migration inventory differs from tracked recipe candidates")
+    inventory = {"schema": "M3_MAVEN_RECIPE_MIGRATION_BLOCKERS_V1",
+                 "source_commit": commit, "source_tree": tree,
+                 "scope": "LEGACY_ROOT_EXECUTABLE_CANDIDATES_NOT_MIGRATION_AUTHORITY",
+                 "candidate_count": len(residue),
+                 "candidates": [entries[path] for path in residue]}
+    (out / "recipe-migration-blockers.json").write_text(
+        json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def reactor_preflight(root: Path, tracked: set[str],
+                      source: tuple[str, str], out: Path) -> list[dict]:
     """Custody records alone never authorize running retained recipe sources."""
     residue = sorted(path for path in tracked
                      if release.under_recipe_roots(path) and release.recipe_candidate(path))
+    if residue:
+        write_migration_inventory(root, source, residue, out)
     custody_ok, detail, _ = release.recipe_custody(root, residue)
     if not custody_ok:
         raise ValueError("legacy recipe custody is unresolved: " + detail)
@@ -159,7 +189,7 @@ def execute(root: Path, out: Path, expected_commit: str, maven: str = "mvn",
         tracked = set(release.git_paths(root, "ls-files", "-z"))
         # Check custody before provenance so the existing blocker remains visible
         # even before a newly executed migration origin has been attached.
-        poms = reactor_preflight(root, tracked)
+        poms = reactor_preflight(root, tracked, source, out)
         (out / "reactor-inputs.json").write_text(
             json.dumps(poms, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         origin_path = tracked_file(root, ORIGIN_PATH, tracked)

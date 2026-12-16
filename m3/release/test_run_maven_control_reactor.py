@@ -217,6 +217,43 @@ class MavenProducerTest(unittest.TestCase):
         self.assertIn("retained executable recipe", gate["detail"])
         self.assert_no_maven()
 
+    def test_migration_hold_exports_every_exact_candidate_without_execution(self):
+        paths = [f"m3/tooling/migration-recipes/atom-{i:02d}.py" for i in range(10)]
+        for relative in paths:
+            self.write(relative, "# synthetic migration fixture\n")
+        self.commit()
+        blobs = {relative: self.git("rev-parse", "HEAD:" + relative)
+                 for relative in paths}
+        self.write(producer.release.CUSTODY_LEDGER,
+                   "\t".join(producer.release.CUSTODY_COLUMNS) + "\n" +
+                   "".join("\t".join((relative, blobs[relative], "100644",
+                                       "ABSORB", relative, "synthetic custody",
+                                       "preserved source only")) + "\n"
+                           for relative in paths))
+        self.head = self.commit()
+
+        code, manifest, gate = self.invoke()
+        self.assertNotEqual(0, code)
+        self.assertEqual("HOLD", gate["status"])
+        self.assertFalse(gate["reactor"]["maven_executed"])
+        self.assert_no_maven()
+        self.assertIn("retained executable recipe", gate["detail"])
+        artifact = self.out / "recipe-migration-blockers.json"
+        inventory = json.loads(artifact.read_text(encoding="utf-8"))
+        self.assertEqual("M3_MAVEN_RECIPE_MIGRATION_BLOCKERS_V1", inventory["schema"])
+        self.assertEqual(self.head, inventory["source_commit"])
+        self.assertEqual(manifest["source_tree"], inventory["source_tree"])
+        self.assertEqual(len(paths), inventory["candidate_count"])
+        self.assertEqual(
+            [{"path": relative, "mode": "100644", "object_type": "blob",
+              "git_object": blobs[relative]} for relative in paths],
+            inventory["candidates"])
+        matches = [item for item in gate["artifacts"] if item["path"] == artifact.name]
+        self.assertEqual([{"path": artifact.name, "sha256": producer.release.sha256(artifact)}],
+                         matches)
+        self.assertNotIn(paths[-1], gate["detail"])
+        self.assertFalse((self.out / "maven.log").exists())
+
     def test_rewrite_dependency_is_refused_even_in_an_inactive_profile(self):
         self.write("m3/pom.xml", POM.format('<profiles><profile><id>unused</id><build><plugins>'
                    '<plugin><groupId>org.openrewrite.maven</groupId><artifactId>rewrite-maven-plugin</artifactId>'
