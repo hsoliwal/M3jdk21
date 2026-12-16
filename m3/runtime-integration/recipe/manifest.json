@@ -2,55 +2,69 @@
   "schema": "M3_RUNTIME_INTEGRATION_RECIPE_V2",
   "base_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
   "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
-  "target_commit": "e5869d9ffbd9fe65c03450e017e6691721ae2d9a",
+  "target_commit": "bf96f00029f2bfc2827cee60c7a8560faae9bfa1",
   "patch_sha256": "668fa7fcfa81a5d043fce7d0ef2981cfe08166c8af9a0c8f5ad083f6a6266ad5",
   "scope": "M3 String runtime integration: every src/** file whose upstream->master delta carries M3/mindex tokens plus the four token-free String-runtime hooks; JEP/backport files owned by other hash-pinned crates are excluded",
   "files": {
     "src/hotspot/share/cds/archiveHeapWriter.cpp": {
       "before": "e66950aa7450409cd03ffda597f35e5330875b1c055eaf15dfe16f0403566d2b",
-      "after": "fa8ea0f123a27055fde22d303dab7db87dc6f93ec8c8ebc34748ac4e6df27cf1"
+      "after": "fa8ea0f123a27055fde22d303dab7db87dc6f93ec8c8ebc34748ac4e6df27cf1",
+      "superseded": [
+        "0e4ab7125a7dd33cbdc90a99cf467331e6e7b7314b1a0c4fefdac4d445b68b54"
+      ]
     },
     "src/hotspot/share/classfile/javaClasses.cpp": {
       "before": "a358a29d0d5687625eba69a6be0932c67d8a6d0ac0b05f1d225288cf6d6af91a",
       "after": "10816a3adb62ae3dd5b7fdefb79a43947637fb90924298ace56c8320ea4d60cb",
       "superseded": [
-        "933764d74cca6a40dc01fef1798c38d71a4ac0b754e5b17d9ed42d2a05bc68f6"
+        "933764d74cca6a40dc01fef1798c38d71a4ac0b754e5b17d9ed42d2a05bc68f6",
+        "4d982219d90a6c70c35f0997b720c3831d725fcf071eca2a91e2ab9cef83c848"
       ]
     },
     "src/hotspot/share/classfile/javaClasses.hpp": {
       "before": "88659079f7621ab864b7dde6c19c549e49be862cb1d9639108ac85ac473e93e5",
       "after": "36a6ae73f908a42bd565ea8caca830f7de63e423092c92141f0fd4110dc75df3",
       "superseded": [
-        "d20fa631a2df68353d7e0645690fbb36dd4a1d38c8ce99379596ded1aa912a59"
+        "d20fa631a2df68353d7e0645690fbb36dd4a1d38c8ce99379596ded1aa912a59",
+        "a0415054683aeccfff932894bdc366c4265fa42ac35ee2b76d304e91e23b0631"
       ]
     },
     "src/hotspot/share/classfile/javaClasses.inline.hpp": {
       "before": "02f638693052e072687f003cb7da9b2d7f34b40b87e89616b93b9d3581bf94a2",
       "after": "18edfbc5b4ae95130b6fcfe19fd9927abd0e4cc5504129d9a20b025b10f0b7a1",
       "superseded": [
-        "bbe505ccc6b5ab1482f0e0235284d625f0cc75181a7b0d418f2fb3c722d30cdf"
+        "bbe505ccc6b5ab1482f0e0235284d625f0cc75181a7b0d418f2fb3c722d30cdf",
+        "7e5c6ffe465cffdca3022a5d88de80ca2758abde97449349026885f2e34739cd"
       ]
     },
     "src/hotspot/share/classfile/stringTable.cpp": {
       "before": "ffa3118dfef5512305b4fb50e94c053e307c5e6fca1134b2cdb22193457da6b8",
-      "after": "129f6153a28d738e5dd9de8e0975b73735a3c6268046ec7b71f3f69adb460178"
+      "after": "129f6153a28d738e5dd9de8e0975b73735a3c6268046ec7b71f3f69adb460178",
+      "superseded": [
+        "5ce89b2b6214d9d1e4a59dc581f86a404343a95aefd577eec7b24467e94caf70"
+      ]
     },
     "src/hotspot/share/classfile/vmClassMacros.hpp": {
       "before": "26a9809aec481374f463c0c36857b939b17c360d0c828d7cd3f731a5e450933b",
       "after": "e71ea245f54053fbdd099cc53f45dc4e2294d3d571e8412ccab2dbbc21f34a12",
       "superseded": [
-        "611635a92250ddebf4861d2e20233de3e8fbfa8be80fdcf0c66c2b2d61615118"
+        "611635a92250ddebf4861d2e20233de3e8fbfa8be80fdcf0c66c2b2d61615118",
+        "e3e268e22a312bf518011ba77fa0e09910f0e997c77ebc27511aa9605176cb93"
       ]
     },
     "src/hotspot/share/classfile/vmIntrinsics.cpp": {
       "before": "44609d2bfe3053e1c6e330de440cbb9473bdb499fc4d03a31ab1e3da0f9c6aa3",
-      "after": "eaa4cf151155de4a31cf47a5147ce842872ea453ef0a798954e05ea32200c5b9"
+      "after": "eaa4cf151155de4a31cf47a5147ce842872ea453ef0a798954e05ea32200c5b9",
+      "superseded": [
+        "61b2f3f6210dc8929dfbac5ba88a00056baf502bf3e42c9d4473c414324b62d0"
+      ]
     },
     "src/hotspot/share/classfile/vmSymbols.hpp": {
       "before": "2f669bd835fc7c1696926f9e34e88e872a56c200b2511a537f1ec7344f3f1279",
       "after": "4f752ab79abf854d144e53118a2cc57a4b3cc2432140e9297079cca86dd2abab",
       "superseded": [
-        "7e65d715fb0098213a28ec63e5c1150699062716eecf9e8db32bf8366df3fa08"
+        "7e65d715fb0098213a28ec63e5c1150699062716eecf9e8db32bf8366df3fa08",
+        "db65f0fdf1b3eba49a7819ab59a2c01f04b02c6e82daf8b55774d3c2404990aa"
       ]
     },
     "src/hotspot/share/gc/shared/stringdedup/stringDedup.cpp": {
@@ -59,47 +73,80 @@
     },
     "src/hotspot/share/gc/shared/stringdedup/stringDedupTable.cpp": {
       "before": "aea6dd85f2cdb2af3210386078138ed7fac45c6b8fe0c214516272281f5cb11a",
-      "after": "558422c57828be5e0f8d3fbdead9ee4fa0ab9f8b504487baa9199ebfb2b2dcd8"
+      "after": "558422c57828be5e0f8d3fbdead9ee4fa0ab9f8b504487baa9199ebfb2b2dcd8",
+      "superseded": [
+        "8bed0411752222f30332596775080ccc6643c96054e1e497f915f483b8794205"
+      ]
     },
     "src/hotspot/share/jfr/recorder/jfrRecorder.cpp": {
       "before": "7649630972fa47fbd4cc5f76c8efa1c320a0f93f725c64d6016ca331305b7906",
-      "after": "98555ee5b3f195a468461f43428c1f2db535d2a85b38d239d220f3494c3ed6ec"
+      "after": "98555ee5b3f195a468461f43428c1f2db535d2a85b38d239d220f3494c3ed6ec",
+      "superseded": [
+        "09db72adb3764a741ff929ea5a6c5e803ac8b30d3da2dafd243d851929b0f5ba"
+      ]
     },
     "src/hotspot/share/opto/stringopts.cpp": {
       "before": "2e03311c16a66564776d9b89671e49424df31b85f3ecb3b4407a8872ab12da64",
-      "after": "a278409363087f891f36fba0fd4c9d7ad2aee4784cd445a655d7fd07305127cd"
+      "after": "a278409363087f891f36fba0fd4c9d7ad2aee4784cd445a655d7fd07305127cd",
+      "superseded": [
+        "0ea59e7e46475170562b2d8a88b1618213fd4f857766b9345f5985b0858a424f"
+      ]
     },
     "src/hotspot/share/prims/jni.cpp": {
       "before": "4d9d6b5e89f6c67e20f7d3d3b3a42ca6532dd51b108a1c6e02d9bfaf4c446c32",
-      "after": "ae1fdb7967a8c67bf1a29078387110d9f733b5055de7b61156c7562c098e2a04"
+      "after": "ae1fdb7967a8c67bf1a29078387110d9f733b5055de7b61156c7562c098e2a04",
+      "superseded": [
+        "1a53ab76e10ede4b001ea78689dd9f3abd85049cba1a7d73f2a8dfd58715c354"
+      ]
     },
     "src/hotspot/share/prims/jvmtiTagMap.cpp": {
       "before": "40464d1c54959521b073f751f06c68a0afdeed222d00aa21b7504a0f806d54d3",
-      "after": "477ba6e96bc62f5f315c3290e9c7f544bac6395731dda6bc4615103b714ddb13"
+      "after": "477ba6e96bc62f5f315c3290e9c7f544bac6395731dda6bc4615103b714ddb13",
+      "superseded": [
+        "09342c29f455956b6b303be70ff8be6e63fc6271dbee530d6768a7c0d102c66d"
+      ]
     },
     "src/hotspot/share/runtime/arguments.cpp": {
       "before": "2693c76fa494e180c15f78915557c6c8773a773ed9ec9cfc9f27f853fb7580e4",
-      "after": "cde11381b3d49642dee5988d0188e6f3ffc0dcd3a7789b3abec12a00eb832dc5"
+      "after": "cde11381b3d49642dee5988d0188e6f3ffc0dcd3a7789b3abec12a00eb832dc5",
+      "superseded": [
+        "9818d007c599e42c0f013fe8b96fceb392ab79b03f39f0b656a7727712bd684e"
+      ]
     },
     "src/hotspot/share/runtime/globals.hpp": {
       "before": "784ba7989d4008145ce02cdd66cb74a7bbb899d2cdac91119ce2b80b57c88bc4",
-      "after": "cb97b8978fa8f94ad5c1088b1616f4aef14fef9b6f454f21bd96449a2a3e0fc3"
+      "after": "cb97b8978fa8f94ad5c1088b1616f4aef14fef9b6f454f21bd96449a2a3e0fc3",
+      "superseded": [
+        "b490605c73537e05653c0cadde66ca7b2e0481c09ff1a9c67a666c7443cbff1d"
+      ]
     },
     "src/hotspot/share/runtime/threads.cpp": {
       "before": "20d612428570fef24842a08e0628dbf4b660c9a4b86236124d900060cb7f3ed9",
-      "after": "d715f6bc169184ebb6e06b0ace2e8dd21f50077e1cdbfebc04b0fae73d7a0531"
+      "after": "d715f6bc169184ebb6e06b0ace2e8dd21f50077e1cdbfebc04b0fae73d7a0531",
+      "superseded": [
+        "ceb63fa22867b9304387446927028c3dff0707600fb0fbb9200ca6f5fe622ab7"
+      ]
     },
     "src/hotspot/share/services/diagnosticCommand.cpp": {
       "before": "5861a3cb8fbf551681654e04deeb8c61b8b5a7913d9a4fb10ade48ee7b9a2611",
-      "after": "4673fdbcfde7930471ba9bc50dc69334570db017479a9531bf58776a705d400f"
+      "after": "4673fdbcfde7930471ba9bc50dc69334570db017479a9531bf58776a705d400f",
+      "superseded": [
+        "da8e478d8e69cc4e4f545ae376e2cb4878fe634e766af5c5270d59f5439e0657"
+      ]
     },
     "src/hotspot/share/services/finalizerService.cpp": {
       "before": "0ce3ca248b38336fb1039808afa9f2d3721cdaa4b03c85340888cc0a8f125438",
-      "after": "2438cc3588b1f937175e62e229feb1090a59c5aa18657fe03d64cd2a937029dc"
+      "after": "2438cc3588b1f937175e62e229feb1090a59c5aa18657fe03d64cd2a937029dc",
+      "superseded": [
+        "671c5a9b2b878b0501fff38c77b23d99c27f5f4c7b9d5f16aa291a3637c3d933"
+      ]
     },
     "src/java.base/share/classes/java/lang/AbstractStringBuilder.java": {
       "before": "13f92a675d002851095aca8464e30c52c2a27a2d585b4da6c7263a787c11242d",
-      "after": "a5e7213ca951fab21d6db842804a8abd79e90f924ec672de6c4c455cdebb47d5"
+      "after": "a5e7213ca951fab21d6db842804a8abd79e90f924ec672de6c4c455cdebb47d5",
+      "superseded": [
+        "925200df3be7b09b3fdd018baf40e7a6fe51886bf5476abeef333fd8aba39a1f"
+      ]
     },
     "src/java.base/share/classes/java/lang/M3String.java": {
       "before": null,
@@ -109,14 +156,16 @@
         "24ac1f87c1b2022b08d695ae6b116e9376dad59ed0ffb86f52da0003dd3e036d",
         "cd1192e27c981da03aeae2385d3d54ad31d912f043cf8c7dfba18c7b9106b728",
         "fad8274a84532ce29bd2b2fbdcb62474cfce32a6fb8eee89b885e5a611ea46f0",
-        "3048c2538f437dc612aab4af2c520fece3a7e8f3eb59aca2ac907d6307f9d0f2"
+        "3048c2538f437dc612aab4af2c520fece3a7e8f3eb59aca2ac907d6307f9d0f2",
+        "327c3c61b65e720adf8c83752f132fc82c655c396000fbc8660dac3779833adc"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringAtom.java": {
       "before": null,
       "after": "20905d45d3e96e0fb1b37b0482eff71888264b351ab001c07e9b0d56d9c3a31f",
       "superseded": [
-        "20905d45d3e96e0fb1b37b0482eff71888264b351ab001c07e9b0d56d9c3a31f"
+        "20905d45d3e96e0fb1b37b0482eff71888264b351ab001c07e9b0d56d9c3a31f",
+        "f4de97dfa72195722773b85bb44efe70b0a437c852a8c1bd01f7be373f59c70c"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringCodePointPrecompute.java": {
@@ -133,7 +182,8 @@
       "superseded": [
         "c834e63534db855f06e99bbfdf45caf0ecf36b88f5760bfe7fdaa8bcc355509f",
         "f1cc0ec9d4fd0bbc15d9c684e80b9907b60321cb15ad4fd7fa39f3cf973fc4cd",
-        "2152c154d3cdece330667ee09675fd21d86f3b483a23a3156b8a3626c3f9f420"
+        "2152c154d3cdece330667ee09675fd21d86f3b483a23a3156b8a3626c3f9f420",
+        "a74a79835772a1ebcec8b29283e377e5273036685f4aaa35b6b1c0baa236bd7a"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringOwner.java": {
@@ -141,7 +191,8 @@
       "after": "cd01663a0b50d842ecc2031c485bd2d050f98b5226f5cdddce63dd0338ec0d74",
       "superseded": [
         "cd01663a0b50d842ecc2031c485bd2d050f98b5226f5cdddce63dd0338ec0d74",
-        "ef2a5b69ca7c11154d4a2eede64212fe55f27ddba0f68408ce40750aeb57d20e"
+        "ef2a5b69ca7c11154d4a2eede64212fe55f27ddba0f68408ce40750aeb57d20e",
+        "a820346afa12200988c6d6df4df59276487276c194465dece26ffb246411aa1f"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringPool.java": {
@@ -152,14 +203,16 @@
         "10805981cf2e67607e134df4c1416a787d4c3523015e743ec3d52d47c0ed44f1",
         "f8bac45d1623d25470e1b79beffa276f271db10e297ef5b434d5335c9d4c908b",
         "b58c82047f795807ff32229146c370c9e596eff19942a92cd0128ce4987d20ca",
-        "e7ace11aea1f6e9f4a5da5827cbc4d97f43156c15968552511845c68e818f1b9"
+        "e7ace11aea1f6e9f4a5da5827cbc4d97f43156c15968552511845c68e818f1b9",
+        "a1234a7c09d96816a094952c97a965e063270660290ca6f1b0a6746d51c96485"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringPositionPrecompute.java": {
       "before": null,
       "after": "a96f49012368859f5bcd22673b3393b49f2e592520741c069ae5ee4bcde2fa1b",
       "superseded": [
-        "a96f49012368859f5bcd22673b3393b49f2e592520741c069ae5ee4bcde2fa1b"
+        "a96f49012368859f5bcd22673b3393b49f2e592520741c069ae5ee4bcde2fa1b",
+        "9f1465922262b5002ff92869b93b2678b42ff93cb3130393941269a91feb2ccc"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringSearchPrecompute.java": {
@@ -168,14 +221,16 @@
       "superseded": [
         "ce6ae17859adb67fefe5fe127db102f0327a99ed89796a1194d4caaf075c46b4",
         "eb34890dc50abe2f384f9522d82fc4fd2c9c8cfebaac6ecd154ed10f6669f6ba",
-        "50b9e74dcc509092e40b893b99cd259deee8baf1d63aec2dd1a0881d31dc11a4"
+        "50b9e74dcc509092e40b893b99cd259deee8baf1d63aec2dd1a0881d31dc11a4",
+        "ff18f2ae7c138c5018b1e2b60a8298067b3c2cf73bd5f94e32899399ec37dce6"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringTuple.java": {
       "before": null,
       "after": "0788834635dee7c22e94b92fc7d1b42bdc42c7b1d8948efabc4e94062173d4b9",
       "superseded": [
-        "0788834635dee7c22e94b92fc7d1b42bdc42c7b1d8948efabc4e94062173d4b9"
+        "0788834635dee7c22e94b92fc7d1b42bdc42c7b1d8948efabc4e94062173d4b9",
+        "87b203ba3d7936e42824dbbf296c371ff29a8207e42bfdcf84702f96a0cc6aa9"
       ]
     },
     "src/java.base/share/classes/java/lang/String.java": {
@@ -184,43 +239,61 @@
       "superseded": [
         "eed88205feda9f64b03515603e5807e3f83961ddeb99dae4ef84bd2034d6f568",
         "5a6334431c2bf06a88914037e93a9739e507ed06f9b576699b59398723fde10a",
-        "abd9604058045fd77cb5985a14f56487726b823f468990d5dc4277d6391de0cd"
+        "abd9604058045fd77cb5985a14f56487726b823f468990d5dc4277d6391de0cd",
+        "4d9c531d5958d699ee9d07ea601ef2edc15d92376bc39005d919074cdc84e106"
       ]
     },
     "src/java.base/share/classes/java/lang/StringConcatHelper.java": {
       "before": "4c27b33ec75a8dee6ffad3c7bbb7bf5922fd0e07dd6f0720caa25bdbbb13a0f1",
-      "after": "2d25592220f776f019b562f89d9386fbfe188cd3f873306c8ad971027e65d6e6"
+      "after": "2d25592220f776f019b562f89d9386fbfe188cd3f873306c8ad971027e65d6e6",
+      "superseded": [
+        "d80ce07f988cfb11a2ac0dec3a750179b6d021b517fc8e3474df64f4c3a3c7ad"
+      ]
     },
     "src/java.base/share/classes/java/lang/System.java": {
       "before": "c51b88b6dc193b6447441769e24e89ebdbc3482796889a7506064bf07a7a8020",
-      "after": "4dcf8f1efbfe1b6ee1e9c5417fa3df50647bb55dc636411d783c844aa5e0847c"
+      "after": "4dcf8f1efbfe1b6ee1e9c5417fa3df50647bb55dc636411d783c844aa5e0847c",
+      "superseded": [
+        "f0e5b1eb74591138c0e5ad89a2434990e2804e7f476579c3452e6b5a911f4211"
+      ]
     },
     "src/java.base/share/classes/java/lang/invoke/StringConcatFactory.java": {
       "before": "847d49e8b3b8de4183c4551c0965d9919ab942c0bef996d787f1f36174579010",
-      "after": "0bdcf30e2e090545d41e80566ca2b60d50d3a1c3e80e3dc849f1a22ecc3e11b8"
+      "after": "0bdcf30e2e090545d41e80566ca2b60d50d3a1c3e80e3dc849f1a22ecc3e11b8",
+      "superseded": [
+        "f16ee4cebe1eb64e73a7b1db804181609bf522660d5580b2cb1835316d5ec828"
+      ]
     },
     "src/java.base/share/classes/java/util/regex/M3PatternQuery.java": {
       "before": null,
       "after": "5712e094926b90f3be5356dea999e9d5dc2d13e0f1fb5082e943f8c0a2d5575f",
       "superseded": [
         "5712e094926b90f3be5356dea999e9d5dc2d13e0f1fb5082e943f8c0a2d5575f",
-        "b471add6421a394fb59a15b2fe9a7cac21a9c4c438d754996f961f43bb811531"
+        "b471add6421a394fb59a15b2fe9a7cac21a9c4c438d754996f961f43bb811531",
+        "37f8b0e7eb67eaf8c24080bb81c61099d1fca508d18f6812ffc55013fb2d5b30"
       ]
     },
     "src/java.base/share/classes/java/util/regex/Matcher.java": {
       "before": "7ae5ae6dc7f763c152c8f872af98551f74abf67cc2a53e331056287226e949ca",
-      "after": "a8a095429d3acc9327fa75d73d4aaa87150e702976a04801af5df14baf965f78"
+      "after": "a8a095429d3acc9327fa75d73d4aaa87150e702976a04801af5df14baf965f78",
+      "superseded": [
+        "071cdae1e9d909241d58174aea8656e6a2638a3edd5bd4a581765fa306942ce9"
+      ]
     },
     "src/java.base/share/classes/java/util/regex/Pattern.java": {
       "before": "feccfd9bbb4208790fc4b3f2b21e9f12fce7040b22d0fff39086b5f73bd1813f",
       "after": "d2828f7a76ae172204abe56cdf4e9df4b5fc0133bb65936b4e82aa9f7b9d105f",
       "superseded": [
-        "b6dbec25d39bb18f08e66625b4063cb6848bf34c33fd43b1392ccaff8d35937a"
+        "b6dbec25d39bb18f08e66625b4063cb6848bf34c33fd43b1392ccaff8d35937a",
+        "93e77327443b860987885fbfc853c6ef8343edf17ce420685a26eb4571f740ea"
       ]
     },
     "src/java.base/share/classes/jdk/internal/access/JavaLangAccess.java": {
       "before": "ccb649b92546459692c48b40ca75e960643e7ad234c8e1f43e1188504d3af29c",
-      "after": "b096377681dbc135d90f26abc972769557ae7c271d48ad59d241e149658438e3"
+      "after": "b096377681dbc135d90f26abc972769557ae7c271d48ad59d241e149658438e3",
+      "superseded": [
+        "c727b928d289fce9820bdfda42f63257960f51f1dfa20bf721f5ba61312a38c4"
+      ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Address28.java": {
       "before": null,
@@ -233,7 +306,8 @@
       "before": null,
       "after": "025556c17d0ce7879f63b75d04c30a3b16b6338ff73fa33f4ee49fdb1e196bb8",
       "superseded": [
-        "025556c17d0ce7879f63b75d04c30a3b16b6338ff73fa33f4ee49fdb1e196bb8"
+        "025556c17d0ce7879f63b75d04c30a3b16b6338ff73fa33f4ee49fdb1e196bb8",
+        "a4efc19e600df3ab767a06a4ddf3cd6b207904571a6d1d2f8cf606700fcbdf6b"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Bits.java": {
@@ -261,14 +335,16 @@
       "before": null,
       "after": "9a8fa33a3edf5edaaf6b22eeeb203cd08ff386bdd4b7307cdd47e849bc3b98b1",
       "superseded": [
-        "9a8fa33a3edf5edaaf6b22eeeb203cd08ff386bdd4b7307cdd47e849bc3b98b1"
+        "9a8fa33a3edf5edaaf6b22eeeb203cd08ff386bdd4b7307cdd47e849bc3b98b1",
+        "8603f9aaded1ea8d8fdf886e3e549ae7196efc378f27eb4a452ca0f1907963fe"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Class.java": {
       "before": null,
       "after": "542fab6ba509299d937c26fe68c9eab96cda3b8dd2b30c41df6992038b0d4472",
       "superseded": [
-        "542fab6ba509299d937c26fe68c9eab96cda3b8dd2b30c41df6992038b0d4472"
+        "542fab6ba509299d937c26fe68c9eab96cda3b8dd2b30c41df6992038b0d4472",
+        "e2c0731e03fbbfefde6098bab89a77fd8a54df2edde28cf6e206c93aec00e9c0"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3ClassFlags.java": {
@@ -282,7 +358,8 @@
       "before": null,
       "after": "f6a8cd76d1bd8bd5f2641d6d81dcb4e74b8aa613442c23fed32f3e99945be923",
       "superseded": [
-        "f6a8cd76d1bd8bd5f2641d6d81dcb4e74b8aa613442c23fed32f3e99945be923"
+        "f6a8cd76d1bd8bd5f2641d6d81dcb4e74b8aa613442c23fed32f3e99945be923",
+        "a24c031c5bdc31bf4c6e10c9e3125683fb2ce57adb7f1dbda0c19193c775e28a"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Descriptor.java": {
@@ -296,35 +373,40 @@
       "before": null,
       "after": "a197eb18922617e1b0992d474f2acdb3c8753eb1c0b16a014a93a5460fe66481",
       "superseded": [
-        "a197eb18922617e1b0992d474f2acdb3c8753eb1c0b16a014a93a5460fe66481"
+        "a197eb18922617e1b0992d474f2acdb3c8753eb1c0b16a014a93a5460fe66481",
+        "11eb5c21fa87bdb8a7e15468582d1a47a708be0e2f4710dd6e0b4208f97338cf"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3IntLane28.java": {
       "before": null,
       "after": "ccb582914275bb00ea885d17b94173f60f65d7cbb2a2543af910de15428f6cda",
       "superseded": [
-        "ccb582914275bb00ea885d17b94173f60f65d7cbb2a2543af910de15428f6cda"
+        "ccb582914275bb00ea885d17b94173f60f65d7cbb2a2543af910de15428f6cda",
+        "eb1d2ed03bbb6d15d84b1a38f8571b1f69db5016f47664a9df5cd468a77c6c88"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3LongLane28.java": {
       "before": null,
       "after": "89b6fee4b0572a975b48f9cdbf95a732d4601dd8748411732bc79d9e14afb644",
       "superseded": [
-        "89b6fee4b0572a975b48f9cdbf95a732d4601dd8748411732bc79d9e14afb644"
+        "89b6fee4b0572a975b48f9cdbf95a732d4601dd8748411732bc79d9e14afb644",
+        "04b3a5497a413e8a0276e65813f3a010751504591d132abd3042af70ef93e43e"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3MappedStringBacking.java": {
       "before": null,
       "after": "f84d4d7763156d615d32b7a1024931e18073a1122227d8228d8638332407bd01",
       "superseded": [
-        "f84d4d7763156d615d32b7a1024931e18073a1122227d8228d8638332407bd01"
+        "f84d4d7763156d615d32b7a1024931e18073a1122227d8228d8638332407bd01",
+        "89baa852620434a11eadf753f5c0593ac2ae88bfbe5d006904e849d378f281e6"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Member.java": {
       "before": null,
       "after": "c0cc0b38eb167ea313a67db584184ee94269b2f2b808a6a16cfafbb80fa541f1",
       "superseded": [
-        "c0cc0b38eb167ea313a67db584184ee94269b2f2b808a6a16cfafbb80fa541f1"
+        "c0cc0b38eb167ea313a67db584184ee94269b2f2b808a6a16cfafbb80fa541f1",
+        "e5e53a14c357b1342bebc91235ad8a7ed856ace514ce55cf613440fb285b5028"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3MemberFlags.java": {
@@ -345,7 +427,8 @@
       "before": null,
       "after": "f7651b04fa197f47904f5258ba2150242a9801bbcbef6e19fa90ed296fef8f58",
       "superseded": [
-        "f7651b04fa197f47904f5258ba2150242a9801bbcbef6e19fa90ed296fef8f58"
+        "f7651b04fa197f47904f5258ba2150242a9801bbcbef6e19fa90ed296fef8f58",
+        "ebf05465215de2b2f01367f44c15a1b50d32f7432c51c10befe0044dcc7e89d7"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3PC.java": {
@@ -359,7 +442,8 @@
       "before": null,
       "after": "0be405cfa1d7fac2fbf1bdf5ae42e9798033eda53c6545b47154a16fa57134bd",
       "superseded": [
-        "0be405cfa1d7fac2fbf1bdf5ae42e9798033eda53c6545b47154a16fa57134bd"
+        "0be405cfa1d7fac2fbf1bdf5ae42e9798033eda53c6545b47154a16fa57134bd",
+        "39ae8ff0e9932cd452bd184ca0f5c89e744d54fb0d482cca7373c22abd53227b"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Release.java": {
@@ -373,14 +457,16 @@
       "before": null,
       "after": "bcd2fe86a21464f7c65fd582368362d327e54b143dc05df13b31c1a029ecb251",
       "superseded": [
-        "bcd2fe86a21464f7c65fd582368362d327e54b143dc05df13b31c1a029ecb251"
+        "bcd2fe86a21464f7c65fd582368362d327e54b143dc05df13b31c1a029ecb251",
+        "b9eaf7316eb251950e63f37da0bced30cbeaed1312c0d41ab0efcfcedbe12417"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3TQ.java": {
       "before": null,
       "after": "78aa154b8aa25134edd9a16c746e4fdc7bcd3984b8f76cc96ef81437247e08d4",
       "superseded": [
-        "78aa154b8aa25134edd9a16c746e4fdc7bcd3984b8f76cc96ef81437247e08d4"
+        "78aa154b8aa25134edd9a16c746e4fdc7bcd3984b8f76cc96ef81437247e08d4",
+        "3293852a64fd33092ec014628a90dbd57f514a2abf3b2373e4db8898c983f5d7"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3VI.java": {
@@ -401,12 +487,14 @@
       "before": null,
       "after": "7cce5d9e56e5308f130e4dfaa191c663c27afb3e35ed206347447cc925dec89f",
       "superseded": [
-        "7cce5d9e56e5308f130e4dfaa191c663c27afb3e35ed206347447cc925dec89f"
+        "7cce5d9e56e5308f130e4dfaa191c663c27afb3e35ed206347447cc925dec89f",
+        "49d203bbead58a29117590286d45883a476614afce2fb3f116cc9a6d843f43f1"
       ]
     },
     "src/java.base/share/native/libjava/String.c": {
       "before": "4ca26f746733a6b954700fb14cad8a8a0a20100b834e5ad407a360c2b83cd311",
-      "after": "ee9d9bfa986259600d6fe95e21e3cb904a4f6541ce24c6391bc50715c6a054ef"
+      "after": "ee9d9bfa986259600d6fe95e21e3cb904a4f6541ce24c6391bc50715c6a054ef",
+      "retired": "31b1943156e7"
     },
     "src/java.base/share/native/libjava/jni_util.c": {
       "before": "31596047469d6107b1e515eb04f3e9a9d98719ba50d2d9d753309eef51b2ce94",

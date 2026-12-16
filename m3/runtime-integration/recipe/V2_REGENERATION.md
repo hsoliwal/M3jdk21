@@ -106,3 +106,19 @@ modified-UTF-8 fan-in owners whose `superseded` lists `apply.py` pins exactly (`
 `M3StringOwner.java`, `M3StringPool.java`, `vmClassMacros.hpp`, `vmSymbols.hpp`). `apply.py --check` on this
 branch reports `modified UTF-8 source drift: .../javaClasses.cpp`; advancing the fan-in needs the fan-in owner
 recipe for all four owners together (live master already fails the check on `M3StringFacts.java`).
+
+## 2026-12-16 re-seal (two months of merged String work)
+
+Superseded-custody re-seal against bf96f00029f2: `runtime.patch` and every `after` image are untouched (66 targets).
+The last seal was 2026-10-19, and 50 targets had changed on master since then, so `apply.py --check` stopped at
+`archiveHeapWriter.cpp`.
+
+- 49 targets record their master hash as `superseded` (PRE_EXISTING_DRIFT). This is custody of what master holds. It
+  is not a review of the changes, which were reviewed in the pull requests that made them.
+- The four modified-UTF-8 owners advance together in `MUTF8_FANIN`. Their previous hashes become `legacy`, and a mix
+  of old and new owners is still refused.
+- `String.c` is back at the upstream bytes: decision 50 (31b1943156e) withdrew the native shadows that the patch had
+  added. The manifest marks it `retired`. A retired file counts as upstream in an upstream tree, and as superseded
+  once the other owners are installed. Any other file at its upstream bytes in an installed tree is refused as mixed.
+
+`apply.py --check` reports state=superseded and `test_recipe.py` passes 10/10.
