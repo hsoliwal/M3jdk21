@@ -53,16 +53,16 @@ jobs:
               echo "::error::Unreviewed source changed: $file"; exit 1;
             }
           }
-          check_blob src/java.base/share/classes/java/lang/M3StringPool.java 837e16d65b7194c7ac0b4c33fd467979667e9467
-          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java bd5026ec6aceac90d7fb223eaa7eaf283fa0a3c1
+          check_blob src/java.base/share/classes/java/lang/M3StringPool.java f4a7b0bc397cdbed1aca035ed38bbaca05b2ff77
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java f495e9aebf909151fe9ee8d46d55f8681ac33f0e
           check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java cc475cc379905c9bc5f70a24f854cf11a8bd27e5
           check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 665811163879e704f967008b98d17b07d4b58246
           # V3 implementation and receiver proofs are sealed individually.
-          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001DirectIndex.java 60dda3729d385f801c4cad98521b932d95b9caa8
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001DirectIndex.java 8d527b05e7e6bbd6558f9bf26fe45f1b0f55b766
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3LexiconFormat.java b45449936160be57baf4950a678d68b101a7648f
           check_blob m3/lexicon/receiver/src/test/java/M3Lex001DirectIndexV3Test.java ed7fcaa9b4b35d684db10984ae7cd946b5f92a13
           check_blob m3/lexicon/receiver/src/test/java/jdk/m3/lexicon/M3LexiconReceiverProof.java d3b8aded923308906e118a31be5bcfdb03035310
-          check_blob src/java.base/share/classes/java/lang/M3FrozenLexiconIndex.java 1a03bc7c8f5e120dd1029be7884003f32e3c5811
+          check_blob src/java.base/share/classes/java/lang/M3FrozenLexiconIndex.java 6d73cb7f58f5b6fcfb85aee27a70010e82494e01
           check_blob test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java d60b7b15eafef65b4524f7fde8448b83eeecef35
           check_blob test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java 6cf795cb22b1a948a0bcc6f847725e64a0533c6a
           check_blob m3/lexicon/receiver/scripts/resolve-jtreg8.sh f7bbf01602a3f2794bdb5867b87dcb88c2dc863a

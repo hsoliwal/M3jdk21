@@ -61,13 +61,13 @@ CURRENT_TRANSITIONS = {
         "c84e1bd6d5dd9833d440c3688cd1ea814b7312addd0832db0fce821ef15151d9"),
     "src/java.base/share/classes/java/lang/Runnable.java": (
         "b549cf18db454b6cff5d4a8181b54fdae1e26659ecc2d7f205e4d2ea6da9f93a",
-        "ab21eb04c059bce292608df3ef3af711ca2f2a8fe5b0d255ed33f231e1bc311f"),
+        "255cdf2a4f2af15d6d534343d6fbe8e0c9d1371cad519495a2f263d5ec8efc6d"),
     "src/java.base/share/classes/java/util/concurrent/Callable.java": (
         "6b1ecf702a9e59b171efcaa28dd18fb72265d2bedbfeb2b8bc9d831a74d4892f",
-        "a34d20afd039c6d47674f90a585eed8a4b0c6f59ef6c7222a308bc851450afd3"),
+        "f644e8b51b6dcace825ced838275a94419558ddb80ec3ce82dc9f5d282b8b158"),
     "src/java.base/share/classes/java/util/concurrent/Executor.java": (
         "e887630e8a6fe2cb3b24f890fe02118abb06b9a340f8d79f47344840b9b2b6aa",
-        "c2c83239aa6e52b808d2d3653b2cddd5af5108cef429fb3eef4d6738dd4acae5"),
+        "71cb6954cb0331835c47b52212cf9a6ed45b47903d2f536447e89057d41223d5"),
     "src/java.base/share/classes/java/util/concurrent/ExecutorService.java": (
         "9196858f2b800cc32671801563da29b14f881bbf37477419664aa6abd795ce2d",
         "03a8645b9fe711e9a750a2577f1cb1d1e68905d25f9af75ad2a65ebc764a681a"),
@@ -79,13 +79,13 @@ CURRENT_TRANSITIONS = {
         "03099153813f9279dd0e5689fcd1bbdb49e62eba01f771e6d2ff3044a2ebaf08"),
     "src/java.base/share/classes/java/util/function/Consumer.java": (
         "52773610a8cd4d4e0808c2895e504b09ce9c0c05a0273e81cc533bad19ab6226",
-        "5056225b2bdc5c1d5b59e3cd962abac689c3cc092110d33ad496482d02072877"),
+        "1d1ff43358c1c23b7250c617dc3e579406b6844930cb1536eeef166e1efa77bd"),
     "src/java.base/share/classes/java/util/function/Function.java": (
         "73877c7a547bb812a6901cae0af4866645de978b867e055204cd53f6dffb6476",
-        "d39d9865005719adf184b347969dd4ca95fc23891a102e5aaefa2787b671c57f"),
+        "945e16f1a69f45c88d5ac7761c61d3dc16765e869056cf4d8d7cf3f888bffb57"),
     "src/java.base/share/classes/java/util/function/Supplier.java": (
         "84170e0863237433f20c3fdc4617eea990731fa7a1e5b0aeaf6b03f89e55c096",
-        "0dc247775eb34776cdbaa8b4266fbc9a7192b2fb383785c67773681ee3442cab"),
+        "8cf9f3ac31ba1ffdf63788c16f8a6ed2f8dfe3697972ee859000cffa28198ab4"),
     "test/jdk/java/lang/Object/M3AdapterProgress.java": (
         "8bd6da7debf43c81e55b55dd6399404027f098e96be96c46afc0a7969a9453b5",
         "b1d81bb8cd437e49679efd719aa5c5f14d39f38a4dd06854e721700eb7ed4c1d"),
