@@ -1545,30 +1545,28 @@ public final class BasisLibrary {
      * This method should only be invoked if the name attribute is an AVT
      */
     public static void checkAttribQName(String name) {
-        final int firstOccur = name.indexOf(':');
-        final int lastOccur = name.lastIndexOf(':');
-        final String localName = name.substring(lastOccur + 1);
+        final int firstColon = name.indexOf(':');
+        final int lastColon = firstColon < 0 ? -1 : name.lastIndexOf(':');
+        final int localStart = lastColon + 1;
+        final int end = name.length();
 
-        if (firstOccur > 0) {
-            final String newPrefix = name.substring(0, firstOccur);
-
-            if (firstOccur != lastOccur) {
-               final String oriPrefix = name.substring(firstOccur+1, lastOccur);
-                if (!XML11Char.isXML11ValidNCName(oriPrefix)) {
-                    // even though the orignal prefix is ignored, it should still get checked for valid NCName
-                    runTimeError(INVALID_QNAME_ERR,oriPrefix+":"+localName);
-                }
+        if (firstColon > 0) {
+            // XSLTC can prepend a new prefix to a name that already has one.
+            // Diagnose the original prefix before checking the generated prefix.
+            if (firstColon != lastColon
+                    && !XML11Char.isXML11ValidNCName(name, firstColon + 1, lastColon)) {
+                runTimeError(INVALID_QNAME_ERR, name.substring(firstColon + 1));
             }
-
-            // prefix must be a valid NCName
-            if (!XML11Char.isXML11ValidNCName(newPrefix)) {
-                runTimeError(INVALID_QNAME_ERR,newPrefix+":"+localName);
+            if (!XML11Char.isXML11ValidNCName(name, 0, firstColon)) {
+                runTimeError(INVALID_QNAME_ERR,
+                        name.substring(0, firstColon) + ":" + name.substring(localStart));
             }
         }
 
-        // local name must be a valid NCName and must not be XMLNS
-        if ((!XML11Char.isXML11ValidNCName(localName))||(localName.equals(Constants.XMLNS_PREFIX))) {
-            runTimeError(INVALID_QNAME_ERR,localName);
+        if (!XML11Char.isXML11ValidNCName(name, localStart, end)
+                || (end - localStart == Constants.XMLNS_PREFIX.length()
+                    && name.startsWith(Constants.XMLNS_PREFIX, localStart))) {
+            runTimeError(INVALID_QNAME_ERR, name.substring(localStart));
         }
     }
 
