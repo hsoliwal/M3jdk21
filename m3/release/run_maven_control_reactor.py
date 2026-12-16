@@ -42,6 +42,11 @@ def snapshot(root: Path) -> tuple[str, str]:
         text=True, capture_output=True, check=False)
     if sparse.returncode not in (0, 1) or sparse.stdout.strip() == "true":
         raise ValueError("sparse or uninspectable checkout cannot qualify the full reactor")
+    # Git status can omit changed or missing files marked assume-unchanged or
+    # skip-worktree, even in a non-sparse checkout. Refuse those index states.
+    for entry in release.git_paths(root, "ls-files", "-v", "-z"):
+        if entry[0] == "S" or entry[0].islower():
+            raise ValueError("hidden Git index entry cannot qualify the full reactor: " + entry[2:])
     if release.git(root, "status", "--porcelain=v1", "--untracked-files=all"):
         raise ValueError("source worktree is dirty or has untracked files")
     return (release.git(root, "rev-parse", "HEAD"),

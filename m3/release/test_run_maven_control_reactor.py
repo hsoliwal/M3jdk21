@@ -187,6 +187,55 @@ class MavenProducerTest(unittest.TestCase):
         self.assertIn("sparse", gate["detail"])
         self.assert_no_maven()
 
+    def test_skip_worktree_missing_java_is_refused_before_maven(self):
+        relative = "m3/leaf/src/main/java/Fixture.java"
+        self.write(relative, "class Fixture {}\n")
+        self.head = self.commit()
+        self.git("update-index", "--skip-worktree", relative)
+        (self.root / relative).unlink()
+        self.assertEqual("", self.git("status", "--porcelain=v1", "--untracked-files=all"))
+        code, _, gate = self.invoke()
+        self.assertNotEqual(0, code)
+        self.assertEqual("HOLD", gate["status"])
+        self.assertIn("hidden Git index entry", gate["detail"])
+        self.assertIn(relative, gate["detail"])
+        self.assert_no_maven()
+
+    def test_assume_unchanged_modified_java_is_refused_before_maven(self):
+        relative = "m3/leaf/src/main/java/Fixture.java"
+        self.write(relative, "class Fixture {}\n")
+        self.head = self.commit()
+        self.git("update-index", "--assume-unchanged", relative)
+        self.write(relative, "class Changed {}\n")
+        self.assertEqual("", self.git("status", "--porcelain=v1", "--untracked-files=all"))
+        code, _, gate = self.invoke()
+        self.assertNotEqual(0, code)
+        self.assertEqual("HOLD", gate["status"])
+        self.assertIn("hidden Git index entry", gate["detail"])
+        self.assertIn(relative, gate["detail"])
+        self.assert_no_maven()
+
+    def test_hidden_index_entry_introduced_during_maven_is_failure(self):
+        relative = "m3/leaf/src/main/java/Fixture.java"
+        self.write(relative, "class Fixture {}\n")
+        self.head = self.commit()
+        script = self.maven.read_text(encoding="utf-8")
+        marker = "raise SystemExit(0)\n"
+        # Inject a real index change only in the synthetic build invocation.
+        insertion = ("import subprocess\n"
+                     "subprocess.run(['git', 'update-index', '--assume-unchanged', "
+                     + repr(relative) + "], check=True)\n"
+                     "pathlib.Path(" + repr(relative) + ").write_text('class Changed {}')\n")
+        before, last = script.rsplit(marker, 1)
+        self.assertEqual("", last)
+        self.maven.write_text(before + insertion + marker, encoding="utf-8")
+        code, _, gate = self.invoke()
+        self.assertNotEqual(0, code)
+        self.assertEqual("FAIL", gate["status"])
+        self.assertTrue(gate["reactor"]["maven_executed"])
+        self.assertFalse(gate["reactor"]["source_preserved"])
+        self.assertIn("hidden Git index entry", gate["detail"])
+
     def test_untracked_source_is_refused(self):
         self.write("m3/leaf/Untracked.java", "class Untracked {}\n")
         code, _, gate = self.invoke()
