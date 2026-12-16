@@ -17,6 +17,13 @@ import java.util.List;
 public final class M3EvictingQueueContractProbe {
     private static final String BASELINE_SHA256 =
             "93698f686b7fb024404d5c2a807b32137c72bc2c03a9feb99e1240b104cd66ff";
+    /**
+     * The baseline was recorded while the queue lived in {@code com.m3.collections.guava}. Both names have the
+     * same length, so the old one can be put back into the signatures and the serialized bytes without moving
+     * anything else: only the package may differ from the baseline.
+     */
+    private static final String PACKAGE = M3EvictingQueue.class.getPackageName();
+    private static final String BASELINE_PACKAGE = "com.m3.collections.guava";
     private M3EvictingQueueContractProbe() { }
 
     public static void main(String[] ignored) throws Exception {
@@ -48,7 +55,7 @@ public final class M3EvictingQueueContractProbe {
         Arrays.stream(methods).filter(method -> Modifier.isPublic(method.getModifiers()))
                 .map(Method::toGenericString).sorted().forEach(sig -> output.append(sig).append('|'));
         output.append("serial=").append(sha(serialize(queue)));
-        String current = sha(output.toString().getBytes(StandardCharsets.UTF_8));
+        String current = sha(output.toString().replace(PACKAGE, BASELINE_PACKAGE).getBytes(StandardCharsets.UTF_8));
         if (!BASELINE_SHA256.equals(current)) {
             throw new AssertionError("observable or serialized queue contract drift: " + current);
         }
@@ -60,7 +67,8 @@ public final class M3EvictingQueueContractProbe {
         try (ObjectOutputStream objectStream = new ObjectOutputStream(bytes)) {
             objectStream.writeObject(source);
         }
-        return bytes.toByteArray();
+        return bytes.toString(StandardCharsets.ISO_8859_1).replace(PACKAGE, BASELINE_PACKAGE)
+                .getBytes(StandardCharsets.ISO_8859_1);
     }
 
     private static String sha(byte[] bytes) throws Exception {
