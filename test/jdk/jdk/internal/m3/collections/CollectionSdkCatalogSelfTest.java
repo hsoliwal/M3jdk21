@@ -36,7 +36,15 @@ public final class CollectionSdkCatalogSelfTest {
             previous = family.upstreamName();
             check(CollectionSdkCatalog.require(family.upstreamName()).equals(family), "lookup equality");
             if (family.hasExistingM3Owner()) {
-                check(family.existingM3Owner().startsWith("jdk.m3.collections."), "owner identity");
+                check(family.existingM3Owner().startsWith("jdk.m3.collections.")
+                                || family.existingM3Owner().startsWith("jdk.internal.m3.collections."),
+                        "owner identity");
+                if (family.disposition() != CollectionSdkCatalog.Disposition.OPTIONAL_ADAPTER) {
+                    // A core owner is a class of this module today, not just a name in the catalogue.
+                    check(Class.forName(family.existingM3Owner(), false,
+                            CollectionSdkCatalog.class.getClassLoader()).getName()
+                            .equals(family.existingM3Owner()), "installed owner class");
+                }
                 check(family.disposition() != CollectionSdkCatalog.Disposition.PENDING,
                         "pending cannot claim installed owner");
             }
