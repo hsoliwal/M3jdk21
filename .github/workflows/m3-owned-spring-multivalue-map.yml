@@ -23,7 +23,7 @@ concurrency:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,7 @@ jobs:
         run: |
           set -euxo pipefail
           python3 -I -S -B m3/collections/qualification/owned-spring-multivalue-map-20261017/verify.py
+          python3 -I -S -B m3/collections/qualification/owned-spring-multivalue-map-20261017/verify.py --self-test
           mvn -B -ntp -f m3/collections/recipe/owned-spring-multivalue-map-20261017/pom.xml test
       - name: Compile current core and owned Spring protocol
         run: |
@@ -48,12 +49,31 @@ jobs:
           CORE="$HOME/.m2/repository/org/springframework/spring-core/6.2.0/spring-core-6.2.0.jar"
           JCL="$HOME/.m2/repository/org/springframework/spring-jcl/6.2.0/spring-jcl-6.2.0.jar"
           ANNOTATIONS="$HOME/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar"
-          find m3/collections/src/main/java src/jdk.m3.collections/share/classes/jdk/m3/collections src/jdk.m3.collections/share/classes/jdk/internal/m3/collections -name '*.java' -print0 | sort -z | xargs -0 javac --release 21 -proc:none -Xlint:all,-module -Werror -d proof/core
-          CP="proof/owned:proof/core:$CORE:$JCL:$ANNOTATIONS"
-          javac --release 21 -proc:none -Xlint:all -Werror -cp "$CP" -d proof/owned m3/collections/implementations/spring/src/main/java/jdk/m3/collections/spring/M3MultiValueMap.java m3/collections/implementations/spring/src/main/java/jdk/m3/collections/spring/M3SingleValueMapView.java m3/collections/implementations/spring/src/test/java/jdk/m3/collections/spring/M3MultiValueMapSelfTest.java m3/collections/qualification/owned-spring-multivalue-map-20261017/SpringProtocolPreimageProbe.java m3/collections/qualification/owned-spring-multivalue-map-20261017/SingletonTraversalDiscriminator.java
-          java -Xmx512m -cp "$CP" jdk.m3.collections.spring.M3MultiValueMapSelfTest
-          java -Xmx512m -cp "$CP" SpringProtocolPreimageProbe
-          java -Xmx512m -cp "$CP" SingletonTraversalDiscriminator
+          # Build the current JDK-module sources through the existing strict Maven bridges.
+          # Spring's own tests below remain mandatory; bridge unit tests have separate gates.
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests package
+          cp -a m3/collections/target/classes/. proof/core/
+          cp m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar proof/arrays.jar
+          cmake -S make/m3/arrays -B "$RUNNER_TEMP/m3-spring-arrays" -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/m3-spring-arrays" --target m3_arrays --parallel "$(nproc)"
+          mkdir -p proof/native
+          cp "$RUNNER_TEMP/m3-spring-arrays/libm3_arrays.so" proof/native/
+          NATIVE="$PWD/proof/native/libm3_arrays.so"
+          test -s "$NATIVE"
+          CP="proof/owned:proof/core:proof/arrays.jar:$CORE:$JCL:$ANNOTATIONS"
+          javac --release 21 -proc:none -Xlint:all -Werror -cp "$CP" -d proof/owned m3/collections/implementations/spring/src/main/java/jdk/m3/collections/spring/M3MultiValueMap.java m3/collections/implementations/spring/src/main/java/jdk/m3/collections/spring/M3SingleValueMapView.java m3/collections/implementations/spring/src/test/java/jdk/m3/collections/spring/M3MultiValueMapSelfTest.java m3/collections/qualification/owned-spring-multivalue-map-20261017/SpringProtocolPreimageProbe.java m3/collections/qualification/owned-spring-multivalue-map-20261017/SingletonTraversalDiscriminator.java m3/collections/qualification/mergeloss2-20261107/SpringCtorAbiProbe.java
+          javap -s -public -classpath "$CP" jdk.m3.collections.spring.M3SingleValueMapView | tee proof/scalar-abi.txt
+          grep -F 'descriptor: (Ljava/util/Map;)V' proof/scalar-abi.txt
+          grep -F 'descriptor: (Ljdk/m3/collections/spring/M3MultiValueMap;)V' proof/scalar-abi.txt
+          for MODE in mixed interpreted; do
+            VM=()
+            if [[ "$MODE" == interpreted ]]; then VM=(-Xint); fi
+            java "${VM[@]}" -ea -Xcheck:jni -Xmx512m "-Dm3.arrays.native.path=$NATIVE" -cp "$CP" jdk.m3.collections.spring.M3MultiValueMapSelfTest | tee "proof/spring-selftest-$MODE.log"
+            java "${VM[@]}" -ea -Xcheck:jni -Xmx512m "-Dm3.arrays.native.path=$NATIVE" -cp "$CP" SpringProtocolPreimageProbe | tee "proof/spring-preimage-$MODE.log"
+            java "${VM[@]}" -ea -Xcheck:jni -Xmx512m "-Dm3.arrays.native.path=$NATIVE" -cp "$CP" SingletonTraversalDiscriminator | tee "proof/spring-singleton-$MODE.log"
+            java "${VM[@]}" -ea -Xcheck:jni -Xmx512m "-Dm3.arrays.native.path=$NATIVE" -cp "$CP" SpringCtorAbiProbe live | tee "proof/spring-abi-$MODE.log"
+          done
           python3 -I -S -B m3/collections/qualification/owned-spring-multivalue-map-20261017/verify.py
           git diff --exit-code
       - uses: actions/upload-artifact@v4
