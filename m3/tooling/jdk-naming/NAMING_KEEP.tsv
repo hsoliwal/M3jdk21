@@ -255,4 +255,6 @@ m3/compatibility/test_m3_string_focused_recipe_receipt.py	PIN	checks the donor r
 m3/m3-import/pure-int-recipe-custody/install.sh	MAVEN_COORDINATE	local-repository path of com.m3:m3-openrewrite-recipes, the group its pom declares
 m3/m3-import/pure-int-recipe-custody/test_source_bootstrap.py	MAVEN_COORDINATE	fixture artifact at the local-repository path install.sh checks
 m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py	PIN	maps the com.m3 names of the fixed commit 28b78e71bd18 onto the current owner
+m3/tooling/jmod-recipes/src/main/java/jdk/m3/rewrite/jmod/CpuToolReceiverAdmission.java	PIN	compares the donor and receiver module names recorded in the CPU_TOOL_*.tsv manifests
+m3/tooling/jmod-recipes/src/test/java/jdk/m3/rewrite/jmod/CpuToolReceiverAdmissionChecks.java	PIN	builds manifests with the module names recorded in the CPU_TOOL_*.tsv manifests
 m3/collections/implementations/guava-evicting-queue/src/test/java/jdk/m3/collections/guava/M3EvictingQueueContractProbe.java	PIN	the frozen API and serialization baseline was recorded under com.m3.collections.guava
