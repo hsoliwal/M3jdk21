@@ -6255,9 +6255,9 @@ jobs:
         run: |
           set -euo pipefail
           cd m3/collections/implementations
-          test "$(git hash-object apache-hashed-map/src/main/java/jdk/m3/collections/apache/M3HashedMap.java)" = 0440ac943b5eb31d443d8be9943fc14597890277
-          test "$(git hash-object apache-linked-map/src/main/java/jdk/m3/collections/apache/M3LinkedMap.java)" = ebf03006129b74b813e406613594c196de10f477
-          test "$(git hash-object apache-lru-map/src/main/java/jdk/m3/collections/apache/M3LRUMap.java)" = 703641cfe70f58ba93dc4a9ef5129048c3b59bcd
+          test "$(git hash-object apache-hashed-map/src/main/java/jdk/m3/collections/apache/M3HashedMap.java)" = 234a79aa4cf18f37fdd20d01266e2341d46ce27b
+          test "$(git hash-object apache-linked-map/src/main/java/jdk/m3/collections/apache/M3LinkedMap.java)" = 0ed496dd9854816f8b07d641e52bb76ae6b854ce
+          test "$(git hash-object apache-lru-map/src/main/java/jdk/m3/collections/apache/M3LRUMap.java)" = 07e3efa61c5589f2000674a8bbf21acc7030e8ea
           test "$(git hash-object m3-long-object-linked-hash-map/src/main/java/jdk/m3/collections/id/M3LongObjectLinkedHashMap.java)" = bc8b45e9337fc1fadd139827d1197b357dbee3a3
 
   m3-eclipse-functional-inline-20261027__strict-standalone-eclipse-api:
