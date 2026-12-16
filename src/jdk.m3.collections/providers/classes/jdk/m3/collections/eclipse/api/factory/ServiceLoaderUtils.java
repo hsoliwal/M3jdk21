@@ -7,6 +7,7 @@
  * and the Eclipse Distribution License is available at
  * http://www.eclipse.org/org/documents/edl-v10.php.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: finds the module's own factories without service entries.
 
 package jdk.m3.collections.eclipse.api.factory;
 
@@ -317,6 +318,15 @@ public final class ServiceLoaderUtils
     private static <T> T loadServiceClass(Class<T> serviceClass, ClassLoader loader)
     {
         List<T> factories = new ArrayList<>();
+        if (ServiceLoaderUtils.isModuleVisibleTo(loader))
+        {
+            T factory = ServiceLoaderUtils.loadByReflection(serviceClass, ServiceLoaderUtils.class.getClassLoader());
+            if (factory != null)
+            {
+                factories.add(factory);
+            }
+        }
+        ServiceLoaderUtils.class.getModule().addUses(serviceClass);
         for (T factory : ServiceLoader.load(serviceClass, loader))
         {
             factories.add(factory);
@@ -337,6 +347,27 @@ public final class ServiceLoaderUtils
             return ServiceLoaderUtils.createProxyInstance(serviceClass, message);
         }
         return factories.get(0);
+    }
+
+    /**
+     * Returns whether a service lookup through the loader reaches the named module that holds this class.
+     * The module's descriptor does not list the library's own factories as services, because the virtual
+     * machine would then create the 239 entries at every start. Its factory is found here instead, through
+     * the same loaders as a listed one: the module's own loader and the loaders below it.
+     */
+    private static boolean isModuleVisibleTo(ClassLoader loader)
+    {
+        if (!ServiceLoaderUtils.class.getModule().isNamed())
+        {
+            return false;
+        }
+        ClassLoader own = ServiceLoaderUtils.class.getClassLoader();
+        ClassLoader current = loader == null ? ClassLoader.getSystemClassLoader() : loader;
+        while (current != null && current != own)
+        {
+            current = current.getParent();
+        }
+        return current == own;
     }
 
     private static <T> T loadByReflection(Class<T> serviceClass, ClassLoader loader)
