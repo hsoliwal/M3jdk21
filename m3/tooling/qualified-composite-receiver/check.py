@@ -19,7 +19,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[3]
-RECEIPT = "m3/synexia-import/qualification/qualified-composites-20261117.json"
+RECEIPT = "m3/m3-import/qualification/qualified-composites.json"
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 
 # Exact merged Synexia recipe seals, not a second recipe implementation.

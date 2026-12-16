@@ -69,7 +69,8 @@ jobs:
       - name: Compile and test actual five upstream provider dependencies
         run: >
           mvn -B -ntp -f m3/collections/interop/pom.xml
-          "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" clean verify
+          -Pm3-collections-native
+          "-Dm3.collections.native.dir=$GITHUB_WORKSPACE/m3/arrays/target/native" clean verify
       - name: Refuse skipped or absent real Guava RowSortedTable JUnit
         shell: bash
         run: |
@@ -96,10 +97,10 @@ jobs:
           javac --release 21 -proc:none -cp "$RUNNER_TEMP/m3-classes" \
             --module-path m3/arrays/target/classes \
             -d "$RUNNER_TEMP/m3-classes" \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           java -Xcheck:jni "-Djava.library.path=$RUNNER_TEMP/m3-native" \
             -cp "$RUNNER_TEMP/m3-classes" \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
       - name: Store real Maven test reports even on failure
         if: always()
         uses: actions/upload-artifact@v4

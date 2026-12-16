@@ -71,4 +71,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Run actual owning-module Maven/JUnit gate
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ReadOnlyMapDefaultsTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ReadOnlyMapDefaultsTest test

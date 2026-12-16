@@ -4,7 +4,7 @@
  * Modified 2026-11-17: in-memory lexicon coordinate (Lexicon.pack, lexiconId, entryId),
  * ported from Synexia dictshared LexiconCoordinate (Apache-2.0, same owner).
  * Modified 2026-12-05: admit M3LEX001 version 3 and reuse its verified mapped direct-index
- * geometry (M3LXIDX2), restored from unmerged M3jdk21 commit ee826c01803a; the heap
+ * geometry (M3LXIDX2), restored from unmerged M3JDK 21 commit ee826c01803a; the heap
  * buildExact path remains the fallback.
  * GPLv2 with the Classpath exception.
  */

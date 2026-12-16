@@ -69,7 +69,7 @@ jobs:
       - name: Compile actual primitive collection owner and test full tree-plan contracts
         run: |
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3TreeCommitPlanIdentityTest,M3TreeWindowPlanTest,M3TreeCoverageTest test
+            -Dtest=TreeCommitPlanIdentityTest,TreeWindowPlanTest,TreeCoverageTest test
 
   unchanged-jni-source-admission:
     runs-on: ubuntu-24.04

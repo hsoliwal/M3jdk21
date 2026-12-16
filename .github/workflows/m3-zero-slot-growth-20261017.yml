@@ -47,4 +47,6 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run owning collection-module JUnit (does not imply jtreg)
-        run: ./mvnw -B -ntp -f m3/collections/pom.xml -Dtest=M3ZeroSlotCapacityTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ZeroSlotCapacityTest test

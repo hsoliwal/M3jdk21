@@ -88,7 +88,7 @@ final class RegexSpecTest {
                 RegexSites.fastpath("ab")), "split fastpath condition");
     }
 
-    /** Vectors computed by jdk.m3.compiletime.M3ContentKey of M3jdk21 master. */
+    /** Vectors computed by jdk.m3.compiletime.M3ContentKey of M3JDK 21 master. */
     private static void contentKey() {
         same("31c5bf53a928ef81:b3c19844893ccc93:12:0", RegexSites.contentKey(HEX, 0), "hex key");
         same("cbf29ce484222325:9ca066f1a4ab2eea:0:0", RegexSites.contentKey("", 0), "empty key");

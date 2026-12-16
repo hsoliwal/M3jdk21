@@ -41,21 +41,21 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-epochs"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java \
-            test/jdk/jdk/m3/collections/M3SignalDependencyEpochsSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalQualitySchemaSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java
-          java -Xss256k -cp "$out/classes" jdk.m3.collections.M3SignalDependencyEpochsSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalDependencyEpochsSelfTest
-          java -cp "$out/classes" jdk.m3.collections.M3SignalQualitySchemaSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalQualitySchemaSelfTest
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java \
+            test/jdk/jdk/m3/collections/SignalDependencyEpochsSelfTest.java \
+            test/jdk/jdk/m3/collections/SignalQualitySchemaSelfTest.java \
+            test/jdk/jdk/m3/collections/SourceSignalQualityFactorySelfTest.java
+          java -Xss256k -cp "$out/classes" jdk.m3.collections.SignalDependencyEpochsSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalDependencyEpochsSelfTest
+          java -cp "$out/classes" jdk.m3.collections.SignalQualitySchemaSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalQualitySchemaSelfTest
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
   original-source-junit:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -83,4 +83,4 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalDependencyEpochsTest,M3SignalQualitySchemaTest,M3SourceSignalQualityFactoryTest test
+            -Dtest=SignalDependencyEpochsTest,SignalQualitySchemaTest,SourceSignalQualityFactoryTest test

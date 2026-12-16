@@ -210,7 +210,7 @@ jobs:
           grep -q 'Export-Package: jdk.m3.collections' proof/collections-bundle-manifest.txt
           unzip -p m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT-osgi.jar META-INF/MANIFEST.MF > proof/arrays-bundle-manifest.txt
           grep -q '^Bundle-SymbolicName: jdk.m3.arrays' proof/arrays-bundle-manifest.txt
-          grep -q '^Bundle-SymbolicName: com.m3.collections' proof/collections-bundle-manifest.txt
+          grep -q '^Bundle-SymbolicName: jdk.m3.collections' proof/collections-bundle-manifest.txt
           jar --describe-module --file m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar > proof/arrays-module.txt
           jar --describe-module --file m3/collections/target/m3-collections-0.1.0-SNAPSHOT.jar > proof/collections-module.txt
           grep -q '^jdk.m3.arrays' proof/arrays-module.txt

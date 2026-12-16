@@ -85,6 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3FilteredListsTest,M3FilteredListsSortedInteropTest test
-          test -s m3/collections/target/surefire-reports/jdk.m3.collections.M3FilteredListsTest.txt
-          test -s m3/collections/target/surefire-reports/jdk.m3.collections.M3FilteredListsSortedInteropTest.txt
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=FilteredListsTest,FilteredListsSortedInteropTest test
+          test -s m3/collections/target/surefire-reports/jdk.m3.collections.FilteredListsTest.txt
+          test -s m3/collections/target/surefire-reports/jdk.m3.collections.FilteredListsSortedInteropTest.txt

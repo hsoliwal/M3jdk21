@@ -706,6 +706,36 @@ def include_bitmap_external_bits_source_successor_20261216(previous_rows, record
     return rows
 
 
+_FACTORY_LOOKUP_20261216_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-factory-lookup.tsv'
+_FACTORY_LOOKUP_20261216_SEAL = (
+    _FACTORY_LOOKUP_20261216_RECEIPT,
+    'a6b858ab56eff24e0f56baea60d5702fc1bf4d3f28828a595a437261d01325bf',
+    '98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d',
+    1, 2228, 2222,
+)
+
+
+def include_factory_lookup_source_successor_20261216(previous_rows, receipt=_FACTORY_LOOKUP_20261216_RECEIPT):
+    """Admit the one new factory lookup test over the exact installed source chain."""
+    return admit_source_transitions(previous_rows, 'Factory lookup test custody 20261216', receipt,
+                                    *_FACTORY_LOOKUP_20261216_SEAL[1:])
+
+
+_CATALOG_OWNERS_20261216_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-catalog-owner-packages.tsv'
+_CATALOG_OWNERS_20261216_SEAL = (
+    _CATALOG_OWNERS_20261216_RECEIPT,
+    '981f9a81efbe4d8415e636cb6b96365976515a9f1b7ddfef3e57fea9a5334ce2',
+    'd50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388',
+    1, 2228, 2222,
+)
+
+
+def include_catalog_owner_packages_source_successor_20261216(previous_rows, receipt=_CATALOG_OWNERS_20261216_RECEIPT):
+    """Admit the catalogue self-test that knows both owner packages over the exact installed source chain."""
+    return admit_source_transitions(previous_rows, 'Catalogue owner package custody 20261216', receipt,
+                                    *_CATALOG_OWNERS_20261216_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -719,6 +749,8 @@ SOURCE_TRANSITION_SEALS = {
     'filtered_map_projection_successor_20261212': _PROJECTION_SEAL,
     'fenwick_lowbit_source_successor_20261214': _FENWICK_20261214_SEAL,
     'state_histogram_stride_source_successor_20261214': _HISTOGRAM_20261214_SEAL,
+    'factory_lookup_source_successor_20261216': _FACTORY_LOOKUP_20261216_SEAL,
+    'catalog_owner_packages_source_successor_20261216': _CATALOG_OWNERS_20261216_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -970,10 +1002,12 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != _BITMAP_EXTERNAL_BITS_KEY:
-        raise SystemExit('Bitmap external bits current selector drift')
+    if packet.get('source_set_successor_current') != 'catalog_owner_packages_source_successor_20261216':
+        raise SystemExit('Catalogue owner current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
+    rows = include_factory_lookup_source_successor_20261216(rows)
+    rows = include_catalog_owner_packages_source_successor_20261216(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

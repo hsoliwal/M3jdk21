@@ -10,7 +10,7 @@ SUCCESSOR_PACKET = BASE.parent / "guava-minmax-source-custody" / "source-binding
 WORKFLOW = ".github/workflows/m3-owned-guava-minmax-priority-queue.yml"
 OWN_VERIFIER = "m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/verify.py"
 ORIGINAL_RUNNER = "m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py"
-RUNNER_POST_SHA256 = "6faae312cf259d842d2257ac735efddd6d342ee111c514456e429223488edf85"
+RUNNER_POST_SHA256 = "498a9b9de9815cb33818892c104871d4896c2115930b06b21d639305eaefeffb"
 
 # Exact first-party compile closure found in original javac 21 diagnostics.
 # These four helper files were absent from the frozen 130-source set. Preserve

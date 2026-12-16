@@ -8,7 +8,7 @@ on:
   push:
     branches: ["codex/m3-code-text-receiver-current-base-20261011", "m3/atomlogic-recipe-profile-receiver-20261017", "m3/file-atomic-recipe-generator-20261004", "m3/filtered-list-mutation-20261018-receiver", "m3/fs-inline-primitive-vendor-atoms-20261027", "m3/jdk-codepoint-rank-cursor-20261017", "m3/jdk-proof-20261004", "m3/jdk21-compatible-backport-convergence-20261003", "m3/jep485-opt-in-control-20261005", "m3/jep510-kdf-recipe-20261006", "m3/jep523-*", "m3/jep523-g1-default-all-envs-20261006", "m3/m3-consumer-only-*", "m3/object-slot-index-snapshot-20261017", "m3/parser-custody-continuation-20261005", "m3/recipe-ownership-*", "m3/regex-dp-cursor-recovery-20261017", "m3/regex-plan-amalgamation-20261017"]
   pull_request:
-    paths: [".github/workflows/**", "LICENSE", "m3/backports/JEP_CATALOGUE.tsv", "m3/backports/JEP_RESIDUE_QUEUE.tsv", "m3/backports/POST21_PRIORITY_COMPATIBILITY.tsv", "m3/backports/UPSTREAM_CHANGE_SEEDS.tsv", "m3/backports/file_delta_inventory.py", "m3/backports/generate_recipe_crates.py", "m3/backports/jep_residue.py", "m3/backports/recipes/j510/**", "m3/backports/recipes/jdk-8368692/**", "m3/backports/recipes/jep-485-gatherers/**", "m3/backports/recipes/jep-523-g1-default/**", "m3/backports/recipes/jep-residue-proof-gate/**", "m3/backports/test_file_delta_inventory.py", "m3/backports/test_generate_recipe_crates.py", "m3/backports/test_jep_residue.py", "m3/backports/test_m3_extension_residue.py", "m3/build-tornado.sh", "m3/collections/algorithm-catalog/cpu-mask-runs-20261017.tsv", "m3/collections/algorithm-catalog/index-path-rank-20261017.tsv", "m3/collections/algorithm-catalog/pathmask-terminal-classification-20261021.tsv", "m3/collections/qualification/filtered-list-mutation-20261018/**", "m3/collections/qualification/indexpath-bulk-20261021/**", "m3/collections/qualification/long-sorted-masked-window-20261021/**", "m3/collections/qualification/m3-index-path-rank-20261017/**", "m3/collections/qualification/m3-object-slot-index-snapshot-20261017/**", "m3/collections/qualification/pathmask-classification-20261021/**", "m3/collections/qualification/pathmask-stage-cache-20261020/**", "m3/collections/qualification/required-excluded-windows-20261021/**", "m3/collections/qualification/sorted-snapshot-20261017/**", "m3/collections/recipe/cpu-mask-runs-20261017/**", "m3/collections/recipe/keyed-ordered-ring-20261019/**", "m3/collections/snapshot-recipe-20261017/**", "m3/collections/src/**/M3IndexPathRank*.java", "m3/compatibility/M3_M3INDEX_RECEIVER.md", "m3/compatibility/bulk-output-isolation-20261013.md", "m3/compatibility/check_m3_pr9042_code_text_precompute.py", "m3/compatibility/check_m3_recipe_ownership.py", "m3/compatibility/m3-a3-regex-memory-recipe-receipt-20261008.tsv", "m3/compatibility/m3-bulk-executor-receipt-20261008.tsv", "m3/compatibility/m3-m3index-family-handoff.tsv", "m3/compatibility/m3-m3index-ownership-pin.tsv", "m3/compatibility/m3-pr9042-code-text-precompute.tsv", "m3/compatibility/m3-recipe-home-pin.tsv", "m3/compatibility/m3-recipe-home-policy.tsv", "m3/compatibility/m3-recipe-ownership.tsv", "m3/compatibility/m3-regex-oracle-harness-receipt.json", "m3/compatibility/m3-regex-required-literal-receipt.json", "m3/compatibility/m3-string-concat-dag-successor-20261013.json", "m3/compatibility/m3-string-focused-estate-binding-20261008.tsv", "m3/compatibility/m3-string-focused-recipe-receipt-20261008.tsv", "m3/compatibility/m3-string-jni-shadow-lifetime-receipt.json", "m3/compatibility/m3-string-owner-range-lifetime-receipt.json", "m3/compatibility/m3-string-phase-checker-successor-20261013.json", "m3/compatibility/m3-string-phase1-resources-receipt.json", "m3/compatibility/m3-string-representation-consumers-receipt.json", "m3/compatibility/m3-string-utf16-differential-receipt.json", "m3/compatibility/m3-tornadovm-bulk-adapter-20261009.tsv", "m3/compatibility/m3-workflow-structure-check-receipt-20261008.tsv", "m3/compatibility/m3-xmx-memory-receiver-20261014.tsv", "m3/compatibility/nebula-proven-recipe-transfer.tsv", "m3/compatibility/test_m3_a3_regex_memory_receipt.py", "m3/compatibility/test_m3_m3index_ownership_policy.py", "m3/compatibility/test_m3_recipe_home_policy.py", "m3/compatibility/test_m3_string_concat_dag_successor.py", "m3/compatibility/test_m3_string_focused_recipe_receipt.py", "m3/compatibility/test_m3_string_phase_checker_successor.py", "m3/compatibility/test_nebula_proven_recipe_transfer.py", "m3/compiler/source-signals/pom.xml", "m3/compiler/source-signals/src/main/java/jdk/m3/compiler/signals/MethodSignals.java", "m3/core/src/**", "m3/core/test/java/lang/M3CodeTextFactsReceiverTest.java", "m3/core/test/java/lang/M3CodeTextSignalBatchTest.java", "m3/core/test/jdk/m3/text/M3FixedAddressMappingContractTest.java", "m3/docs/*precompute*.tsv", "m3/docs/M3JDK21_NAME_AND_PACKAGE_CONTRACT.md", "m3/docs/M3JDK21_PORTING_INVARIANT.md", "m3/docs/M3JDK_M3_PORTING_INVARIANT.md", "m3/docs/M3_CONVERGENCE_MODEL.md", "m3/docs/M3_QUALIFIED_COMPOSITE_RECEIVER.md", "m3/docs/m3-apache2-borrowing-contract.md", "m3/docs/m3-compiletime-precompute.md", "m3/docs/m3-direct-copy-review.tsv", "m3/docs/m3-flldcim-receiver-*", "m3/docs/m3-pr9042-code-text-precompute-handoff.md", "m3/docs/m3-recipe-ownership-classification.tsv", "m3/docs/m3-string-precompute-port-map.tsv", "m3/docs/m3jdk-m3-porting-policy.tsv", "m3/docs/mindex-migration-handoff.md", "m3/docs/name-mapping.d/m3-cpu-byte-histogram-20261017.json", "m3/docs/name-mapping.d/m3-regex-effects-precompute.json", "m3/docs/name-mapping.d/m3-regex-v7-dfa.json", "m3/docs/name-mapping.json", "m3/docs/qualification/current-api-internality-20261027/**", "m3/eclipse/core-runtime/**", "m3/eclipse/swt/qualification/eventtable-20261021/**", "m3/file/qualification/m3fmt-shared-lexicon-20261021/**", "m3/file/qualification/resource-locks-20261021/**", "m3/file/src/main/java/jdk/m3/file/M3Fmt*.java", "m3/file/src/main/java/jdk/m3/file/M3ResourceLocks.java", "m3/file/src/main/native/m3fmt_varints_jni.c", "m3/file/src/test/java/jdk/m3/file/M3ResourceLocksContract.java", "m3/fs/qualification/build-state-20261020/**", "m3/fs/qualification/inline-primitives/**", "m3/fs/qualification/segmented-utf16-cursor-20261020/**", "m3/fs/src/main/java/jdk/m3/fs/M3BuildState*.java", "m3/fs/src/main/java/jdk/m3/fs/M3FsPrecomputeBundle.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/FileDepthSelector.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/FileSystemConfigBuilder.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/util/**", "m3/fs/src/test/java/jdk/m3/fs/M3BuildState*.java", "m3/fs/src/test/java/jdk/m3/fs/M3FsSegmentedCursor*.java", "m3/fs/src/test/java/jdk/m3/fs/vfs/M3FsDepthDurationPrimitivesTest.java", "m3/fs/src/test/java/jdk/m3/fs/vfs/util/M3FsDonorFreePrimitivesTest.java", "m3/lexicon/hf-intake/**", "m3/lexicon/m3-code-text-precompute-field-map.tsv", "m3/lexicon/m3-code-text-target-receiver-receipt-10124.tsv", "m3/lexicon/native/m3_fixed_address_mapping_jni.c", "m3/lexicon/receiver/**", "m3/m3-import/current-full-borrow/STRING_PHASE.md", "m3/m3-import/current-full-borrow/check_string_phase.py", "m3/m3-import/current-full-borrow/check_string_phase_closure.py", "m3/m3-import/current-full-borrow/receiver-status.tsv", "m3/m3-import/current-full-borrow/string-phase-gates.tsv", "m3/m3-import/current-full-borrow/string-phase-work-orders.tsv", "m3/m3-import/current-full-borrow/string-source-target-map.tsv", "m3/m3-import/current-full-borrow/string-target-successor-chain.tsv", "m3/m3-import/current-full-borrow/test_string_phase_successors.py", "m3/m3-import/intakes/callback-parity/**", "m3/m3-import/pure-int-recipe-custody/**", "m3/migration/classver-evidence.json", "m3/migration/classver.py", "m3/migration/prepare_immutable_inputs.py", "m3/migration/recipe.py", "m3/migration/test/test_classver.py", "m3/pom.xml", "m3/ports/capability-runtime/**", "m3/ports/collections/verify_collection_port_wave1.py", "m3/ports/compiletime/**", "m3/ports/jfx-viewport/**", "m3/ports/parallel-bulk/pom.xml", "m3/ports/precompute/**", "m3/ports/regex-cursor/**", "m3/ports/swing-viewport/optional-swingx/**", "m3/ports/swing-viewport/pom.xml", "m3/ports/swing-viewport/src/**", "m3/ports/tornadovm-bulk/**", "m3/qualification/indexed-array-atomic-growth/**", "m3/qualification/java-base-sparse-mask-20261018/**", "m3/qualification/mask-run-budget-20261020/**", "m3/qualification/regex-frontier-short-circuit/**", "m3/runtime-integration/REGEX_WORKSPACE_RECEIVER_20261014.md", "m3/runtime-integration/char-array-copy/recipe/apply.py", "m3/runtime-integration/char-array-copy/recipe/manifest.json", "m3/runtime-integration/char-array-copy/recipe/test_recipe.py", "m3/runtime-integration/check-m3rx7-v7-receiver.sh", "m3/runtime-integration/check-m3string-concat-reference-dag.py", "m3/runtime-integration/codepoint-rank/**", "m3/runtime-integration/recipe/**", "m3/runtime-integration/regex-plan-amalgamation/**", "m3/runtime-integration/regex-rolling-cursor/**", "m3/runtime-integration/regex-row-precompute/**", "m3/runtime-integration/stored-occurrence-20261021/**", "m3/runtime-integration/test_recipe_ownership.py", "m3/runtime-integration/tests/M3StringInvariant.java", "m3/runtime-integration/tests/MIndexStringInvariant.java", "m3/runtime-integration/tornado/**", "m3/runtime-integration/verify-codepoint-rank-cursor-receiver.py", "m3/runtime-integration/verify-recipe-ownership.py", "m3/synexia-import/qualification/qualified-composites-20261117.json", "m3/tooling/atom-logic-receiver/**", "m3/tooling/backport-dag/**", "m3/tooling/charcopy-current-successor/**", "m3/tooling/donor-catalogue/**", "m3/tooling/hash-pinned-target-paths/**", "m3/tooling/jmod-recipes/**", "m3/tooling/joined-range-directory/REFERENCE_REPLAY.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V10.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V5.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V6.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V7.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V8.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V9.json", "m3/tooling/migration-recipes/**", "m3/tooling/module-packs/**", "m3/tooling/pipeline-paged-20261019/**", "m3/tooling/qualified-composite-receiver/**", "m3/tooling/recipe-catalogue.tsv", "m3/tooling/shared-frontend/recipe-custody/datasets/ast-scope-dispatch-20261020/**", "m3/tooling/shared-frontend/recipe-custody/datasets/swt-event-table-m3-20261021/**", "m3/tooling/standalone/**", "m3/tooling/validators/WorkflowStructureCheck.java", "m3/vendor/m3/m3-mindex/**", "m3/vendor/m3/m3-native-interop/**", "m3/vendor/m3/m3-openrewrite-recipes/**", "m3/vendor/third_party/apiguardian-api/**", "m3/vendor/third_party/junit-*/**", "m3/vendor/third_party/opentest4j/**", "m3/vendor/third_party/pom.xml", "m3/vendor/tornadovm/**", "m3/verify-fixed-address-jni.py", "src/hotspot/share/gc/shared/gcConfig.cpp", "src/java.base/share/classes/java/lang/M3CodeTextFacts.java", "src/java.base/share/classes/java/lang/M3CodeTextSignalBatch.java", "src/java.base/share/classes/java/lang/M3String.java", "src/java.base/share/classes/java/lang/M3StringCodePointPrecompute.java", "src/java.base/share/classes/java/lang/M3StringFacts.java", "src/java.base/share/classes/java/lang/M3StringRegexDp.java", "src/java.base/share/classes/java/lang/M3StringRegexRowPrecompute.java", "src/java.base/share/classes/java/lang/MIndexString.java", "src/java.base/share/classes/java/util/CollectionViews.java", "src/java.base/share/classes/java/util/ReverseOrderListView.java", "src/java.base/share/classes/java/util/regex/M3PatternQuery.java", "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java", "src/java.base/share/classes/jdk/internal/m3/IndexedView.java", "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java", "src/java.base/share/classes/jdk/internal/mindex/M3CollectionMaskCompactor.java", "src/java.base/share/classes/jdk/internal/mindex/M3RX7.java", "src/java.base/share/classes/jdk/internal/util/M3PipelinePlan.java", "src/java.base/share/classes/jdk/internal/vm/parallel/**", "src/java.base/share/classes/jdk/m3/precompute/**", "src/java.base/share/classes/jdk/m3/regexcursor/**", "src/java.base/share/classes/jdk/m3/text/**", "src/java.base/share/classes/sun/security/util/Password.java", "src/java.base/share/conf/security/java.security", "src/jdk.m3.collections/share/classes/**", "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c", "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c", "test/hotspot/jtreg/gc/arguments/TestSelectDefaultGC.java", "test/jdk/java/lang/String/M3CanonicalApiBoundaryTest.java", "test/jdk/java/lang/String/M3StringCodePointRankCursorTest.java", "test/jdk/java/lang/String/M3StringConcatLengthOverflowTest.java", "test/jdk/java/lang/String/M3StringConcatReferenceDagTest.java", "test/jdk/java/lang/String/M3StringRegexDpTest.java", "test/jdk/java/lang/String/M3StringRegexRowPrecomputeTest.java", "test/jdk/java/util/CollectionViews/**", "test/jdk/java/util/regex/M3RX7Test.java", "test/jdk/java/util/regex/M3RegexFrontierShortCircuitTest.java", "test/jdk/java/util/regex/M3RegexWorkspaceContractTest.java", "test/jdk/jdk/internal/m3/IndexedArrayGrowth*.java", "test/jdk/jdk/internal/m3/IndexedArrayTest.java", "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java", "test/jdk/jdk/internal/m3/M3IndexedArrayGrowth*.java", "test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java", "test/jdk/jdk/internal/util/M3Pipeline*Test.java", "test/jdk/jdk/internal/vm/parallel/**", "test/jdk/jdk/m3/collections/IndexedLiveSortedSpliterator*.java", "test/jdk/jdk/m3/collections/M3CpuMaskRunsSelfTest.java", "test/jdk/jdk/m3/collections/M3FilteredListMutation*.java", "test/jdk/jdk/m3/collections/M3IndexPathMaskClassificationProof.java", "test/jdk/jdk/m3/collections/M3KeyedOrderRing*", "test/jdk/jdk/m3/collections/M3LongSortedMaskedWindow*", "test/jdk/jdk/m3/collections/M3LongSortedSnapshotSelfTest.java", "test/jdk/jdk/m3/collections/M3ObjectResidencyRuntimePressureTest.java", "test/jdk/jdk/m3/collections/M3ObjectSlotIndex*.java", "test/jdk/jdk/m3/collections/M3RequiredExcludedWindow*", "test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java", "test/jdk/jdk/m3/precompute/**", "test/jdk/jdk/m3/regexcursor/**", "test/jdk/sun/security/tools/keytool/AllowSystemIn.java"]
+    paths: [".github/workflows/**", "LICENSE", "m3/backports/JEP_CATALOGUE.tsv", "m3/backports/JEP_RESIDUE_QUEUE.tsv", "m3/backports/POST21_PRIORITY_COMPATIBILITY.tsv", "m3/backports/UPSTREAM_CHANGE_SEEDS.tsv", "m3/backports/file_delta_inventory.py", "m3/backports/generate_recipe_crates.py", "m3/backports/jep_residue.py", "m3/backports/recipes/j510/**", "m3/backports/recipes/jdk-8368692/**", "m3/backports/recipes/jep-485-gatherers/**", "m3/backports/recipes/jep-523-g1-default/**", "m3/backports/recipes/jep-residue-proof-gate/**", "m3/backports/test_file_delta_inventory.py", "m3/backports/test_generate_recipe_crates.py", "m3/backports/test_jep_residue.py", "m3/backports/test_m3_extension_residue.py", "m3/build-tornado.sh", "m3/collections/algorithm-catalog/cpu-mask-runs-20261017.tsv", "m3/collections/algorithm-catalog/index-path-rank-20261017.tsv", "m3/collections/algorithm-catalog/pathmask-terminal-classification-20261021.tsv", "m3/collections/qualification/filtered-list-mutation-20261018/**", "m3/collections/qualification/indexpath-bulk-20261021/**", "m3/collections/qualification/long-sorted-masked-window-20261021/**", "m3/collections/qualification/m3-index-path-rank-20261017/**", "m3/collections/qualification/m3-object-slot-index-snapshot-20261017/**", "m3/collections/qualification/pathmask-classification-20261021/**", "m3/collections/qualification/pathmask-stage-cache-20261020/**", "m3/collections/qualification/required-excluded-windows-20261021/**", "m3/collections/qualification/sorted-snapshot-20261017/**", "m3/collections/recipe/cpu-mask-runs-20261017/**", "m3/collections/recipe/keyed-ordered-ring-20261019/**", "m3/collections/snapshot-recipe-20261017/**", "m3/collections/src/**/M3IndexPathRank*.java", "m3/compatibility/M3_M3INDEX_RECEIVER.md", "m3/compatibility/bulk-output-isolation-20261013.md", "m3/compatibility/check_m3_pr9042_code_text_precompute.py", "m3/compatibility/check_m3_recipe_ownership.py", "m3/compatibility/m3-a3-regex-memory-recipe-receipt-20261008.tsv", "m3/compatibility/m3-bulk-executor-receipt-20261008.tsv", "m3/compatibility/m3-m3index-family-handoff.tsv", "m3/compatibility/m3-m3index-ownership-pin.tsv", "m3/compatibility/m3-pr9042-code-text-precompute.tsv", "m3/compatibility/m3-recipe-home-pin.tsv", "m3/compatibility/m3-recipe-home-policy.tsv", "m3/compatibility/m3-recipe-ownership.tsv", "m3/compatibility/m3-regex-oracle-harness-receipt.json", "m3/compatibility/m3-regex-required-literal-receipt.json", "m3/compatibility/m3-string-concat-dag-successor-20261013.json", "m3/compatibility/m3-string-focused-estate-binding-20261008.tsv", "m3/compatibility/m3-string-focused-recipe-receipt-20261008.tsv", "m3/compatibility/m3-string-jni-shadow-lifetime-receipt.json", "m3/compatibility/m3-string-owner-range-lifetime-receipt.json", "m3/compatibility/m3-string-phase-checker-successor-20261013.json", "m3/compatibility/m3-string-phase1-resources-receipt.json", "m3/compatibility/m3-string-representation-consumers-receipt.json", "m3/compatibility/m3-string-utf16-differential-receipt.json", "m3/compatibility/m3-tornadovm-bulk-adapter-20261009.tsv", "m3/compatibility/m3-workflow-structure-check-receipt-20261008.tsv", "m3/compatibility/m3-xmx-memory-receiver-20261014.tsv", "m3/compatibility/nebula-proven-recipe-transfer.tsv", "m3/compatibility/test_m3_a3_regex_memory_receipt.py", "m3/compatibility/test_m3_m3index_ownership_policy.py", "m3/compatibility/test_m3_recipe_home_policy.py", "m3/compatibility/test_m3_string_concat_dag_successor.py", "m3/compatibility/test_m3_string_focused_recipe_receipt.py", "m3/compatibility/test_m3_string_phase_checker_successor.py", "m3/compatibility/test_nebula_proven_recipe_transfer.py", "m3/compiler/source-signals/pom.xml", "m3/compiler/source-signals/src/main/java/jdk/m3/compiler/signals/MethodSignals.java", "m3/core/src/**", "m3/core/test/java/lang/M3CodeTextFactsReceiverTest.java", "m3/core/test/java/lang/M3CodeTextSignalBatchTest.java", "m3/core/test/jdk/m3/text/M3FixedAddressMappingContractTest.java", "m3/docs/*precompute*.tsv", "m3/docs/M3JDK21_NAME_AND_PACKAGE_CONTRACT.md", "m3/docs/M3JDK21_PORTING_INVARIANT.md", "m3/docs/M3JDK_M3_PORTING_INVARIANT.md", "m3/docs/M3_CONVERGENCE_MODEL.md", "m3/docs/M3_QUALIFIED_COMPOSITE_RECEIVER.md", "m3/docs/m3-apache2-borrowing-contract.md", "m3/docs/m3-compiletime-precompute.md", "m3/docs/m3-direct-copy-review.tsv", "m3/docs/m3-flldcim-receiver-*", "m3/docs/m3-pr9042-code-text-precompute-handoff.md", "m3/docs/m3-recipe-ownership-classification.tsv", "m3/docs/m3-string-precompute-port-map.tsv", "m3/docs/m3jdk-m3-porting-policy.tsv", "m3/docs/mindex-migration-handoff.md", "m3/docs/name-mapping.d/m3-cpu-byte-histogram-20261017.json", "m3/docs/name-mapping.d/m3-regex-effects-precompute.json", "m3/docs/name-mapping.d/m3-regex-v7-dfa.json", "m3/docs/name-mapping.json", "m3/docs/qualification/current-api-internality-20261027/**", "m3/eclipse/core-runtime/**", "m3/eclipse/swt/qualification/eventtable-20261021/**", "m3/file/qualification/m3fmt-shared-lexicon-20261021/**", "m3/file/qualification/resource-locks-20261021/**", "m3/file/src/main/java/jdk/m3/file/M3Fmt*.java", "m3/file/src/main/java/jdk/m3/file/M3ResourceLocks.java", "m3/file/src/main/native/m3fmt_varints_jni.c", "m3/file/src/test/java/jdk/m3/file/M3ResourceLocksContract.java", "m3/fs/qualification/build-state-20261020/**", "m3/fs/qualification/inline-primitives/**", "m3/fs/qualification/segmented-utf16-cursor-20261020/**", "m3/fs/src/main/java/jdk/m3/fs/M3BuildState*.java", "m3/fs/src/main/java/jdk/m3/fs/M3FsPrecomputeBundle.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/FileDepthSelector.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/FileSystemConfigBuilder.java", "m3/fs/src/main/java/jdk/m3/fs/vfs/util/**", "m3/fs/src/test/java/jdk/m3/fs/M3BuildState*.java", "m3/fs/src/test/java/jdk/m3/fs/M3FsSegmentedCursor*.java", "m3/fs/src/test/java/jdk/m3/fs/vfs/M3FsDepthDurationPrimitivesTest.java", "m3/fs/src/test/java/jdk/m3/fs/vfs/util/M3FsDonorFreePrimitivesTest.java", "m3/lexicon/hf-intake/**", "m3/lexicon/m3-code-text-precompute-field-map.tsv", "m3/lexicon/m3-code-text-target-receiver-receipt-10124.tsv", "m3/lexicon/native/m3_fixed_address_mapping_jni.c", "m3/lexicon/receiver/**", "m3/m3-import/current-full-borrow/STRING_PHASE.md", "m3/m3-import/current-full-borrow/check_string_phase.py", "m3/m3-import/current-full-borrow/check_string_phase_closure.py", "m3/m3-import/current-full-borrow/receiver-status.tsv", "m3/m3-import/current-full-borrow/string-phase-gates.tsv", "m3/m3-import/current-full-borrow/string-phase-work-orders.tsv", "m3/m3-import/current-full-borrow/string-source-target-map.tsv", "m3/m3-import/current-full-borrow/string-target-successor-chain.tsv", "m3/m3-import/current-full-borrow/test_string_phase_successors.py", "m3/m3-import/intakes/callback-parity/**", "m3/m3-import/pure-int-recipe-custody/**", "m3/m3-import/qualification/qualified-composites.json", "m3/migration/classver-evidence.json", "m3/migration/classver.py", "m3/migration/prepare_immutable_inputs.py", "m3/migration/recipe.py", "m3/migration/test/test_classver.py", "m3/pom.xml", "m3/ports/capability-runtime/**", "m3/ports/collections/verify_collection_port_wave1.py", "m3/ports/compiletime/**", "m3/ports/jfx-viewport/**", "m3/ports/parallel-bulk/pom.xml", "m3/ports/precompute/**", "m3/ports/regex-cursor/**", "m3/ports/swing-viewport/optional-swingx/**", "m3/ports/swing-viewport/pom.xml", "m3/ports/swing-viewport/src/**", "m3/ports/tornadovm-bulk/**", "m3/qualification/indexed-array-atomic-growth/**", "m3/qualification/java-base-sparse-mask-20261018/**", "m3/qualification/mask-run-budget-20261020/**", "m3/qualification/regex-frontier-short-circuit/**", "m3/runtime-integration/REGEX_WORKSPACE_RECEIVER_20261014.md", "m3/runtime-integration/char-array-copy/recipe/apply.py", "m3/runtime-integration/char-array-copy/recipe/manifest.json", "m3/runtime-integration/char-array-copy/recipe/test_recipe.py", "m3/runtime-integration/check-m3rx7-v7-receiver.sh", "m3/runtime-integration/check-m3string-concat-reference-dag.py", "m3/runtime-integration/codepoint-rank/**", "m3/runtime-integration/recipe/**", "m3/runtime-integration/regex-plan-amalgamation/**", "m3/runtime-integration/regex-rolling-cursor/**", "m3/runtime-integration/regex-row-precompute/**", "m3/runtime-integration/stored-occurrence-20261021/**", "m3/runtime-integration/test_recipe_ownership.py", "m3/runtime-integration/tests/M3StringInvariant.java", "m3/runtime-integration/tests/MIndexStringInvariant.java", "m3/runtime-integration/tornado/**", "m3/runtime-integration/verify-codepoint-rank-cursor-receiver.py", "m3/runtime-integration/verify-recipe-ownership.py", "m3/tooling/atom-logic-receiver/**", "m3/tooling/backport-dag/**", "m3/tooling/charcopy-current-successor/**", "m3/tooling/donor-catalogue/**", "m3/tooling/hash-pinned-target-paths/**", "m3/tooling/jmod-recipes/**", "m3/tooling/joined-range-directory/REFERENCE_REPLAY.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V10.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V5.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V6.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V7.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V8.json", "m3/tooling/joined-range-directory/current-baseline/RECEIVER_TRANSITIONS_V9.json", "m3/tooling/migration-recipes/**", "m3/tooling/module-packs/**", "m3/tooling/pipeline-paged-20261019/**", "m3/tooling/qualified-composite-receiver/**", "m3/tooling/recipe-catalogue.tsv", "m3/tooling/shared-frontend/recipe-custody/datasets/ast-scope-dispatch-20261020/**", "m3/tooling/shared-frontend/recipe-custody/datasets/swt-event-table-m3-20261021/**", "m3/tooling/standalone/**", "m3/tooling/validators/WorkflowStructureCheck.java", "m3/vendor/m3/m3-mindex/**", "m3/vendor/m3/m3-native-interop/**", "m3/vendor/m3/m3-openrewrite-recipes/**", "m3/vendor/third_party/apiguardian-api/**", "m3/vendor/third_party/junit-*/**", "m3/vendor/third_party/opentest4j/**", "m3/vendor/third_party/pom.xml", "m3/vendor/tornadovm/**", "m3/verify-fixed-address-jni.py", "src/hotspot/share/gc/shared/gcConfig.cpp", "src/java.base/share/classes/java/lang/M3CodeTextFacts.java", "src/java.base/share/classes/java/lang/M3CodeTextSignalBatch.java", "src/java.base/share/classes/java/lang/M3String.java", "src/java.base/share/classes/java/lang/M3StringCodePointPrecompute.java", "src/java.base/share/classes/java/lang/M3StringFacts.java", "src/java.base/share/classes/java/lang/M3StringRegexDp.java", "src/java.base/share/classes/java/lang/M3StringRegexRowPrecompute.java", "src/java.base/share/classes/java/lang/MIndexString.java", "src/java.base/share/classes/java/util/CollectionViews.java", "src/java.base/share/classes/java/util/ReverseOrderListView.java", "src/java.base/share/classes/java/util/regex/M3PatternQuery.java", "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java", "src/java.base/share/classes/jdk/internal/m3/IndexedView.java", "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java", "src/java.base/share/classes/jdk/internal/mindex/M3CollectionMaskCompactor.java", "src/java.base/share/classes/jdk/internal/mindex/M3RX7.java", "src/java.base/share/classes/jdk/internal/util/M3PipelinePlan.java", "src/java.base/share/classes/jdk/internal/vm/parallel/**", "src/java.base/share/classes/jdk/m3/precompute/**", "src/java.base/share/classes/jdk/m3/regexcursor/**", "src/java.base/share/classes/jdk/m3/text/**", "src/java.base/share/classes/sun/security/util/Password.java", "src/java.base/share/conf/security/java.security", "src/jdk.m3.collections/share/classes/**", "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c", "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c", "test/hotspot/jtreg/gc/arguments/TestSelectDefaultGC.java", "test/jdk/java/lang/String/M3CanonicalApiBoundaryTest.java", "test/jdk/java/lang/String/M3StringCodePointRankCursorTest.java", "test/jdk/java/lang/String/M3StringConcatLengthOverflowTest.java", "test/jdk/java/lang/String/M3StringConcatReferenceDagTest.java", "test/jdk/java/lang/String/M3StringRegexDpTest.java", "test/jdk/java/lang/String/M3StringRegexRowPrecomputeTest.java", "test/jdk/java/util/CollectionViews/**", "test/jdk/java/util/regex/M3RX7Test.java", "test/jdk/java/util/regex/M3RegexFrontierShortCircuitTest.java", "test/jdk/java/util/regex/M3RegexWorkspaceContractTest.java", "test/jdk/jdk/internal/m3/IndexedArrayGrowth*.java", "test/jdk/jdk/internal/m3/IndexedArrayTest.java", "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java", "test/jdk/jdk/internal/m3/M3IndexedArrayGrowth*.java", "test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java", "test/jdk/jdk/internal/util/M3Pipeline*Test.java", "test/jdk/jdk/internal/vm/parallel/**", "test/jdk/jdk/m3/collections/IndexedLiveSortedSpliterator*.java", "test/jdk/jdk/m3/collections/M3CpuMaskRunsSelfTest.java", "test/jdk/jdk/m3/collections/M3FilteredListMutation*.java", "test/jdk/jdk/m3/collections/M3IndexPathMaskClassificationProof.java", "test/jdk/jdk/m3/collections/M3KeyedOrderRing*", "test/jdk/jdk/m3/collections/M3LongSortedMaskedWindow*", "test/jdk/jdk/m3/collections/M3LongSortedSnapshotSelfTest.java", "test/jdk/jdk/m3/collections/M3ObjectResidencyRuntimePressureTest.java", "test/jdk/jdk/m3/collections/M3ObjectSlotIndex*.java", "test/jdk/jdk/m3/collections/M3RequiredExcludedWindow*", "test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java", "test/jdk/jdk/m3/precompute/**", "test/jdk/jdk/m3/regexcursor/**", "test/jdk/sun/security/tools/keytool/AllowSystemIn.java"]
   workflow_dispatch:
     inputs:
       select:
@@ -63,15 +63,15 @@ jobs:
           out="$RUNNER_TEMP/m3-recorded-binding"
           mkdir -p "$out/classes" "$out/plugin/META-INF/services" "$out/fixture-classes" "$out/demo"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java \
-            test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java \
+            test/jdk/jdk/m3/collections/SourceSignalQualityFactorySelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest
       - name: Execute original javac M3SourceSignals plugin and parse real S/T/E evidence
         shell: bash
         run: |
@@ -93,8 +93,8 @@ jobs:
             "-Xplugin:M3SourceSignals out=$out/facts.tsv include=all" \
             -d "$out/fixture-classes" "$out/demo/Example.java"
           test -s "$out/facts.tsv"
-          java -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest "$out/facts.tsv"
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SourceSignalQualityFactorySelfTest "$out/facts.tsv"
+          java -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest "$out/facts.tsv"
+          java -Xint -cp "$out/classes" jdk.m3.collections.SourceSignalQualityFactorySelfTest "$out/facts.tsv"
 
   m3-source-signal-recorded-graph-20261024__original-owning-junit:
     name: "M3JDK21 original javac signal graph quality binding / original-owning-junit"
@@ -127,7 +127,7 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SourceSignalQualityFactoryTest test
+            -Dtest=SourceSignalQualityFactoryTest test
 
   m3-source-signals-service-lifecycle__original-compiler-module-maven:
     name: "M3JDK21 javac source signals Maven service lifecycle / original-compiler-module-maven"
@@ -968,6 +968,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y cmake libsqlite3-dev
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/file/pom.xml -DskipTests install
           mvn -B -ntp -f m3/fs/pom.xml \
             -Dtest=M3SegmentedUtf16FsTest,M3FsSegmentedCursorTest test
 
@@ -1487,13 +1490,10 @@ jobs:
       - name: 1 - Diff hygiene
         run: git diff --check
 
-
-
-      - name: 4 - Verify local canonical GAV
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$HOME/.m2/repository/jdk/internal/m3/m3-openrewrite-recipes/1.0.0-SNAPSHOT/m3-openrewrite-recipes-1.0.0-SNAPSHOT.jar"
+      # The custody module itself is built and tested from hsoliwal/com.synexia #14661 (.github/workflows/m3jdk21-moved-legacy-recipe-gates.yml).
+      # The installer stays here because product workflows use its --dependencies-only mode.
+      - name: 2 - Verify the installer contract
+        run: python3 -I -S -B m3/m3-import/pure-int-recipe-custody/test_source_bootstrap.py -v
 
   m3-source-launcher-closure__source-installer-regression:
     name: "M3 source-built launcher closure / source-installer-regression"
@@ -1507,14 +1507,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Check exact recipe-owned target bytes
+      - name: Check the frozen packet against its own seal
         shell: bash
         run: |
           set -euo pipefail
           source=m3/tooling/migration-recipes/src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-source-launcher-closure-20261013
-          target=m3/m3-import/pure-int-recipe-custody
-          cmp "$source/install.sh.txt" "$target/install.sh"
-          cmp "$source/test_source_bootstrap.py.txt" "$target/test_source_bootstrap.py"
+          test "$(wc -l < "$source/manifest.tsv")" -eq 2
+          awk -F '\t' '{ print $3 "  " $4 }' "$source/manifest.tsv" | (cd "$source" && sha256sum --check --strict -)
+      - name: Check the live installer, which added --dependencies-only to the packet's output
+        run: python3 -I -S -B m3/m3-import/pure-int-recipe-custody/test_source_bootstrap.py -v
 
   m3-class-ver__proof:
     name: "M3 ClassVer actual framework proof / proof"
@@ -3729,30 +3730,6 @@ jobs:
             out/current-nlp-search/**/*.log
             out/current-nlp-search/modules.txt
 
-  m3-bulk-executor-port__recipe-receiver:
-    name: "M3 Bulk Executor Port / recipe-receiver"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-executor-port'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Executor Port-${{ github.ref }}-recipe-receiver"
-      cancel-in-progress: true
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Check source-built OpenRewrite coordinates
-        run: python3 -S m3/m3-import/pure-int-recipe-custody/verify-source-rewrite-coordinate.py
-      - name: Install bounded Synexia recipe custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Run receiver and live fixed-point tests
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml             -Dtest=M3BulkExecutorPortRecipeTest,M3BulkExecutorNameMappingRecipeTest test
-
   m3-bulk-executor-port__patch-smoke:
     name: "M3 Bulk Executor Port / patch-smoke"
     needs: ["gate"]
@@ -3825,36 +3802,6 @@ jobs:
         run: |
           make CONF=linux-x64-bulk test             TEST="test/jdk/jdk/internal/vm/parallel/BulkExecutorTest.java test/jdk/jdk/internal/vm/parallel/BulkSchedulerTest.java"
 
-  m3-bulk-input-binding__recipe-fixed-point:
-    name: "M3 Bulk Input Binding Contract / recipe-fixed-point"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-input-binding'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Input Binding Contract-${{ github.ref }}-recipe-fixed-point"
-      cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Validate source-built recipe coordinate
-        run: python3 -S m3/m3-import/pure-int-recipe-custody/verify-source-rewrite-coordinate.py
-      - name: Install pinned source recipe custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Target recipe/JUnit custody
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Dtest=M3BulkInputBindingReceiverRecipeTest test
-      - name: Exact recipe dry-run against materialized target
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Drewrite.activeRecipes=jdk.m3.rewrite.backport.M3BulkInputBindingReceiverRecipe \
-            rewrite:dryRun
-
   m3-bulk-input-binding__isolated-java-base:
     name: "M3 Bulk Input Binding Contract / isolated-java-base"
     needs: ["gate"]
@@ -3862,7 +3809,7 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: "M3 Bulk Input Binding Contract-${{ github.ref }}-isolated-java-base"
+      group: "M3 Bulk Input Binding Contract-${{ github.ref }}"
       cancel-in-progress: true
     runs-on: ubuntu-24.04
     steps:
@@ -3945,34 +3892,6 @@ jobs:
             --add-exports java.base/jdk.internal.vm.parallel=ALL-UNNAMED \
             -cp "$tests" BulkExecutionIsolationTest
 
-  m3-bulk-output-isolation__recipe-receiver:
-    name: "M3 Bulk Output Isolation / recipe-receiver"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-output-isolation'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Output Isolation-${{ github.ref }}-recipe-receiver"
-      cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Install canonical source-built recipe custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Execute target receiver fixed-point test
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Dtest=M3BulkOutputIsolationRecipeTest test
-      - name: Re-run receipt recipe for no-diff admission
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Drewrite.activeRecipes=jdk.m3.rewrite.backport.M3BulkOutputIsolationRecipe \
-            rewrite:dryRun
-
   m3-bulk-output-isolation__jdk-build-jtreg:
     name: "M3 Bulk Output Isolation / jdk-build-jtreg"
     needs: ["gate"]
@@ -4013,31 +3932,6 @@ jobs:
         run: |
           make CONF=linux-x64-bulk-isolation test \
             TEST="test/jdk/jdk/internal/vm/parallel/BulkExecutionIsolationTest.java"
-
-  m3-bulk-output-metadata-fastpath__recipe-receiver:
-    name: "M3 Bulk Output Metadata Fast Path / recipe-receiver"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-output-metadata-fastpath'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Output Metadata Fast Path-${{ github.ref }}-recipe-receiver"
-      cancel-in-progress: true
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Check source-built OpenRewrite coordinates
-        run: python3 -S m3/m3-import/pure-int-recipe-custody/verify-source-rewrite-coordinate.py
-      - name: Install source-built recipe and JUnit custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Execute receiver recipe and fixed point over actual JDK source paths
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Dtest=M3BulkOutputMetadataFastPathRecipeTest test
 
   m3-bulk-output-metadata-fastpath__patch-smoke:
     name: "M3 Bulk Output Metadata Fast Path / patch-smoke"
@@ -4121,31 +4015,6 @@ jobs:
         run: |
           make CONF=linux-x64-bulk-metadata test \
             TEST="test/jdk/jdk/internal/vm/parallel/BulkExecutorTest.java test/jdk/jdk/internal/vm/parallel/BulkSchedulerTest.java test/jdk/jdk/internal/vm/parallel/BulkOutputMetadataTest.java"
-
-  m3-bulk-provider-registration-freeze__recipe-custody:
-    name: "M3 Bulk Provider Registration Freeze / recipe-custody"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-provider-registration-freeze'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Provider Registration Freeze-${{ github.ref }}-recipe-custody"
-      cancel-in-progress: true
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Verify pinned source-built coordinates
-        run: python3 -S m3/m3-import/pure-int-recipe-custody/verify-source-rewrite-coordinate.py
-      - name: Install pinned OpenRewrite and JUnit custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Verify immutable recipe target paths
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml \
-            -Dtest=M3BulkRegistrationFreezeReceiverRecipeTest test
 
   m3-bulk-provider-registration-freeze__isolated-java-base-contract:
     name: "M3 Bulk Provider Registration Freeze / isolated-java-base-contract"
@@ -4234,29 +4103,6 @@ jobs:
                   test/jdk/jdk/internal/vm/parallel/BulkSchedulerTest.java \
                   test/jdk/jdk/internal/vm/parallel/BulkProviderStableIdentityTest.java"
 
-  m3-bulk-registration-live-recovery__recipe-fixed-point:
-    name: "M3 Bulk Registration Live Recovery / recipe-fixed-point"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-registration-live-recovery'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Registration Live Recovery-${{ github.ref }}-recipe-fixed-point"
-      cancel-in-progress: true
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Install pinned Synexia recipe custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml             -Dtest=M3BulkLiveRegistrationRecoveryRecipeTest,M3BulkRegistrationCiBootstrapRecipeTest,M3PureIntPublishedDepsReceiverRecipeTest test
-      - run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml             -Drewrite.activeRecipes=jdk.m3.rewrite.backport.M3BulkLiveRegistrationRecoveryRecipe             rewrite:dryRun
-
   m3-bulk-registration-live-recovery__isolated-patch:
     name: "M3 Bulk Registration Live Recovery / isolated-patch"
     needs: ["gate"]
@@ -4264,7 +4110,7 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: "M3 Bulk Registration Live Recovery-${{ github.ref }}-isolated-patch"
+      group: "M3 Bulk Registration Live Recovery-${{ github.ref }}"
       cancel-in-progress: true
     runs-on: ubuntu-22.04
     steps:
@@ -4297,7 +4143,7 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: "M3 Bulk Scope Registry Closure-${{ github.ref }}-exact-source-custody"
+      group: "M3 Bulk Scope Registry Closure-${{ github.ref }}"
       cancel-in-progress: true
     runs-on: ubuntu-24.04
     steps:
@@ -4319,44 +4165,6 @@ jobs:
               assert source == actual, target
           print('PASS: exact source custody and second-run fixed point; 2 targets')
           PY
-
-  m3-bulk-scope-registry-closure__real-recipe-junit:
-    name: "M3 Bulk Scope Registry Closure / real-recipe-junit"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-bulk-scope-registry-closure'] }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 Bulk Scope Registry Closure-${{ github.ref }}-real-recipe-junit"
-      cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Install pinned OpenRewrite and complete JUnit source closure
-        run: >
-          mvn -B -ntp -f m3/vendor/third_party/pom.xml
-          -pl rewrite-java-21,rewrite-test,junit-jupiter-5.10.2,junit-platform-launcher-1.10.2
-          -am -DskipTests install
-      - name: Install canonical Synexia recipe custody
-        run: bash m3/m3-import/pure-int-recipe-custody/install.sh "$PWD"
-      - name: Execute full registry and receipt tests
-        run: >
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml
-          -Dtest=M3ScopeCoverageClosureTest,M3BulkScopeRegistryRecoveryReceiverRecipeTest
-          test
-      - name: Install target recipe classpath
-        run: mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml -DskipTests install
-      - name: Require OpenRewrite fixed point
-        run: >
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml
-          -Drewrite.recipeArtifactCoordinates=jdk.m3.tooling:migration-recipes:0.1.0-SNAPSHOT
-          -Drewrite.activeRecipes=jdk.m3.rewrite.backport.M3BulkScopeRegistryRecoveryReceiverRecipe
-          rewrite:dryRun
 
   m3-canonical-recipes__prove:
     name: "M3 Synexia canonical recipe consumer / prove"
@@ -4632,11 +4440,6 @@ jobs:
       - name: Install the source-built OpenRewrite/JUnit dependency closure
         run: |
           mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl :rewrite-core,:rewrite-java,:rewrite-java-21,:rewrite-test,:junit-jupiter,junit-platform-launcher-1.10.2 -am -Dmaven.test.skip=true install
-          mvn -B -ntp -f m3/m3-import/pure-int-recipe-custody/pom.xml -DskipTests install
-
-      - name: Recipe engine and crate fixed point
-        run: |
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml -Dtest=M3Jdk21HashPinnedSnapshotRecipeNameTest,M3FullPrecomputeSecondPassRecipeTest test
 
   m3-hash-pinned-target-paths__hash-pinned-target-paths:
     name: "M3 hash-pinned targetPaths recipe qualification / Canonical targetPaths recipe source qualification"
@@ -5720,7 +5523,9 @@ jobs:
       - name: Qualify actual OpenRewrite SDK receipt and fixed-point/refusals
         run: mvn -B -ntp -f m3/collections/recipe/keyed-ordered-ring-20261019/pom.xml clean test
       - name: Run owning M3JDK21 collection JUnit contracts
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3KeyedOrderRingTest,M3ObjectStreamContractTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=KeyedOrderRingTest,ObjectStreamContractTest test
       - name: Retain verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -6412,8 +6217,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3ObjectResidencyRuntimePressureTest test
+            -Dtest=ObjectResidencyRuntimePressureTest test
 
   m3jdk-proof__proof:
     name: "M3JDK proof kit / proof"

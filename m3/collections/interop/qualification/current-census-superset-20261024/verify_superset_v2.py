@@ -21,7 +21,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 V1_DIR = HERE.parent / 'current-census-superset-20261022'
-V1_SHA256 = 'ad66c38dc0b04cbb6a5d4d0c7a522993788d26feff5cbd80add6074b1c00f599'
+V1_SHA256 = '03249c6d24ebb274c357f210ad381d037b73fcfe89b81285209ced67ed7fba7d'
 SHARD = 'added-04.tsv'
 REPIN = 'REPIN.tsv'
 PREDECESSORS = HERE / 'predecessors'

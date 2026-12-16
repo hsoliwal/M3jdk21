@@ -6,6 +6,7 @@ behavior, but source changes cannot silently reintroduce donor naming, retained 
 or public precompute surfaces.
 """
 from pathlib import Path
+import json
 import re
 import os
 import subprocess
@@ -680,45 +681,84 @@ if "prefixMayMatch" not in facts or "suffixMayMatch" not in facts:
 if "private volatile M3String m3;" not in string:
     fail("java.lang.String no longer owns M3String")
 
-# M3-backed wrappers must not create Java text arrays. Even the shared empty compatibility
-# sentinel is created through the JNI shadow boundary.
+# Decisions 47, 50 and 51 (doc/m3/string-lane/STRING_LAYOUT_INVARIANT.md): value holds the real bytes of every String,
+# the zero-length sentinel is retired, and the byte and char shadows are fresh arrays filled in Java by the owners' bulk
+# reads. The canonical text stays with the M3 owners; no shadow is cached by M3String.
+def java_method(source: str, signature: str, where: str) -> str:
+    """The body of the one method declared with this signature, up to its closing brace."""
+    start = source.find(signature)
+    if start < 0 or source.find(signature, start + 1) >= 0:
+        fail(f"{where} must declare exactly one {signature}")
+    line = source[source.rfind("\n", 0, start) + 1:start]
+    indent = line[:len(line) - len(line.lstrip())]
+    end = source.find(f"\n{indent}}}", start)
+    if end < 0:
+        fail(f"{where} lost the end of {signature}")
+    return source[start:end]
+
 if "String.COMPACT_STRINGS ? String.LATIN1 : String.UTF16" not in m3:
     fail("M3 canonical empty owner ignores CompactStrings mode")
+for retired in ["nativeByteShadow", "nativeCharShadow"]:
+    if retired in m3 or retired in native_string or retired in string:
+        fail(f"retired JNI shadow returned: {retired}")
+if "M3String" in native_string:
+    fail("String.c is the upstream file again; M3 String code does not belong in it")
+if re.search(r"^\s*(?:private|protected|static|final|volatile|transient|@Stable|\s)*(?:byte|char)\[\]\s+\w+\s*(?:;|=)",
+             re.sub(r"(?m)^ {5,}.*$", "", m3), re.MULTILINE):
+    fail("M3String retains a text array in a field")
 
-# M3String may allocate caller-owned byte[] results because getBytes/charset encoding requires
-# real Java arrays. It must not stage canonical text through a Java char[] or retain text arrays.
-if "new char[" in m3:
+# M3String may allocate caller-owned byte[] results because getBytes/charset encoding requires real Java arrays. Its
+# char[] uses are the caller-owned char shadow and the bounded chunk of the case mapping; it never stages a whole text.
+char_arrays = re.findall(r"new char\[([^\]]*)\]", m3)
+if sorted(char_arrays) != ["1024", "length"]:
     fail("M3String stages canonical text through a Java char[]")
+char_shadow = java_method(m3, "char[] charShadow()", "M3String")
+for fragment in [
+    "int length = length();",
+    "char[] chars = new char[length];",
+    "if (length != 0) getChars(0, length, chars, 0);",
+    "return chars;",
+]:
+    if fragment not in char_shadow:
+        fail(f"M3 char shadow is not a fresh bulk-filled array: {fragment}")
+byte_shadow = java_method(m3, "byte[] materialize()", "M3String")
+for fragment in [
+    "boolean latin1Owner = coder() == String.LATIN1;",
+    "if (String.COMPACT_STRINGS && (latin1Owner || prepared != null && prepared.latin1)) {",
+    "if (length != 0) getBytes(latin1, 0, 0, String.LATIN1, length);",
+    "byte[] utf16 = StringUTF16.newBytesFor(length);",
+    "getBytes(utf16, 0, 0, String.UTF16, length);",
+    "return StringUTF16.compress(utf16, 0, latin1, 0, length) == length ? latin1 : utf16;",
+]:
+    if fragment not in byte_shadow:
+        fail(f"M3 byte shadow lost its bulk fill or canonical coder: {fragment}")
+for label, body in [("byte", byte_shadow), ("char", char_shadow)]:
+    if re.search(r"\b(?:for|while)\s*\(|charAt\(|\.at\(", body):
+        fail(f"M3 {label} shadow reads its text one unit at a time")
 if "CharBuffer.wrap(this)" not in m3:
     fail("generic charset encoding no longer reads canonical M3 String directly")
-if "nativeByteShadow(EMPTY, 0, 0, String.LATIN1)" not in m3:
-    fail("M3String empty compatibility sentinel is not JNI-created")
-if "return storage == null ? checked.value : storage.compatibilityValue();" not in string:
-    fail("JNI ingress no longer discards the temporary construction payload")
 
-# JNI creates only the final compatibility arrays, then bulk-fills them from canonical M3
-# storage. Per-code-unit JNI dispatch and temporary C spelling buffers are forbidden.
-byte_shadow = re.search(
-    r"Java_java_lang_M3String_nativeByteShadow\((?P<body>.*?)\n\}",
-    native_string,
-    flags=re.DOTALL,
-)
-char_shadow = re.search(
-    r"Java_java_lang_M3String_nativeCharShadow\((?P<body>.*?)\n\}",
-    native_string,
-    flags=re.DOTALL,
-)
-if not byte_shadow or not char_shadow:
-    fail("M3 JNI shadow functions missing")
-for label, body in [("byte", byte_shadow.group("body")), ("char", char_shadow.group("body"))]:
-    if "malloc(" in body or "CallCharMethod" in body:
-        fail(f"M3 {label} shadow reintroduced per-character/native staging")
-if '"getBytes", "([BIIBI)V"' not in byte_shadow.group("body"):
-    fail("M3 byte shadow does not bulk-fill through M3String.getBytes")
-if '"getChars", "(II[CI)V"' not in char_shadow.group("body"):
-    fail("M3 char shadow does not bulk-fill through M3String.getChars")
-if "CallVoidMethodA" not in byte_shadow.group("body") or "CallVoidMethodA" not in char_shadow.group("body"):
-    fail("M3 JNI shadows lost single bulk dispatch")
+# Every constructor that admits its payload keeps value and coder in agreement with the admitted owner.
+for fragment in [
+    "private final byte[] value;",
+    "this.value = direct.materialize();",
+    "this.value = construction.storage.materialize();",
+    "this.coder = shadowCoder(this.value, construction.storage.length());",
+    "this.value = admittedBytes(construction.value, construction.coder, storage);",
+    ": shadowCoder(this.value, storage.length());",
+]:
+    if fragment not in string:
+        fail(f"String construction lost the real value bytes of decision 47: {fragment}")
+
+# chValue is derived, filled once on the first whole-string demand and never handed out.
+if not re.search(r"@Stable\s+private char\[\] chValue;", string):
+    fail("String.chValue is no longer a @Stable derived array")
+const_chars = java_method(string, "char[] constChars()", "String")
+if "compareAndSetReference(this, ConstChars.OFFSET, null, chars)" not in const_chars \
+        or "chars = layoutChars(value, coder);" not in const_chars:
+    fail("String.constChars no longer publishes one array filled from value")
+if "return constChars().clone();" not in java_method(string, "public char[] toCharArray()", "String"):
+    fail("String.toCharArray hands out the shared const chars")
 
 # Regex TQ integration is candidate-only and deliberately narrow. Literal find/search may
 # reject proven absence, but anchored match/lookingAt and case-insensitive literal semantics stay
@@ -869,7 +909,7 @@ critical_surfaces = {
     "codePointCount": "M3String storage = m3();",
     "getChars": "M3String storage = m3();",
     "equals": "M3String leftStorage = m3();",
-    "compareTo": "M3String rightM3 = anotherString.m3();",
+    "compareTo": "if (leftM3 != null && leftM3.sameCoordinate(anotherString.m3())) {",
     "regionMatches": "M3String rightM3 = other.m3();",
     "startsWith": "M3String sourceM3 = m3();",
     "hashCode": "M3String storage = m3();",
@@ -885,22 +925,24 @@ critical_surfaces = {
     "concat": "m3Concat(this, str)",
     "trim": "return M3StringPrecomputeBridge.trim(this, storage);",
     "strip": "return M3StringPrecomputeBridge.strip(this, storage);",
-    "stripLeading": "storage.facts().stripStart",
-    "stripTrailing": "storage.facts().stripEnd",
-    "indexOfNonWhitespace": "storage.facts().stripStart",
-    "lastIndexOfNonWhitespace": "storage.facts().stripEnd",
+    "stripLeading": "return M3StringPrecomputeBridge.stripLeading(this, storage);",
+    "stripTrailing": "return M3StringPrecomputeBridge.stripTrailing(this, storage);",
+    "indexOfNonWhitespace": "if (storage != null) return M3StringPrecomputeBridge.edgeStart(storage, true);",
+    "lastIndexOfNonWhitespace": "if (storage != null) return M3StringPrecomputeBridge.edgeEnd(storage, true);",
     "chars": "return storage.charsStream();",
     "codePoints": "return storage.codePointsStream();",
-    "toCharArray": "return storage.charShadow();",
+    "toCharArray": "return constChars().clone();",
     "getBytes(Charset)": "return storage != null ? storage.encode(charset) : encode(charset, coder(), value());",
     "getBytes(String)": "return storage != null ? storage.encode(charset) : encode(charset, coder(), value());",
     "getBytesUTF8NoRepl": "return storage != null ? storage.encodeUtf8NoRepl()",
     "getBytesNoRepl": "return storage.encodeNoRepl(cs);",
-    "value": "return storage == null ? value : storage.materialize();",
 }
 for surface, marker in critical_surfaces.items():
     if marker not in string:
         fail(f"critical String surface lost M3 route: {surface}")
+# Decision 47: the value bytes are real for M3-backed Strings too, so value() is a plain field read.
+if not re.search(r"\n    byte\[\] value\(\) \{\s*return value;\s*\}", string):
+    fail("critical String surface lost M3 route: value")
 
 # Recovered indexed regex replacement is a conservative literal atom, not a regex engine.
 literal_history = read("m3/history/string-literal-replacement-lineage.tsv")
@@ -923,10 +965,23 @@ literal_end = m3.find("    static int pow31(", literal_start)
 if literal_start < 0 or literal_end < 0:
     fail("indexed literal replacement owner atom is absent")
 literal_atom = m3[literal_start:literal_end]
+literal_rules = java_method(m3, "static int literalRegex(String regex)", "M3String")
+for marker in [
+    "if (regex == null) return 0;",
+    "regex.isEmpty() ? LITERAL_MATCHES : LITERAL_MATCHES | LITERAL_SEARCH;",
+    "if (REGEX_METACHARACTERS.indexOf(unit) >= 0) return 0;",
+    "if (Character.isSurrogate(unit)) rules &= ~LITERAL_SEARCH;",
+]:
+    if marker not in literal_rules:
+        fail(f"literal regex rules lost a refusal: {marker}")
+if r'REGEX_METACHARACTERS = "\\.^$|?*+()[]{}";' not in m3:
+    fail("literal regex rules lost a metacharacter")
 for marker in [
     "static boolean isLiteralRegex(String regex)",
     "static boolean isLiteralRegexReplacement(String regex, String replacement)",
-    "Character.isSurrogate(unit)",
+    "return (literalRegex(regex) & LITERAL_SEARCH) != 0;",
+    "if (!isLiteralRegex(regex) || replacement == null) return false;",
+    "if (unit == '$' || unit == '\\\\') return false;",
     "String replaceLiteralRegex(String original, String regex, String replacement, boolean firstOnly)",
     "int found = original.indexOf(regex);",
     "if (found < 0) return original;",
@@ -952,16 +1007,36 @@ for marker in ["InMemoryJavaCompiler", "ByteCodeLoader", "Pattern.compile", "sur
 if workflow.count("test/jdk/java/lang/String/M3StringRegexReplacementTest.java") != 2:
     fail("indexed literal replacement jtreg test must trigger and run in the existing workflow")
 
-# Current compare/region owners bind both M3 values before testing the route.
-# Require the exact comparison after coordinate/hash candidate shortcuts.
-for fragment in [
-    "if (leftM3 != null || rightM3 != null)",
-    "return M3StringPrecomputeBridge.compareTo(",
-    "this, anotherString, leftM3, rightM3);",
-    "if (charAt(toffset + index) != other.charAt(ooffset + index)) return false;",
+# Decision 50: a comparison first asks the O(1) gates of the M3 owners, then compares the value bytes exactly the way
+# the JDK does. A gate may only prove a result; whatever it leaves open reaches the exact compare below it.
+compare_to = java_method(string, "public int compareTo(String anotherString)", "String")
+region = java_method(string, "public boolean regionMatches(int toffset, String other, int ooffset, int len)", "String")
+for label, method, fragments in [
+    ("compareTo", compare_to, [
+        "if (leftM3 != null && leftM3.sameCoordinate(anotherString.m3())) {",
+        "byte[] v1 = value();",
+        "byte[] v2 = anotherString.value();",
+        "if (coder == anotherString.coder()) {",
+        "StringLatin1.compareTo(v1, v2)",
+        "StringUTF16.compareTo(v1, v2)",
+        "StringLatin1.compareToUTF16(v1, v2)",
+        "StringUTF16.compareToLatin1(v1, v2)",
+    ]),
+    ("regionMatches", region, [
+        "if (leftRange.sameCoordinate(rightRange)) return true;",
+        "byte[] tv = value();",
+        "byte[] ov = other.value();",
+        "if (coder == other.coder()) {",
+        "return ArraysSupport.mismatch(tv, toffset, ov, ooffset, len) < 0;",
+        "if (StringLatin1.getChar(tv, toffset++) != StringUTF16.getChar(ov, ooffset++)) return false;",
+        "if (StringUTF16.getChar(tv, toffset++) != StringLatin1.getChar(ov, ooffset++)) return false;",
+    ]),
 ]:
-    if fragment not in string:
-        fail(f"M3 exact comparison route missing: {fragment}")
+    at = 0
+    for fragment in fragments:
+        at = method.find(fragment, at)
+        if at < 0:
+            fail(f"M3 exact comparison route missing or out of order in {label}: {fragment}")
 
 # M3 direct stream traversal must remain array-free and exact.
 for fragment in [
@@ -987,17 +1062,37 @@ if "Spliterator.SIZED" in codepoint_block or "Spliterator.SUBSIZED" in codepoint
 
 # Canonical equality may use Java hash only as a negative filter. Equal hashes still require
 # exact UTF-16 comparison because collisions are part of the String.hashCode contract.
+gate = java_method(m3, "static int equalityGate(", "M3String")
 for fragment in [
-    "if (sameCoordinate(that)) return true;",
-    "if (owner.javaHash != that.owner.javaHash) return false;",
-    "M3StringFacts leftFacts = factsIfPrepared();",
-    "M3StringFacts rightFacts = that.factsIfPrepared();",
-    "leftFacts.javaHash != rightFacts.javaHash",
-    "? comparePrefix(that, length()) == 0",
-    ": compareFlatPrefix(other, length()) == 0",
+    "if (leftStorage == null || rightStorage == null) {",
+    "return flat.length() != storage.length() || flat.cachedHashDiffers(storage)",
+    "if (leftStorage.sameCoordinate(rightStorage)) return GATE_EQUAL;",
+    "boolean whole = leftStorage.isWholeOwner() && rightStorage.isWholeOwner();",
+    "if (whole && M3StringImmediate.sameText(leftStorage.owner, rightStorage.owner)) {",
+    "if (leftStorage.length() != rightStorage.length()) return GATE_UNEQUAL;",
+    "return leftStorage.owner.javaHash != rightStorage.owner.javaHash",
+    "M3StringFacts leftFacts = leftStorage.factsIfPrepared();",
+    "M3StringFacts rightFacts = rightStorage.factsIfPrepared();",
+    "return leftFacts != null && rightFacts != null && leftFacts.javaHash != rightFacts.javaHash",
 ]:
-    if fragment not in m3:
+    if fragment not in gate:
         fail(f"M3 collision-safe equality path missing: {fragment}")
+# GATE_EQUAL comes from the same coordinate or the same immediate text only, never from an equal hash.
+if (gate.count("GATE_EQUAL") != 2 or len(re.findall(r"\? GATE_UNEQUAL : GATE_UNKNOWN;", gate)) != 3
+        or re.search(r"\bfor\b|\bwhile\b|\.facts\(\)", gate)):
+    fail("M3 equality gate no longer answers in O(1) or accepts an equal hash as equal text")
+equals_method = java_method(string, "public boolean equals(Object anObject)", "String")
+at = 0
+for fragment in [
+    "int known = M3String.equalityGate(this, leftStorage, aString, rightStorage);",
+    "if (known != M3String.GATE_UNKNOWN) {",
+    "return known == M3String.GATE_EQUAL;",
+    "return (!COMPACT_STRINGS || this.coder == aString.coder)",
+    "&& StringLatin1.equals(value, aString.value);",
+]:
+    at = equals_method.find(fragment, at)
+    if at < 0:
+        fail(f"M3 collision-safe equality path missing or out of order in String.equals: {fragment}")
 
 # codePointCount is executable geometry: when it equals UTF-16 length there are no surrogate
 # pairs, so code-point offsets are identical to code-unit offsets. All other cases delegate to
@@ -1034,36 +1129,53 @@ for fragment in [
 ]:
     if fragment not in string:
         fail(f"M3 region precompute filter missing: {fragment}")
-if "for (int index = 0; index < len; index++)" not in string:
-    fail("exact region comparison loop missing after precompute filter")
-
-# ASCII case conversion uses the M3 mapper only for ASCII text and locales whose
-# JDK mappings have no Turkish, Azeri, or Lithuanian special handling.
-for signature, ascii_mapper in [
-    ("public String toLowerCase(Locale locale) {", "storage.asciiCase(false)"),
-    ("public String toUpperCase(Locale locale) {", "storage.asciiCase(true)"),
+region_ci = java_method(string, "public boolean regionMatches(boolean ignoreCase, int toffset,", "String")
+for label, method, gate_end, exact in [
+    ("exact", region, "leftFacts.javaHash != rightFacts.javaHash", "ArraysSupport.mismatch(tv, toffset, ov, ooffset, len) < 0"),
+    ("case-insensitive", region_ci, "leftFacts.asciiTitleHash != rightFacts.asciiTitleHash",
+     "StringLatin1.regionMatchesCI(tv, toffset, ov, ooffset, len)"),
 ]:
-    start = string.find(signature)
-    next_method = string.find("\n    public String ", start + len(signature)) if start >= 0 else -1
-    if start < 0 or next_method < 0:
-        fail(f"M3 ASCII locale-case method boundary missing: {signature}")
-    method = string[start:next_method]
+    if not 0 <= method.find(gate_end) < method.find(exact):
+        fail(f"{label} region comparison missing after precompute filter")
+    if re.search(r"Hash == ", method):
+        fail(f"{label} region comparison accepts an equal hash")
+for fragment in [
+    "&& leftFacts.ascii && rightFacts.ascii",
+    "StringUTF16.regionMatchesCI(tv, toffset, ov, ooffset, len)",
+    "StringLatin1.regionMatchesCI_UTF16(tv, toffset, ov, ooffset, len)",
+    "StringUTF16.regionMatchesCI_Latin1(tv, toffset, ov, ooffset, len)",
+]:
+    if fragment not in region_ci:
+        fail(f"case-insensitive region comparison lost a guard or coder pair: {fragment}")
+
+# Case conversion of an M3-backed String runs on its canonical units for every locale. The conditional mappings
+# (Turkish, Azeri, Lithuanian, final sigma, dotted I) stay with the JDK's own rule owner.
+for signature, mapper in [
+    ("public String toLowerCase(Locale locale) {", "M3String mapped = storage.caseMap(this, locale, false);"),
+    ("public String toUpperCase(Locale locale) {", "M3String mapped = storage.caseMap(this, locale, true);"),
+]:
+    method = java_method(string, signature, "String")
     for fragment in [
-        "storage != null && asciiCaseMappingLocale(locale)",
-        "M3StringFacts prepared = storage.facts();",
-        "if (prepared.ascii) {",
-        ascii_mapper,
+        "if (storage != null) {",
+        mapper,
+        "return mapped == storage ? this : new String(mapped);",
     ]:
         if fragment not in method:
-            fail(f"M3 ASCII locale-case boundary missing in {signature}: {fragment}")
-if "private static boolean asciiCaseMappingLocale(Locale locale)" not in string:
-    fail("M3 ASCII locale helper missing")
+            fail(f"M3 locale-case boundary missing in {signature}: {fragment}")
+case_map = java_method(m3, "M3String caseMap(String source, java.util.Locale locale, boolean upper)", "M3String")
 for fragment in [
-    "String lang = locale.getLanguage();",
-    'lang != "tr" && lang != "az" && lang != "lt"',
+    'language == "tr" || language == "az" || language == "lt"',
+    "String language = locale.getLanguage();",
+    "if (first == length) return this;",
+    r"(!upper && (codePoint == '\u03a3' || codePoint == '\u0130'))",
+    "ConditionalSpecialCasing.toUpperCaseEx(source, index, locale)",
+    "ConditionalSpecialCasing.toLowerCaseEx(source, index, locale)",
+    "Character.toUpperCaseCharArray(codePoint)",
+    "ConditionalSpecialCasing.toLowerCaseCharArray(source, index, locale)",
+    "output = new char[1024];",
 ]:
-    if fragment not in string:
-        fail(f"M3 ASCII locale exclusion missing: {fragment}")
+    if fragment not in case_map:
+        fail(f"M3 locale-case mapper lost an exact rule: {fragment}")
 if "M3String asciiCase(boolean upper)" not in m3:
     fail("M3 ASCII case mapper missing")
 
@@ -1071,7 +1183,7 @@ if "M3String asciiCase(boolean upper)" not in m3:
 # String/HotSpot coder; it only avoids inflating a Latin1 builder for a Latin1-only M3 range.
 for fragment in [
     "M3String storage = input.m3();",
-    "if (!storage.facts().latin1) {",
+    "if (storage.coder() != LATIN1 && !storage.facts().latin1) {",
 ]:
     if fragment not in abstract_builder:
         fail(f"AbstractStringBuilder M3 range-coder decision missing: {fragment}")
@@ -1098,10 +1210,6 @@ if ("M3String storage = m3();" not in string
         or "return M3StringPrecomputeBridge.substring(storage, beginIndex, endIndex);" not in string
         or "return new String(source.slice(beginIndex, endIndex));" not in precompute_bridge):
     fail("M3-backed substring no longer preserves canonical owner+coordinate directly")
-
-# M3-backed constructors must store only the empty compatibility sentinel.
-if string.count("storage.compatibilityValue()") < 4:
-    fail("M3-backed String constructors no longer consistently use the empty sentinel")
 
 if "if (java_lang_String::is_m3_joined(java_string))" not in dedup:
     fail("String deduplication is not fail-closed for M3-backed values")
@@ -1552,7 +1660,7 @@ def check_pool_precompute(source: str, frozen_index_source: str) -> None:
         ("privatefinalint[]exactRows;", "immutable primitive slots"),
         ("privatefinalbyte[]coders;", "immutable coder rows"),
         ("privatefinalM3FrozenLexiconIndexexactIndex;", "one frozen index owner"),
-        ("this.exactIndex=M3FrozenLexiconIndex.buildExact(offsets.length,this::exactKeyForRow,this::sameExactRows);", "complete immutable UTF-16 key and exact duplicate authority"),
+        ("this.exactIndex=preparedIndex!=null?preparedIndex:M3FrozenLexiconIndex.buildExact(offsets.length,this::exactKeyForRow,this::sameExactRows);", "complete immutable UTF-16 key and exact duplicate authority"),
         ("this.exactRows=exactIndex.rows();", "same immutable row lane"),
         ("privatestaticfinallongLATIN1_GEOMETRY=1L<<Integer.SIZE;", "coder geometry bit"),
     ]:
@@ -1584,9 +1692,30 @@ def check_pool_precompute(source: str, frozen_index_source: str) -> None:
             "M3LEX validated little-endian geometry")
     require("longgeometry=scanMappedGeometry(map,position+80,units,true);",
             "SYNARR validated big-endian geometry")
-    require("javaHashes[row]=version==2?mapped.getInt(entry+8):actualHash;",
+    require("javaHashes[row]=version>=2?mapped.getInt(entry+8):actualHash;if(javaHashes[row]!=actualHash){",
             "existing image Java hash authority")
     require("if(coders!=null)coders[row]=coderFromGeometry(geometry);", "validated coder publication")
+    # A version-3 image may bring its index ready-made. It replaces the built index only when its digest is bound to
+    # the authenticated payload, its slots hold every row exactly once and every row's own key selects that row.
+    require("M3FrozenLexiconIndexprepared=mappedExactIndex(mapped,size,(int)textEnd,count,actual);if(prepared!=null){",
+            "prepared index comes from the version-3 trailer of the same authenticated image")
+    require("coders,generation64,false,prepared);if(result.exactIndexSelectsEveryRow())returnresult;}",
+            "prepared index is published only after every row selects itself")
+    if compact.count("mappedExactIndex(") != 2 or compact.count("exactIndexSelectsEveryRow()") != 2:
+        fail("M3 prepared index gained a second admission path")
+    trailer = normalized("private static M3FrozenLexiconIndex mappedExactIndex(")
+    for fragment in [
+        "||indexedRows!=count||flags!=0){returnnull;}",
+        "if(indexStart+LEXICON_INDEX_HEADER+displacementBytes+rowBytes!=size){returnnull;}",
+        "if(!MessageDigest.isEqual(bound,digestIndex(mapped,indexStart,payloadDigest))){returnnull;}",
+        "if(encoded<0||encoded>count)returnnull;if(encoded!=0)occupied++;",
+        "returnoccupied==count?prepared:null;",
+    ]:
+        if fragment not in trailer:
+            fail("M3 prepared index admission lost a refusal: " + fragment)
+    self_select = normalized("private boolean exactIndexSelectsEveryRow(")
+    if "if(exactIndex.candidateExact(exactKeyForRow(row,seed))!=row+1){returnfalse;}" not in self_select:
+        fail("M3 prepared index no longer proves that every row selects itself")
     require("records.add(newint[]{position+80,units,hash,packedRecord});",
             "shared sorted row coder travels with its record")
     require("intpackedRecord=position|((geometry&LATIN1_GEOMETRY)!=0L?Integer.MIN_VALUE:0);",
@@ -1598,7 +1727,7 @@ def check_pool_precompute(source: str, frozen_index_source: str) -> None:
             "normal mandatory atom lane precedes optional coder allocation")
     require("M3StringAtom[]atoms=newM3StringAtom[n];byte[]coders=allocateCoders(n);",
             "shared mandatory atom lane precedes optional coder allocation")
-    require("this.atoms=atoms;this.bigEndian=bigEndian;this.exactIndex=M3FrozenLexiconIndex.buildExact(offsets.length,this::exactKeyForRow,this::sameExactRows);"
+    require("this.atoms=atoms;this.bigEndian=bigEndian;this.exactIndex=preparedIndex!=null?preparedIndex:M3FrozenLexiconIndex.buildExact(offsets.length,this::exactKeyForRow,this::sameExactRows);"
             "this.exactRows=exactIndex.rows();",
             "mandatory atom lane precedes optional slot allocation")
     atom_body = normalized("M3StringAtom atom(int row)")
@@ -1677,7 +1806,7 @@ for required_mechanical_name_mapping in [
 def check_cursor_refinements(m3: str, search_precompute: str, string: str,
                              precompute_bridge: str) -> None:
     sources = {
-        "m3": java_mask_non_code(m3),
+        "m3": java_mask_non_code(m3, allow_non_code_unicode=True),
         "search_precompute": java_mask_non_code(search_precompute),
         "string": java_mask_non_code(string, allow_non_code_unicode=True),
         "precompute_bridge": java_mask_non_code(precompute_bridge),
@@ -1745,7 +1874,7 @@ check_cursor_refinements(m3, search_precompute, string, precompute_bridge)
 # Keep both complete caller and callee contracts; an unrelated route mention cannot qualify.
 def check_critical_surface_refinements(m3: str, string: str, precompute_bridge: str) -> None:
     sources = {"m3": m3, "string": string, "precompute_bridge": precompute_bridge}
-    masked = {name: java_mask_non_code(source, allow_non_code_unicode=(name == "string"))
+    masked = {name: java_mask_non_code(source, allow_non_code_unicode=(name in ("string", "m3")))
               for name, source in sources.items()}
 
     def require_atom(owner: str, signature: str, expected_sha256: str, empty_returns: int, label: str) -> None:
@@ -1915,7 +2044,7 @@ if "M3StringHistoryConvergenceRecipeTest" in workflow:
     fail("M3 String workflow must not restore Synexia-owned history recipe proof locally")
 
 # Copyright 2026 Hitesh Soliwal and contributors: workflow coverage additions.
-def check_string_jtreg_schedule(workflow: str) -> None:
+def check_string_jtreg_schedule(workflow: str, triggers: list) -> None:
     """Require actual make-test selectors, not merely mentions in path filters."""
     import shlex
 
@@ -1974,19 +2103,19 @@ def check_string_jtreg_schedule(workflow: str) -> None:
     if missing:
         fail("M3 String jtreg coverage lost: " + ", ".join(sorted(missing)))
     for trigger in ["test/jdk/java/lang/String/M3*.java", "test/jdk/java/lang/String/libM3TQTest.cpp"]:
-        if not re.search(r"^\s+- ['\"]" + re.escape(trigger) + r"['\"]\s*$", workflow, re.MULTILINE):
+        if trigger not in triggers:
             fail(f"M3 String workflow lost source/support trigger: {trigger}")
     if not re.search(r'^\s+run: python3 m3/runtime-integration/check-m3string-regex-split-current\.py\s*$',
                      workflow, re.MULTILINE):
         fail("M3 String workflow lost current regex-split source check")
 
 
-def check_string_workflow_contract(workflow: str) -> None:
+def check_string_workflow_contract(workflow: str, triggers: list) -> None:
     if any(re.match(r"^\s*-\s*['\"]test/jdk/", line)
            and "M3StringPrecomputeSearchTest.java test/jdk/" in line
            for line in workflow.splitlines()):
         fail("M3 String workflow contains concatenated path entries")
-    check_string_jtreg_schedule(workflow)
+    check_string_jtreg_schedule(workflow, triggers)
     for required_gate in [
         "M3StringFactsCompositionTest.java",
         "M3StringPrecomputeSearchTest.java",
@@ -2010,7 +2139,12 @@ def check_string_workflow_contract(workflow: str) -> None:
             fail(f"M3 String workflow reintroduced private recipe execution: {forbidden_recipe}")
 
 
-check_string_workflow_contract(workflow)
+# The source workflow is dispatch-only; the checks-superset registry owns the paths that start its jobs.
+string_member = json.loads(read(".github/checks-superset/filters.json"))["members"]["mindex-string-backing"]
+if string_member["file"] != "mindex-string-backing.yml":
+    fail("checks-superset registry lost the M3 String runtime workflow")
+string_triggers = string_member["pull_request"]["paths"]
+check_string_workflow_contract(workflow, string_triggers)
 
 if "STRING_RECIPE_EXECUTABLE_VERIFIER_IS_SYNEXIA_OPENREWRITE" not in read("m3/docs/m3-runtime-invariants.tsv"):
     fail("M3 String runtime invariant lost Synexia executable verifier binding")

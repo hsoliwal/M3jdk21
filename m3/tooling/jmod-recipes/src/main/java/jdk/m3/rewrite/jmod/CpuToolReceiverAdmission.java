@@ -30,7 +30,7 @@ public final class CpuToolReceiverAdmission {
             String source = entry.getKey();
             String[] values = entry.getValue();
             if (!donor.containsKey(source)) throw new IllegalArgumentException("unknown donor " + source);
-            String target = source.replace("jdk.internal.m3.", "jdk.m3.tools.");
+            String target = source.replace("com.synexia.m3.", "com.m3.tools.");
             if (!target.equals(values[1]) || !targetModules.add(values[1])) {
                 throw new IllegalArgumentException("target collision or package drift " + source);
             }
@@ -54,10 +54,10 @@ public final class CpuToolReceiverAdmission {
             if (disposition == null || !disposition[1].equals("SEPARATE_QUALIFICATION_PENDING")) {
                 throw new IllegalArgumentException("silently missing donor " + source);
             }
-            if (source.equals("jdk.internal.m3.compute.webgpu")) {
+            if (source.equals("com.synexia.m3.compute.webgpu")) {
                 if (!disposition[2].equals("OPTIONAL_GPU_NATIVE"))
                     throw new IllegalArgumentException("GPU provider must stay optional");
-            } else if (source.equals("jdk.internal.m3.model.distill")) {
+            } else if (source.equals("com.synexia.m3.model.distill")) {
                 if (!disposition[2].equals("CPU_MODEL_MATH"))
                     throw new IllegalArgumentException("CPU model math cannot be silently dropped");
             } else throw new IllegalArgumentException("unreviewed deferral " + source);

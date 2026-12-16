@@ -7,27 +7,37 @@
   <groupId>jdk.m3.ast.recipe</groupId>
   <artifactId>m3ast-first-lookup-performance-admission</artifactId>
   <version>20261112-SNAPSHOT</version>
-  <name>Exact M3AST Facts.first setup-inclusive performance evidence</name>
-  <artifactId>facts-first-performance-admission</artifactId>
-  <version>20261112-SNAPSHOT</version>
-  <name>Exact owner Java21 Facts.first cost profile; no product mutation</name>
+  <name>Exact M3AST Facts.first setup-inclusive evidence and Java21 cost profile; no product mutation</name>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <build>
-    <sourceDirectory>${project.basedir}/../../src/main/java</sourceDirectory>
-    <testSourceDirectory>${project.basedir}/../../src/test/java</testSourceDirectory>
     <!-- The current product owner is compiled, not copied or adapted. -->
     <sourceDirectory>${project.basedir}/../../src/main/java</sourceDirectory>
-    <testSourceDirectory>${project.basedir}/src/test/java</testSourceDirectory>
+    <testSourceDirectory>${project.basedir}/../../src/test/java</testSourceDirectory>
     <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>source-locked-profile-source</id>
+            <phase>generate-test-sources</phase><goals><goal>add-test-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/src/test/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.13.0</version>
         <configuration>
-          <release>21</release><proc>none</proc>
           <release>21</release>
           <proc>none</proc>
           <includes>
@@ -54,6 +64,9 @@
             <configuration>
               <mainClass>jdk.m3.ast.FactsFirstPerformanceProof</mainClass>
               <classpathScope>test</classpathScope>
+            </configuration>
+          </execution>
+          <execution>
             <id>source-locked-performance-and-parity-profile</id>
             <phase>verify</phase><goals><goal>java</goal></goals>
             <configuration>

@@ -40,7 +40,7 @@ class SourceBootstrapTest(unittest.TestCase):
                 "    fi\n"
                 "    ;;\n"
                 "  *pure-int-recipe-custody/pom.xml*)\n"
-                "    out=\"$HOME/.m2/repository/jdk/internal/m3/m3-openrewrite-recipes/1.0.0-SNAPSHOT/m3-openrewrite-recipes-1.0.0-SNAPSHOT.jar\"\n"
+                "    out=\"$HOME/.m2/repository/com/m3/m3-openrewrite-recipes/1.0.0-SNAPSHOT/m3-openrewrite-recipes-1.0.0-SNAPSHOT.jar\"\n"
                 "    mkdir -p \"$(dirname \"$out\")\"\n"
                 "    printf 'source-built fixture\\n' > \"$out\"\n"
                 "    ;;\n"
@@ -70,7 +70,7 @@ class SourceBootstrapTest(unittest.TestCase):
         self.assertIn("rewrite-java-21", calls[0])
         self.assertIn("-am -DskipTests install", calls[0])
         self.assertIn("pure-int-recipe-custody/pom.xml clean verify install", calls[1])
-        self.assertNotIn("slf4j-api-2.0.9", calls[0])
+        self.assertNotIn("slf4j-api-2.0.12", calls[0])
         self.assertIn("M3JDK21_M3_PURE_INT_CUSTODY_INSTALLED", completed.stdout)
 
     def test_missing_launcher_refuses_custody(self):
@@ -94,7 +94,7 @@ class SourceBootstrapTest(unittest.TestCase):
         self.assertEqual(0, completed.returncode, completed.stderr)
         self.assertEqual(1, len(calls))
         self.assertIn("-pl rewrite-java-21,rewrite-test,junit-jupiter-5.10.2,"
-                      "junit-platform-launcher-1.10.2,slf4j-api-2.0.9 ", calls[0])
+                      "junit-platform-launcher-1.10.2,slf4j-api-2.0.12 ", calls[0])
         self.assertIn("-am -DskipTests install", calls[0])
         self.assertIn("M3JDK21_SOURCE_DEPENDENCIES_INSTALLED", completed.stdout)
         self.assertNotIn("M3JDK21_M3_PURE_INT_CUSTODY_INSTALLED", completed.stdout)

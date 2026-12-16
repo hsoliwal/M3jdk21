@@ -51,4 +51,6 @@ jobs:
           java-version: '21'
       - name: Actual M3 collections Maven JUnit
         shell: bash
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3SignalDimensionsTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=SignalDimensionsTest test

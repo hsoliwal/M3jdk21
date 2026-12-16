@@ -50,7 +50,7 @@ jobs:
           # This existing occurrence test allocates required-native Object[].
           # Supply the exact native provider to its forked Surefire JVM.
           mvn -B -ntp -f m3/collections/pom.xml test \
-            -Dtest=M3IndexedMultiValueOccurrenceTest,M3IndexedOccurrenceArrayNativeTest \
+            -Dtest=IndexedMultiValueOccurrenceTest,IndexedOccurrenceArrayNativeTest \
             -Dsurefire.failIfNoSpecifiedTests=true \
             "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             "-DargLine=-Xcheck:jni -Dm3.arrays.native.path=$ARRAY_NATIVE"
@@ -60,14 +60,14 @@ jobs:
           import xml.etree.ElementTree as ET
           root = Path("m3/collections/target/surefire-reports")
           expected = {
-              "jdk.m3.collections.M3IndexedMultiValueOccurrenceTest#differential",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#objectAllocationIsNativeAndDetached",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#byteAllocationIsNativeAndZeroInitialized",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#intAllocationIsNativeAndZeroInitialized",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#longAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedMultiValueOccurrenceTest#differential",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#objectAllocationIsNativeAndDetached",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#byteAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#intAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#longAllocationIsNativeAndZeroInitialized",
           }
           observed = set()
-          for cls in ("M3IndexedMultiValueOccurrenceTest", "M3IndexedOccurrenceArrayNativeTest"):
+          for cls in ("IndexedMultiValueOccurrenceTest", "IndexedOccurrenceArrayNativeTest"):
               name = "jdk.m3.collections." + cls
               report = root / ("TEST-" + name + ".xml")
               if report.is_symlink() or not report.is_file():
@@ -109,10 +109,10 @@ jobs:
             --module-path "$CLS:$ARRAYS" \
             --patch-module jdk.m3.collections=test/jdk \
             -d "$CLS" \
-            test/jdk/jdk/m3/collections/M3IndexedMultiValueOccurrenceSelfTest.java
+            test/jdk/jdk/m3/collections/IndexedMultiValueOccurrenceSelfTest.java
           java -Xcheck:jni "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             --module-path "$CLS:$ARRAYS" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexedMultiValueOccurrenceSelfTest
+            --module jdk.m3.collections/jdk.m3.collections.IndexedMultiValueOccurrenceSelfTest
           cc -std=c17 -fPIC -shared -O1 -g -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
@@ -122,4 +122,4 @@ jobs:
             "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             -Djava.library.path="$NATIVE" \
             --module-path "$CLS:$ARRAYS" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexedMultiValueOccurrenceSelfTest
+            --module jdk.m3.collections/jdk.m3.collections.IndexedMultiValueOccurrenceSelfTest

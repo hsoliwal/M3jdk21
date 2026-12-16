@@ -70,7 +70,7 @@ NAME_PLAN = "m3/tooling/name-contract/name-plan.json"
 EVIDENCE_SCHEMA = "M3_RELEASE_EVIDENCE_V1"
 DEFAULT_EVIDENCE = "m3/release/queue/current/evidence.json"
 # Product gates are independently accepted here. The Maven product build runs in
-# M3jdk21; its canonical recipe origin is passive Synexia provenance, never an
+# M3JDK 21; its canonical recipe origin is passive Synexia provenance, never an
 # instruction to fetch or execute a transformation in the product repository.
 PRODUCT_REPOSITORY = "hsoliwal/M3jdk21"
 CANONICAL_RECIPE_REPOSITORY = "hsoliwal/com.synexia"

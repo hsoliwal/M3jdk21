@@ -1301,7 +1301,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Compile/install actual M3 core
-        run: mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
       - name: Compile with Guava 33.4.8-jre, Apache 4.5.0, Eclipse 11.1.0 and Spring 6.2.0 real jars
         run: mvn -B -ntp -f m3/collections/interop/pom.xml clean verify
       - name: Exercise retained bounded C17/JNI primitive mask backend
@@ -1309,15 +1311,29 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/m3-bimap/classes" "$RUNNER_TEMP/m3-bimap/native"
           javac --release 21 -Xlint:all -Werror -d "$RUNNER_TEMP/m3-bimap/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedLongList.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PrimitiveBits.java \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared -O1 -g \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$RUNNER_TEMP/m3-bimap/native/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$RUNNER_TEMP/m3-bimap/native" \
-            -cp "$RUNNER_TEMP/m3-bimap/classes" jdk.m3.collections.M3IndexMaskCompactorSelfTest
+            -cp "$RUNNER_TEMP/m3-bimap/classes" jdk.m3.collections.IndexMaskCompactorSelfTest
 
   m3-five-provider-bimaps-master-20261017__source-sealed-recipe:
     name: "M3 five-library SDK Apache BidiMap current master / source-sealed-recipe"
@@ -1370,7 +1386,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Build real M3 flat array index owners
-        run: mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
       - name: Run real JDK Guava Eclipse Spring Apache tests and Apache BidiMap oracle
         run: mvn -B -ntp -f m3/collections/interop/pom.xml clean verify
       - name: Reuse unchanged bounded C17 JNI mask selector with fatal UBSan
@@ -1380,15 +1398,29 @@ jobs:
           N="$RUNNER_TEMP/m3-apache-bidi/native"
           mkdir -p "$C" "$N"
           javac --release 21 -Xlint:all -Werror -d "$C" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedLongList.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PrimitiveBits.java \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared -O1 -g \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$N/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$N" -cp "$C" \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest
+            jdk.m3.collections.IndexMaskCompactorSelfTest
 
   m3-five-provider-count-recovery-20261018__real-sdk-java-jni:
     name: "M3 five-provider shared counts and full-width JNI recovery / real-sdk-java-jni"
@@ -1620,7 +1652,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Compile all current M3 indexed-array owners
-        run: mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
       - name: Run real Guava Eclipse Apache Spring and JDK interop contracts
         run: mvn -B -ntp -f m3/collections/interop/pom.xml clean verify
       - name: Retained primitive JNI mask regression with checked JNI and UBSan
@@ -1630,15 +1664,29 @@ jobs:
           N="$RUNNER_TEMP/m3-interop-census/native"
           mkdir -p "$C" "$N"
           javac --release 21 -Xlint:all -Werror -d "$C" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedLongList.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PrimitiveBits.java \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared -O1 -g \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             -o "$N/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$N" -cp "$C" \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest
+            jdk.m3.collections.IndexMaskCompactorSelfTest
 
   m3-five-provider-current-selection-20261017__real-sdk-and-native:
     name: "M3 current five-provider indexed selection / real-sdk-and-native"
@@ -2247,7 +2295,8 @@ jobs:
       - name: Compile and test actual five upstream provider dependencies
         run: >
           mvn -B -ntp -f m3/collections/interop/pom.xml
-          "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" clean verify
+          -Pm3-collections-native
+          "-Dm3.collections.native.dir=$GITHUB_WORKSPACE/m3/arrays/target/native" clean verify
       - name: Refuse skipped or absent real Guava RowSortedTable JUnit
         shell: bash
         run: |
@@ -2274,10 +2323,10 @@ jobs:
           javac --release 21 -proc:none -cp "$RUNNER_TEMP/m3-classes" \
             --module-path m3/arrays/target/classes \
             -d "$RUNNER_TEMP/m3-classes" \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           java -Xcheck:jni "-Djava.library.path=$RUNNER_TEMP/m3-native" \
             -cp "$RUNNER_TEMP/m3-classes" \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
       - name: Store real Maven test reports even on failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -2961,7 +3010,9 @@ jobs:
           java-version: '21'
       - name: Actual M3 collections Maven JUnit
         shell: bash
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3SignalDimensionsTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=SignalDimensionsTest test
 
   m3-counted-bag-iterator-remove__contracts:
     name: "M3 counted bag delivery and receiving contracts / contracts"
@@ -3364,7 +3415,7 @@ jobs:
             m3/collections/target/surefire-reports/
 
   m3-guava-minmax-compiler-diagnostics__original-javac-error:
-    name: "M3 Guava MinMax original compiler diagnostic capture / original-javac-error"
+    name: "M3 Guava MinMax compiler diagnostic capture / original-javac-error"
     needs: ["gate"]
     if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-guava-minmax-compiler-diagnostics'] }}"
     permissions:
@@ -3375,60 +3426,56 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            src/jdk.m3.collections/share
+            .github/workflows
+      # The untouched oracle: the last commit where the frozen packet was whole (see m3-owned-guava-minmax-priority-queue.yml).
+      - uses: actions/checkout@v4
+        with:
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          path: historical-minmax-packet
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/arrays
-            src/jdk.m3.collections/share
-            make/m3/arrays
-            test/jdk/jdk/m3/arrays
             m3/collections
-            test/jdk/jdk/m3/collections
-            test/jdk/jdk/internal/m3/collections
             .github/workflows
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Original Guava Java21/JNI work with compiler stderr retained
+      - name: Qualify today's owner with compiler stderr retained
         shell: bash
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/m3-minmax-compiler-diagnostic"
           python3 -I -S -B \
             m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py \
-            --root . --out "$out" --job java
+            --root . --historical historical-minmax-packet --out "$out" --job java
           result=$?
-          echo "Original MinMax java job exit=$result"
-          if [[ -f "$out/strict-original-arrays-module.stderr" ]]; then
-            echo '--- ORIGINAL strict-original-arrays-module.stderr (first 180 lines) ---'
-            sed -n '1,180p' "$out/strict-original-arrays-module.stderr"
-          fi
-          if [[ -f "$out/strict-original-arrays-module.stdout" ]]; then
-            echo '--- ORIGINAL strict-original-arrays-module.stdout (first 60 lines) ---'
-            sed -n '1,60p' "$out/strict-original-arrays-module.stdout"
-          fi
-          if [[ -f "$out/strict-selected-core130.stderr" ]]; then
-            echo '--- ORIGINAL strict-selected-core130.stderr (first 180 lines) ---'
-            sed -n '1,180p' "$out/strict-selected-core130.stderr"
-          else
-            echo 'Original strict-selected-core130.stderr not produced'
-          fi
-          if [[ -f "$out/strict-selected-core130.stdout" ]]; then
-            echo '--- ORIGINAL strict-selected-core130.stdout (first 60 lines) ---'
-            sed -n '1,60p' "$out/strict-selected-core130.stdout"
-          fi
+          echo "MinMax java job exit=$result"
+          for stage in strict-current-core-closure strict-owner-and-frozen-fixtures strict-owned-generic-mirror; do
+            for stream in stderr stdout; do
+              if [[ -f "$out/$stage.$stream" ]]; then
+                echo "--- $stage.$stream (first 180 lines) ---"
+                sed -n '1,180p' "$out/$stage.$stream"
+              else
+                echo "$stage.$stream not produced"
+              fi
+            done
+          done
           exit "$result"
-      - name: Retain bounded original javac stderr and stdout
+      - name: Retain bounded javac stderr and stdout
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m3-minmax-original-javac-${{ github.sha }}
+          name: m3-minmax-javac-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-original-arrays-module.stderr
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-original-arrays-module.stdout
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-selected-core130.stderr
-            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-selected-core130.stdout
+            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-*.stderr
+            ${{ runner.temp }}/m3-minmax-compiler-diagnostic/strict-*.stdout
             ${{ runner.temp }}/m3-minmax-compiler-diagnostic/result.json
           if-no-files-found: warn
 
@@ -3457,25 +3504,26 @@ jobs:
           set -euo pipefail
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
-          main=src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java
-          test=test/jdk/jdk/m3/collections/M3IndexPathMaskWindowSelfTest.java
-          inherited=test/jdk/jdk/m3/collections/M3IndexPathMasksSelfTest.java
+          main=src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
+          test=test/jdk/jdk/m3/collections/IndexPathMaskWindowSelfTest.java
+          inherited=test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java
           native=src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c
           javac --release 21 -proc:none -Xlint:all -Werror -h "$work" \
             -d "$work" "$main" "$test" "$inherited"
           gcc -std=c17 -O2 -fPIC -shared -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=undefined \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             "$native" -o "$work/libm3_collections_pathmask.so"
           for flags in '' '-Xint' '-XX:TieredStopAtLevel=1'; do
             java $flags -Xcheck:jni -cp "$work" \
-              jdk.m3.collections.M3IndexPathMaskWindowSelfTest
+              jdk.m3.collections.IndexPathMaskWindowSelfTest
             UBSAN_OPTIONS=halt_on_error=1 java $flags -Xcheck:jni \
               -Djava.library.path="$work" -cp "$work" \
-              jdk.m3.collections.M3IndexPathMaskWindowSelfTest --native
+              jdk.m3.collections.IndexPathMaskWindowSelfTest --native
             UBSAN_OPTIONS=halt_on_error=1 java $flags -Xcheck:jni \
               -Djava.library.path="$work" -cp "$work" \
-              jdk.m3.collections.M3IndexPathMasksSelfTest --native
+              jdk.m3.collections.IndexPathMasksSelfTest --native
           done
           git diff --check
 
@@ -3711,12 +3759,12 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/m3-linked-index-proof
           javac --release 21 -Xlint:all -Werror -d /tmp/m3-linked-index-proof \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotArrays.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotSpliterators.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotArrays.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotSpliterators.java \
             src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LinkedList.java \
-            test/jdk/jdk/m3/collections/M3LinkedIndexSplitContract.java
+            test/jdk/jdk/m3/collections/LinkedIndexSplitContract.java
           java -ea -cp /tmp/m3-linked-index-proof \
-            jdk.m3.collections.M3LinkedIndexSplitContract
+            jdk.m3.collections.LinkedIndexSplitContract
 
   m3-linked-index-spliterator-20261019__owning-maven:
     name: "M3JDK21 linked-index no-copy spliterator / owning-maven"
@@ -3736,8 +3784,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3LinkedIndexSplitTest \
+            -Dtest=LinkedIndexSplitTest \
             -Dsurefire.failIfNoSpecifiedTests=false test
 
   m3-linked-list-live-mask-20261017__recipe-and-real-owner:
@@ -4832,20 +4881,20 @@ jobs:
           mkdir -p /tmp/m3-progressive-signal-evidence
           javac --release 21 -proc:none -Xlint:all -Werror \
             -d /tmp/m3-progressive-signal-evidence \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrder.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrderNative.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressiveSignalEvidence.java \
-            test/jdk/jdk/m3/collections/M3SignalOrderContract.java \
-            test/jdk/jdk/m3/collections/M3ProgressiveSignalEvidenceContract.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrder.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrderNative.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java \
+            test/jdk/jdk/m3/collections/SignalOrderContract.java \
+            test/jdk/jdk/m3/collections/ProgressiveSignalEvidenceContract.java
       - name: Existing native-capable signal sorter Java oracle
-        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.M3SignalOrderContract
+        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.SignalOrderContract
       - name: Progressive multidimensional differential oracle
-        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.M3ProgressiveSignalEvidenceContract
+        run: java -cp /tmp/m3-progressive-signal-evidence jdk.m3.collections.ProgressiveSignalEvidenceContract
       - name: Source fence against duplicate engines and dependency
         shell: bash
         run: |
           set -euo pipefail
-          file=src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressiveSignalEvidence.java
+          file=src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java
           grep -F 'long[] evaluated' "$file"
           grep -F 'Double.compare(a, b)' "$file"
           ! grep -F 'System.loadLibrary(' "$file"
@@ -4976,7 +5025,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Run actual owning-module Maven/JUnit gate
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ReadOnlyMapDefaultsTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ReadOnlyMapDefaultsTest test
 
   m3-sdk-bulk-capture-20261017__recipe-and-real-java-owner:
     name: "M3 SDK bulk capture source-sealed Java21 / recipe-and-real-java-owner"
@@ -5160,19 +5211,20 @@ jobs:
           out="$RUNNER_TEMP/m3-integer-distance"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            test/jdk/jdk/m3/collections/M3SignalExactIntegerDistanceSelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalExactIntegerDistanceSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalExactIntegerDistanceSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            test/jdk/jdk/m3/collections/SignalExactIntegerDistanceSelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalExactIntegerDistanceSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalExactIntegerDistanceSelfTest
 
   m3-signal-exact-integer-distance-20261025__original-module-junit:
     name: "M3JDK21 exact unsigned-128 integer signal distance Java21 / original-module-junit"
@@ -5205,8 +5257,8 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalExactIntegerDistanceTest test
-          test -s m3/collections/target/surefire-reports/TEST-jdk.m3.collections.M3SignalExactIntegerDistanceTest.xml
+            -Dtest=SignalExactIntegerDistanceTest test
+          test -s m3/collections/target/surefire-reports/TEST-jdk.m3.collections.SignalExactIntegerDistanceTest.xml
 
   m3-state-mask-arrays-20261017__state-mask-arrays:
     name: "M3 state mask arrays (recipe, Java21, JNI) / state-mask-arrays"
@@ -5541,7 +5593,7 @@ jobs:
       - name: Compile actual primitive collection owner and test full tree-plan contracts
         run: |
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3TreeCommitPlanIdentityTest,M3TreeWindowPlanTest,M3TreeCoverageTest test
+            -Dtest=TreeCommitPlanIdentityTest,TreeWindowPlanTest,TreeCoverageTest test
 
   m3jdk21-tree-plan-commit-identity__unchanged-jni-source-admission:
     name: "M3JDK21 primitive Tree plan commit identity and JNI custody / unchanged-jni-source-admission"
@@ -5769,8 +5821,8 @@ jobs:
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_signal_order_jni.c \
             -o "$out/native/libm3signalorder.so"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrderNative.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrder.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrderNative.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrder.java \
             m3/collections/signal-codegen/src/main/java/jdk/m3/collections/sortable/M3CompilerFacts.java \
             m3/collections/signal-codegen/qualification/m3-compiler-signal-facts-20261022/M3CompilerFactsJniProof.java
           java -Xcheck:jni -Dm3.collections.signal.native=true \
@@ -5888,7 +5940,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3MaskAllSelectionReceiverTest test
+      - run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=MaskAllSelectionReceiverTest test
 
   m3-sparse-viewport-geometry__baseline-candidate:
     name: "M3 sparse viewport geometry Java21 oracle / baseline-candidate"

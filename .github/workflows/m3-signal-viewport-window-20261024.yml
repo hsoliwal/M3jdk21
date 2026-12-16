@@ -39,23 +39,24 @@ jobs:
           out="$RUNNER_TEMP/m3-viewport-signal-window"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java \
-            test/jdk/jdk/m3/collections/M3SignalBooleanQuerySelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalExecutionPressureSelfTest.java \
-            test/jdk/jdk/m3/collections/M3SignalViewportWindowSelfTest.java
-          for oracle in M3SignalBooleanQuerySelfTest M3SignalExecutionPressureSelfTest M3SignalViewportWindowSelfTest; do
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java \
+            test/jdk/jdk/m3/collections/SignalBooleanQuerySelfTest.java \
+            test/jdk/jdk/m3/collections/SignalExecutionPressureSelfTest.java \
+            test/jdk/jdk/m3/collections/SignalViewportWindowSelfTest.java
+          for oracle in SignalBooleanQuerySelfTest SignalExecutionPressureSelfTest SignalViewportWindowSelfTest; do
             java -cp "$out/classes" "jdk.m3.collections.$oracle"
             java -Xint -cp "$out/classes" "jdk.m3.collections.$oracle"
           done
@@ -82,4 +83,4 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalViewportWindowTest,M3SignalBooleanQueryTest,M3SignalExecutionPressureTest,M3SignalExactRangeIndexTest test
+            -Dtest=SignalViewportWindowTest,SignalBooleanQueryTest,SignalExecutionPressureTest,SignalExactRangeIndexTest test

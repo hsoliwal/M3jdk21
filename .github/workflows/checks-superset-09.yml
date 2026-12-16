@@ -157,7 +157,7 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalDomainPolicyTest,M3SignalColumnsTest,M3SignalTopKTest test
+            -Dtest=SignalDomainPolicyTest,SignalColumnsTest,SignalTopKTest test
 
   m3-typed-signal-evidence-bridge-20261022__original-java21-compiler-and-progressive-oracles:
     name: "M3JDK21 exact typed progressive signal evidence Java21 / original-java21-compiler-and-progressive-oracles"
@@ -233,7 +233,7 @@ jobs:
       - name: Original owning Maven/JUnit tests (unchanged collections POM)
         run: >
           mvn -B -ntp -f m3/collections/pom.xml
-          -Dtest=M3SignalEvidenceBridgeTest,M3SignalColumnsTest,M3SignalTopKTest
+          -Dtest=SignalEvidenceBridgeTest,SignalColumnsTest,SignalTopKTest
           test
 
   m3-typed-signal-evidence-bridge-20261022__portable-test-only-original-owners:
@@ -263,7 +263,7 @@ jobs:
             -pl junit-jupiter-5.10.2 -am -DskipTests install
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/qualification/typed-signal-evidence-bridge-20261022/pom.xml \
-            -Dtest=M3SignalEvidenceBridgeTest test
+            -Dtest=SignalEvidenceBridgeTest test
 
   m3-typed-signal-topk-20261022__strict-original-owner-java21:
     name: "M3JDK21 typed signals stable primitive TopK Java21 / strict-original-owner-java21"
@@ -329,7 +329,7 @@ jobs:
       - name: Owning M3JDK21 collection JUnit suites
         run: >
           mvn -B -ntp -f m3/collections/pom.xml
-          -Dtest=M3SignalTopKTest,M3SignalColumnsTest,M3SignalDimensionsTest
+          -Dtest=SignalTopKTest,SignalColumnsTest,SignalDimensionsTest
           test
 
   m3-typed-signal-topk-20261022__portable-qualified-junit:
@@ -360,7 +360,7 @@ jobs:
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp \
             -f m3/collections/qualification/typed-signal-topk-20261022/pom.xml \
-            -Dtest=M3SignalTopKTest,M3SignalColumnsTest test
+            -Dtest=SignalTopKTest,SignalColumnsTest test
       - name: Scope limitation
         run: |
           echo "ALTERNATE_JUNIT: ordinary test-only JUnit 5.11.4 for original sources."
@@ -797,17 +797,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3ZeroMaskArrayFastPathTest,M3LongArrayListTest,M3IndexMaskCompactorTest \
+            -Dtest=ZeroMaskArrayFastPathTest,LongArrayListTest,IndexMaskCompactorTest \
             test
-          for name in M3ZeroMaskArrayFastPathTest M3LongArrayListTest M3IndexMaskCompactorTest; do
+          for name in ZeroMaskArrayFastPathTest LongArrayListTest IndexMaskCompactorTest; do
             REPORT="m3/collections/target/surefire-reports/jdk.m3.collections.${name}.txt"
             test -s "$REPORT"
             grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' "$REPORT"
           done
           java -ea -Xmx384m \
             -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3StateMaskArraysSelfTest
+            jdk.m3.collections.StateMaskArraysSelfTest
 
   m3-zero-mask-array-noop-receiver-20261017__inherited-native-c17-jni:
     name: "M3JDK21 zero-state-mask identity dynamic arrays and JNI gates / inherited-native-c17-jni"
@@ -832,14 +833,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests test-compile
           B="$(mktemp -d)"
           trap 'rm -rf "$B"' EXIT
           javac --release 21 -proc:none -Xlint:all -Werror -h "$B" -d "$B" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java
-          test -s "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
-          grep -Fq Java_jdk_m3_collections_M3IndexMaskCompactor_selectNative \
-            "$B/jdk_m3_collections_M3IndexMaskCompactor.h"
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java
+          test -s "$B/jdk_m3_collections_IndexMaskCompactor.h"
+          grep -Fq Java_jdk_m3_collections_IndexMaskCompactor_selectNative \
+            "$B/jdk_m3_collections_IndexMaskCompactor.h"
           gcc -std=c17 -O2 -fPIC -shared -Wall -Wextra -Werror -pedantic \
             -fsanitize=undefined -fno-sanitize-recover=undefined \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
@@ -848,7 +852,7 @@ jobs:
           UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
             java -ea -Xcheck:jni -Djava.library.path="$B" \
               -cp m3/collections/target/classes:m3/collections/target/test-classes \
-              jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+              jdk.m3.collections.IndexMaskCompactorSelfTest --native
 
   m3jdk21-array-only-entry-facades-20261018__m3-array-only-entry-facades:
     name: "M3 JDK21 array-only LFU facades (OpenRewrite + Java/JNI) / m3-array-only-entry-facades"
@@ -994,45 +998,49 @@ jobs:
           OUT="$RUNNER_TEMP/primitive-indexed-collections"
           mkdir -p "$OUT/classes" "$OUT/native"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$OUT/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongCollection.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongIterator.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongSequence.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongList.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongStack.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongQueue.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongDeque.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongListSpliterator.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayList.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayDeque.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongAddressKernel.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongIndexProjection.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongBitmapFilteredSnapshot.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskArrays.java \
-            test/jdk/jdk/m3/collections/M3LongIndexProjectionSelfTest.java \
-            test/jdk/jdk/m3/collections/M3LongBitmapFilteredSnapshotSelfTest.java \
-            test/jdk/jdk/m3/collections/M3StateMaskArraysSelfTest.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedLongList.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PrimitiveBits.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/LongBitmapFilteredSnapshot.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StateMaskArrays.java \
+            test/jdk/jdk/m3/collections/LongIndexProjectionSelfTest.java \
+            test/jdk/jdk/m3/collections/LongBitmapFilteredSnapshotSelfTest.java \
+            test/jdk/jdk/m3/collections/StateMaskArraysSelfTest.java \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
       - name: Run Java differential and metamorphic owners
         shell: bash
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/primitive-indexed-collections"
           run_contracts() {
-          java "$@" -cp "$OUT/classes" jdk.m3.collections.M3LongIndexProjectionSelfTest > "$OUT/M3LongIndexProjectionSelfTest.log" 2>&1
+          java "$@" -cp "$OUT/classes" jdk.m3.collections.LongIndexProjectionSelfTest > "$OUT/M3LongIndexProjectionSelfTest.log" 2>&1
           grep -Fq 'PASS M3LongIndexProjectionSelfTest checks=' "$OUT/M3LongIndexProjectionSelfTest.log"
           cat "$OUT/M3LongIndexProjectionSelfTest.log"
-          java "$@" -cp "$OUT/classes" jdk.m3.collections.M3LongBitmapFilteredSnapshotSelfTest > "$OUT/M3LongBitmapFilteredSnapshotSelfTest.log" 2>&1
+          java "$@" -cp "$OUT/classes" jdk.m3.collections.LongBitmapFilteredSnapshotSelfTest > "$OUT/M3LongBitmapFilteredSnapshotSelfTest.log" 2>&1
           grep -Fq 'PASS M3LongBitmapFilteredSnapshotSelfTest checks=' "$OUT/M3LongBitmapFilteredSnapshotSelfTest.log"
           cat "$OUT/M3LongBitmapFilteredSnapshotSelfTest.log"
-          java "$@" -cp "$OUT/classes" jdk.m3.collections.M3StateMaskArraysSelfTest > "$OUT/M3StateMaskArraysSelfTest.log" 2>&1
+          java "$@" -cp "$OUT/classes" jdk.m3.collections.StateMaskArraysSelfTest > "$OUT/M3StateMaskArraysSelfTest.log" 2>&1
           grep -Fq 'PASS M3StateMaskArrays checks=' "$OUT/M3StateMaskArraysSelfTest.log"
           cat "$OUT/M3StateMaskArraysSelfTest.log"
           }
           run_contracts
           run_contracts -Xint
-          java -cp "$OUT/classes" jdk.m3.collections.M3IndexMaskCompactorSelfTest \
+          java -cp "$OUT/classes" jdk.m3.collections.IndexMaskCompactorSelfTest \
             > "$OUT/M3IndexMaskCompactorSelfTest.log" 2>&1
           grep -Fq 'PASS M3IndexMaskCompactorSelfTest checks=' "$OUT/M3IndexMaskCompactorSelfTest.log"
           cat "$OUT/M3IndexMaskCompactorSelfTest.log"
@@ -1047,7 +1055,7 @@ jobs:
             -o "$OUT/native/libm3_collections_mask.so"
           test -s "$OUT/native/libm3_collections_mask.so"
           export LD_LIBRARY_PATH="$OUT/native:${LD_LIBRARY_PATH:-}"
-          for cls in jdk.m3.collections.M3LongIndexProjectionSelfTest jdk.m3.collections.M3LongBitmapFilteredSnapshotSelfTest jdk.m3.collections.M3StateMaskArraysSelfTest; do
+          for cls in jdk.m3.collections.LongIndexProjectionSelfTest jdk.m3.collections.LongBitmapFilteredSnapshotSelfTest jdk.m3.collections.StateMaskArraysSelfTest; do
             java -Xcheck:jni -Djava.library.path="$OUT/native" -cp "$OUT/classes" "$cls" \
               > "$OUT/native-${cls##*.}.log" 2>&1
             grep -Eq 'PASS M3LongIndexProjectionSelfTest checks=|PASS M3LongBitmapFilteredSnapshotSelfTest checks=|PASS M3StateMaskArrays checks=' "$OUT/native-${cls##*.}.log"
@@ -1056,7 +1064,7 @@ jobs:
           # The existing first-party oracle requires successful native admission:
           # a Java-only fallback MUST NOT satisfy this qualification gate.
           java -Xcheck:jni -Djava.library.path="$OUT/native" -cp "$OUT/classes" \
-            jdk.m3.collections.M3IndexMaskCompactorSelfTest --native \
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native \
             > "$OUT/native-required.log" 2>&1
           grep -Fq 'PASS M3IndexMaskCompactorSelfTest checks=' "$OUT/native-required.log"
           cat "$OUT/native-required.log"
@@ -1627,8 +1635,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3BitLane28FenwickTest \
+            -Dtest=BitLane28FenwickTest \
             -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Retain actual test results
         if: always()
@@ -1763,7 +1772,7 @@ jobs:
           # This existing occurrence test allocates required-native Object[].
           # Supply the exact native provider to its forked Surefire JVM.
           mvn -B -ntp -f m3/collections/pom.xml test \
-            -Dtest=M3IndexedMultiValueOccurrenceTest,M3IndexedOccurrenceArrayNativeTest \
+            -Dtest=IndexedMultiValueOccurrenceTest,IndexedOccurrenceArrayNativeTest \
             -Dsurefire.failIfNoSpecifiedTests=true \
             "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             "-DargLine=-Xcheck:jni -Dm3.arrays.native.path=$ARRAY_NATIVE"
@@ -1773,14 +1782,14 @@ jobs:
           import xml.etree.ElementTree as ET
           root = Path("m3/collections/target/surefire-reports")
           expected = {
-              "jdk.m3.collections.M3IndexedMultiValueOccurrenceTest#differential",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#objectAllocationIsNativeAndDetached",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#byteAllocationIsNativeAndZeroInitialized",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#intAllocationIsNativeAndZeroInitialized",
-              "jdk.m3.collections.M3IndexedOccurrenceArrayNativeTest#longAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedMultiValueOccurrenceTest#differential",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#objectAllocationIsNativeAndDetached",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#byteAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#intAllocationIsNativeAndZeroInitialized",
+              "jdk.m3.collections.IndexedOccurrenceArrayNativeTest#longAllocationIsNativeAndZeroInitialized",
           }
           observed = set()
-          for cls in ("M3IndexedMultiValueOccurrenceTest", "M3IndexedOccurrenceArrayNativeTest"):
+          for cls in ("IndexedMultiValueOccurrenceTest", "IndexedOccurrenceArrayNativeTest"):
               name = "jdk.m3.collections." + cls
               report = root / ("TEST-" + name + ".xml")
               if report.is_symlink() or not report.is_file():
@@ -1822,10 +1831,10 @@ jobs:
             --module-path "$CLS:$ARRAYS" \
             --patch-module jdk.m3.collections=test/jdk \
             -d "$CLS" \
-            test/jdk/jdk/m3/collections/M3IndexedMultiValueOccurrenceSelfTest.java
+            test/jdk/jdk/m3/collections/IndexedMultiValueOccurrenceSelfTest.java
           java -Xcheck:jni "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             --module-path "$CLS:$ARRAYS" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexedMultiValueOccurrenceSelfTest
+            --module jdk.m3.collections/jdk.m3.collections.IndexedMultiValueOccurrenceSelfTest
           cc -std=c17 -fPIC -shared -O1 -g -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
@@ -1835,7 +1844,7 @@ jobs:
             "-Dm3.arrays.native.path=$ARRAY_NATIVE" \
             -Djava.library.path="$NATIVE" \
             --module-path "$CLS:$ARRAYS" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexedMultiValueOccurrenceSelfTest
+            --module jdk.m3.collections/jdk.m3.collections.IndexedMultiValueOccurrenceSelfTest
 
   m3-index-mask-native-atomic-20261022__java21-c17-original-owner:
     name: "M3 original JNI index-mask atomic output Java21 / java21-c17-original-owner"
@@ -2125,8 +2134,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3IndexPathRankTest,M3IndexPathRankBulkTest test
+            -Dtest=IndexPathRankTest,IndexPathRankBulkTest test
 
   m3-long-index-natural-run-20261021__real-source-baseline-candidate-java21:
     name: "M3JDK21 native owner monotonic index contract / real-source-baseline-candidate-java21"

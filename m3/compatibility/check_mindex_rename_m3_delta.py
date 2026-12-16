@@ -16,33 +16,33 @@ from pathlib import Path
 LEDGER = Path(__file__).with_name("mindex-rename-m3-source-delta-20261016.tsv")
 COLUMNS = [
     "kind", "source_revision", "source_path", "source_blob_sha1",
-    "m3_pr", "semantic_role", "intake_mode", "status", "target_admitted",
+    "synexia_pr", "semantic_role", "intake_mode", "status", "target_admitted",
 ]
 CANONICAL = "13303baa6ccb04e025e388b6dc19391e3822681b"
 INVENTORY = "5d64e8324cf0079944d6fff3c0a2e8ee01ba1ccb"
 CALLER = "811ff993a4b8ad58acfc621d097c12fe98b7eec6"
-SOURCE_PREFIX = "m3-openrewrite-recipes/"
+SOURCE_PREFIX = "synexia-openrewrite-recipes/"
 # sourcePath => revision, blob SHA, PR, kind, role, status; exact review baseline.
 EXPECTED = {
-    "src/main/java/jdk/internal/m3/rewrite/M3MIndexNamePolicy.java":
+    "src/main/java/com/synexia/rewrite/M3MIndexNamePolicy.java":
         (CANONICAL, "ed07e542d8092241e50e0a2ce8b7db3b1e676b1d",
          "9706", "CANONICAL_POLICY", "NAME_MAP_AUTHORITY", "EXISTING_UPSTREAM_AUTHORITY"),
-    "src/main/java/jdk/internal/m3/rewrite/M3CopyMIndexDeclarationRecipe.java":
+    "src/main/java/com/synexia/rewrite/M3CopyMIndexDeclarationRecipe.java":
         (CANONICAL, "641856310dded5746f7ba6e3a04a47ff3fc5b607",
          "7827", "CANONICAL_RECIPE", "ADDITIVE_COPY_ONLY", "EXISTING_UPSTREAM_AUTHORITY"),
-    "src/main/java/jdk/internal/m3/rewrite/M3MIndexPortfolioInventory.java":
+    "src/main/java/com/synexia/rewrite/M3MIndexPortfolioInventory.java":
         (INVENTORY, "721ebeef0507f76b27611ef98367dc0aaec8ee0b",
          "11918", "DRAFT_INVENTORY", "PORTFOLIO_READ_ONLY_INTAKE", "UNQUALIFIED_DRAFT"),
-    "src/test/java/jdk/internal/m3/rewrite/M3MIndexPortfolioInventorySmoke.java":
+    "src/test/java/com/synexia/rewrite/M3MIndexPortfolioInventorySmoke.java":
         (INVENTORY, "3777a3a6e3445114c403be027a8187ec872f361f",
          "11918", "DRAFT_TEST", "STANDALONE_JAVA21_SMOKE", "UNQUALIFIED_DRAFT"),
-    "src/main/java/jdk/internal/m3/rewrite/M3MIndexExactCallerRetargetRecipe.java":
+    "src/main/java/com/synexia/rewrite/M3MIndexExactCallerRetargetRecipe.java":
         (CALLER, "0d361e633a58bdb85f2948ab0be628e81015327c",
          "11921", "DRAFT_RECIPE", "SOURCE_SEALED_CALLER_IMPORT_REWRITE", "UNQUALIFIED_DRAFT"),
-    "src/main/java/jdk/internal/m3/rewrite/M3MIndexCallerRetargetReceiptTable.java":
+    "src/main/java/com/synexia/rewrite/M3MIndexCallerRetargetReceiptTable.java":
         (CALLER, "13889756050dd7190bb9f7e1e418fb4fdebfef70",
          "11921", "DRAFT_RECEIPT", "MIGRATION_RECEIPT", "UNQUALIFIED_DRAFT"),
-    "src/test/java/jdk/internal/m3/rewrite/M3MIndexExactCallerRetargetRecipeTest.java":
+    "src/test/java/com/synexia/rewrite/M3MIndexExactCallerRetargetRecipeTest.java":
         (CALLER, "aa91a643bc713e9a5401a998c4716b2faa289eae",
          "11921", "DRAFT_TEST", "ATTRIBUTED_IN_MEMORY_REWRITE_TEST", "UNQUALIFIED_DRAFT"),
 }
@@ -68,7 +68,7 @@ def verify(contents: str) -> int:
         seen.add(path)
         expected = EXPECTED[path.removeprefix(SOURCE_PREFIX)]
         facts = tuple(row[col] for col in (
-            "source_revision", "source_blob_sha1", "m3_pr", "kind",
+            "source_revision", "source_blob_sha1", "synexia_pr", "kind",
             "semantic_role", "status"
         ))
         if facts != expected:
@@ -96,7 +96,7 @@ def self_test(contents: str) -> None:
         contents.replace("UNQUALIFIED_DRAFT", "PRODUCTION_ADMITTED", 1),
         contents + contents.splitlines()[-1] + "\n",
         contents.replace(
-            "m3-openrewrite-recipes/src/main/java/jdk/internal/m3/rewrite/M3MIndexNamePolicy.java",
+            "synexia-openrewrite-recipes/src/main/java/com/synexia/rewrite/M3MIndexNamePolicy.java",
             "m3-openrewrite-recipes/../evil.java"),
     ):
         try:

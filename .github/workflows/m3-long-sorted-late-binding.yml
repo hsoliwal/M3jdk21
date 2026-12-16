@@ -39,10 +39,11 @@ jobs:
           trap 'rm -rf "$classes"' EXIT
           root=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -proc:none -Xlint:all -Werror -d "$classes" \
-            "$root/M3LongCollection.java" "$root/M3LongIterator.java" \
-            "$root/M3LongSortedSet.java" "$root/M3LongFilteredView.java" \
-            "$root/M3LongSortedViews.java" \
-            test/jdk/jdk/m3/collections/M3LongSortedLateBindingSelfTest.java
-          java -ea -cp "$classes" jdk.m3.collections.M3LongSortedLateBindingSelfTest
-          java -Xint -ea -cp "$classes" jdk.m3.collections.M3LongSortedLateBindingSelfTest
+            "$root/LongCollection.java" "$root/LongIterator.java" \
+            "$root/LongSortedSet.java" "$root/LongFilteredView.java" \
+            "$root/LongSortedViews.java" "$root/LongPredicates.java" \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/Packed{ArrayCapacity,FlatArrays,HeapAtoms,HeapGrowth,LongArrayOps,LongPowerSort,LongSortedSet,PrimitiveArrayOps,Support}.java \
+            test/jdk/jdk/m3/collections/LongSortedLateBindingSelfTest.java
+          java -ea -cp "$classes" jdk.m3.collections.LongSortedLateBindingSelfTest
+          java -Xint -ea -cp "$classes" jdk.m3.collections.LongSortedLateBindingSelfTest
           git diff --check

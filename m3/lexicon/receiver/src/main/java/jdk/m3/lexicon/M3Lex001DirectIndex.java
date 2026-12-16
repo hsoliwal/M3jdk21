@@ -23,8 +23,9 @@ import java.util.Objects;
  * header payload digest, trailer bytes {@code [0,32)} and both lanes, then at {@code +64} the displacement
  * lane followed by the row lane. The image must end exactly after the row lane.</p>
  *
- * <p>Restored from the unmerged M3jdk21 commits 64a2c10bbe0d and c9e74d1110a2 (blob da081c42c0d3), with a
- * new magic because the trailer header and payload binding differ from that unpublished M3LXIDX1 form.</p>
+ * <p>Restored from the unmerged M3JDK 21 commits 64a2c10bbe0d and c9e74d1110a2 (blob da081c42c0d3),
+ * with a new magic because the trailer header and payload binding differ from that unpublished
+ * M3LXIDX1 form.</p>
  */
 final class M3Lex001DirectIndex {
     /** {@code M3LXIDX2}. */

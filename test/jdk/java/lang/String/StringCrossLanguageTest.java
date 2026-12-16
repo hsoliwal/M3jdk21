@@ -3,7 +3,7 @@
  * GPLv2 with the Classpath exception.
  *
  * @test
- * @summary M3JDK21 Rust delimiter splits and Scala margin removal preserve canonical ranges
+ * @summary M3JDK 21 Rust delimiter splits and Scala margin removal preserve canonical ranges
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED StringCrossLanguageTest
  */
 

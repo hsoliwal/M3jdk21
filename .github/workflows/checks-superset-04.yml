@@ -5637,7 +5637,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Execute Maven JUnit against actual module; do not suppress resolution failures
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongSortedAlgebraTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongSortedAlgebraTest test
 
   m3jdk21-filtered-lists-sorted-receiver-20261017__source-seal-and-standalone-java21:
     name: "M3JDK21 filtered List and sorted interop source receiver / source-seal-and-standalone-java21"
@@ -5717,9 +5719,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3FilteredListsTest,M3FilteredListsSortedInteropTest test
-          test -s m3/collections/target/surefire-reports/jdk.m3.collections.M3FilteredListsTest.txt
-          test -s m3/collections/target/surefire-reports/jdk.m3.collections.M3FilteredListsSortedInteropTest.txt
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=FilteredListsTest,FilteredListsSortedInteropTest test
+          test -s m3/collections/target/surefire-reports/jdk.m3.collections.FilteredListsTest.txt
+          test -s m3/collections/target/surefire-reports/jdk.m3.collections.FilteredListsSortedInteropTest.txt
 
   m3-collection-file-review-batch80__qualify:
     name: "M3 collection file review batch 80 / qualify"
@@ -5828,8 +5831,12 @@ jobs:
           java-version: '21'
       - name: Bootstrap source-vendored JUnit
         run: mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl junit-platform-launcher-1.10.2,junit-jupiter-5.10.2 -am -DskipTests install
+      - name: Build the arrays module and its JNI library, which this test needs
+        run: mvn -B -ntp -f m3/arrays/pom.xml -Pnative-linux -DskipTests install
       - name: Owning M3 collections JUnit
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3ObjectPhysicalMaskTest test
+        run: >
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=ObjectPhysicalMaskTest
+          "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" test
 
   m3-pr1294-historical-catalogue__check-custody:
     name: "M3 / check-custody"
@@ -6255,9 +6262,9 @@ jobs:
         run: |
           set -euo pipefail
           cd m3/collections/implementations
-          test "$(git hash-object apache-hashed-map/src/main/java/jdk/m3/collections/apache/M3HashedMap.java)" = 0440ac943b5eb31d443d8be9943fc14597890277
-          test "$(git hash-object apache-linked-map/src/main/java/jdk/m3/collections/apache/M3LinkedMap.java)" = ebf03006129b74b813e406613594c196de10f477
-          test "$(git hash-object apache-lru-map/src/main/java/jdk/m3/collections/apache/M3LRUMap.java)" = 703641cfe70f58ba93dc4a9ef5129048c3b59bcd
+          test "$(git hash-object apache-hashed-map/src/main/java/jdk/m3/collections/apache/M3HashedMap.java)" = 234a79aa4cf18f37fdd20d01266e2341d46ce27b
+          test "$(git hash-object apache-linked-map/src/main/java/jdk/m3/collections/apache/M3LinkedMap.java)" = 0ed496dd9854816f8b07d641e52bb76ae6b854ce
+          test "$(git hash-object apache-lru-map/src/main/java/jdk/m3/collections/apache/M3LRUMap.java)" = 07e3efa61c5589f2000674a8bbf21acc7030e8ea
           test "$(git hash-object m3-long-object-linked-hash-map/src/main/java/jdk/m3/collections/id/M3LongObjectLinkedHashMap.java)" = bc8b45e9337fc1fadd139827d1197b357dbee3a3
 
   m3-eclipse-functional-inline-20261027__strict-standalone-eclipse-api:

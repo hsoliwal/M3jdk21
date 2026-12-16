@@ -44,7 +44,7 @@ fi
 
 mvn -B -ntp -f "$MODULE/pom.xml" clean verify install
 
-JAR="$HOME/.m2/repository/jdk/internal/m3/m3-openrewrite-recipes/1.0.0-SNAPSHOT/m3-openrewrite-recipes-1.0.0-SNAPSHOT.jar"
+JAR="$HOME/.m2/repository/com/m3/m3-openrewrite-recipes/1.0.0-SNAPSHOT/m3-openrewrite-recipes-1.0.0-SNAPSHOT.jar"
 [[ -s "$JAR" ]] || {
   echo "public Synexia pure-int custody jar not installed" >&2
   exit 1

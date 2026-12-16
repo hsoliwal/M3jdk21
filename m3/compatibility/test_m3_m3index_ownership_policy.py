@@ -40,7 +40,7 @@ class M3IndexOwnershipPolicyTest(unittest.TestCase):
             ],
             list(row),
         )
-        self.assertEqual("M3JDK21_M3_M3INDEX_OWNERSHIP_PIN_V2", row["schema"])
+        self.assertEqual("M3JDK21_SYNEXIA_M3INDEX_OWNERSHIP_PIN_V2", row["schema"])
         self.assertEqual("hsoliwal/com.synexia", row["canonical_repository"])
         self.assertRegex(row["canonical_revision"], HEX40)
         self.assertEqual(row["canonical_revision"], row["source_merge_commit"])
@@ -72,10 +72,10 @@ class M3IndexOwnershipPolicyTest(unittest.TestCase):
             row = by_family[family]
             self.assertNotEqual("PRODUCT_OWNER", row["m3jdk21_role"], family)
             self.assertEqual("PINNED_CANDIDATE", row["state"], family)
-            self.assertIn("synexia", row["canonical_m3_owner"].lower(), family)
+            self.assertIn("synexia", row["canonical_synexia_owner"].lower(), family)
 
         target = by_family["JDK_PRODUCT_INTEGRATION"]
-        self.assertEqual("hsoliwal/M3jdk21", target["canonical_m3_owner"])
+        self.assertEqual("hsoliwal/M3jdk21", target["canonical_synexia_owner"])
         self.assertEqual("PRODUCT_OWNER", target["m3jdk21_role"])
         self.assertEqual("TARGET_CANONICAL", target["state"])
         self.assertIn("OpenJDK", target["license_boundary"])

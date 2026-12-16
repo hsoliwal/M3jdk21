@@ -54,8 +54,8 @@ def exact_compound_transition(receipts: Path) -> tuple[str, ...]:
 # Both a historical source and a historical donor JUnit test transition are sealed.
 # This does NOT relax the 36-owner historical proof or the 40-new-file shard proofs.
 APACHE450_TRANSITIONS = (
-    ('m3/collections/interop/src/main/java/jdk/m3/collections/interop/M3ApacheBag.java', '5ff51272c4fd48ef11a09b9138ac2329392bb2a70e2a4fe43fab2889909d224f', '86473e61bf886a28ca3a40010b6bd25f5f34cdb0', 'e02ad3bd18792932b5a294ea2f51b9df35c22105e64caa5fc30b4aa439215fac', '4a88b2321a1295ce10b05ef897d6c2fa1e265a13', 'jdk.internal.m3.M3ApacheBagRetain450Recipe', 'PENDING_REAL_DONOR_JUNIT'),
-    ('m3/collections/interop/src/test/java/jdk/m3/collections/interop/M3ApacheBagContractTest.java', '737dba455e469117b94cd82a48458bcbe2e4c1fd038b0beb578dcc00ccc1982a', '4184a8b861025d80010723d4700588f075eca105', 'c07eea575a358b7e8c4cf06a56e0d4b1807a7a9e37b50b5c927c25f2a087467f', '6ad558a5fc93bda86a00aeee6e4da1ee98541095', 'jdk.internal.m3.M3ApacheBagRetain450Recipe', 'PENDING_REAL_DONOR_JUNIT'),
+    ('m3/collections/interop/src/main/java/jdk/m3/collections/interop/M3ApacheBag.java', '5ff51272c4fd48ef11a09b9138ac2329392bb2a70e2a4fe43fab2889909d224f', '86473e61bf886a28ca3a40010b6bd25f5f34cdb0', 'e02ad3bd18792932b5a294ea2f51b9df35c22105e64caa5fc30b4aa439215fac', '4a88b2321a1295ce10b05ef897d6c2fa1e265a13', 'com.synexia.m3.M3ApacheBagRetain450Recipe', 'PENDING_REAL_DONOR_JUNIT'),
+    ('m3/collections/interop/src/test/java/jdk/m3/collections/interop/M3ApacheBagContractTest.java', '737dba455e469117b94cd82a48458bcbe2e4c1fd038b0beb578dcc00ccc1982a', '4184a8b861025d80010723d4700588f075eca105', 'c07eea575a358b7e8c4cf06a56e0d4b1807a7a9e37b50b5c927c25f2a087467f', '6ad558a5fc93bda86a00aeee6e4da1ee98541095', 'com.synexia.m3.M3ApacheBagRetain450Recipe', 'PENDING_REAL_DONOR_JUNIT'),
 )
 
 
@@ -212,7 +212,7 @@ def verify_historical_revisions(product: Path, receipts: Path,
         if path in bag450:
             _, old_sha, old_blob, new_sha, new_blob, recipe, status = bag450[path]
             if ((expected_sha, expected_blob) != (old_sha, old_blob)
-                    or recipe != 'jdk.internal.m3.M3ApacheBagRetain450Recipe'
+                    or recipe != 'com.synexia.m3.M3ApacheBagRetain450Recipe'
                     or status != 'PENDING_REAL_DONOR_JUNIT'):
                 raise ValueError('Apache450 transition predecessor or recipe mismatch: ' + path)
             expected_sha, expected_blob = new_sha, new_blob

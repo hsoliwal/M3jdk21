@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 # SPDX-License-Identifier: Apache-2.0
-# Reuses original source-built M3JDK21 Linux + jtreg providers, never a host shadow JDK.
+# Reuses original source-built M3JDK 21 Linux + jtreg providers, never a host shadow JDK.
 name: M3 CollectionViews installed JDK jtreg
 
 on:

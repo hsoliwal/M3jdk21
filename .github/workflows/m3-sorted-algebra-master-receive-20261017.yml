@@ -74,4 +74,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Execute Maven JUnit against actual module; do not suppress resolution failures
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongSortedAlgebraTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongSortedAlgebraTest test

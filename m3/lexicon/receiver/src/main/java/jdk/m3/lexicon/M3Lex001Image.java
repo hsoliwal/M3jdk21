@@ -21,7 +21,8 @@ import java.util.List;
  * SHA-256 covers {@code bytes[0,32) + bytes[64,textEnd)}, the canonical payload only, and the trailer
  * carries its own SHA-256 bound to that payload digest (see {@link M3Lex001DirectIndex}). The VM treats a
  * refused trailer as absent and rebuilds the geometry; this cold-build verifier refuses it outright.
- * Restored from the unmerged M3jdk21 commits d082f01c1b8d and 82241831cded (blob 6a161945edd5).</p>
+ * Restored from the unmerged M3JDK 21 commits d082f01c1b8d and 82241831cded
+ * (blob 6a161945edd5).</p>
  */
 public final class M3Lex001Image {
     /** Header bytes. */

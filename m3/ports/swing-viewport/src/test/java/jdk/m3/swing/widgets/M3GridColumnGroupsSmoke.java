@@ -63,8 +63,11 @@ public final class M3GridColumnGroupsSmoke {
         scroll.getColumnHeader().setViewSize(new Dimension(320,originalHeight+24));
         scroll.getColumnHeader().setExtentSize(new Dimension(180,originalHeight+24));
         BufferedImage initial=paint(scroll.getColumnHeader(),180,originalHeight+24);
-        pixel(initial,10,originalHeight+7,Color.RED,"original leaf A painted in lower tier");
-        pixel(initial,90,originalHeight+7,Color.BLUE,"original leaf B painted in lower tier");
+        // The leaf tier starts under the 24 px group band. Sample right of the one-letter labels:
+        // label width and header height depend on the font.
+        int leafMiddle=24+originalHeight/2;
+        pixel(initial,70,leafMiddle,Color.RED,"original leaf A painted in lower tier");
+        pixel(initial,150,leafMiddle,Color.BLUE,"original leaf B painted in lower tier");
         check(grid.getColumnGroupPainted()==2,"two grouping labels painted without new controls");
         check(grid.getTableHeader().columnAtPoint(new Point(30,6))==-1,
                 "group title band does not select/sort a leaf column");

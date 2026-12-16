@@ -49,12 +49,12 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalExecutionPressureTest,M3SignalBooleanQueryTest,M3SignalExactRangeIndexTest test
+            -Dtest=SignalExecutionPressureTest,SignalBooleanQueryTest,SignalExactRangeIndexTest test
       - name: Original interpreted Java21 selftests using actual compiled product sources
         shell: bash
         run: |
           set -euo pipefail
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalExecutionPressureSelfTest
-          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3SignalBooleanQuerySelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalExecutionPressureSelfTest
+          java -Xint -cp m3/collections/target/classes:m3/collections/target/test-classes:m3/arrays/target/classes \
+            jdk.m3.collections.SignalBooleanQuerySelfTest

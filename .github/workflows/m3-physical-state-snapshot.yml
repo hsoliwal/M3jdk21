@@ -34,30 +34,31 @@ jobs:
           mkdir -p build/m3-physical-mask
           dir=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -Xlint:all -Werror -d build/m3-physical-mask \
-            "$dir/M3IndexMaskCompactor.java" \
-            "$dir/M3IndexPathMasks.java" \
-            "$dir/M3IndexedListSnapshot.java" \
-            test/jdk/jdk/m3/collections/M3PhysicalStateSnapshotProof.java
-            test/jdk/jdk/m3/collections/M3StagedPhysicalStateSnapshotProof.java
+            "$dir/IndexMaskCompactor.java" "$dir/DenseHash.java" "$dir/PrimitiveKind.java" \
+            "$dir/IndexPathMasks.java" "$dir/IndexSort.java" \
+            "$dir/IndexedListSnapshot.java" \
+            test/jdk/jdk/m3/collections/PhysicalStateSnapshotProof.java \
+            test/jdk/jdk/m3/collections/StagedPhysicalStateSnapshotProof.java
       - name: Pure Java JDK-oracle proof
-        run: java -cp build/m3-physical-mask jdk.m3.collections.M3PhysicalStateSnapshotProof
+        run: java -cp build/m3-physical-mask jdk.m3.collections.PhysicalStateSnapshotProof
       - name: Multi-plane Java JDK-oracle proof
-        run: java -cp build/m3-physical-mask jdk.m3.collections.M3StagedPhysicalStateSnapshotProof
+        run: java -cp build/m3-physical-mask jdk.m3.collections.StagedPhysicalStateSnapshotProof
       - name: Compile existing C17 JNI index-path kernel
         shell: bash
         run: |
           set -euo pipefail
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o build/m3-physical-mask/libm3_collections_pathmask.so
       - name: Actual JNI parity and checked JNI access
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-physical-mask \
             -cp build/m3-physical-mask \
-            jdk.m3.collections.M3PhysicalStateSnapshotProof --native
+            jdk.m3.collections.PhysicalStateSnapshotProof --native
       - name: Multi-plane JNI physical-index parity
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-physical-mask \
             -cp build/m3-physical-mask \
-            jdk.m3.collections.M3StagedPhysicalStateSnapshotProof --native
+            jdk.m3.collections.StagedPhysicalStateSnapshotProof --native

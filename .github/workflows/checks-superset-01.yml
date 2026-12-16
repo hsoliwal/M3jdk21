@@ -510,11 +510,8 @@ jobs:
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py
           trap - EXIT
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py --check
-      - name: Verify OpenRewrite convergence DAG
-        run: |
-          java -version
-          mvn -version
-          mvn -B -ntp -f m3/tooling/migration-recipes/pom.xml clean verify
+      # The m3/tooling/migration-recipes suite is gated from hsoliwal/com.synexia #14661
+      # (.github/workflows/m3jdk21-moved-legacy-recipe-gates.yml), against this repository, since 9d818cd1a06.
       - name: Build and exercise immutable foundation
         run: bash ./m3/build.sh
       - name: Compare pinned Synexia content and range contract
@@ -2028,6 +2025,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
           fetch-depth: 1
           sparse-checkout: |
             m3/arrays
@@ -2089,6 +2087,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
           fetch-depth: 1
           sparse-checkout: |
             m3/arrays
@@ -2116,6 +2115,71 @@ jobs:
           mvn -B -ntp -f m3/collections/recipe/sdk-binding-successor-v3-20261018/pom.xml -Dmaven.repo.local="$M3_TASK_OUT/m2" -Dm3.recipe.output="$M3_TASK_OUT/target" test
           mvn -B -ntp -f m3/collections/recipe/owned-apache-multivalue-20261024/pom.xml -Dmaven.repo.local="$M3_TASK_OUT/m2" -Dm3.recipe.output="$M3_TASK_OUT/target-v2-to-v3" test
 
+  m3-owned-apache-multivalue__current-owner:
+    name: "Owned M3 Apache multivalue contracts / current-owner"
+    needs: ["gate"]
+    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-owned-apache-multivalue'] }}"
+    permissions:
+      contents: read
+    concurrency:
+      group: "Owned M3 Apache multivalue contracts-${{ github.ref }}-current-owner"
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            src/jdk.m3.collections/share
+            make/m3/arrays
+            m3/native/include
+            m3/collections/implementations/apache
+            test/jdk/jdk/m3/arrays/native
+            test/jdk/jdk/m3/collections
+            test/jdk/jdk/internal/m3/collections
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Qualify today's owners against real Commons Collections 4.5.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-apache-current"
+          mkdir -p "$out/arrays" "$out/core" "$out/classes" "$out/native"
+          provider="$out/commons-collections4-4.5.0.jar"
+          curl --fail --location --silent --show-error --output "$provider" https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.5.0/commons-collections4-4.5.0.jar
+          echo "00f93263c267be201b8ae521b44a7137271b16688435340bf629db1bac0a5845  $provider" | sha256sum --check
+          module=src/jdk.m3.collections/share
+          apache=m3/collections/implementations/apache/src
+          flags=(--release 21 -g -encoding UTF-8 -proc:none -Xlint:all,-module -Werror)
+          find "$module/classes/jdk/m3/arrays" -name '*.java' | sort > "$out/arrays.args"
+          javac "${flags[@]}" -d "$out/arrays" @"$out/arrays.args"
+          find "$module/classes/jdk/m3/collections" "$module/classes/jdk/internal/m3/collections" -name '*.java' | sort > "$out/core.args"
+          javac "${flags[@]}" -cp "$out/arrays" -d "$out/core" @"$out/core.args"
+          find "$apache/main/java" "$apache/test/java" -name '*.java' | sort > "$out/owned.args"
+          javac "${flags[@]}" -cp "$out/core:$out/arrays:$provider" -d "$out/classes" @"$out/owned.args" \
+              test/jdk/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java \
+              test/jdk/jdk/m3/collections/CollectionSdkSelfTest.java \
+              test/jdk/jdk/m3/collections/SdkOwnerFactorySelfTest.java
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$module/native/libm3collections/collections/m3_index_mask_compactor.c" -o "$out/native/libm3_collections_mask.so"
+          cmake -S make/m3/arrays -B "$out/native-array" -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$out/native-array" --target m3_arrays --parallel 2
+          classes="$out/classes:$out/core:$out/arrays:$provider"
+          arrays="-Dm3.arrays.native.path=$out/native-array/libm3_arrays.so"
+          run() { java -Xmx512m -XX:-UsePerfData "$@"; }
+          run -Djava.library.path="$out/absent" -cp "$classes" jdk.m3.collections.CollectionSdkSelfTest
+          run -Xcheck:jni -Djava.library.path="$out/native" -cp "$classes" jdk.m3.collections.CollectionSdkSelfTest
+          run -Xcheck:jni "$arrays" -cp "$classes" jdk.m3.collections.SdkOwnerFactorySelfTest
+          run -Xcheck:jni -Xint "$arrays" -cp "$classes" jdk.m3.collections.SdkOwnerFactorySelfTest
+          run "$arrays" -cp "$classes" jdk.m3.collections.apache.M3MultiValuedMapSelfTest
+          run "$arrays" -cp "$classes" jdk.m3.collections.apache.M3BidiMapSelfTest
+          run "$arrays" -cp "$classes" ApacheM3MultiValueCandidateProbe
+          run "$arrays" -cp "$classes" jdk.m3.collections.apache.M3MultiValuedMapCounterDifferentialTest
+
   m3-owned-guava-minmax-priority-queue__full-java-and-module:
     name: "Complete owned Guava MinMaxPriorityQueue / full-java-and-module"
     needs: ["gate"]
@@ -2129,8 +2193,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/arrays
@@ -2158,8 +2222,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/arrays
@@ -2187,8 +2251,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
             m3/collections
@@ -2199,6 +2263,46 @@ jobs:
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with: {distribution: temurin, java-version: '21'}
       - run: python3 -I -S -B m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py --root . --out "$RUNNER_TEMP/minmax-receiving" --job receiving
+
+  m3-owned-guava-minmax-priority-queue__current-owner:
+    name: "Complete owned Guava MinMaxPriorityQueue / current-owner"
+    needs: ["gate"]
+    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-owned-guava-minmax-priority-queue'] }}"
+    permissions:
+      contents: read
+    concurrency:
+      group: "Complete owned Guava MinMaxPriorityQueue-${{ github.ref }}-current-owner-${{ strategy.job-index }}"
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [java, jni, receiving]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/collections
+            src/jdk.m3.collections/share
+            .github/workflows
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 28b78e71bd18f661dabf32e1ef6598404a76b210
+          path: historical-minmax-packet
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            m3/arrays
+            m3/collections
+            .github/workflows
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with: {distribution: temurin, java-version: '21'}
+      - name: Qualify today's owner against the frozen oracle and real Guava 33.4.8
+        run: python3 -I -S -B m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/run.py --root . --historical historical-minmax-packet --out "$RUNNER_TEMP/minmax-current-${{ matrix.job }}" --job ${{ matrix.job }}
 
   m3-db-parse__proof:
     name: "M3 DB parse proof / ${{ matrix.suite }}"
@@ -2716,6 +2820,12 @@ jobs:
           javac --release 21 -Xlint:all -Werror -d build/m3-build-state \
             src/java.base/share/classes/jdk/m3/db/Artifact.java \
             src/java.base/share/classes/jdk/m3/db/M3DB.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticCodec.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticEdge.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticFingerprint.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticIndex.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticKind.java \
+            src/java.base/share/classes/jdk/m3/db/SemanticNode.java \
             src/java.base/share/classes/jdk/m3/db/BuildState.java \
             test/jdk/jdk/m3/db/BuildStateContract.java
           java -cp build/m3-build-state jdk.m3.db.BuildStateContract
@@ -5037,7 +5147,7 @@ jobs:
           grep -q 'Export-Package: jdk.m3.collections' proof/collections-bundle-manifest.txt
           unzip -p m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT-osgi.jar META-INF/MANIFEST.MF > proof/arrays-bundle-manifest.txt
           grep -q '^Bundle-SymbolicName: jdk.m3.arrays' proof/arrays-bundle-manifest.txt
-          grep -q '^Bundle-SymbolicName: com.m3.collections' proof/collections-bundle-manifest.txt
+          grep -q '^Bundle-SymbolicName: jdk.m3.collections' proof/collections-bundle-manifest.txt
           jar --describe-module --file m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar > proof/arrays-module.txt
           jar --describe-module --file m3/collections/target/m3-collections-0.1.0-SNAPSHOT.jar > proof/collections-module.txt
           grep -q '^jdk.m3.arrays' proof/arrays-module.txt

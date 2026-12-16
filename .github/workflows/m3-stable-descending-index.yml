@@ -34,21 +34,23 @@ jobs:
           mkdir -p build/m3-stable-descending
           src=src/jdk.m3.collections/share/classes/jdk/m3/collections
           javac --release 21 -Xlint:all -Werror -d build/m3-stable-descending \
-            "$src/M3IndexMaskCompactor.java" "$src/M3IndexPathMasks.java" \
-            "$src/M3IndexedListSnapshot.java" \
-            test/jdk/jdk/m3/collections/M3StableDescendingSnapshotProof.java
+            "$src/IndexMaskCompactor.java" "$src/IndexPathMasks.java" \
+            "$src/IndexedListSnapshot.java" "$src/IndexSort.java" \
+            "$src/DenseHash.java" "$src/PrimitiveKind.java" \
+            test/jdk/jdk/m3/collections/StableDescendingSnapshotProof.java
       - name: Java reference oracle
-        run: java -cp build/m3-stable-descending jdk.m3.collections.M3StableDescendingSnapshotProof
+        run: java -cp build/m3-stable-descending jdk.m3.collections.StableDescendingSnapshotProof
       - name: Compile unchanged target JNI C17 selector strictly
         shell: bash
         run: |
           set -euo pipefail
           cc -std=c17 -Wall -Wextra -Werror -fPIC -shared \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o build/m3-stable-descending/libm3_collections_pathmask.so
       - name: Native-required JNI reference oracle
         run: |
           java -Xcheck:jni -Djava.library.path=build/m3-stable-descending \
             -cp build/m3-stable-descending \
-            jdk.m3.collections.M3StableDescendingSnapshotProof --native
+            jdk.m3.collections.StableDescendingSnapshotProof --native

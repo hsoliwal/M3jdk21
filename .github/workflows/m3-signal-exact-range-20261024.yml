@@ -39,19 +39,20 @@ jobs:
           out="$RUNNER_TEMP/m3-signal-exact-range"
           mkdir -p "$out/classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalRelations.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalImage.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressState.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ChildProgressMonitor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ShadowStreams.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java \
-            test/jdk/jdk/m3/collections/M3SignalExactRangeIndexSelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SignalExactRangeIndexSelfTest
-          java -Xint -cp "$out/classes" jdk.m3.collections.M3SignalExactRangeIndexSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalRelations.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/arrays/WorkMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressState.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/ChildProgressMonitor.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ShadowStreams.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java \
+            test/jdk/jdk/m3/collections/SignalExactRangeIndexSelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SignalExactRangeIndexSelfTest
+          java -Xint -cp "$out/classes" jdk.m3.collections.SignalExactRangeIndexSelfTest
   original-junit:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -75,4 +76,4 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3SignalExactRangeIndexTest test
+            -Dtest=SignalExactRangeIndexTest test

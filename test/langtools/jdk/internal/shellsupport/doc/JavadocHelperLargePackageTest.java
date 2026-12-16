@@ -51,7 +51,7 @@ import jdk.internal.shellsupport.doc.JavadocHelper;
  * The helper keeps one JavacTask per resolved source file. jshell and
  * JavadocHelperTest.testAllDocs use one helper for a whole package, so a strongly
  * retained cache grows with the number of top-level types in that package and
- * exhausted the 1024m testAllDocs heap on the M3 JDK image. Retaining every task for
+ * exhausted the 1024m testAllDocs heap on the M3JDK image. Retaining every task for
  * this package needs more than 256m, so with a 128m heap the per-source entries must
  * be reclaimable. Before the second pass the test exhausts the heap, which clears every
  * soft reference, so the second pass re-parses reclaimed files and must observe exactly the

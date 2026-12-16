@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2017, 2018, Oracle and/or its affiliates. All rights reserved.
  * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
- * the java.desktop graphs include the M3JDK21 java.management edges.
+ * the java.desktop graphs include the M3JDK 21 java.management edges.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -74,7 +74,7 @@ public class DotFileTest {
     public Object[][] modules() {
         return new Object[][]{
             // the edges for each module are printed in lexicographical order;
-            // M3JDK21 java.desktop requires transitive java.management for the
+            // M3JDK 21 java.desktop requires transitive java.management for the
             // native Swing widget viewport (#3313), adding its two edges
             {"java.desktop", List.of("java.datatransfer -> java.base",
                                      "java.desktop -> java.datatransfer",
@@ -97,7 +97,7 @@ public class DotFileTest {
     public Object[][] specVersion() {
         return new Object[][]{
              // the edges for each module are printed in lexicographical order;
-             // java.management is an M3JDK21 java.desktop API dependency (#3313)
+             // java.management is an M3JDK 21 java.desktop API dependency (#3313)
              {"java.desktop", List.of("java.datatransfer -> java.base",
                                       "java.desktop -> java.datatransfer",
                                       "java.desktop -> java.management",

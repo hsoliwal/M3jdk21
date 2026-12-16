@@ -62,9 +62,29 @@ class RecipeTest(unittest.TestCase):
             source = ROOT / name
             actual = recipe.digest(source.read_bytes()) if source.exists() else None
             allowed = {hashes["after"], *hashes.get("superseded", [])}
+            if "retired" in hashes:
+                allowed = {hashes["before"]}
             self.assertIn(actual, allowed, name)
             if hashes["before"] is None:
                 self.assertIn(actual, hashes.get("superseded", []), name)
+
+    def test_only_the_withdrawn_native_shadow_change_is_retired(self):
+        retired = {name: row["retired"] for name, row in manifest["files"].items() if "retired" in row}
+        self.assertEqual({"src/java.base/share/native/libjava/String.c": "31b1943156e7"}, retired)
+
+    def test_tree_states_and_mixed_trees(self):
+        rows = manifest["files"]
+        upstream = {name: row["before"] for name, row in rows.items()}
+        installed = {name: row["after"] for name, row in rows.items()}
+        current = {name: recipe.digest((ROOT / name).read_bytes()) if (ROOT / name).exists() else None for name in rows}
+        self.assertEqual("before", recipe.tree_state(manifest, upstream))
+        self.assertEqual("after", recipe.tree_state(manifest, installed))
+        self.assertEqual("superseded", recipe.tree_state(manifest, current))
+        for name, row in rows.items():
+            if "retired" in row or name in recipe.MUTF8_FANIN:
+                continue
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "mixed runtime patch state"):
+                recipe.tree_state(manifest, {**current, name: row["before"]})
 
     def test_patch_bytes_remain_content_addressed(self):
         patch = HERE / "runtime.patch"

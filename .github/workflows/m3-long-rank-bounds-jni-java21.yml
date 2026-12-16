@@ -160,7 +160,7 @@ jobs:
           javac --release 21 -Xlint:all,-module -Werror -d "$out/arrays" @"$out/arrays.sources"
           javac --release 21 -Xlint:all,-module -Werror --module-path "$out/arrays" \
             -d "$out/collections" @"$out/collections.sources"
-          javap -classpath "$out/collections" jdk.m3.collections.M3LongRankIndex \
+          javap -classpath "$out/collections" jdk.internal.m3.collections.LongRankIndex \
             | grep -Fq 'int[] lowerUpperBounds(long[])'
-          javap -classpath "$out/collections" jdk.m3.collections.M3LongRankIndex \
+          javap -classpath "$out/collections" jdk.internal.m3.collections.LongRankIndex \
             | grep -Fq 'void fillLowerUpperBounds(long[], int[])'

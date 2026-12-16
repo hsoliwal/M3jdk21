@@ -15,7 +15,7 @@ name: M3JDK21 Secondary Recipe Bootstrap (candidate-only)
 #     workflow_dispatch:
 #       inputs:
 #         chrome_ai:
-#           description: Require installed optional M3JDK21 Chrome AI capability
+#           description: Require installed optional M3JDK 21 Chrome AI capability
 #           type: boolean
 #           required: false
 #           default: false

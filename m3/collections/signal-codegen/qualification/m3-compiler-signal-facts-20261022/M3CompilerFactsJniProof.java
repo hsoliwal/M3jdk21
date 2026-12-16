@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 package jdk.m3.collections.sortable;
 
-import jdk.m3.collections.M3SignalOrder;
-import jdk.m3.collections.M3SignalOrderNative;
+import jdk.m3.collections.SignalOrder;
+import jdk.m3.collections.SignalOrderNative;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -15,7 +15,7 @@ public final class M3CompilerFactsJniProof {
     private M3CompilerFactsJniProof() { }
 
     public static void main(String[] args) {
-        if (!M3SignalOrderNative.available()) {
+        if (!SignalOrderNative.available()) {
             throw new AssertionError("existing M3SignalOrder JNI peer not loaded");
         }
         Random random = new Random(0x4d33464143544a4eL);
@@ -37,10 +37,10 @@ public final class M3CompilerFactsJniProof {
                     throw new AssertionError("source-time typed projection not finite");
                 }
             }
-            int[] javaRows = M3SignalOrder.ascending(primitiveScores).rows();
-            int[] nativeRows = M3SignalOrder.filtered(
+            int[] javaRows = SignalOrder.ascending(primitiveScores).rows();
+            int[] nativeRows = SignalOrder.filtered(
                     primitiveScores, new byte[count], 0, 0, true,
-                    M3SignalOrder.Backend.NATIVE_REQUIRED).rows();
+                    SignalOrder.Backend.NATIVE_REQUIRED).rows();
             if (!Arrays.equals(javaRows, nativeRows)) {
                 throw new AssertionError("JNI signal-order mismatch run=" + run);
             }

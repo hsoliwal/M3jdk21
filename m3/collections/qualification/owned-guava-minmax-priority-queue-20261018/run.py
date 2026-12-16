@@ -1,4 +1,10 @@
-"""Three scoped hosted jobs with bounded child logs and explicit scratch routing."""
+"""Three scoped hosted jobs with bounded child logs and explicit scratch routing.
+
+Without --historical the jobs replay the frozen packet, which is whole only in a checkout of HISTORICAL_COMMIT.
+With --historical PACKET the same jobs qualify the owner of --root: PACKET is that checkout and stays the oracle
+(fixtures, provider pins, expected counts); the owner, its dependency closure, the native kernel, the standalone
+module and the receiving recipe all come from --root.
+"""
 # SPDX-License-Identifier: Apache-2.0
 import argparse,ctypes,importlib.util,json,os,shutil,signal,subprocess,sys,threading,time,zipfile
 from pathlib import Path
@@ -7,12 +13,45 @@ BASE=Path(__file__).resolve().parent
 OUTPUT_CAP=512*1024**2
 RESERVE=8*1024**3
 CHILD_LOG_CAP=32*1024**2
+HISTORICAL_COMMIT='28b78e71bd18f661dabf32e1ef6598404a76b210'
+HISTORICAL_BINDINGS='bcd8e0462ef7fcd323c7521979d8c54f1ea563f6'
+PROVIDER='com.google.common.collect.MinMaxPriorityQueue'
+OWNED='jdk.m3.collections.guava.M3MinMaxPriorityQueue'
+CURRENT_OWNER='m3/collections/implementations/guava-minmax-priority-queue/src/main/java/jdk/m3/collections/guava/M3MinMaxPriorityQueue.java'
+CURRENT_SOURCES='src/jdk.m3.collections/share/classes'
+CURRENT_CORE=['M3ArrayList','M3LinkedList','IndexMaskCompactor']
+CURRENT_NATIVE='src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c'
+CURRENT_NOTICE='src/jdk.m3.collections/share/legal/m3collections.md'
+CURRENT_TEMPLATE='src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/owned-guava-minmax-priority-queue/M3MinMaxPriorityQueue.java.txt'
 
 def require_disjoint(root,out):
     root,out=Path(root).resolve(),Path(out).resolve()
     if out==root or root in out.parents or out in root.parents:
         raise ValueError('outputs must use scratch disjoint from checkout in both directions')
     return root,out
+
+def replace_exact(data,old,new,count):
+    if data.count(old)!=count:raise ValueError('expected '+str(count)+' of '+repr(old)+', found '+str(data.count(old)))
+    return data.replace(old,new)
+
+def historical_packet(packet,root,out):
+    """The untouched checkout of the last commit where the frozen packet was whole."""
+    packet=require_disjoint(packet,out)[0]
+    if packet==root:raise ValueError('independent historical checkout required')
+    def git(*argv):return subprocess.run(['git','-C',str(packet),*argv],check=True,capture_output=True,text=True).stdout.strip()
+    if git('rev-parse','HEAD')!=HISTORICAL_COMMIT:raise ValueError('wrong historical checkout')
+    if git('rev-parse','HEAD:'+(BASE.relative_to(root)/'source-bindings.json').as_posix())!=HISTORICAL_BINDINGS:raise ValueError('wrong historical packet')
+    if git('status','--porcelain','--untracked-files=all'):raise ValueError('historical checkout was modified')
+    return packet
+
+def current_owner(root,packet,bindings):
+    """Today's owner; it may differ from the frozen one only in the three JDK package lines."""
+    expected=(packet/bindings['ownerPath']).read_bytes()
+    for old,new in [(b'package com.m3.collections.guava;',b'package jdk.m3.collections.guava;'),(b'import com.m3.collections.M3ArrayList;',b'import jdk.m3.collections.M3ArrayList;'),(b'import com.m3.collections.M3LinkedList;',b'import jdk.m3.collections.M3LinkedList;')]:
+        expected=replace_exact(expected,old,new,1)
+    owner=root/CURRENT_OWNER
+    if owner.read_bytes()!=expected:raise ValueError('current owner has changes beyond the three admitted package lines')
+    return owner
 
 def java_tool_options(temp,home):
     values={'java.io.tmpdir':str(temp),'user.home':str(home)}
@@ -140,9 +179,31 @@ def bounded_process(argv,*,cwd,env,stdout,stderr,check,timeout=240,log_limit=CHI
     return record
 
 
+def compile_frozen_core(root,bindings,verify,run,javac,common,cp,core,arrays_module):
+    # The original selected core130 includes module-info.java with
+    # 'requires jdk.m3.arrays'. Compile the real first-party JPMS owner
+    # in bounded scratch before touching the original 130-file javac stage.
+    arrays_src=root/'m3/arrays/src/main/java'
+    arrays_info=arrays_src/'module-info.java'
+    arrays_files=sorted(arrays_src.rglob('*.java'))
+    if not arrays_info.is_file() or not arrays_files or arrays_info not in arrays_files:
+        raise ValueError('original jdk.m3.arrays module source missing')
+    run('strict-original-arrays-module',[javac,*common,'-d',arrays_module,*arrays_files])
+    # Add only the four exact SHA-pinned original helpers required by the
+    # selected core130; do not expand the historical packet or use a
+    # wildcard Java sourcepath that could import unreviewed code.
+    helpers=verify.required_core_helpers(root,bindings['coreJavaPaths'])
+    run('strict-selected-core130',[javac,*common,'--module-path',arrays_module,
+         '-cp',cp,'-d',core,*[root/path for path in bindings['coreJavaPaths']],*helpers])
+
+
 def main():
-    spec=importlib.util.spec_from_file_location('minmax_verify',BASE/'verify.py');verify=importlib.util.module_from_spec(spec);spec.loader.exec_module(verify)
-    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,required=True);parser.add_argument('--out',type=Path,required=True);parser.add_argument('--job',choices=['java','jni','receiving'],required=True);args=parser.parse_args();root,out=require_disjoint(args.root,args.out)
+    def load(name,path):
+        spec=importlib.util.spec_from_file_location(name,path);loaded=importlib.util.module_from_spec(spec);spec.loader.exec_module(loaded);return loaded
+    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,required=True);parser.add_argument('--out',type=Path,required=True);parser.add_argument('--job',choices=['java','jni','receiving'],required=True);parser.add_argument('--historical',type=Path);args=parser.parse_args();root,out=require_disjoint(args.root,args.out)
+    live=load('minmax_verify',BASE/'verify.py');packet,verify=root,live
+    if args.historical:
+        packet=historical_packet(args.historical,root,out);verify=load('minmax_historical_verify',packet/BASE.relative_to(root)/'verify.py')
     existing=out
     while not existing.exists():existing=existing.parent
     if shutil.disk_usage(existing).free<RESERVE+OUTPUT_CAP:raise RuntimeError('8GiB reserve/headroom before output')
@@ -156,7 +217,7 @@ def main():
             buf=ctypes.create_unicode_buffer(32768);assert ctypes.windll.kernel32.GetTempPathW(len(buf),buf)
             assert Path(buf.value).resolve()==temp.resolve(),'native temp routing'
         return OUTPUT_CAP-used
-    gate();bindings=verify.verify(root);module=root/bindings['modulePath'];recipe=root/bindings['recipePath'];qual=root/bindings['qualificationPath'];m2=out/'m2';java=Path(os.environ['JAVA_HOME'])/'bin';mvn=shutil.which('mvn.cmd' if os.name=='nt' else 'mvn');assert mvn
+    gate();bindings=verify.verify(packet);module=root/bindings['modulePath'];recipe=root/bindings['recipePath'];qual=packet/bindings['qualificationPath'];owner=current_owner(root,packet,bindings) if args.historical else root/bindings['ownerPath'];m2=out/'m2';java=Path(os.environ['JAVA_HOME'])/'bin';mvn=shutil.which('mvn.cmd' if os.name=='nt' else 'mvn');assert mvn
     records=[]
     def run(label,argv,timeout=240):
         stdout=out/(label+'.stdout');stderr=out/(label+'.stderr')
@@ -170,6 +231,7 @@ def main():
     def maven(label,pom,options):
         return run(label,[mvn,'-q','-f',pom,'-Dmaven.repo.local='+str(m2),*options])
     if args.job=='receiving':
+        if args.historical and (recipe/CURRENT_TEMPLATE).read_bytes()!=owner.read_bytes():raise ValueError('receiving template is not the current owner')
         maven('receiving-original-two-tests',recipe/'pom.xml',['-Dm3.recipe.output='+str(out/'receiving-target'),'test'])
         reports=list((out/'receiving-target/surefire-reports').glob('TEST-*.xml'));assert reports
         import xml.etree.ElementTree as ET
@@ -181,28 +243,26 @@ def main():
         for group,artifact,version in coordinates:
             maven('dependency-'+artifact,module/'pom.xml',['org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get','-Dartifact='+group+':'+artifact+':'+version,'-Dtransitive=false'])
             jars.append(m2/group.replace('.','/')/artifact/version/(artifact+'-'+version+'.jar'))
-        verify.verify(root,jars[0]);core=out/'core130-classes';core.mkdir();proof=out/'proof-classes';proof.mkdir();cp=os.pathsep.join(map(str,jars))
+        verify.verify(packet,jars[0]);core=out/('current-core-classes' if args.historical else 'core130-classes');core.mkdir();proof=out/'proof-classes';proof.mkdir();cp=os.pathsep.join(map(str,jars))
         javac=java/('javac.exe' if os.name=='nt' else 'javac');jvm=java/('java.exe' if os.name=='nt' else 'java')
         common=['-J-Xmx256m','-J-XX:ActiveProcessorCount=2','-J-XX:-UsePerfData','-J-Duser.home='+str(home),'-J-Djava.io.tmpdir='+str(temp),'--release','21','-g','-proc:none','-Xlint:all,-module','-Werror']
-        # The original selected core130 includes module-info.java with
-        # 'requires jdk.m3.arrays'. Compile the real first-party JPMS owner
-        # in bounded scratch before touching the original 130-file javac stage.
-        arrays_src=root/'m3/arrays/src/main/java'
-        arrays_info=arrays_src/'module-info.java'
-        arrays_files=sorted(arrays_src.rglob('*.java'))
-        if not arrays_info.is_file() or not arrays_files or arrays_info not in arrays_files:
-            raise ValueError('original jdk.m3.arrays module source missing')
         arrays_module=out/'arrays-module-classes';arrays_module.mkdir()
-        run('strict-original-arrays-module',[javac,*common,'-d',arrays_module,*arrays_files])
-        # Add only the four exact SHA-pinned original helpers required by the
-        # selected core130; do not expand the historical packet or use a
-        # wildcard Java sourcepath that could import unreviewed code.
-        helpers=verify.required_core_helpers(root,bindings['coreJavaPaths'])
-        run('strict-selected-core130',[javac,*common,'--module-path',arrays_module,
-             '-cp',cp,'-d',core,*[root/path for path in bindings['coreJavaPaths']],*helpers])
+        if args.historical:
+            # Today's owner reaches its JDK module classes through the real source tree. The link leaves the module
+            # descriptor out, because a stock JDK 21 has no java.base that exports to jdk.m3.collections.
+            closure=out/'current-core-sources';closure.mkdir();(closure/'jdk').symlink_to(root/CURRENT_SOURCES/'jdk',target_is_directory=True)
+            run('strict-current-core-closure',[javac,*common,'-implicit:class','-sourcepath',closure,'-d',core,*[closure/'jdk/m3/collections'/(name+'.java') for name in CURRENT_CORE]])
+            fixtures=out/'current-fixtures';fixtures.mkdir()
+            for path in sorted(qual.glob('GuavaMinMax*Proof.java')):
+                data=path.read_bytes()
+                if path.name=='GuavaMinMaxMaskProjectionProof.java':
+                    data=replace_exact(data,b'com.m3.collections.M3IndexMaskCompactor',b'jdk.m3.collections.IndexMaskCompactor',1);data=replace_exact(data,b'M3IndexMaskCompactor',b'IndexMaskCompactor',8)
+                (fixtures/path.name).write_bytes(data)
+            qual=fixtures
+        else:compile_frozen_core(root,bindings,verify,run,javac,common,cp,core,arrays_module)
         fixtureNames=['GuavaMinMaxProtocolProof','GuavaMinMaxOrderingHookProof','GuavaMinMaxPublicSurfaceProof','GuavaMinMaxResourceProfileProof']
-        sources=[root/bindings['ownerPath']]+[qual/(name+'.java') for name in fixtureNames]+[qual/'GuavaMinMaxGenericCompileProof.java',qual/'GuavaMinMaxMaskProjectionProof.java']
-        mirror=out/'generic-mirror';mirror.mkdir();original=(qual/'GuavaMinMaxGenericCompileProof.java').read_text(encoding='utf-8');nominal=original.replace('MinMaxPriorityQueue','M3MinMaxPriorityQueue').replace('com.google.common.collect.M3MinMaxPriorityQueue','jdk.m3.collections.guava.M3MinMaxPriorityQueue');(mirror/'GuavaMinMaxGenericCompileProof.java').write_text(nominal,encoding='utf-8',newline='\n')
+        sources=[owner]+[qual/(name+'.java') for name in fixtureNames]+[qual/'GuavaMinMaxGenericCompileProof.java',qual/'GuavaMinMaxMaskProjectionProof.java']
+        mirror=out/'generic-mirror';mirror.mkdir();original=(qual/'GuavaMinMaxGenericCompileProof.java').read_text(encoding='utf-8');nominal=original.replace('MinMaxPriorityQueue','M3MinMaxPriorityQueue').replace('com.google.common.collect.M3MinMaxPriorityQueue',OWNED);(mirror/'GuavaMinMaxGenericCompileProof.java').write_text(nominal,encoding='utf-8',newline='\n')
         run('strict-owner-and-frozen-fixtures',[javac,*common,'-cp',str(core)+os.pathsep+str(arrays_module)+os.pathsep+cp,'-d',proof,*sources])
         run('strict-owned-generic-mirror',[javac,*common,'-cp',str(proof)+os.pathsep+str(core)+os.pathsep+str(arrays_module)+os.pathsep+cp,'-d',out,mirror/'GuavaMinMaxGenericCompileProof.java'])
         runtime=os.pathsep.join(map(str,[proof,core,arrays_module,jars[0]]));results={}
@@ -213,7 +273,7 @@ def main():
             output=run(label,[jvm,*options,'-cp',runtime,name,owner,*([backend] if backend else [])]);lines=output.read_text(encoding='utf-8').splitlines();return json.loads(lines[-1])
         if args.job=='java':
             for name in fixtureNames:
-                provider=execute('provider-'+name,name,'com.google.common.collect.MinMaxPriorityQueue');owned=execute('owned-'+name,name,'jdk.m3.collections.guava.M3MinMaxPriorityQueue')
+                provider=execute('provider-'+name,name,PROVIDER);owned=execute('owned-'+name,name,OWNED)
                 if name=='GuavaMinMaxProtocolProof':
                     expected={row['name']:row for row in provider['partitions']};actual={row['name']:row for row in owned['partitions']}
                     for key in ['MANDATORY_LAW','REQUIRED_CONCRETE']:assert expected[key]==actual[key]
@@ -222,20 +282,22 @@ def main():
                 else:assert provider==owned
                 results[name]={'provider':provider,'owned':owned}
             coreJar=out/'selected-exact-core.jar'
-            for row in bindings['coreLicensePins']:assert verify.sha(root/row['repoPath'])==row['sha256'] and (root/row['repoPath']).stat().st_size==row['bytes']
+            notice='m3/collections/NOTICE';legal={row['repoPath']:root/(CURRENT_NOTICE if args.historical and row['repoPath']==notice else row['repoPath']) for row in bindings['coreLicensePins']}
+            for row in bindings['coreLicensePins']:assert verify.sha(legal[row['repoPath']])==row['sha256'] and legal[row['repoPath']].stat().st_size==row['bytes']
             with zipfile.ZipFile(coreJar,'w',compression=zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(core.rglob('*.class')):archive.write(path,path.relative_to(core).as_posix())
-                archive.write(root/'m3/collections/LICENSE','META-INF/LICENSE');archive.write(root/'m3/collections/NOTICE','META-INF/NOTICE')
+                archive.write(legal['m3/collections/LICENSE'],'META-INF/LICENSE');archive.write(legal[notice],'META-INF/NOTICE')
             maven('install-temporary-selected-core-only',module/'pom.xml',['org.apache.maven.plugins:maven-install-plugin:3.1.1:install-file','-Dfile='+str(coreJar),'-DgroupId=com.m3','-DartifactId=m3-collections','-Dversion=0.1.0-SNAPSHOT','-Dpackaging=jar','-DgeneratePom=true'])
             maven('standalone-owned-module-package',module/'pom.xml',['-Dm3.module.output='+str(out/'module-target'),'-DskipTests','package'])
-            jar=out/'module-target/m3-owned-guava-minmax-priority-queue-0.1.0-SNAPSHOT.jar';moduleResult=verify.verify_module(jar,module/'pom.xml')
+            jar=out/'module-target/m3-owned-guava-minmax-priority-queue-0.1.0-SNAPSHOT.jar';moduleResult=live.verify_module(jar,module/'pom.xml')
             result={'status':'PASS','job':'java','results':results,'module':moduleResult,'fullCoreRootMavenInvoked':False,'temporaryCoreArtifactPublished':False}
         else:
             native=out/'native';native.mkdir();gcc=shutil.which('gcc');assert gcc
             library=native/('m3_collections_mask.dll' if os.name=='nt' else 'libm3_collections_mask.so');platform='win32' if os.name=='nt' else 'linux'
-            run('build-current-selected-mask-kernel',[gcc,'-std=c17','-O2','-Wall','-Wextra','-Werror','-shared',*([] if os.name=='nt' else ['-fPIC']),'-I'+str(Path(os.environ['JAVA_HOME'])/'include'),'-I'+str(Path(os.environ['JAVA_HOME'])/'include'/platform),root/bindings['nativePath'],'-o',library])
-            name='GuavaMinMaxMaskProjectionProof';provider=execute('projection-provider-java',name,'com.google.common.collect.MinMaxPriorityQueue','java');owned=execute('projection-owned-java',name,'jdk.m3.collections.guava.M3MinMaxPriorityQueue','java');jni=execute('projection-owned-native-required',name,'jdk.m3.collections.guava.M3MinMaxPriorityQueue','native',native);assert provider==owned==jni
+            run('build-current-selected-mask-kernel',[gcc,'-std=c17','-O2','-Wall','-Wextra','-Werror','-shared',*([] if os.name=='nt' else ['-fPIC']),'-I'+str(Path(os.environ['JAVA_HOME'])/'include'),'-I'+str(Path(os.environ['JAVA_HOME'])/'include'/platform),root/(CURRENT_NATIVE if args.historical else bindings['nativePath']),'-o',library])
+            name='GuavaMinMaxMaskProjectionProof';provider=execute('projection-provider-java',name,PROVIDER,'java');owned=execute('projection-owned-java',name,OWNED,'java');jni=execute('projection-owned-native-required',name,OWNED,'native',native);assert provider==owned==jni
             result={'status':'PASS','job':'jni','provider':provider,'ownedJava':owned,'ownedNativeRequired':jni,'nativeQueueCRUDClaim':False}
+    if args.historical:historical_packet(args.historical,root,out);verify.verify(packet);result['qualified']={'owner':CURRENT_OWNER,'historicalCommit':HISTORICAL_COMMIT}
     result['commands']=records;encoded=(json.dumps(result,indent=2)+'\n').encode('utf-8')
     if len(encoded)>gate():raise RuntimeError('result exceeds remaining output budget')
     (out/'result.json').write_bytes(encoded);gate();print(json.dumps(result,sort_keys=True))

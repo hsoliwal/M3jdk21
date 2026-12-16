@@ -34,12 +34,12 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/m3-linked-index-proof
           javac --release 21 -Xlint:all -Werror -d /tmp/m3-linked-index-proof \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotArrays.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotSpliterators.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotArrays.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotSpliterators.java \
             src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LinkedList.java \
-            test/jdk/jdk/m3/collections/M3LinkedIndexSplitContract.java
+            test/jdk/jdk/m3/collections/LinkedIndexSplitContract.java
           java -ea -cp /tmp/m3-linked-index-proof \
-            jdk.m3.collections.M3LinkedIndexSplitContract
+            jdk.m3.collections.LinkedIndexSplitContract
 
   owning-maven:
     runs-on: ubuntu-latest
@@ -53,6 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=M3LinkedIndexSplitTest \
+            -Dtest=LinkedIndexSplitTest \
             -Dsurefire.failIfNoSpecifiedTests=false test
