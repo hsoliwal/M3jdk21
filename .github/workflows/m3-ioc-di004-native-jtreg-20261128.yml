@@ -33,7 +33,7 @@ jobs:
           source='src/jdk.m3.paradigm/share/classes/jdk/internal/m3/paradigm/context/IContainer.java'
           first='test/jdk/jdk/internal/m3/paradigm/context/IContainerQualifiedDefaultTest.java'
           second='test/jdk/jdk/internal/m3/paradigm/context/IContainerQualifiedChildTest.java'
-          [[ "$(git hash-object "$source")" == 'd57c9a881d4619f69c37bd9d262f520648414937' ]] || {
+          [[ "$(git hash-object "$source")" == 'afbbaea3de592dd886da00239c9ce1fb8dd7f1d9' ]] || {
             echo 'DI004 ERROR: qualified-child product source differs from merged Synexia recipe' >&2
             exit 1
           }

@@ -73,7 +73,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "catalog_owner_packages_source_successor_20261216":
+        if packet["source_set_successor_current"] == "elias_fano_terminal_source_successor_20261216":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -716,8 +716,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2228, len(rows))
-        self.assertEqual(2222, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2229, len(rows))
+        self.assertEqual(2223, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -734,7 +734,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(27, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(28, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -758,11 +758,11 @@ class SourceAuditTest(unittest.TestCase):
             main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java",
             "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
             "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
-            self.CATALOG_SELF_TEST}
+            self.CATALOG_SELF_TEST, self.ELIAS_FANO_LIST}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
-            tests + "providers/EclipseFactoryLookupTest.java"}
+            tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
@@ -973,17 +973,47 @@ class SourceAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
+    ELIAS_FANO_LIST = "m3/collections/src/main/java/jdk/m3/collections/packed/EliasFanoLongList.java"
+    ELIAS_FANO_TEST = "m3/collections/src/test/java/jdk/m3/collections/packed/EliasFanoTerminalValueTest.java"
+
+    def rows_before_elias_terminal(self):
+        """The current rows before the Elias-Fano list reads its last value directly."""
+        before = "9a51c676901a858adb594ab1fd2504ea196744501501b512313da1d34fa49be9"
+        rows = self.audit.current_rows()
+        self.assertEqual(self.ELIAS_FANO_TEST, rows[-1][0])
+        return [(path, before if path == self.ELIAS_FANO_LIST else digest) for path, digest in rows[:-1]]
+
+    def test_elias_terminal_successor_refines_one_source_and_adds_its_test(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_elias_terminal()
+        source = (self.ELIAS_FANO_LIST, "92fa813341c9ce793e2baa2a969ddc378ceb5eaac2dcb0a0eea0d5cfe9f9ebf8")
+        test = (self.ELIAS_FANO_TEST, "91b110c61934fb33de107c95686663c3e263db9e1c856a56bba6a36cfa838372")
+        apply = audit.verifier.include_elias_fano_terminal_source_successor_20261216
+        self.assertEqual(2228, len(previous))
+        self.assertEqual([source, test], [row for row in current if row not in previous])
+        self.assertEqual(current, apply(previous))
+        for path, digest in (source, test):
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._ELIAS_TERMINAL_20261216_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
     CATALOG_SELF_TEST = "m3/collections/src/test/java/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java"
 
     def rows_before_catalog_owners(self):
         """The current rows with the digest the catalogue self-test had before its own step."""
         before = "a5609e4e2481ba702bcf80a78d45b0ee0aa5857a824ee8596eaac13de5672132"
         return [(path, before if path == self.CATALOG_SELF_TEST else digest)
-                for path, digest in self.audit.current_rows()]
+                for path, digest in self.rows_before_elias_terminal()]
 
     def test_catalog_owner_successor_refines_one_test_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_elias_terminal()
         previous = self.rows_before_catalog_owners()
         digest = "0721324aba37b55d140042b8a7a682c577eefe750eed677d10b7a8c2a63d5eb6"
         apply = audit.verifier.include_catalog_owner_packages_source_successor_20261216
@@ -1031,6 +1061,8 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "state_histogram_stride_source_successor_20261214"),
             (None, "source_set_successor_current", "bitmap_external_bits_source_successor_20261216"),
             (None, "source_set_successor_current", "factory_lookup_source_successor_20261216"),
+            (None, "source_set_successor_current", "catalog_owner_packages_source_successor_20261216"),
+            ("elias_fano_terminal_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("catalog_owner_packages_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("factory_lookup_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("fenwick_lowbit_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),

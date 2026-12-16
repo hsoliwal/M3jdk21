@@ -518,7 +518,11 @@ final class StringUTF16 {
             int cp1 = (int)getChar(value, k1);
             int cp2 = (int)getChar(other, k2);
 
-            if (cp1 == cp2 || compareCodePointCI(cp1, cp2) == 0) {
+            // Equal high surrogates can start a pair in only one region.
+            // Decode both bounded code points before advancing either region.
+            if ((cp1 == cp2 || compareCodePointCI(cp1, cp2) == 0)
+                    && !Character.isHighSurrogate((char) cp1)
+                    && !Character.isHighSurrogate((char) cp2)) {
                 continue;
             }
 
