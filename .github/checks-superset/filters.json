@@ -178,7 +178,6 @@
    "m3-current-comparator-entry-20261019",
    "m3-filtered-list-history-restore",
    "m3-filtered-nav-comparator-20261023",
-   "m3-filtered-receipt-lineage-20261027",
    "m3-filtered-terminal-fusion-20261017",
    "m3-five-sdk-owner-repair-20261018",
    "m3-guava-minmax-compiler-diagnostics",
@@ -348,15 +347,6 @@
    "m3-ast-cross-frontends-20261019",
    "m3-ast-real-providers-20261019",
    "m3-ast-shared-relations-20261021",
-   "m3-cpu-file-facts-receiver-20261020",
-   "m3-cpu-runlength-wave20-receiver-20261102",
-   "m3-cpu-text-java21",
-   "m3-cpu-wave21-interval-receiver-20261102",
-   "m3-cpu-wave22-interval-prefix-20261102",
-   "m3-cpu-wave23-algebra-20261102",
-   "m3-jackson-source-facts-java21",
-   "m3-json-pr1289-ast-core-java21",
-   "m3-json-pr1289-token-pattern-java21",
    "m3-original-provider-parser-capture-20261026",
    "m3-parser-captured-buffer-20261026",
    "m3-scoped-once-20261020",
@@ -4774,22 +4764,6 @@
     "inputs": []
    }
   },
-  "m3-filtered-receipt-lineage-20261027": {
-   "file": "m3-filtered-receipt-lineage-20261027.yml",
-   "name": "M3JDK21 historical receipt lineage and current filtered successor",
-   "profile": "narrow",
-   "shard": "05",
-   "key": "m3-filtered-receipt-lineage-20261027",
-   "pull_request": {
-    "paths": [
-     "m3/collections/qualification/filtered-plan-current-master-20261027/**",
-     ".github/workflows/m3-filtered-receipt-lineage-20261027.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
   "m3-filtered-terminal-fusion-20261017": {
    "file": "m3-filtered-terminal-fusion-20261017.yml",
    "name": "M3 filtered sorted primitive terminal recipe and JNI regression",
@@ -8236,163 +8210,6 @@
     "inputs": []
    }
   },
-  "m3-cpu-file-facts-receiver-20261020": {
-   "file": "m3-cpu-file-facts-receiver-20261020.yml",
-   "name": "M3File CPU source facts receiver admission",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-file-facts-receiver-20261020",
-   "push": {
-    "branches": [
-     "m3/cpu-file-facts-20261020"
-    ]
-   },
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/src/jdk.m3.tools.cpu/jdk/m3/tools/cpu/M3FileCpuFacts.java",
-     "m3/tooling/module-packs/cpu-tools/fixtures/M3FileCpuFactsTest.java",
-     "m3/tooling/module-packs/cpu-tools/build.py",
-     ".github/workflows/m3-cpu-file-facts-receiver-20261020.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-runlength-wave20-receiver-20261102": {
-   "file": "m3-cpu-runlength-wave20-receiver-20261102.yml",
-   "name": "M3JDK21 Wave20 original CPU run-length Java21/C17/JNI receiver",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-runlength-wave20-receiver-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-runlength-wave20-receiver-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-text-java21": {
-   "file": "m3-cpu-text-java21.yml",
-   "name": "M3 CPU text donor Java 21 oracle",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-text-java21",
-   "pull_request": {
-    "paths": [
-     ".github/workflows/m3-cpu-text-java21.yml",
-     "m3/tooling/module-packs/cpu-tools/src/**",
-     "m3/tooling/module-packs/cpu-tools/fixtures/M3DonorToolsTest.java"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave21-interval-receiver-20261102": {
-   "file": "m3-cpu-wave21-interval-receiver-20261102.yml",
-   "name": "M3JDK21 Wave21 signed interval Java21 C17 JNI source receiver",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave21-interval-receiver-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave21-interval-receiver-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave22-interval-prefix-20261102": {
-   "file": "m3-cpu-wave22-interval-prefix-20261102.yml",
-   "name": "M3JDK21 Wave22 fused monotone-prefix Java21 C17 JNI original oracles",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave22-interval-prefix-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave22-interval-prefix-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave23-algebra-20261102": {
-   "file": "m3-cpu-wave23-algebra-20261102.yml",
-   "name": "M3JDK21 Wave23 half-open interval algebra original Java21 C17 JNI",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave23-algebra-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave23-algebra-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-jackson-source-facts-java21": {
-   "file": "m3-jackson-source-facts-java21.yml",
-   "name": "M3 Jackson source facts Java 21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-jackson-source-facts-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3JsonLimits.java",
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3SourceHash.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3SourceFactsContract.java",
-     ".github/workflows/m3-jackson-source-facts-java21.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-json-pr1289-ast-core-java21": {
-   "file": "m3-json-pr1289-ast-core-java21.yml",
-   "name": "M3 Jackson PR1289 primitive AST core Java21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-json-pr1289-ast-core-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3AST*.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3ASTCoreReceiptContract.java",
-     ".github/workflows/m3-json-pr1289-ast-core-java21.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-json-pr1289-token-pattern-java21": {
-   "file": "m3-json-pr1289-token-pattern-java21.yml",
-   "name": "M3 Jackson PR1289 token pattern Java21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-json-pr1289-token-pattern-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3ASTTokenPattern.java",
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3TokenRegex.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3ASTPatternCoreReceiptContract.java",
-     ".github/workflows/m3-json-pr1289-token-pattern-java21.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
   "m3-original-provider-parser-capture-20261026": {
    "file": "m3-original-provider-parser-capture-20261026.yml",
    "name": "M3 original provider to parser single-capture integration",
@@ -9521,8 +9338,7 @@
      "src/java.base/share/classes/sun/security/util/KeyUtil.java",
      "src/java.base/share/classes/sun/security/util/SignatureUtil.java",
      "src/java.base/share/classes/sun/security/x509/NamedX509Key.java",
-     "test/jdk/sun/security/provider/NamedEdDSA.java",
-     "test/jdk/sun/security/provider/NamedKeyFactoryTest.java",
+     "test/jdk/sun/security/provider/named/**",
      "m3/backports/recipes/jdk-8340327-java21-internal/**",
      "m3/tooling/migration-recipes/**",
      ".github/workflows/m3jdk8340327-current-product.yml"

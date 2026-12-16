@@ -104,13 +104,12 @@ jobs:
             /.github/workflows/m3-joined-range-directory.yml
             /m3/tooling/joined-range-directory/
             /m3/core/
-            /src/java.base/share/classes/jdk/m3/text/
             /m3/build.sh
             /m3/lexicon/english-demo.txt
-            /m3/lexicon/m3-number-target-map.tsv
-            /m3/lexicon/m3-precompute-field-map.tsv
-            /m3/lexicon/m3-source-manifest.tsv
-            /m3/lexicon/m3-word-source-revisions.tsv
+            /m3/lexicon/*-number-target-map.tsv
+            /m3/lexicon/*-precompute-field-map.tsv
+            /m3/lexicon/*-source-manifest.tsv
+            /m3/lexicon/*-word-source-revisions.tsv
       - name: Qualify pinned historical recipe and original core contracts
         shell: bash
         env:
@@ -432,10 +431,10 @@ jobs:
                   external+=sorted((sdk/"target/surefire-reports").glob("TEST-*.xml"))
                   external+=sorted((sdk/"target/surefire-reports").glob("*.txt"))
                   external+=[sdk/"target/authoring-sdk-receipt.json",sdk/"target/authoring-recipe-test-counters.json",qualifier.parent/"source-binding.json"]
-                  external+=[sdk/"target/emitted/forward/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java"]
+                  external+=[sdk/"target/emitted/forward/m3/core/src/com/m3/text/JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/com/m3/text/JoinedM3StringPiece.java"]
                   runtime=root/"joined-range-runtime"
                   external+=sorted(runtime.glob("*.log"))+sorted(runtime.glob("*.json"))+sorted(runtime.glob("*.jsonl"))
-                  aliases={sdk/"target/emitted/forward/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java":"emitted-forward-JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java":"emitted-inverse-JoinedM3StringPiece.java"}
+                  aliases={sdk/"target/emitted/forward/m3/core/src/com/m3/text/JoinedM3StringPiece.java":"emitted-forward-JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/com/m3/text/JoinedM3StringPiece.java":"emitted-inverse-JoinedM3StringPiece.java"}
                   selected=present+[p for p in external if p.is_file()]
                   if any(not p.is_file() or any(q.is_symlink() for q in [p,*p.parents]) for p in selected):raise RuntimeError("closed artifact source fence")
                   by_name={}

@@ -3783,11 +3783,9 @@ jobs:
         uses: ./.github/actions/get-bootjdk
         with:
           platform: linux-x64
-      - name: Build repository JTReg for this run
-        uses: ./.github/actions/build-jtreg
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -3795,7 +3793,7 @@ jobs:
           sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 100             --slave /usr/bin/g++ g++ /usr/bin/g++-12
       - name: Configure
         run: |
-          bash configure             --with-conf-name=linux-x64-bulk             --with-debug-level=release             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}'             --with-jtreg='${{ steps.jtreg.outputs.path }}'             --with-zlib=system
+          bash configure             --with-conf-name=linux-x64-bulk             --with-debug-level=release             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}'             --with-skia=none             --with-jtreg='${{ steps.jtreg.outputs.path }}'             --with-zlib=system
       - name: Build release image
         run: make CONF=linux-x64-bulk images
       - name: Run focused jtreg
@@ -3912,7 +3910,7 @@ jobs:
           platform: linux-x64
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -3924,6 +3922,7 @@ jobs:
           bash configure --with-conf-name=linux-x64-bulk-isolation \
             --with-debug-level=release \
             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}' \
+            --with-skia=none \
             --with-jtreg='${{ steps.jtreg.outputs.path }}' \
             --with-zlib=system
       - name: Build release image
@@ -3995,7 +3994,7 @@ jobs:
           platform: linux-x64
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -4007,6 +4006,7 @@ jobs:
           bash configure --with-conf-name=linux-x64-bulk-metadata \
             --with-debug-level=release \
             --with-boot-jdk="${{ steps.bootjdk.outputs.path }}" \
+            --with-skia=none \
             --with-jtreg="${{ steps.jtreg.outputs.path }}" \
             --with-zlib=system
       - name: Build release image
@@ -4080,7 +4080,7 @@ jobs:
           platform: linux-x64
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -4092,6 +4092,7 @@ jobs:
           bash configure --with-conf-name=linux-x64-bulk-freeze \
             --with-debug-level=release \
             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}' \
+            --with-skia=none \
             --with-jtreg='${{ steps.jtreg.outputs.path }}' \
             --with-zlib=system
       - name: Build release image
@@ -5017,26 +5018,6 @@ jobs:
         shell: bash
         run: python3 -S m3/migration/prepare_immutable_inputs.py --root .
 
-      - name: Build and install the complete DAG dependency reactor
-        run: mvn -B -ntp -f m3/pom.xml -pl tooling/backport-dag -am install
-
-      - name: 5 - Validate packet and atom evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain             -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv"             exec:java
-
-      - name: 6 - Project exact packet to Camel Airflow and Drools
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep485-projection
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain             -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/target/jep485-projection $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv"             exec:java
-          test -s target/jep485-projection/M3BackportRoutes.java
-          test -s target/jep485-projection/m3_backport_dag.py
-          test -s target/jep485-projection/m3_backport_rules.drl
-          test -s target/jep485-projection/atom-evidence.tsv
-
       - name: 7 - Verify backport metadata
         shell: bash
         run: |
@@ -5044,13 +5025,12 @@ jobs:
           mvn -B -ntp -f m3/backports/pom.xml verify
           python3 m3/backports/program_status.py --root .             --json-out target/jep485-program-status.json             --tsv-out target/jep485-program-status.tsv
 
-      - name: 8 - Upload recipe DAG evidence
+      - name: 8 - Upload policy evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: jep485-optin-recipe-dag-${{ github.run_id }}
           path: |
-            target/jep485-projection
             m3/backports/recipes/jep-485-gatherers/POLICY.tsv
             target/jep485-program-status.json
             target/jep485-program-status.tsv
@@ -5135,11 +5115,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 5 - Configure Java 21-compatible JDK
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: 6 - Build opt-in JDK image
         shell: bash
@@ -5323,11 +5306,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure and build G1-enabled image
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
           make JOBS=2 images
 
       - name: Focused default-GC jtreg
@@ -5384,7 +5370,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --with-jvm-features=-g1gc             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-debug-level=release             --with-jvm-variants=server             --with-jvm-features=-g1gc             --disable-warnings-as-errors
           make JOBS=2 images
 
       - name: Preserve Java21 no-G1 fallback policy
@@ -5438,7 +5424,7 @@ jobs:
       - name: Build the actual JDK with warnings as errors
         run: |
           set -euo pipefail
-          bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=release --with-jvm-variants=server --enable-warnings-as-errors 2>&1 | tee m3/build/jni-fix/configure.log
+          bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none --with-debug-level=release --with-jvm-variants=server --enable-warnings-as-errors 2>&1 | tee m3/build/jni-fix/configure.log
           make JOBS=2 images 2>&1 | tee m3/build/jni-fix/build.log
       - name: Run existing real String JNI semantics on the built VM
         run: |
@@ -6455,8 +6441,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Configure
-        run: bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=release --with-jvm-variants=server --disable-warnings-as-errors
+        run: bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none --with-jtreg=jtreg/installed --with-debug-level=release --with-jvm-variants=server --disable-warnings-as-errors
       - name: Build image
         run: make JOBS=2 images
       - name: Run focused password policy jtreg

@@ -273,6 +273,7 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -306,9 +307,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -316,9 +318,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build jdk.javadoc module and launcher
@@ -352,9 +355,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -362,9 +366,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with serviceability backport
@@ -404,9 +409,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -414,9 +420,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with KeyStore Instant API
@@ -456,9 +463,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -466,9 +474,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with open-FD diagnostics
@@ -506,6 +515,7 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors

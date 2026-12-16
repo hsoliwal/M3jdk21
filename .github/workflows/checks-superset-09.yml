@@ -1255,7 +1255,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install complete X11 build headers and required jtreg 7.3.1
+      - name: Install complete X11 build headers
         shell: bash
         run: |
           set -euo pipefail
@@ -1264,30 +1264,14 @@ jobs:
             build-essential autoconf zip unzip curl \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
-          # Ubuntu 24.04 apt jtreg is 5.1. OpenJDK configure demands >=7.2.
-          # Fetch a named 7.3.1+1 distribution and check the published digest.
-          mkdir -p "$RUNNER_TEMP/jtreg-dist"
-          curl -fsSL --retry 3 \
-            'https://builds.shipilev.net/jtreg/jtreg-7.3.1+1.zip' \
-            -o "$RUNNER_TEMP/jtreg-dist/jtreg-7.3.1+1.zip"
-          curl -fsSL --retry 3 \
-            'https://builds.shipilev.net/jtreg/SHA1SUMS' \
-            -o "$RUNNER_TEMP/jtreg-dist/SHA1SUMS"
-          # The upstream manifest may also contain a SHA1SUMS self-entry.
-          # Verify exactly one named archive record, not unrelated manifest rows.
-          archive_receipt=$(grep -E \
-            '^[[:xdigit:]]{40} [ *]jtreg-7[.]3[.]1[+]1[.]zip$' \
-            "$RUNNER_TEMP/jtreg-dist/SHA1SUMS")
-          test "$(printf '%s\n' "$archive_receipt" | wc -l)" -eq 1
-          ( cd "$RUNNER_TEMP/jtreg-dist" && printf '%s\n' "$archive_receipt" | sha1sum -c - )
-          unzip -q "$RUNNER_TEMP/jtreg-dist/jtreg-7.3.1+1.zip" -d "$RUNNER_TEMP/jtreg-unpacked"
-          mapfile -t jtreg_jars < <(find "$RUNNER_TEMP/jtreg-unpacked" \
-            -type f -path '*/lib/jtreg.jar' | sort)
-          if [[ "${#jtreg_jars[@]}" -ne 1 ]]; then
-            echo "REFUSAL expected one jtreg.jar, found ${#jtreg_jars[@]}" >&2
-            exit 1
-          fi
-          JT_HOME=$(dirname "$(dirname "${jtreg_jars[0]}")")
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+        id: jtreg
+      - name: Let configure find the installed jtreg
+        shell: bash
+        run: |
+          set -euo pipefail
+          JT_HOME="$GITHUB_WORKSPACE/${{ steps.jtreg.outputs.path }}"
           echo "JT_HOME=$JT_HOME" >> "$GITHUB_ENV"
           "$JAVA_HOME/bin/java" -jar "$JT_HOME/lib/jtreg.jar" -version
           java -version
@@ -1299,6 +1283,7 @@ jobs:
         run: |
           set -euo pipefail
           export M3_BOOT_JDK="$JAVA_HOME"
+          export M3_SKIA=none
           bash m3/build-openjdk.sh
           mapfile -t images < <(find build -type f -path '*/images/jdk/bin/java' -print | sort)
           if [[ "${#images[@]}" -ne 1 ]]; then
@@ -1727,14 +1712,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Verify source receipt and selected contracts
-        shell: bash
+      - name: Build the arrays module the collections build needs
+        run: mvn -B -ntp -f m3/arrays/pom.xml -Dmaven.test.skip=true install
+      - name: Run the filtered view contracts
+        run: >-
+          mvn -B -ntp -f m3/collections/pom.xml
+          -Dtest=FilteredNavigableSetTest,FilteredNavigableSetRangeTest,FilteredNavigableComparatorTest,FilteredSortedIteratorPlanTest,FilteredMasterTreePlanTest,FilteredMasterPredicatePlanLifecycleTest,FilteredViewsTest,ReadOnlyMapDefaultsTest
+          test
+      - name: Run the two filtered view programs
         run: |
-          if [[ "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java)" == "45ad6df3a51e83c67dc70de7c7acd82bec2305d3" ]]; then
-            bash m3/collections/qualification/filtered-plan-current-master-20261027/verify.sh
-          else
-            bash m3/collections/qualification/filtered-navigable-consolidation-20261017/verify.sh
-          fi
+          set -euo pipefail
+          arrays=$(ls m3/arrays/target/*.jar | head -n 1)
+          for program in FilteredNavigableFacadeSelfTest FilteredSortedIteratorPlanSelfTest; do
+            java -ea -cp "m3/collections/target/classes:m3/collections/target/test-classes:$arrays" \
+              "jdk.m3.collections.$program"
+          done
       - name: Explicit hold
         run: echo 'Selected collections receiver proof only; full Maven/JDK/phase promotion remains separate.'
 
