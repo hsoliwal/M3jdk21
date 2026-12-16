@@ -75,6 +75,38 @@ class ResealTest(unittest.TestCase):
         base = self.commit()
         return base, jn.apply_tree(self.root, base, "refs/heads/renamed", "rename")
 
+    def test_frozen_collection_receipts_are_not_rewritten_or_resealed(self):
+        """A historical pin can name old paths and digests on purpose.
+        Preserve exact frozen bytes; still carry the independent live manifest.
+        """
+        frozen = (
+            "m3/collections/qualification/owned-guava-minmax-priority-queue-20261018/source-bindings.json",
+            "m3/collections/qualification/owned-apache-multivalue-20261024/SDK_SOURCE_BINDING_SUCCESSOR_V4.json",
+            "m3/collections/qualification/owned-apache-multivalue-20261024/verify_source_binding_successor_v4.py",
+        )
+        self.assertTrue(all(jn.KEEP_FILES[path][0] == "PIN" for path in frozen))
+        self.assertTrue(all(not jn.in_scope(path, ()) for path in frozen))
+        source_before = "m3/x/src/com/synexia/x/SynexiaFoo.java"
+        source_after = "m3/x/src/jdk/internal/m3/x/M3Foo.java"
+        self.put(source_before, JAVA)
+        original = json.dumps({"path": source_before, **identity(JAVA.encode())}) + "\n"
+        expected = json.dumps({"path": source_after, **identity(JAVA_RENAMED.encode())}) + "\n"
+        live = "m3/x/manifest.json"
+        self.put(live, original)
+        for path in frozen:
+            self.put(path, original)
+        base, renamed = self.renamed()
+        for path in frozen:
+            self.assertEqual(self.show(renamed, path), original, path)
+        result = rs.reseal(self.root, base, renamed)
+        self.assertEqual(result["files"][live], expected.encode())
+        self.assertTrue(all(path not in result["files"] for path in frozen))
+        received = rs.commit(self.root, renamed, "refs/heads/resealed",
+                             "preserve immutable historical pins", result["files"])
+        for path in frozen:
+            self.assertEqual(self.show(received, path), original, path)
+        self.assertEqual(self.show(received, live), expected)
+
     def test_pins_follow_the_renamed_file_through_a_chain_in_dependency_order(self):
         self.put("m3/x/src/com/synexia/x/SynexiaFoo.java", JAVA)
         manifest = "path\tbefore\tafter\nm3/x/src/com/synexia/x/SynexiaFoo.java\tABSENT\t%s\n" % sha256(JAVA)
