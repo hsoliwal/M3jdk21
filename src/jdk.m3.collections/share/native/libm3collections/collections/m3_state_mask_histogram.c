@@ -134,10 +134,16 @@ Java_jdk_internal_m3_collections_sketch_StateMaskHistogram_tallyIndexedNative(
     jbyte state_region[M3_INDEX_HIST_CHUNK];
     jlong cached_page = -1;
     jlong magnitude = stride < 0 ? -(jlong) stride : (jlong) stride;
+    jint batch_limit = M3_INDEX_HIST_CHUNK;
+    /* Avoid copying mostly unused offsets for sparse paths. */
+    const jint min_region_offsets = 8;
+    if (magnitude <= (M3_INDEX_HIST_CHUNK - 1) / (min_region_offsets - 1)) {
+        batch_limit = (jint) (1 + (M3_INDEX_HIST_CHUNK - 1) / magnitude);
+    }
 
     for (jint processed = 0; processed < count;) {
         jint take = count - processed;
-        if (take > M3_INDEX_HIST_CHUNK) take = M3_INDEX_HIST_CHUNK;
+        if (take > batch_limit) take = batch_limit;
         jlong at = (jlong) first + (jlong) processed * (jlong) stride;
         jlong span = 1 + ((jlong) take - 1) * magnitude;
         jlong index_start = stride > 0 ? at : at - span + 1;

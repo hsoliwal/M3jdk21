@@ -723,7 +723,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(23, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(24, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -745,7 +745,8 @@ class SourceAuditTest(unittest.TestCase):
         # Each earlier epoch must still reject all and only its subsequent refinements.
         later_refined = DonationPacketTest.DECEMBER_7_REFINED | {
             main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java",
-            "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java"}
+            "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
+            "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {"m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java"}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
@@ -847,7 +848,9 @@ class SourceAuditTest(unittest.TestCase):
         previous = audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows())
         current = audit.current_rows()
         apply = audit.verifier.include_fenwick_lowbit_source_successor_20261214
-        self.assertEqual(current, apply(previous))
+        final = current
+        current = apply(previous)
+        self.assertEqual(final, audit.verifier.include_state_histogram_stride_source_successor_20261214(current))
         self.assertEqual([path for path, _ in previous], [path for path, _ in current])
         path = "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java"
         old = "8675751a420dd5d7f10e10aa957655915d681cf0e42d21e0695d9b6c5e9787aa"
@@ -860,6 +863,28 @@ class SourceAuditTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             altered = Path(directory) / "tampered.tsv"
             altered.write_bytes(audit.verifier._FENWICK_20261214_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    def test_histogram_successor_preserves_membership_and_refuses_drift(self):
+        audit = self.audit
+        previous = audit.verifier.include_fenwick_lowbit_source_successor_20261214(
+            audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows()))
+        current = audit.current_rows()
+        apply = audit.verifier.include_state_histogram_stride_source_successor_20261214
+        self.assertEqual(current, apply(previous))
+        self.assertEqual([path for path, _ in previous], [path for path, _ in current])
+        path = "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java"
+        old = "039ab590fc9b099df0609a08ebd6b41553bcc0c94ff492cf82acc297ac424f53"
+        new = "ae3ecf4c88d9b01324289d605c07e97396f645df067dd4349014ef15de9911a7"
+        changes = {item: (a, b) for (item, a), (_, b) in zip(previous, current) if a != b}
+        self.assertEqual({path: (old, new)}, changes)
+        self.assertEqual(("FILE", new), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._HISTOGRAM_20261214_RECEIPT.read_bytes() + b"\n")
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
@@ -891,7 +916,9 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", oracle),
             (None, "source_set_successor_current", "native_route_source_successor_20261207"),
             (None, "source_set_successor_current", "filtered_map_projection_successor_20261212"),
+            (None, "source_set_successor_current", "fenwick_lowbit_source_successor_20261214"),
             ("fenwick_lowbit_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
+            ("state_histogram_stride_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
             ("filtered_map_projection_successor_20261212", "successor_rows", 1),
             ("filtered_map_projection_successor_20261212", "successor_receipt_sha256", "0" * 64),
             ("filtered_map_projection_successor_20261212", "resulting_composed_manifest_sha256", "0" * 64),

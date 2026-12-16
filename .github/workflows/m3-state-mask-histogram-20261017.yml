@@ -47,4 +47,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Owning module JUnit acceptance
-        run: mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3StateMaskHistogramTest test
+        run: |
+          mvn -B -ntp -f m3/arrays/pom.xml install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=StateMaskHistogramTest test
