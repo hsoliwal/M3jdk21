@@ -72,6 +72,17 @@ class DonationPacketTest(unittest.TestCase):
     def test_current_successor_is_exact_additive(self):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
+        if packet["source_set_successor_current"] == VERIFIER._BITMAP_EXTERNAL_BITS_KEY:
+            _, previous = self.chain_through_bitmap_oracle()
+            previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
+            previous = VERIFIER.include_native_route_source_successor_20261207(previous)
+            previous = VERIFIER.include_filtered_map_projection_successor_20261212(previous)
+            previous = VERIFIER.include_fenwick_lowbit_source_successor_20261214(previous)
+            previous = VERIFIER.include_state_histogram_stride_source_successor_20261214(previous)
+            self.assertEqual(previous + [(VERIFIER._BITMAP_EXTERNAL_BITS_SOURCE,
+                                         VERIFIER._BITMAP_EXTERNAL_BITS_SHA256)],
+                             VERIFIER.include_bitmap_external_bits_source_successor_20261216(previous, record))
+            return
         if "successor_receipt" in record:
             self.assert_transition_receipt_successor(packet["source_set_successor_current"], record)
             return
@@ -705,8 +716,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2226, len(rows))
-        self.assertEqual(2220, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2227, len(rows))
+        self.assertEqual(2221, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -723,7 +734,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(24, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(25, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -747,7 +758,9 @@ class SourceAuditTest(unittest.TestCase):
             main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java",
             "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
             "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java"}
-        later_added = DonationPacketTest.DECEMBER_7_ADDED | {"m3/collections/src/test/java/jdk/m3/collections/LongLongIndexedSortedNativeRouteTest.java"}
+        later_added = DonationPacketTest.DECEMBER_7_ADDED | {
+            tests + "LongLongIndexedSortedNativeRouteTest.java",
+            tests + "LongBitmapExternalBitsReceiverTest.java"}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
@@ -790,7 +803,7 @@ class SourceAuditTest(unittest.TestCase):
         # Change only an isolated copy; the real source tree and its receipt stay immutable.
         keys = (main + "IntSparseSet.java", tests + "IntSparseSetMaxKeyTest.java", bitmap,
                 "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java",
-                tests + "LongLfuCacheClearTest.java")
+                tests + "LongLfuCacheClearTest.java", tests + "LongBitmapExternalBitsReceiverTest.java")
         with tempfile.TemporaryDirectory() as directory:
             altered = Path(directory) / "source.java"
             for key in keys:
@@ -848,7 +861,7 @@ class SourceAuditTest(unittest.TestCase):
         previous = audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows())
         current = audit.current_rows()
         apply = audit.verifier.include_fenwick_lowbit_source_successor_20261214
-        final = current
+        final = current[:-1]
         current = apply(previous)
         self.assertEqual(final, audit.verifier.include_state_histogram_stride_source_successor_20261214(current))
         self.assertEqual([path for path, _ in previous], [path for path, _ in current])
@@ -870,7 +883,7 @@ class SourceAuditTest(unittest.TestCase):
         audit = self.audit
         previous = audit.verifier.include_fenwick_lowbit_source_successor_20261214(
             audit.verifier.include_filtered_map_projection_successor_20261212(self.native_route_rows()))
-        current = audit.current_rows()
+        current = audit.current_rows()[:-1]
         apply = audit.verifier.include_state_histogram_stride_source_successor_20261214
         self.assertEqual(current, apply(previous))
         self.assertEqual([path for path, _ in previous], [path for path, _ in current])
@@ -887,6 +900,57 @@ class SourceAuditTest(unittest.TestCase):
             altered.write_bytes(audit.verifier._HISTOGRAM_20261214_RECEIPT.read_bytes() + b"\n")
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
+
+
+    def test_bitmap_external_bits_exact_addition_and_refusal(self):
+        audit = self.audit
+        verifier = audit.verifier
+        previous = self.native_route_rows()
+        for step in ("filtered_map_projection_successor_20261212",
+                     "fenwick_lowbit_source_successor_20261214",
+                     "state_histogram_stride_source_successor_20261214"):
+            previous = getattr(verifier, "include_" + step)(previous)
+        prior = list(previous)
+        current = audit.current_rows()
+        key = "m3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
+        digest = "b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621"
+        apply = verifier.include_bitmap_external_bits_source_successor_20261216
+        packet = verifier.read_donation_packet()
+        record = packet[verifier._BITMAP_EXTERNAL_BITS_KEY]
+        self.assertEqual(prior + [(key, digest)], current)
+        self.assertEqual(current, apply(previous, record))
+        self.assertEqual(prior, previous)
+        self.assertEqual(("FILE", digest), audit.guarded_source(key))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current, record)
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(prior[:-1] + [(prior[-1][0], "0" * 64)], record)
+        for field, value in (("path", key + ".unknown"), ("before_sha256", digest),
+                             ("after_sha256", "0" * 64), ("located", "unknown.java"),
+                             ("blob", "0" * 40), ("receiver_preimage_commit", "0" * 40),
+                             ("receiver_preimage_blob", "0" * 40),
+                             ("receiver_preimage_sha256", "0" * 64)):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(record)
+                changed["source_changes"][0][field] = value
+                with self.assertRaisesRegex(SystemExit, "source reference drift"):
+                    apply(previous, changed)
+        for field, value in (("inherited_rows", 2225), ("resulting_rows", 2226),
+                             ("successor_rows", True), ("added_rows", 1.0),
+                             ("exact_java_source_membership", 2220),
+                             ("predecessor_successor", "native_route_source_successor_20261207"),
+                             ("inherited_composed_manifest_sha256", "0" * 64),
+                             ("resulting_composed_manifest_sha256", "0" * 64)):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(packet)
+                changed[verifier._BITMAP_EXTERNAL_BITS_KEY][field] = value
+                with mock.patch.object(verifier, "read_donation_packet", return_value=changed):
+                    with self.assertRaises((ValueError, SystemExit)):
+                        audit.current_rows()
+        declared = {path for path, _ in current if path.endswith(".java") and "/src/" in path}
+        observed = dict(current)
+        self.assertEqual([key], audit.audit(previous, observed, declared)["java_unlisted_in_receipts"])
+        self.assertFalse(audit.audit(current, observed, declared)["java_unlisted_in_receipts"])
 
     def test_native_route_source_successor_adds_one_source_and_refuses_a_wrong_predecessor(self):
         audit = self.audit
@@ -917,6 +981,7 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "native_route_source_successor_20261207"),
             (None, "source_set_successor_current", "filtered_map_projection_successor_20261212"),
             (None, "source_set_successor_current", "fenwick_lowbit_source_successor_20261214"),
+            (None, "source_set_successor_current", "state_histogram_stride_source_successor_20261214"),
             ("fenwick_lowbit_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
             ("state_histogram_stride_source_successor_20261214", "resulting_composed_manifest_sha256", "0" * 64),
             ("filtered_map_projection_successor_20261212", "successor_rows", 1),

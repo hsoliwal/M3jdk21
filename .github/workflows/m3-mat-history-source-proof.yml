@@ -22,6 +22,7 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride.tsv'
+      - 'test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java'
   workflow_dispatch:
 
 permissions:
@@ -162,10 +163,10 @@ jobs:
           assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
           assert preview["status"] == "UNAPPROVED_DRY_RUN"
           assert current["status"] == "PASS"
-          assert current["expected"] == current["observed"] == 2226
-          assert current["declared_java"] == 2220
-          assert len(current["source_receipt_chain"]) == 24
-          assert current["source_receipt_chain"][-12:] == [
+          assert current["expected"] == current["observed"] == 2227
+          assert current["declared_java"] == 2221
+          assert len(current["source_receipt_chain"]) == 25
+          assert current["source_receipt_chain"][-13:-1] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
@@ -179,17 +180,42 @@ jobs:
               "include_fenwick_lowbit_source_successor_20261214",
               "include_state_histogram_stride_source_successor_20261214",
           ]
-          assert current["source_set_successor_current"] == packet["source_set_successor_current"]
-          assert current["source_set_successor_current"] == "state_histogram_stride_source_successor_20261214"
-          assert current["composed_manifest_sha256"] == packet["state_histogram_stride_source_successor_20261214"]["resulting_composed_manifest_sha256"]
+          previous = packet["state_histogram_stride_source_successor_20261214"]
+          successor_name = "bitmap_external_bits_source_successor_20261216"
+          successor = packet[successor_name]
+          assert current["source_receipt_chain"][-1] == "include_" + successor_name
+          assert current["source_set_successor_current"] == packet["source_set_successor_current"] == successor_name
           assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
           assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
           assert packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
-          assert current["composed_manifest_sha256"] == "91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b"
+          assert previous["resulting_composed_manifest_sha256"] == "91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b"
+          assert previous["resulting_rows"] == 2226
+          assert previous["exact_java_source_membership"] == 2220
+          assert successor["schema"] == "M3_COLLECTION_EXACT_INLINE_ADDITION_V1"
+          assert successor["scope"] == "SOURCE_CUSTODY_MAINTENANCE_ONLY"
+          assert successor["predecessor_successor"] == "state_histogram_stride_source_successor_20261214"
+          assert successor["inherited_composed_manifest_sha256"] == previous["resulting_composed_manifest_sha256"]
+          assert successor["inherited_rows"] == previous["resulting_rows"]
+          assert successor["successor_rows"] == successor["added_rows"] == 1
+          assert successor["refined_rows"] == successor["removed_rows"] == 0
+          assert successor["resulting_rows"] == current["expected"] == previous["resulting_rows"] + 1
+          assert successor["exact_java_source_membership"] == current["declared_java"] == previous["exact_java_source_membership"] + 1
+          assert successor["qualification_status"] == "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED"
+          change, = successor["source_changes"]
+          assert change["path"] == "m3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
+          assert change["located"] == "test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
+          assert change["before_sha256"] == "ABSENT"
+          source = Path(change["located"])
+          assert source.is_file() and not source.is_symlink()
+          source_bytes = source.read_bytes()
+          assert hashlib.sha256(source_bytes).hexdigest() == change["after_sha256"] == "b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621"
+          git_blob = b"blob " + str(len(source_bytes)).encode("ascii") + b"\x00" + source_bytes
+          assert hashlib.sha1(git_blob, usedforsecurity=False).hexdigest() == change["blob"] == "cefd43881d79c781fe77cbc31ed2a0c117ef4708"
+          assert current["composed_manifest_sha256"] == successor["resulting_composed_manifest_sha256"] == "98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
-                "currentSourceRows=2226 currentJavaSources=2220 installedAcceptance=HOLD")
+                "predecessorRows=2226 currentSourceRows=2227 currentJavaSources=2221 installedAcceptance=HOLD")
           PY
           sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal
