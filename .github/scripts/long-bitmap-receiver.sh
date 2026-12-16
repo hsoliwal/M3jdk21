@@ -99,7 +99,7 @@ runtime() {
         "$pkg/LongAddressKernel.java" "$pkg/IndexPathMasks.java" \
         "$pkg/LongIndexProjection.java" "$OWNER" "$ORACLE" \
         "$tests/LongBitmapStateWindowTest.java" \
-        "$Q/current/LongBitmapExternalBitsReceiverTest.java" &
+        "$tests/LongBitmapExternalBitsReceiverTest.java" &
     local javac_pid=$!
     cc -std=c17 -fPIC -shared -O1 -g -Wall -Wextra -Werror \
         -fsanitize=undefined -fno-sanitize-recover=all \
@@ -121,7 +121,8 @@ runtime() {
     java -Xmx256m -Djava.library.path="$empty" -cp "$classes" LongBitmapStateWindowTest &
     local window_pid=$!
     wait_all "$java_pid" "$native_pid" "$window_pid"
-    git diff --exit-code -- "$OWNER" "$ORACLE" "$tests/LongBitmapStateWindowTest.java"
+    git diff --exit-code -- "$OWNER" "$ORACLE" "$tests/LongBitmapStateWindowTest.java" \
+        "$tests/LongBitmapExternalBitsReceiverTest.java"
 }
 
 case "${1:-}" in

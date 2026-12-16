@@ -4999,7 +4999,9 @@
      "test/jdk/jdk/m3/arrays/native/**",
      "src/jdk.m3.collections/share/classes/jdk/m3/arrays/**",
      "m3/arrays/pom.xml",
-     "m3/collections/pom.xml"
+     "m3/collections/pom.xml",
+     ".github/scripts/long-bitmap-receiver.sh",
+     "test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
     ]
    },
    "workflow_dispatch": {
@@ -5321,7 +5323,8 @@
      "m3/collections/qualification/**",
      "m3/collections/src/**",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
-     "test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java"
+     "test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java",
+     ".github/scripts/long-bitmap-receiver.sh"
     ]
    },
    "push": {

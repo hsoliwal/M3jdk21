@@ -30,6 +30,8 @@ name: M3 long bitmap algebra Java/JNI receiver
 #         - 'src/jdk.m3.collections/share/classes/jdk/m3/arrays/**'
 #         - 'm3/arrays/pom.xml'
 #         - 'm3/collections/pom.xml'
+#         - '.github/scripts/long-bitmap-receiver.sh'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java'
 #     workflow_dispatch:
 on:
   workflow_dispatch:
@@ -51,11 +53,11 @@ jobs:
           set -euo pipefail
           RECIPE=m3/collections/qualification/m3-long-bitmap-algebra-20261017/recipe
           mvn -B -ntp -f "$RECIPE/pom.xml" verify
-          bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh history "$RECIPE/target/classes"
+          bash .github/scripts/long-bitmap-receiver.sh history "$RECIPE/target/classes"
       - name: Real current selected-source Java/JNI parity, ownership and UBSan
         run: |
           set -euo pipefail
-          bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh runtime
+          bash .github/scripts/long-bitmap-receiver.sh runtime
       - name: Build actual array JNI prerequisite and run its native tests
         run: |
           set -euo pipefail
