@@ -706,6 +706,21 @@ def include_bitmap_external_bits_source_successor_20261216(previous_rows, record
     return rows
 
 
+_FACTORY_LOOKUP_20261216_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-factory-lookup.tsv'
+_FACTORY_LOOKUP_20261216_SEAL = (
+    _FACTORY_LOOKUP_20261216_RECEIPT,
+    '01dd53ecf567d869d9025287bad11dc413e6effd5004797674f7b9023ac35a3d',
+    '98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d',
+    1, 2228, 2222,
+)
+
+
+def include_factory_lookup_source_successor_20261216(previous_rows, receipt=_FACTORY_LOOKUP_20261216_RECEIPT):
+    """Admit the one new factory lookup test over the exact installed source chain."""
+    return admit_source_transitions(previous_rows, 'Factory lookup test custody 20261216', receipt,
+                                    *_FACTORY_LOOKUP_20261216_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -719,6 +734,7 @@ SOURCE_TRANSITION_SEALS = {
     'filtered_map_projection_successor_20261212': _PROJECTION_SEAL,
     'fenwick_lowbit_source_successor_20261214': _FENWICK_20261214_SEAL,
     'state_histogram_stride_source_successor_20261214': _HISTOGRAM_20261214_SEAL,
+    'factory_lookup_source_successor_20261216': _FACTORY_LOOKUP_20261216_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -970,10 +986,11 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != _BITMAP_EXTERNAL_BITS_KEY:
-        raise SystemExit('Bitmap external bits current selector drift')
+    if packet.get('source_set_successor_current') != 'factory_lookup_source_successor_20261216':
+        raise SystemExit('Factory lookup current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
+    rows = include_factory_lookup_source_successor_20261216(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

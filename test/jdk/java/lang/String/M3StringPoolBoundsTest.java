@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
 // Modified 2026-11-15: account for unrelated M3 owners and fill the actual native lane.
+// Modified 2026-12-16: let atoms that died earlier return their bytes before the replacement readings.
 /*
  * @test
  * @summary Pool bounds: the VM-local native byte budget is reserved at admission and released
@@ -356,11 +357,14 @@ public class M3StringPoolBoundsTest {
         String positions = new String(content);
         int found = positions.indexOf(targetString);
         check(found == 6, "first match");
+        // Atoms that died earlier must not return their bytes between the two readings below.
+        settle();
         long before = bytes();
         Object replaced = replaceFlatTarget.invoke(receiver, positions, targetString, replacementM3, found);
         check(sameChars((CharSequence) replaced, expected), "flat-target replacement content");
         checkDelta(bytes() - before, 0L, "flat target replacement admits nothing");
         Object targetM3 = intern(target);
+        settle();
         long beforeAt = bytes();
         Object replacedM3 = replaceAt.invoke(receiver, targetM3, replacementM3, found);
         check(sameChars((CharSequence) replacedM3, expected), "M3-target replacement content");

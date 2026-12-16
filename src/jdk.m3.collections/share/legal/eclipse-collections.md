@@ -41,9 +41,8 @@ https://github.com/hsoliwal/com.synexia under
 
 - the package `org.eclipse.collections` is named `jdk.m3.collections.eclipse`;
 - the 478 annotations `aQute.bnd.annotation.spi.ServiceProvider` and `ServiceConsumer` were removed. In the library's
-  release build they produce `META-INF/services` entries, which a named module does not read. The module descriptor
-  declares the same 239 services instead (`uses` and `provides`). Without the `uses` the library's factory holders
-  fail to initialise in a named module;
+  release build they produce `META-INF/services` entries, which a named module does not read. `ServiceLoaderUtils`
+  finds the same 239 factories instead (see "Factory lookup" below);
 - `@SuppressWarnings` was added to or extended on 1,337 top-level types for the lint categories the JDK build reports
   as errors;
 - documentation, for doclint: 24 links to types that are not visible became code text; 14 `@see` lines with such a
@@ -64,6 +63,15 @@ instructions. The class files of the 478 annotated types no longer carry the rem
 - A second provider for one of the 239 factory services anywhere on the class path makes that factory unusable
   ("Found multiple implementations"); this is the library's own rule.
 - Serialized objects are not interchangeable with the library under its own package names.
+
+### Factory lookup by Synexia (2026-12-16)
+
+Until this change the module descriptor declared the 239 factory services with `uses` and `provides`, and the virtual
+machine created those entries at every start. `api.factory.ServiceLoaderUtils` now adds the `uses` of a service when
+its factory is first requested and takes the module's own factory from its table of implementations, through the same
+class loaders as before. A factory supplied by another provider is found as before, and two factories for one service
+are refused as before. A program that calls `ServiceLoader.load` itself for one of these services no longer finds the
+module's own factory; it gets it from the holder class, for example `Lists.immutable`.
 
 ### Growth strategy for FastList by Synexia (2026-11-17)
 

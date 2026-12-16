@@ -125,10 +125,19 @@ public class M3ObjectNativeLibraryPathTest {
                 "--patch-module", "java.base=" + classes,
                 "--add-reads", "java.base=ALL-UNNAMED",
                 "-Xcheck:jni", "-Djdk.m3.objectEvents.enabled=false",
-                "-Djava.library.path=" + paths,
+                "-Djava.library.path=" + commandLineText(paths),
                 "java.lang." + fixture, "disabled");
         process.directory(directory.toFile());
         return ProcessTools.executeProcess(process);
+    }
+
+    /**
+     * Windows joins the arguments into one command line and ProcessBuilder passes an inner quote
+     * unescaped, so the child VM's launcher would remove the quotes that this test adds to a path
+     * entry. Escaped quotes reach the child as part of the property value.
+     */
+    private static String commandLineText(String paths) {
+        return File.pathSeparatorChar == ';' ? paths.replace("\"", "\\\"") : paths;
     }
 
     private static String paths(String... entries) {
