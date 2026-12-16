@@ -190,7 +190,7 @@ m3/runtime-integration/regex-rope-affix-effects/recipe/src/main/resources/com/sy
 m3/runtime-integration/regex-rope-affix-effects/recipe/src/test/java/com/synexia/rewrite/M3TaskRecipeTest.java	PIN	sealed mirror of the canonical com.synexia rope-affix recipe crate; its manifest pins every byte and path
 m3/runtime-integration/test_check_m3string_precompute_bridge.py	DETECTOR	regression detector for rows without the Synexia recipe columns
 m3/runtime-integration/verify-m3-intake.py	LINEAGE_ID	selects the intake record synexia.lexicons.related-source-range by its ID
-m3/m3-import/qualification/qualified-composites-20261117.json	LINEAGE_ID	names the canonical com.synexia recipe crates of the qualified composites
+m3/m3-import/qualification/qualified-composites.json	LINEAGE_ID	names the canonical com.synexia recipe crates of the qualified composites
 m3/tooling/atom-census/recipe/m3-impact-frontier-20261118/task.yaml	LINEAGE_ID	names the executed recipe class com.synexia.rewrite.M3HashPinnedJavaSnapshotRecipe
 m3/tooling/category-decision-receiver/src/main/java/com/m3/tooling/category/M3CategoryDecisionRecipe.java	PIN	byte-identical copy of the com.synexia crate category-decision-receiver-20261204; its owner renames it first
 m3/tooling/category-decision-receiver/src/main/java/com/m3/tooling/category/M3CategoryDecisionSelfTest.java	PIN	byte-identical copy of the com.synexia crate category-decision-receiver-20261204; its owner renames it first

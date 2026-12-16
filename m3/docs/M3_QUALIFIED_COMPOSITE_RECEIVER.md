@@ -8,7 +8,7 @@
 not a deployed runtime, grammar extension, installed image or phase advance.**
 
 The machine record is
-[`qualified-composites-20261117.json`](../m3-import/qualification/qualified-composites-20261117.json).
+[`qualified-composites.json`](../m3-import/qualification/qualified-composites.json).
 Run the product-side preflight from the root of a complete M3JDK21 checkout:
 
 ```sh
