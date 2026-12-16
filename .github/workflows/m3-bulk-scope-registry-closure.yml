@@ -47,4 +47,3 @@ jobs:
               assert source == actual, target
           print('PASS: exact source custody and second-run fixed point; 2 targets')
           PY
-
