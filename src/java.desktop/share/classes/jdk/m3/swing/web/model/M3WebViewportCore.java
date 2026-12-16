@@ -58,4 +58,9 @@ public final class M3WebViewportCore {
 	public boolean take(int[] out) {
 		return damage.take(out);
 	}
+
+    /** The same as {@link #take}, for damage wider or higher than an int can say. */
+    public boolean takeWide(long[] out) {
+        return damage.takeWide(out);
+    }
 }

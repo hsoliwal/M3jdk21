@@ -44,6 +44,7 @@ public final class M3ViewportAdapter extends ComponentAdapter implements Adjustm
 	private final int aspects;
 	private final M3WebViewportCore core = new M3WebViewportCore();
 	private final int[] window = new int[4], box = new int[4], last = new int[4], plane = new int[4];
+    private final long[] union = new long[4];
 	private long logicalCount = -1;
 	private int logicalExtent = 1, redraws, mask;
 	private boolean attached;
@@ -197,13 +198,29 @@ public final class M3ViewportAdapter extends ComponentAdapter implements Adjustm
 	private boolean redraw(int x, int y, int w, int h, int x2, int y2, int w2, int h2) {
 		core.damage(x, y, w, h);
 		core.damage(x2, y2, w2, h2);
-		if (!core.take(last)) {
+        if (!core.takeWide(union) || !fitUnion()) {
 			return false;
 		}
+        for (int i = 0; i < last.length; i++) {
+            last[i] = (int) union[i];
+        }
 		host.repaint(last[0], last[1], last[2], last[3]);
 		redraws++;
 		return true;
 	}
+
+    /** Cuts a union too large for an int down to what the host shows; false when it shows none. */
+    private boolean fitUnion() {
+        if (union[2] <= Integer.MAX_VALUE && union[3] <= Integer.MAX_VALUE) {
+            return true;
+        }
+        long left = Math.max(0, union[0]), top = Math.max(0, union[1]);
+        union[2] = Math.min(host.getWidth(), union[0] + union[2]) - left;
+        union[3] = Math.min(host.getHeight(), union[1] + union[3]) - top;
+        union[0] = left;
+        union[1] = top;
+        return union[2] > 0 && union[3] > 0;
+    }
 
 	/** Bounds {x, y, width, height} of the last redraw request (the D and P evidence). */
 	public int[] lastRedraw() {
