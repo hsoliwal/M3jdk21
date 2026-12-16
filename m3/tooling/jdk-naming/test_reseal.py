@@ -107,6 +107,29 @@ class ResealTest(unittest.TestCase):
             self.assertEqual(self.show(received, path), original, path)
         self.assertEqual(self.show(received, live), expected)
 
+    def test_protected_original_digest_remains_ambiguous(self):
+        """PIN paths are immutable but their bytes still participate in identity lookup."""
+        frozen = "m3/collections/qualification/owned-apache-multivalue-20261024/SDK_SOURCE_BINDING_SUCCESSOR_V4.json"
+        self.assertEqual(jn.KEEP_FILES[frozen][0], "PIN")
+        source = "m3/x/src/com/synexia/x/SynexiaFoo.java"
+        receipt = "m3/x/receipt.json"
+        self.put(source, JAVA)
+        self.put(frozen, JAVA)  # the same historical payload has a protected copy
+        original = json.dumps(identity(JAVA.encode())) + "\n"
+        self.put(receipt, original)
+        base, renamed = self.renamed()
+        self.assertEqual(self.show(renamed, frozen), JAVA)
+        result = rs.reseal(self.root, base, renamed)
+        self.assertIn(sha256(JAVA), result["pins"].ambiguous)
+        self.assertIn(blob(JAVA), result["pins"].ambiguous)
+        self.assertNotIn(receipt, result["files"])
+        self.assertNotIn(frozen, result["files"])
+        received = rs.commit(self.root, renamed, "refs/heads/resealed",
+                             "preserve ambiguous historical identity", result["files"])
+        self.assertEqual(self.show(received, receipt), original)
+        self.assertEqual(self.show(received, frozen), JAVA)
+        self.assertEqual(rs.reseal(self.root, base, received)["files"], {})
+
     def test_pins_follow_the_renamed_file_through_a_chain_in_dependency_order(self):
         self.put("m3/x/src/com/synexia/x/SynexiaFoo.java", JAVA)
         manifest = "path\tbefore\tafter\nm3/x/src/com/synexia/x/SynexiaFoo.java\tABSENT\t%s\n" % sha256(JAVA)
