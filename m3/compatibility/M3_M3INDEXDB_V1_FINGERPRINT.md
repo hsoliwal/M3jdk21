@@ -23,6 +23,11 @@ Historical M3JDK21 owner:
 Historical source Git blob:
 `428658eb8565f77f8e450a98e24e90a3837a2215`
 
+Since 2026-11-18 both classes live in `java.base`, and M3JDK is the canonical M3DB owner:
+`jdk.m3.db.SemanticFingerprint` is the historical owner and `jdk.internal.m3.db.LegacyFingerprint` is the
+compatibility owner. Only the package line and the type name changed, so `check_m3_m3indexdb_v1.py` still
+verifies both against the two blobs above.
+
 ## Compatibility rule
 
 The historical V1 fingerprint bytes/hashes are a persisted compatibility contract. M3JDK21 keeps

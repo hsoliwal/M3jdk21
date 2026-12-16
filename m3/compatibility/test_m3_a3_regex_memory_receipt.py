@@ -22,7 +22,7 @@ class M3A3RegexMemoryReceiptTest(unittest.TestCase):
 
         self.assertEqual(1, len(rows))
         row = rows[0]
-        self.assertEqual("M3JDK21_M3_A3_REGEX_MEMORY_RECEIPT_V1", row["schema"])
+        self.assertEqual("M3JDK21_SYNEXIA_A3_REGEX_MEMORY_RECEIPT_V1", row["schema"])
         self.assertEqual("hsoliwal/com.synexia", row["canonical_repository"])
         self.assertEqual("9861", row["canonical_pr"])
         self.assertEqual(
@@ -30,7 +30,7 @@ class M3A3RegexMemoryReceiptTest(unittest.TestCase):
             row["canonical_recipe_revision"],
         )
         self.assertEqual(
-            "jdk.internal.m3.rewrite.M3A3RegexMemoryLab",
+            "com.synexia.rewrite.M3A3RegexMemoryLab",
             row["canonical_recipe"],
         )
         self.assertEqual("FROZEN_THIN_RECEIVER", row["target_state"])

@@ -197,7 +197,12 @@ class M3ConcatDagSuccessorTest(unittest.TestCase):
             (EXPECTED_SOURCE["transfers"][1], "test/jdk/java/lang/String/M3StringConcatReferenceDagTest.java", 10970, "48900593efc773183594ac02e9ff0cf1928db197", "edf35d940739581b76b73d7b431989ec4ff0d966"),
         ]:
             entry = entries[target]
-            self.assertEqual(entry["source"], transfer["sourceResourcePath"])
+            # The mapping names the resource as the donor commit does; the sealed receipt keeps its 2026-10-31 spelling.
+            donor_path = transfer["sourceResourcePath"].replace(
+                "m3-openrewrite-recipes/src/main/resources/jdk/internal/m3/rewrite/",
+                "synexia-openrewrite-recipes/src/main/resources/com/synexia/rewrite/", 1)
+            self.assertNotEqual(donor_path, transfer["sourceResourcePath"])
+            self.assertEqual(entry["source"], donor_path)
             self.assertEqual(entry["source_commit"], commit)
             self.assertEqual(entry["lineage"]["donor_pr"], pr)
             self.assertEqual(entry["lineage"]["source_resource_git_blob"], source_blob)

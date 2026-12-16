@@ -44,28 +44,28 @@ class M3FocusedStringRecipeReceiptTest(unittest.TestCase):
 
         expected_artifacts = {
             "adaptive-prepared-literal-search": (
-                "m3-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-adaptive-search.yml",
+                "synexia-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-adaptive-search.yml",
                 "a16743de4db9fb63fb857939ce23393fc7adc293",
-                "m3-openrewrite-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3jdk21-string-adaptive-search-20261008/manifest.tsv",
+                "synexia-openrewrite-recipes/src/main/resources/com/synexia/rewrite/hash-pinned-java/m3jdk21-string-adaptive-search-20261008/manifest.tsv",
                 "158fcb491ab53e9b262c1da636b8c3ef27bb3c0d",
             ),
             "exact-utf16-position-masks": (
-                "m3-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-position-masks.yml",
+                "synexia-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-position-masks.yml",
                 "fdff9654232b9a02171a547ce391367073cdc81a",
-                "m3-openrewrite-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3jdk21-string-position-masks-20261008/manifest.tsv",
+                "synexia-openrewrite-recipes/src/main/resources/com/synexia/rewrite/hash-pinned-java/m3jdk21-string-position-masks-20261008/manifest.tsv",
                 "74632a5be565f065677ade1c8d7cbd3f30ce5cda",
             ),
             "focused-search-superset-acceptance": (
-                "m3-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-focused-search-invariant.yml",
+                "synexia-openrewrite-recipes/src/main/resources/META-INF/rewrite/m3jdk21-string-focused-search-invariant.yml",
                 "ff96a228535371451ee0c049c17564009832a465",
-                "m3-openrewrite-recipes/src/main/java/jdk/internal/m3/rewrite/M3Jdk21StringFocusedSearchInvariantRecipe.java",
+                "synexia-openrewrite-recipes/src/main/java/com/synexia/rewrite/M3Jdk21StringFocusedSearchInvariantRecipe.java",
                 "37e970abe4f0e45478ff00338086972e5c3708c2",
             ),
         }
 
         for row in rows:
             self.assertEqual(
-                "M3JDK21_M3_STRING_FOCUSED_RECIPE_RECEIPT_V2",
+                "M3JDK21_SYNEXIA_STRING_FOCUSED_RECIPE_RECEIPT_V2",
                 row["schema"],
             )
             self.assertEqual("hsoliwal/com.synexia", row["canonical_repository"])
@@ -77,8 +77,8 @@ class M3FocusedStringRecipeReceiptTest(unittest.TestCase):
             self.assertEqual("NO_TARGET_CANONICAL_DUPLICATE", row["target_recipe_policy"])
             self.assertRegex(row["canonical_recipe_git_blob"], r"^[0-9a-f]{40}$")
             self.assertRegex(row["canonical_evidence_git_blob"], r"^[0-9a-f]{40}$")
-            self.assertTrue(row["canonical_recipe_path"].startswith("m3-openrewrite-recipes/"))
-            self.assertTrue(row["canonical_evidence_path"].startswith("m3-openrewrite-recipes/"))
+            self.assertTrue(row["canonical_recipe_path"].startswith("synexia-openrewrite-recipes/"))
+            self.assertTrue(row["canonical_evidence_path"].startswith("synexia-openrewrite-recipes/"))
             (
                 recipe_path,
                 recipe_blob,
@@ -98,15 +98,15 @@ class M3FocusedStringRecipeReceiptTest(unittest.TestCase):
             self.assertEqual(row["runtime_git_blob"], git_blob(runtime), row["runtime_path"])
 
         self.assertEqual(
-            "jdk.internal.m3.rewrite.M3Jdk21StringAdaptivePreparedSearch",
+            "com.synexia.rewrite.M3Jdk21StringAdaptivePreparedSearch",
             by_lane["adaptive-prepared-literal-search"]["canonical_recipe"],
         )
         self.assertEqual(
-            "jdk.internal.m3.rewrite.M3Jdk21StringExactPositionMasks",
+            "com.synexia.rewrite.M3Jdk21StringExactPositionMasks",
             by_lane["exact-utf16-position-masks"]["canonical_recipe"],
         )
         self.assertEqual(
-            "jdk.internal.m3.rewrite.M3Jdk21StringFocusedSearchInvariant",
+            "com.synexia.rewrite.M3Jdk21StringFocusedSearchInvariant",
             by_lane["focused-search-superset-acceptance"]["canonical_recipe"],
         )
 
@@ -202,22 +202,22 @@ class M3FocusedStringRecipeReceiptTest(unittest.TestCase):
         for path in RECIPE_ROOT.glob("*.yml"):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn(
-                "jdk.internal.m3.rewrite.M3Jdk21StringAdaptivePreparedSearch",
+                "com.synexia.rewrite.M3Jdk21StringAdaptivePreparedSearch",
                 text,
                 path.name,
             )
             self.assertNotIn(
-                "jdk.internal.m3.rewrite.M3Jdk21StringExactPositionMasks",
+                "com.synexia.rewrite.M3Jdk21StringExactPositionMasks",
                 text,
                 path.name,
             )
             self.assertNotIn(
-                "jdk.internal.m3.rewrite.M3Jdk21StringFocusedSearchInvariant",
+                "com.synexia.rewrite.M3Jdk21StringFocusedSearchInvariant",
                 text,
                 path.name,
             )
             self.assertNotIn(
-                "jdk.internal.m3.rewrite.M3Jdk21StringFocusedSearchConvergence",
+                "com.synexia.rewrite.M3Jdk21StringFocusedSearchConvergence",
                 text,
                 path.name,
             )

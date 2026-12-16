@@ -237,3 +237,17 @@ test/jdk/jdk/m3/llm/model/M3SystemOneTest.java	PIN	independent oracle of the SYN
 tools/m3/web-widget-animation-20261115/m3jdk-receiver.yml	LINEAGE_ID	recipe ID com.synexia.m3.* of the executed web-animation delivery
 tools/m3/web-widget-animation-20261115/m3jdk-template.yml	LINEAGE_ID	recipe ID com.synexia.m3.* of the executed web-animation delivery
 tools/m3/web-widget-animation-20261115/m3jdk-test.yml	LINEAGE_ID	recipe ID com.synexia.m3.* of the executed web-animation delivery
+m3/backports/nebula_proof_admission.py	PIN	reads the column names, states and recipe IDs of NEBULA_PROOF_GATED_ADMISSION_20261015.tsv as recorded
+m3/backports/nebula_upstream_proof_admission.py	PIN	reads the column names and states of NEBULA_UPSTREAM_PROOF_ADMISSION_20261016.tsv as recorded
+m3/backports/test_jep493_ga_policy.py	PIN	donor path of the validator as recorded in WORKFLOW_VALIDATOR_RECEIVER.tsv
+m3/backports/test_nebula_proof_admission.py	PIN	mutates a column of NEBULA_PROOF_GATED_ADMISSION_20261015.tsv by its recorded name
+m3/backports/test_nebula_upstream_proof_admission.py	PIN	mutates columns of NEBULA_UPSTREAM_PROOF_ADMISSION_20261016.tsv by their recorded names
+m3/collections/interop/qualification/compiler-three-test-successor-20261022/verify_compile_successor.py	LINEAGE_ID	recipe ID com.synexia.m3.* recorded in the compile successor receipt
+m3/collections/interop/qualification/current-census-superset-20261022/verify_superset.py	LINEAGE_ID	recipe ID com.synexia.m3.* recorded in changed-apache-bag-retain450-02.tsv
+m3/collections/qualification/tree-plan-commit-identity/verify_receipt.py	PIN	donor path of the catalogue recorded in the tree plan commit identity receipt
+m3/compatibility/check_m3_m3indexdb_v1.py	PIN	checks the donor class, path and schema recorded in m3-m3indexdb-v1-pin.tsv
+m3/compatibility/check_mindex_rename_m3_delta.py	PIN	checks the donor paths and columns recorded in mindex-rename-m3-source-delta-20261016.tsv
+m3/compatibility/test_m3_a3_regex_memory_receipt.py	PIN	checks the donor recipe ID and schema recorded in m3-a3-regex-memory-recipe-receipt-20261008.tsv
+m3/compatibility/test_m3_m3index_ownership_policy.py	PIN	checks the schema and column recorded in m3-m3index-family-handoff.tsv
+m3/compatibility/test_m3_string_concat_dag_successor.py	PIN	compares the donor resource paths recorded in m3/docs/name-mapping.json
+m3/compatibility/test_m3_string_focused_recipe_receipt.py	PIN	checks the donor recipe IDs and paths recorded in the focused string recipe receipt
