@@ -1,5 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 # SPDX-License-Identifier: Apache-2.0
 import hashlib
+import sys
+import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).absolute()
@@ -86,5 +89,48 @@ def main():
     print('PASS OWNED_SPRING_RECEIVER: original template/oracle seals and exact scalar ABI successor')
 
 
+# Keep receiver regression checks in this existing build entry point.
+class ScalarSuccessorTest(unittest.TestCase):
+    def setUp(self):
+        self.template = read(OWNER / 'M3SingleValueMapView.java.txt')
+        self.live = read(ROOT / SCALAR_VIEW)
+
+    def test_exact_two_stage_replay_matches_live_owner(self):
+        widened = replay(self.template, WIDEN_TARGET)
+        self.assertEqual(WIDENED_SHA256, sha256(widened))
+        self.assertEqual(self.live, scalar_successor(self.template))
+        self.assertEqual(RESTORED_SHA256, sha256(self.live))
+        verify_live(SCALAR_VIEW, self.template, self.live)
+
+    def test_historical_and_widened_only_states_are_not_current(self):
+        widened = replay(self.template, WIDEN_TARGET)
+        for candidate in (self.template, widened, self.live + b'\n'):
+            with self.subTest(candidate_sha=sha256(candidate)):
+                with self.assertRaisesRegex(RuntimeError, 'qualified source/template drift'):
+                    verify_live(SCALAR_VIEW, self.template, candidate)
+
+    def test_tampered_original_refuses(self):
+        with self.assertRaisesRegex(RuntimeError, 'historical template drift'):
+            scalar_successor(self.template + b'\n')
+
+    def test_anchor_absence_or_duplicate_refuses(self):
+        anchor, _ = WIDEN_TARGET[0]
+        for source in (b'', anchor + anchor):
+            with self.assertRaisesRegex(RuntimeError, 'anchor drift'):
+                replay(source, WIDEN_TARGET)
+
+    def test_other_original_owners_still_require_exact_templates(self):
+        for path in EXPECTED:
+            if path == SCALAR_VIEW:
+                continue
+            template = read(OWNER / (Path(path).name + '.txt'))
+            verify_live(path, template, read(ROOT / path))
+            with self.assertRaisesRegex(RuntimeError, 'qualified source/template drift'):
+                verify_live(path, template, template + b'\n')
+
+
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['--self-test']:
+        unittest.main(argv=[sys.argv[0]])
+    else:
+        main()
