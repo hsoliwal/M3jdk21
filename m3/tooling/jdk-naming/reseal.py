@@ -366,8 +366,11 @@ def reseal(root: Path, base: str, rev: str) -> dict:
     for path, blob in entries.items():
         if not jn.is_self(path):
             paths_of[blob].append(path)
+    # The identity census is read-only and includes protected paths. Excluding
+    # them here would make an old digest look unambiguous even when the original
+    # bytes still exist in a protected file. Only mutable paths enter the rewrite graph.
     unique = sorted(paths_of)
-    index, sha256 = digest_index(root, unique, pins)
+    index, sha256 = digest_index(root, sorted(set(entries.values())), pins)
     refs, seeds = pin_graph(root, unique, index, sha256, pins)
     nodes, dependents = must_change(refs, seeds)
     done = resolve(root, refs, nodes, dependents, sha256, pins)
