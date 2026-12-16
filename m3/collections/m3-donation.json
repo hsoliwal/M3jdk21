@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "fenwick_lowbit_source_successor_20261214",
+  "source_set_successor_current": "bitmap_external_bits_source_successor_20261216",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -2688,5 +2688,75 @@
     "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-fenwick-lowbit",
     "synexia_recipe_head": "9f85b89ce940555238395cae24b9cdb70d677511",
     "origin": "Synexia #21105 and M3JDK21 #3645. This packet advances source custody only."
+  },
+  "state_histogram_stride_source_successor_20261214": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-state-histogram-stride.tsv",
+    "successor_receipt_sha256": "29b99def16b4e7c8da04251a5a8f3b66e23bbb01a79938c7337172b5caf7e962",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e",
+    "inherited_rows": 2226,
+    "successor_rows": 1,
+    "refined_rows": 1,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2226,
+    "exact_java_source_membership": 2220,
+    "resulting_composed_manifest_sha256": "91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b",
+    "predecessor_successor": "fenwick_lowbit_source_successor_20261214",
+    "current_source_identity": {
+      "receiver_preimage_commit": "ce7c61615347b45e6c1453abf3ba4cc32ad1d65c",
+      "product_base_commit": "7b40492b4632bff4bceb86e6f6d115f0a4d76aa0",
+      "scope": "Only the previously registered Java source changes its custody digest."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
+        "before_sha256": "039ab590fc9b099df0609a08ebd6b41553bcc0c94ff492cf82acc297ac424f53",
+        "after_sha256": "ae3ecf4c88d9b01324289d605c07e97396f645df067dd4349014ef15de9911a7",
+        "commits": [
+          "ce7c61615347b45e6c1453abf3ba4cc32ad1d65c"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "synexia_dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-statehist-stride",
+    "synexia_recipe_head": "7e7c387be41a2a4bb5c20f9ca91af07069f50bcb",
+    "origin": "Synexia #21107 and M3JDK21 #3646. This packet advances source custody only."
+  },
+  "bitmap_external_bits_source_successor_20261216": {
+    "schema": "M3_COLLECTION_EXACT_INLINE_ADDITION_V1",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "predecessor_successor": "state_histogram_stride_source_successor_20261214",
+    "inherited_composed_manifest_sha256": "91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b",
+    "inherited_rows": 2226,
+    "successor_rows": 1,
+    "added_rows": 1,
+    "refined_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2227,
+    "exact_java_source_membership": 2221,
+    "resulting_composed_manifest_sha256": "98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d",
+    "source_changes": [
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621",
+        "blob": "cefd43881d79c781fe77cbc31ed2a0c117ef4708",
+        "receiver_preimage_commit": "7eb5bee9e185615fa39dedd20fc0a25403d8c033",
+        "receiver_preimage_blob": "ce79bd119465398b5315ce5fecb9f502735574dd",
+        "receiver_preimage_sha256": "7b4936cc1a71e1448b588b44a3df5b3dcea6504f2784ad90abf843867f94366c"
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK21 #3654; whitespace-only refinement of relocated regression, no production Java or JNI change."
   }
 }

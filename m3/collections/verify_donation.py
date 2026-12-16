@@ -630,6 +630,82 @@ def include_fenwick_lowbit_source_successor_20261214(previous_rows, receipt=_FEN
                                     *_FENWICK_20261214_SEAL[1:])
 
 
+_HISTOGRAM_20261214_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride.tsv'
+_HISTOGRAM_20261214_SEAL = (
+    _HISTOGRAM_20261214_RECEIPT,
+    '29b99def16b4e7c8da04251a5a8f3b66e23bbb01a79938c7337172b5caf7e962',
+    '125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e',
+    1, 2226, 2220,
+)
+
+
+def include_state_histogram_stride_source_successor_20261214(previous_rows, receipt=_HISTOGRAM_20261214_RECEIPT):
+    """Admit the one reviewed Java source refinement over the exact installed source chain."""
+    return admit_source_transitions(previous_rows, 'State histogram stride custody 20261214', receipt,
+                                    *_HISTOGRAM_20261214_SEAL[1:])
+
+
+# Exact terminal addition of the already received, relocated bitmap regression.
+# Data lives in the existing packet; older receipt files and admission atoms stay immutable.
+_BITMAP_EXTERNAL_BITS_KEY = 'bitmap_external_bits_source_successor_20261216'
+_BITMAP_EXTERNAL_BITS_SOURCE = 'm3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java'
+_BITMAP_EXTERNAL_BITS_SHA256 = 'b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621'
+_BITMAP_EXTERNAL_BITS_PREDECESSOR_SHA256 = '91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b'
+_BITMAP_EXTERNAL_BITS_RESULT_SHA256 = '98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d'
+
+
+def include_bitmap_external_bits_source_successor_20261216(previous_rows, record):
+    """Admit only the exact relocated test over the complete December 14 predecessor."""
+    prior = list(previous_rows)
+    predecessor = ''.join(path + '\t' + expected + '\n' for path, expected in prior)
+    if (len(prior) != 2226 or len(dict(prior)) != len(prior)
+            or hashlib.sha256(predecessor.encode('utf-8')).hexdigest()
+            != _BITMAP_EXTERNAL_BITS_PREDECESSOR_SHA256):
+        raise SystemExit('Bitmap external bits predecessor receipt chain drift')
+    expected = {
+        "schema": "M3_COLLECTION_EXACT_INLINE_ADDITION_V1",
+        "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+        "predecessor_successor": "state_histogram_stride_source_successor_20261214",
+        "inherited_composed_manifest_sha256": _BITMAP_EXTERNAL_BITS_PREDECESSOR_SHA256,
+        "inherited_rows": 2226,
+        "successor_rows": 1,
+        "added_rows": 1,
+        "refined_rows": 0,
+        "removed_rows": 0,
+        "resulting_rows": 2227,
+        "exact_java_source_membership": 2221,
+        "resulting_composed_manifest_sha256": _BITMAP_EXTERNAL_BITS_RESULT_SHA256,
+        "source_changes": [
+            {
+                "path": _BITMAP_EXTERNAL_BITS_SOURCE,
+                "located": "test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java",
+                "before_sha256": "ABSENT",
+                "after_sha256": _BITMAP_EXTERNAL_BITS_SHA256,
+                "blob": "cefd43881d79c781fe77cbc31ed2a0c117ef4708",
+                "receiver_preimage_commit": "7eb5bee9e185615fa39dedd20fc0a25403d8c033",
+                "receiver_preimage_blob": "ce79bd119465398b5315ce5fecb9f502735574dd",
+                "receiver_preimage_sha256": "7b4936cc1a71e1448b588b44a3df5b3dcea6504f2784ad90abf843867f94366c"
+            }
+        ],
+        "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+        "origin": "M3JDK21 #3654; whitespace-only refinement of relocated regression, no production Java or JNI change."
+    }
+    if (not isinstance(record, dict)
+            or json.dumps(record, sort_keys=True, separators=(',', ':'))
+            != json.dumps(expected, sort_keys=True, separators=(',', ':'))):
+        raise SystemExit('Bitmap external bits source reference drift')
+    if _BITMAP_EXTERNAL_BITS_SOURCE in dict(prior):
+        raise SystemExit('Bitmap external bits occupied source admission')
+    rows = prior + [(_BITMAP_EXTERNAL_BITS_SOURCE, _BITMAP_EXTERNAL_BITS_SHA256)]
+    composed = ''.join(path + '\t' + digest + '\n' for path, digest in rows)
+    java = {path for path, _ in rows if path.endswith('.java') and '/src/' in path}
+    if (len(rows) != 2227 or len(java) != 2221
+            or hashlib.sha256(composed.encode('utf-8')).hexdigest()
+            != _BITMAP_EXTERNAL_BITS_RESULT_SHA256):
+        raise SystemExit('Bitmap external bits exact current source membership drift')
+    return rows
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -642,6 +718,7 @@ SOURCE_TRANSITION_SEALS = {
     'native_route_source_successor_20261207': _NATIVE_ROUTE_20261207_SEAL,
     'filtered_map_projection_successor_20261212': _PROJECTION_SEAL,
     'fenwick_lowbit_source_successor_20261214': _FENWICK_20261214_SEAL,
+    'state_histogram_stride_source_successor_20261214': _HISTOGRAM_20261214_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -892,6 +969,11 @@ def main():
     rows = include_native_route_source_successor_20261207(rows)
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
+    rows = include_state_histogram_stride_source_successor_20261214(rows)
+    if packet.get('source_set_successor_current') != _BITMAP_EXTERNAL_BITS_KEY:
+        raise SystemExit('Bitmap external bits current selector drift')
+    rows = include_bitmap_external_bits_source_successor_20261216(
+        rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
