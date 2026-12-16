@@ -18,7 +18,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <dependencies>
-    <!-- Real first-party module required by original collections/module-info.java. -->
+    <!-- Real first-party arrays module the collection owners use. -->
     <dependency>
       <groupId>com.m3</groupId>
       <artifactId>m3-arrays</artifactId>
@@ -32,8 +32,8 @@
     </dependency>
   </dependencies>
   <build>
-    <sourceDirectory>${project.basedir}/../../src/main/java</sourceDirectory>
-    <testSourceDirectory>${project.basedir}/../../src/test/java</testSourceDirectory>
+    <sourceDirectory>${project.basedir}/../../../../src/jdk.m3.collections/share/classes</sourceDirectory>
+    <testSourceDirectory>${project.basedir}/../../../../test/jdk</testSourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -42,25 +42,24 @@
         <configuration>
           <release>21</release>
           <proc>none</proc>
-          <compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs>
+          <compilerArgs><arg>-Xlint:all,-module</arg><arg>-Werror</arg></compilerArgs>
           <includes>
-            <include>module-info.java</include>
-            <include>jdk/m3/collections/M3SignalColumns.java</include>
-            <include>jdk/m3/collections/M3SignalTopK.java</include>
-            <include>jdk/m3/collections/M3SignalRelations.java</include>
-            <include>jdk/m3/collections/M3SourceSignalImage.java</include>
-            <include>jdk/m3/collections/M3ProgressiveSignalEvidence.java</include>
-            <include>jdk/m3/collections/M3SignalDomainPolicy.java</include>
+            <include>jdk/m3/collections/SignalColumns.java</include>
+            <include>jdk/m3/collections/SignalTopK.java</include>
+            <include>jdk/m3/collections/SignalRelations.java</include>
+            <include>jdk/m3/collections/SourceSignalImage.java</include>
+            <include>jdk/m3/collections/ProgressiveSignalEvidence.java</include>
+            <include>jdk/m3/collections/SignalDomainPolicy.java</include>
           </includes>
           <testIncludes>
-            <testInclude>jdk/m3/collections/M3SignalColumnsSelfTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SignalColumnsTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SignalTopKSelfTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SignalTopKTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SourceSignalImageSelfTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SourceSignalImageTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SignalDomainPolicySelfTest.java</testInclude>
-            <testInclude>jdk/m3/collections/M3SignalDomainPolicyTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalColumnsSelfTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalColumnsTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalTopKSelfTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalTopKTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SourceSignalImageSelfTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SourceSignalImageTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalDomainPolicySelfTest.java</testInclude>
+            <testInclude>jdk/m3/collections/SignalDomainPolicyTest.java</testInclude>
           </testIncludes>
         </configuration>
       </plugin>
@@ -72,10 +71,10 @@
           <useModulePath>false</useModulePath>
           <failIfNoTests>true</failIfNoTests>
           <includes>
-            <include>**/M3SignalColumnsTest.java</include>
-            <include>**/M3SignalTopKTest.java</include>
-            <include>**/M3SourceSignalImageTest.java</include>
-            <include>**/M3SignalDomainPolicyTest.java</include>
+            <include>**/SignalColumnsTest.java</include>
+            <include>**/SignalTopKTest.java</include>
+            <include>**/SourceSignalImageTest.java</include>
+            <include>**/SignalDomainPolicyTest.java</include>
           </includes>
         </configuration>
       </plugin>
