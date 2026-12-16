@@ -32,7 +32,8 @@ final class M3OwnedGuavaEvictingQueueRecipeTest {
     private static final String YAML="/META-INF/rewrite/m3-owned-guava-evicting-queue.yml";
     private static final String NAME="jdk.internal.m3.OwnedGuavaEvictingQueue20261018";
     private static final String TARGET="m3/collections/implementations/guava-evicting-queue/src/main/java/jdk/m3/collections/guava/M3EvictingQueue.java";
-    private static final String AFTER_SHA="91c5044456cf3841d857dd5069ef7e5d61055ea154880ad5fed3984e15f686b7";
+    private static final String AFTER_SHA =
+            "91c5044456cf3841d857dd5069ef7e5d61055ea154880ad5fed3984e15f686b7";
     private static final int AFTER_BYTES=16995;
     private static final String TEMPLATE="M3EvictingQueue.java.txt";
     private static final String UNRELATED="unrelated.txt";

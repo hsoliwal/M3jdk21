@@ -4681,7 +4681,7 @@ jobs:
           mkdir -p "$M3_TASK_OUT"
           M3_PROVIDER="$M3_TASK_OUT/guava-33.4.8-jre.jar"
           curl --fail --location --silent --show-error --output "$M3_PROVIDER" https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar
-          python -I -S -B m3/collections/qualification/owned-guava-evicting-queue-20261018/current_projection.py --root "$GITHUB_WORKSPACE" --historical "$GITHUB_WORKSPACE/historical-queue-packet" --provider "$M3_PROVIDER" --out "$M3_TASK_OUT/current"
+          python -I -S -B m3/collections/qualification/owned-guava-evicting-queue-20261018/verify.py --current-projection --root "$GITHUB_WORKSPACE" --historical "$GITHUB_WORKSPACE/historical-queue-packet" --provider "$M3_PROVIDER" --out "$M3_TASK_OUT/current"
           git diff --exit-code
 
   m3-owned-guava-evicting-queue__current-receiving:
