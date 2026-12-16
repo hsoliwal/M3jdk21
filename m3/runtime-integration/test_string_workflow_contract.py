@@ -3,6 +3,8 @@
 # Copyright 2026 Hitesh Soliwal and contributors
 """The target workflow keeps its runtime tests and refuses private recipe execution."""
 import ast
+import copy
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -15,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKER = ROOT / 'm3/runtime-integration/check-m3string-invariants.py'
 WORKFLOW = ROOT / '.github/workflows/mindex-string-backing.yml'
 GUARD_WORKFLOW = ROOT / '.github/workflows/m3-string-replacement-guard-proof.yml'
+REGISTRY = ROOT / '.github/checks-superset/filters.json'
 INPUT_SEALS = ROOT / 'm3/runtime-integration/string-replacement-target-sha256.txt'
 REGEX_VERIFIER = ROOT / 'm3/runtime-integration/regex-precompute/verify.py'
 
@@ -25,6 +28,26 @@ def workflow_yaml(text):
     document = yaml.load(text, Loader=yaml.BaseLoader)
     if not isinstance(document, dict) or not isinstance(document.get('on'), dict):
         raise AssertionError('workflow event map missing')
+    return document
+
+
+def routed_workflow(path, text, registry):
+    """The workflow document together with the push and pull_request events that start its jobs.
+
+    A source workflow is dispatch-only. The checks-superset registry owns its routing, so a filter left in the source
+    file, a member that names another file, or a member outside its one shard is refused.
+    """
+    document = workflow_yaml(text)
+    if set(document['on']) != {'workflow_dispatch'}:
+        raise AssertionError('source workflow must be dispatch-only')
+    member = registry['members'].get(path.stem)
+    if not isinstance(member, dict) or (member.get('file'), member.get('key')) != (path.name, path.stem):
+        raise AssertionError('checks-superset member identity mismatch: ' + path.name)
+    if [shard for shard, names in registry['shards'].items() if path.stem in names] != [member.get('shard')]:
+        raise AssertionError('checks-superset member must have one matching shard: ' + path.name)
+    for event in ('push', 'pull_request'):
+        if member.get(event):
+            document['on'][event] = copy.deepcopy(member[event])
     return document
 
 
@@ -104,7 +127,7 @@ def actual_contract():
              and node.value.func.id == 'check_string_workflow_contract']
     if (len(calls) != 1 or calls[0].keywords
             or [ast.dump(arg) for arg in calls[0].args]
-            != [ast.dump(ast.Name(id='workflow', ctx=ast.Load()))]):
+            != [ast.dump(ast.Name(id=name, ctx=ast.Load())) for name in ('workflow', 'string_triggers')]):
         raise AssertionError('actual workflow contract invocation changed')
     def fail(message):
         raise AssertionError(message)
@@ -118,27 +141,51 @@ class StringWorkflowContractTest(unittest.TestCase):
     def setUpClass(cls):
         cls.workflow = WORKFLOW.read_text(encoding='utf-8')
         cls.guard = GUARD_WORKFLOW.read_text(encoding='utf-8')
+        cls.registry = json.loads(REGISTRY.read_text(encoding='utf-8'))
+        cls.triggers = cls.registry['members'][WORKFLOW.stem]['pull_request']['paths']
+
+    def routed(self, path=WORKFLOW):
+        return routed_workflow(path, path.read_text(encoding='utf-8'), self.registry)
 
     def test_actual_workflow_retains_required_target_gates(self):
-        actual_contract()(self.workflow)
+        actual_contract()(self.workflow, self.triggers)
 
     def test_lost_runtime_dag_test_refuses(self):
         path = 'test/jdk/java/lang/String/M3StringCanonicalDagTest.java'
         self.assertIn(path, self.workflow)
         with self.assertRaisesRegex(AssertionError, 'jtreg coverage lost'):
-            actual_contract()(self.workflow.replace(path, ''))
+            actual_contract()(self.workflow.replace(path, ''), self.triggers)
 
     def test_lost_runtime_streams_test_refuses(self):
         path = 'test/jdk/java/lang/String/M3StringStreamsTest.java'
         self.assertIn(path, self.workflow)
         with self.assertRaisesRegex(AssertionError, 'jtreg coverage lost'):
-            actual_contract()(self.workflow.replace(path, ''))
+            actual_contract()(self.workflow.replace(path, ''), self.triggers)
 
     def test_lost_position_owner_test_refuses(self):
         path = 'test/jdk/java/lang/String/M3StringPositionInvariant6Test.java'
         self.assertIn(path, self.workflow)
         with self.assertRaisesRegex(AssertionError, 'jtreg coverage lost'):
-            actual_contract()(self.workflow.replace(path, ''))
+            actual_contract()(self.workflow.replace(path, ''), self.triggers)
+
+    def test_lost_trigger_refuses(self):
+        for trigger in ['test/jdk/java/lang/String/M3*.java', 'test/jdk/java/lang/String/libM3TQTest.cpp']:
+            with self.subTest(trigger=trigger):
+                remaining = [path for path in self.triggers if path != trigger]
+                self.assertEqual(len(self.triggers) - 1, len(remaining))
+                with self.assertRaisesRegex(AssertionError, 'lost source/support trigger'):
+                    actual_contract()(self.workflow, remaining)
+
+    def test_routing_outside_the_registry_refuses(self):
+        with self.assertRaisesRegex(AssertionError, 'dispatch-only'):
+            routed_workflow(WORKFLOW, self.workflow.replace('\non:\n', '\non:\n  pull_request:\n', 1), self.registry)
+        for field, value, message in [('file', 'other.yml', 'identity mismatch'), ('key', 'other', 'identity mismatch'),
+                                      ('shard', '00', 'one matching shard')]:
+            with self.subTest(field=field):
+                registry = copy.deepcopy(self.registry)
+                registry['members'][WORKFLOW.stem][field] = value
+                with self.assertRaisesRegex(AssertionError, message):
+                    routed_workflow(WORKFLOW, self.workflow, registry)
 
     def test_private_recipe_execution_refuses(self):
         for recipe in ['M3StringCanonicalDagMasterRepairRecipeTest',
@@ -146,22 +193,22 @@ class StringWorkflowContractTest(unittest.TestCase):
                        'M3StringHistoryConvergenceRecipeTest']:
             with self.subTest(recipe=recipe):
                 with self.assertRaisesRegex(AssertionError, 'private recipe execution'):
-                    actual_contract()(self.workflow + '\n      - run: mvn -Dtest=' + recipe + ' test\n')
+                    actual_contract()(self.workflow + '\n      - run: mvn -Dtest=' + recipe + ' test\n', self.triggers)
 
     def test_no_concatenated_jtreg_path_entries(self):
         bad = self.workflow + "\n      - 'test/jdk/java/lang/String/M3StringPrecomputeSearchTest.java test/jdk/java/lang/String/M3StringStreamsTest.java'\n"
         with self.assertRaisesRegex(AssertionError, 'concatenated path entries'):
-            actual_contract()(bad)
+            actual_contract()(bad, self.triggers)
 
     def test_guard_workflow_watches_all_sealed_inputs_for_each_event(self):
         for event in ('push', 'pull_request'):
             with self.subTest(event=event):
-                require_watched_inputs(workflow_yaml(self.guard), event, sealed_inputs())
+                require_watched_inputs(self.routed(GUARD_WORKFLOW), event, sealed_inputs())
 
     def test_each_guard_event_refuses_an_unwatched_source(self):
         for event in ('push', 'pull_request'):
             with self.subTest(event=event):
-                document = workflow_yaml(self.guard)
+                document = self.routed(GUARD_WORKFLOW)
                 document['on'][event]['paths'].remove(
                     'src/java.base/share/classes/java/lang/M3String*.java')
                 other = 'pull_request' if event == 'push' else 'push'
@@ -177,11 +224,10 @@ class StringWorkflowContractTest(unittest.TestCase):
                          watched_paths(['src/**/*.java', '!src/private/**'], paths))
 
     def test_regex_workflow_watches_every_receipted_source(self):
-        require_watched_inputs(workflow_yaml(self.workflow), 'pull_request',
-                               receipted_regex_inputs())
+        require_watched_inputs(self.routed(), 'pull_request', receipted_regex_inputs())
 
     def test_native_regex_watch_cannot_be_removed(self):
-        document = workflow_yaml(self.workflow)
+        document = self.routed()
         native = 'src/java.base/share/native/libjava/M3StringRegexDp.c'
         self.assertIn(native, receipted_regex_inputs())
         document['on']['pull_request']['paths'].remove(native)
