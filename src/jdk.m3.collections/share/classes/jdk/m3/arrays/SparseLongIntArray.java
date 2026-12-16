@@ -175,13 +175,7 @@ public final class SparseLongIntArray {
      * is deliberately not an acceleration claim and has no Java fallback.
      */
     public long verifyNonZeroCountRequiredNative() {
-        if (!ArrayNative.isLoaded()) {
-            String library = System.getProperty("m3.arrays.native.path");
-            if (library == null || library.isBlank()) {
-                throw new UnsatisfiedLinkError("M3 array JNI library is not loaded");
-            }
-            ArrayNative.load(java.nio.file.Path.of(library));
-        }
+        if (!ArrayNative.isLoaded()) ArrayNative.loadRequired();
         long result = 0L;
         for (int slot = 0; slot < states.length; slot++) {
             if (states[slot] != OCCUPIED) continue;

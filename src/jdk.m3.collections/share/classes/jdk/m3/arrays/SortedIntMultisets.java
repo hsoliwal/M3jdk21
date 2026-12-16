@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.arrays;
 
-import java.nio.file.Path;
 import java.util.Objects;
 
 /**
@@ -64,13 +63,7 @@ public final class SortedIntMultisets {
     /** A required-native entrypoint with no silent Java fallback. */
     public static int[] applyRequiredNative(int[] left, int[] right, Operation operation) {
         validate(left, right, operation);
-        if (!ArrayNative.isLoaded()) {
-            String path = System.getProperty("m3.arrays.native.path");
-            if (path == null || path.isBlank()) {
-                throw new UnsatisfiedLinkError("M3 array JNI library is not loaded");
-            }
-            ArrayNative.load(Path.of(path));
-        }
+        if (!ArrayNative.isLoaded()) ArrayNative.loadRequired();
         int[] result = nativeMerge(left, right, operation.nativeCode);
         if (result == null) throw new OutOfMemoryError("native sorted multiset result unavailable");
         return result;

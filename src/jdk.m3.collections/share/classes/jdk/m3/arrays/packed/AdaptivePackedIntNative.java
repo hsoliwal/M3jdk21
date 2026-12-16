@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.arrays.packed;
 
-import java.nio.file.Path;
 import java.util.Objects;
 import jdk.m3.arrays.ArrayNative;
 
@@ -48,12 +47,7 @@ public final class AdaptivePackedIntNative {
     }
 
     private static void requireLibrary() {
-        if (ArrayNative.isLoaded()) return;
-        String path = System.getProperty("m3.arrays.native.path");
-        if (path == null || path.isBlank()) {
-            throw new UnsatisfiedLinkError("M3 arrays JNI must be loaded explicitly");
-        }
-        ArrayNative.load(Path.of(path));
+        if (!ArrayNative.isLoaded()) ArrayNative.loadRequired();
     }
 
     private static native byte[] nativeEncode(int[] values, int base, int width);
