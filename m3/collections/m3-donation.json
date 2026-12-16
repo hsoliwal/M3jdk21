@@ -2764,7 +2764,7 @@
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
     "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-factory-lookup.tsv",
-    "successor_receipt_sha256": "01dd53ecf567d869d9025287bad11dc413e6effd5004797674f7b9023ac35a3d",
+    "successor_receipt_sha256": "a6b858ab56eff24e0f56baea60d5702fc1bf4d3f28828a595a437261d01325bf",
     "receipt_columns": [
       "path",
       "inherited_sha256",
@@ -2778,7 +2778,7 @@
     "removed_rows": 0,
     "resulting_rows": 2228,
     "exact_java_source_membership": 2222,
-    "resulting_composed_manifest_sha256": "42da7a6d3bbf7766139e6d6ad736a7117bb352e29dadcb4a2708517c9adab224",
+    "resulting_composed_manifest_sha256": "d50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388",
     "predecessor_successor": "bitmap_external_bits_source_successor_20261216",
     "current_source_identity": {
       "receiver_preimage_commit": "d551a1904b3affe97af5a2f3ef9c34d0d4bfe05c",
@@ -2789,9 +2789,10 @@
         "path": "m3/collections/src/test/java/jdk/m3/collections/providers/EclipseFactoryLookupTest.java",
         "located": "test/jdk/jdk/m3/collections/providers/EclipseFactoryLookupTest.java",
         "before_sha256": "ABSENT",
-        "after_sha256": "4ebbcdc0fd079598d4132af02aaf7a22c86dcac907679d635744dc61fc43f793",
+        "after_sha256": "437cbce190e935f183ab716a4096359576e00d84f52828e6de2edcd37ac7afb4",
         "commits": [
-          "d551a1904b3affe97af5a2f3ef9c34d0d4bfe05c"
+          "d551a1904b3affe97af5a2f3ef9c34d0d4bfe05c",
+          "91a3aeb2f48c20d3d00edea2501b944af71996cd"
         ]
       }
     ],
@@ -2803,13 +2804,13 @@
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
     "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-catalog-owner-packages.tsv",
-    "successor_receipt_sha256": "b313a9dab67ba5a44cd5f30ac1f5e8d2fa4a09896b0618f4bda91df8d0387e56",
+    "successor_receipt_sha256": "981f9a81efbe4d8415e636cb6b96365976515a9f1b7ddfef3e57fea9a5334ce2",
     "receipt_columns": [
       "path",
       "inherited_sha256",
       "final_received_sha256_or_REMOVED"
     ],
-    "inherited_composed_manifest_sha256": "42da7a6d3bbf7766139e6d6ad736a7117bb352e29dadcb4a2708517c9adab224",
+    "inherited_composed_manifest_sha256": "d50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388",
     "inherited_rows": 2228,
     "successor_rows": 1,
     "refined_rows": 1,
@@ -2817,7 +2818,7 @@
     "removed_rows": 0,
     "resulting_rows": 2228,
     "exact_java_source_membership": 2222,
-    "resulting_composed_manifest_sha256": "9edcc277791e786de292afbd0c01bb7f61a5fd3f632a092ee8704ab5636d5b29",
+    "resulting_composed_manifest_sha256": "feecce399c7fbd00240cfa8f63e1be6a1a0e274a4c39340605043e9b7b59fc0e",
     "predecessor_successor": "factory_lookup_source_successor_20261216",
     "current_source_identity": {
       "receiver_preimage_commit": "8a892de861f314d532f07ffe16b5516e20f47132",
@@ -2828,9 +2829,10 @@
         "path": "m3/collections/src/test/java/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java",
         "located": "test/jdk/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java",
         "before_sha256": "a5609e4e2481ba702bcf80a78d45b0ee0aa5857a824ee8596eaac13de5672132",
-        "after_sha256": "800efdaf933f587239e22cd80b09e588314d7394a81cb1d39bbfc94935a48ad7",
+        "after_sha256": "0721324aba37b55d140042b8a7a682c577eefe750eed677d10b7a8c2a63d5eb6",
         "commits": [
-          "8a892de861f314d532f07ffe16b5516e20f47132"
+          "8a892de861f314d532f07ffe16b5516e20f47132",
+          "91a3aeb2f48c20d3d00edea2501b944af71996cd"
         ]
       }
     ],

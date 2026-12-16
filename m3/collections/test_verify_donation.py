@@ -959,7 +959,7 @@ class SourceAuditTest(unittest.TestCase):
         current = self.rows_before_catalog_owners()
         previous = current[:-1]
         path = "m3/collections/src/test/java/jdk/m3/collections/providers/EclipseFactoryLookupTest.java"
-        digest = "4ebbcdc0fd079598d4132af02aaf7a22c86dcac907679d635744dc61fc43f793"
+        digest = "437cbce190e935f183ab716a4096359576e00d84f52828e6de2edcd37ac7afb4"
         apply = audit.verifier.include_factory_lookup_source_successor_20261216
         self.assertEqual(2227, len(previous))
         self.assertEqual((path, digest), current[-1])
@@ -985,7 +985,7 @@ class SourceAuditTest(unittest.TestCase):
         audit = self.audit
         current = audit.current_rows()
         previous = self.rows_before_catalog_owners()
-        digest = "800efdaf933f587239e22cd80b09e588314d7394a81cb1d39bbfc94935a48ad7"
+        digest = "0721324aba37b55d140042b8a7a682c577eefe750eed677d10b7a8c2a63d5eb6"
         apply = audit.verifier.include_catalog_owner_packages_source_successor_20261216
         self.assertEqual([path for path, _ in previous], [path for path, _ in current])
         self.assertEqual([(self.CATALOG_SELF_TEST, digest)], [row for row in current if row not in previous])

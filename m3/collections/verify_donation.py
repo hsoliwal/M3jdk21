@@ -709,7 +709,7 @@ def include_bitmap_external_bits_source_successor_20261216(previous_rows, record
 _FACTORY_LOOKUP_20261216_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-factory-lookup.tsv'
 _FACTORY_LOOKUP_20261216_SEAL = (
     _FACTORY_LOOKUP_20261216_RECEIPT,
-    '01dd53ecf567d869d9025287bad11dc413e6effd5004797674f7b9023ac35a3d',
+    'a6b858ab56eff24e0f56baea60d5702fc1bf4d3f28828a595a437261d01325bf',
     '98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d',
     1, 2228, 2222,
 )
@@ -724,8 +724,8 @@ def include_factory_lookup_source_successor_20261216(previous_rows, receipt=_FAC
 _CATALOG_OWNERS_20261216_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-catalog-owner-packages.tsv'
 _CATALOG_OWNERS_20261216_SEAL = (
     _CATALOG_OWNERS_20261216_RECEIPT,
-    'b313a9dab67ba5a44cd5f30ac1f5e8d2fa4a09896b0618f4bda91df8d0387e56',
-    '42da7a6d3bbf7766139e6d6ad736a7117bb352e29dadcb4a2708517c9adab224',
+    '981f9a81efbe4d8415e636cb6b96365976515a9f1b7ddfef3e57fea9a5334ce2',
+    'd50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388',
     1, 2228, 2222,
 )
 

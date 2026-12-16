@@ -221,14 +221,14 @@ jobs:
           assert lookup["inherited_composed_manifest_sha256"] == successor["resulting_composed_manifest_sha256"]
           assert lookup["inherited_rows"] == successor["resulting_rows"]
           assert lookup["added_rows"] == 1 and lookup["refined_rows"] == lookup["removed_rows"] == 0
-          assert lookup["resulting_composed_manifest_sha256"] == "42da7a6d3bbf7766139e6d6ad736a7117bb352e29dadcb4a2708517c9adab224"
+          assert lookup["resulting_composed_manifest_sha256"] == "d50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388"
           owners = packet["catalog_owner_packages_source_successor_20261216"]
           assert owners["predecessor_successor"] == "factory_lookup_source_successor_20261216"
           assert owners["inherited_composed_manifest_sha256"] == lookup["resulting_composed_manifest_sha256"]
           assert owners["inherited_rows"] == owners["resulting_rows"] == lookup["resulting_rows"] == current["expected"]
           assert owners["refined_rows"] == 1 and owners["added_rows"] == owners["removed_rows"] == 0
           assert owners["exact_java_source_membership"] == lookup["exact_java_source_membership"] == current["declared_java"]
-          assert current["composed_manifest_sha256"] == owners["resulting_composed_manifest_sha256"] == "9edcc277791e786de292afbd0c01bb7f61a5fd3f632a092ee8704ab5636d5b29"
+          assert current["composed_manifest_sha256"] == owners["resulting_composed_manifest_sha256"] == "feecce399c7fbd00240cfa8f63e1be6a1a0e274a4c39340605043e9b7b59fc0e"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
