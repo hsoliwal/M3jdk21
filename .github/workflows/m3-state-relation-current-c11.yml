@@ -302,7 +302,7 @@ jobs:
               run("binding",py+[str(qualifier),"binding"],deadline=60)
               run("toolchain",maven+["-version"],deadline=30)
               version=(bundle/"toolchain.log").read_text(encoding="utf-8")
-              expected="Apache Maven 3.10.0 (c43a36b8d67be7e0805a411bc0898af1a51f5472)"
+              expected="Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)"
               identities=[line for line in version.splitlines() if line.startswith("Apache Maven ")]
               observed=identities[0] if len(identities)==1 else None
               if identities!=[expected] or not re.search(r"Java version: 21(?:\.|,)",version):raise RuntimeError("exact inventoried Maven3.10/JDK21 required; no setup/download fallback")
