@@ -4992,7 +4992,14 @@
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java",
-     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c"
+     "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
+     "make/m3/arrays/**",
+     "src/jdk.m3.collections/share/native/libm3arrays/**",
+     "m3/native/include/**",
+     "test/jdk/jdk/m3/arrays/native/**",
+     "src/jdk.m3.collections/share/classes/jdk/m3/arrays/**",
+     "m3/arrays/pom.xml",
+     "m3/collections/pom.xml"
     ]
    },
    "workflow_dispatch": {

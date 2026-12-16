@@ -23,6 +23,13 @@ name: M3 long bitmap algebra Java/JNI receiver
 #         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java'
 #         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java'
 #         - 'src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c'
+#         - 'make/m3/arrays/**'
+#         - 'src/jdk.m3.collections/share/native/libm3arrays/**'
+#         - 'm3/native/include/**'
+#         - 'test/jdk/jdk/m3/arrays/native/**'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/arrays/**'
+#         - 'm3/arrays/pom.xml'
+#         - 'm3/collections/pom.xml'
 #     workflow_dispatch:
 on:
   workflow_dispatch:
@@ -49,7 +56,20 @@ jobs:
         run: |
           set -euo pipefail
           bash m3/collections/qualification/m3-long-bitmap-algebra-20261017/receiver.sh runtime
+      - name: Build actual array JNI prerequisite and run its native tests
+        run: |
+          set -euo pipefail
+          ARRAY_BUILD="$RUNNER_TEMP/m3-bitmap-algebra-arrays"
+          cmake -S make/m3/arrays -B "$ARRAY_BUILD" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DJAVA_HOME=$JAVA_HOME"
+          cmake --build "$ARRAY_BUILD" --config Release --parallel "$(nproc)"
+          ctest --test-dir "$ARRAY_BUILD" --output-on-failure -C Release \
+            --no-tests=error --parallel "$(nproc)"
+          test -s "$ARRAY_BUILD/libm3_arrays.so"
       - name: Owning collection Maven tests
         run: |
-          mvn -B -ntp -f m3/arrays/pom.xml -Pnative-linux -DskipTests install
-          mvn -B -ntp -f m3/collections/pom.xml "-Dm3.arrays.native.path=$GITHUB_WORKSPACE/m3/arrays/target/native/libm3_arrays.so" test
+          set -euo pipefail
+          ARRAY_NATIVE="$RUNNER_TEMP/m3-bitmap-algebra-arrays/libm3_arrays.so"
+          test -s "$ARRAY_NATIVE"
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml "-Dm3.arrays.native.path=$ARRAY_NATIVE" test
