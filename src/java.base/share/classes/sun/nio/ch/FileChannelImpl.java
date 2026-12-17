@@ -719,6 +719,9 @@ public class FileChannelImpl
             return IOStatus.UNSUPPORTED;
         if (target instanceof SelectableChannel sc && !nd.canTransferToDirectly(sc))
             return IOStatus.UNSUPPORTED_CASE;
+        // the kernel may overwrite an overlapping source range before it has read it
+        if (target instanceof FileChannelImpl fci && IOUtil.fdVal(fci.fd) == IOUtil.fdVal(fd))
+            return IOStatus.UNSUPPORTED_CASE;
 
         long n;
         if (nd.transferToDirectlyNeedsPositionLock()) {

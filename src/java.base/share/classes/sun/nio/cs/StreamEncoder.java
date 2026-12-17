@@ -40,6 +40,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.UnsupportedCharsetException;
 import jdk.internal.misc.InternalLock;
+import jdk.internal.util.Preconditions;
 
 public final class StreamEncoder extends Writer {
 
@@ -163,12 +164,8 @@ public final class StreamEncoder extends Writer {
         // Keep String range/null validation before the closed-stream check.
         if (len < 0)
             throw new IndexOutOfBoundsException();
-        int length = str.length();
         int end = off + len;
-        if (off < 0 || end > length || off > end) {
-            throw new StringIndexOutOfBoundsException(
-                    "begin " + off + ", end " + end + ", length " + length);
-        }
+        Preconditions.checkFromToIndex(off, end, str.length(), Preconditions.SIOOBE_FORMATTER);
 
         Object lock = this.lock;
         if (lock instanceof InternalLock locker) {
