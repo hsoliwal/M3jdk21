@@ -504,9 +504,11 @@ final class M3StringBuilderLane {
     /**
      * Reverse UTF-16 exactly as AbstractStringBuilder: existing high/low pairs stay together;
      * unpaired units may form new pairs. Only one bounded scratch array is used. Each emitted
-     * String snapshots that scratch even when native admission declines. All allocations finish
-     * before publication, so a failure leaves the original builder and its payload untouched.
-     * This copies every logical unit; it does not allocate a whole-builder flat shadow.
+     * String snapshots that scratch without M3 storage: admitting the new text would cost many
+     * times the reversal, so {@link #compose} admits it when a String of the text is asked for.
+     * All allocations finish before publication, so a failure leaves the original builder and
+     * its payload untouched. This copies every logical unit; it does not allocate a whole-builder
+     * flat shadow.
      */
     void reverse(AbstractStringBuilder builder) {
         int length = builder.count + units;
@@ -524,7 +526,8 @@ final class M3StringBuilderLane {
             }
             getChars(flat, flatCoder, start, end, chunk, 0);
             reverse(chunk, end - start);
-            replacement.push(new String(chunk, 0, end - start), 0, end - start, 0, flatCoder);
+            String piece = M3String.unadmitted(chunk, end - start);
+            replacement.push(piece, 0, end - start, 0, flatCoder);
         }
         builder.count = 0;
         builder.m3Lane = replacement;
@@ -769,9 +772,10 @@ final class M3StringBuilderLane {
     }
 
     /**
-     * The balanced composition of flat chunks and pieces, or {@code null} when admission is off,
-     * a piece is not M3-backed, or the pool refuses a chunk (the caller then takes the flat path).
-     * Text that was appended since the last composition is added to that one.
+     * The balanced composition of flat chunks and pieces, or {@code null} when admission is off
+     * or the pool refuses a chunk or a piece (the caller then takes the flat path). A piece
+     * without M3 storage, such as a reversed one, is admitted here. Text that was appended since
+     * the last composition is added to that one.
      */
     M3String compose(byte[] flat, byte flatCoder, int flatCount) {
         boolean keeps = Thread.currentThread().threadId() == maker;
@@ -794,7 +798,7 @@ final class M3StringBuilderLane {
                 parts[n++] = chunk;
             }
             from = at;
-            M3String storage = text[i].m3();
+            M3String storage = storage(text[i]);
             if (storage == null) return null;
             long packed = span[i];
             int start = (int) (packed >>> 32);
@@ -820,6 +824,12 @@ final class M3StringBuilderLane {
             composedPieces = pieces;
         }
         return result;
+    }
+
+    private static M3String storage(String piece) {
+        M3String storage = piece.m3();
+        return storage != null ? storage
+                : M3String.admitCompactBytes(piece.value(), 0, piece.length(), piece.coder());
     }
 
     int pieceCount() {

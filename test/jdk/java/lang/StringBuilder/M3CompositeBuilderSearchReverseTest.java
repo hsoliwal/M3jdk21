@@ -27,8 +27,10 @@ import java.util.Random;
 
 public class M3CompositeBuilderSearchReverseTest {
     static final Class<?> ASB;
-    static final Field LANE, VALUE, COUNT;
-    static final Method PIECE;
+    static final Field LANE, VALUE, COUNT, M3;
+    /** Whether a builder of pieces composes its Strings: M3 storage is on and may grow. */
+    static boolean composes;
+    static final Method PIECE, POOL_BYTES;
     static long checks;
     static {
         try {
@@ -36,6 +38,10 @@ public class M3CompositeBuilderSearchReverseTest {
             LANE = field(ASB, "m3Lane");
             VALUE = field(ASB, "value");
             COUNT = field(ASB, "count");
+            M3 = field(String.class, "m3");
+            POOL_BYTES = Class.forName("java.lang.M3StringPool")
+                    .getDeclaredMethod("localNativeBytes");
+            POOL_BYTES.setAccessible(true);
             PIECE = ASB.getDeclaredMethod("m3AppendPiece", String.class, int.class, int.class);
             PIECE.setAccessible(true);
         } catch (ReflectiveOperationException failure) {
@@ -146,13 +152,22 @@ public class M3CompositeBuilderSearchReverseTest {
         Object flat = VALUE.get(subject.raw);
         int capacity = subject.capacity();
         int length = subject.text().length();
+        long pooled = (long) POOL_BYTES.invoke(null);
         check(subject.reverse() == subject.raw, "reverse identity");
+        check(!composes || (long) POOL_BYTES.invoke(null) <= pooled, "reverse admitted its text");
         subject.oracle.reverse();
         check(LANE.get(subject.raw) != null, "reverse detached composite lane");
         check(VALUE.get(subject.raw) == flat, "reverse allocated whole flat backing");
         check(subject.capacity() == capacity, "reverse changed capacity");
         check(subject.text().length() == length, "reverse changed length");
         content(subject, "reverse");
+        String text = subject.raw.toString();
+        check(text.contentEquals(subject.oracle), "toString after reverse");
+        if (composes) {
+            Object storage = M3.get(text);
+            check(storage != null, "toString after reverse has no M3 storage");
+            check(M3.get(subject.raw.toString()) == storage, "toString composed the text again");
+        }
     }
     static void seams(boolean buffer) throws Exception {
         char[] alphabet = {'x', '\u00e9', '\u20ac', '\ud800', '\udc00'};
@@ -254,6 +269,7 @@ public class M3CompositeBuilderSearchReverseTest {
         reverse(subject);
     }
     public static void main(String[] args) throws Exception {
+        composes = args.length > 0 && !"0".equals(System.getProperty("m3.string.pool.maxBytes"));
         for (boolean buffer : new boolean[] {false, true}) {
             seams(buffer);
             random(buffer);

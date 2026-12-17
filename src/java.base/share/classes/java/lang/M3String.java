@@ -154,6 +154,20 @@ final class M3String implements CharSequence {
     }
 
     /**
+     * A String of the units without M3 storage, as a String made before admission was ready:
+     * the pool admits it only when an M3 operation asks for its storage. For the pieces of a
+     * builder, which the next edit may replace before anything reads them as M3 text.
+     */
+    static String unadmitted(char[] units, int count) {
+        ADMITTING.set(Boolean.TRUE);
+        try {
+            return new String(units, 0, count);
+        } finally {
+            ADMITTING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
      * Canonically composes independent mutable UTF-16 arrays without flattening them.
      *
      * <p>The outer reference lane is snapshotted before validation. Every non-empty array is
