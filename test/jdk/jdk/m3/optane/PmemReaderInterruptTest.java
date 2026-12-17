@@ -5,13 +5,20 @@
 
 /*
  * @test
- * @summary The interrupt of one thread does not close a file region for all of them
- * @modules jdk.m3.io/jdk.m3.optane
+ * @summary The interrupt of one thread does not close a file region for all of them, and the
+ *          region never goes on with another file of the same name
+ * @modules jdk.m3.io/jdk.m3.optane:+open
  * @run main PmemReaderInterruptTest
  */
 
+import java.io.UncheckedIOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 
 import jdk.m3.optane.PmemAccess;
@@ -23,6 +30,9 @@ public class PmemReaderInterruptTest {
     private static final int SIZE = 1 << 20;
 
     public static void main(String[] args) throws Exception {
+        replacedFile(false);
+        if (!replacedFile(true)) return; // no file keys here, as on Windows
+
         byte[] content = new byte[SIZE];
         for (int i = 0; i < SIZE; i++) content[i] = (byte) (i * 31);
         Path file = Files.write(Path.of("region.bin"), content);
@@ -72,6 +82,36 @@ public class PmemReaderInterruptTest {
         } catch (IllegalStateException expected) {
             // closed
         }
+    }
+
+    /** Replaces the file of a region after its channel is lost; true if files have keys here. */
+    private static boolean replacedFile(boolean withKey) throws Exception {
+        Class<?> mapping = Class.forName("jdk.m3.optane.PmemMapping");
+        Method identity = mapping.getDeclaredMethod("readFileIdentity", Path.class);
+        identity.setAccessible(true);
+        Constructor<?> maker = Arrays.stream(mapping.getDeclaredConstructors())
+                .filter(c -> c.getParameterTypes()[4] == FileChannel.class).findFirst().get();
+        maker.setAccessible(true);
+
+        Path file = Files.write(Path.of("replaced.bin"), new byte[64]);
+        Object key = withKey ? identity.invoke(null, file) : null;
+        FileChannel channel =
+                FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE);
+        try (PmemRegion region = (PmemRegion) maker.newInstance(
+                file, 0L, 64L, PmemAccess.READ_WRITE, channel, key)) {
+            channel.close(); // what the interrupt of a thread does
+            Path other = Files.write(Path.of("other.bin"), new byte[64]);
+            Files.move(other, file, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                region.write(0, new byte[] {1}, 0, 1);
+                throw new AssertionError("the region took another file");
+            } catch (UncheckedIOException expected) {
+                String message = expected.getCause().getMessage();
+                check(message.contains(key == null ? "no file key" : "identity changed"), message);
+            }
+        }
+        check(Files.readAllBytes(file)[0] == 0, "the other file was changed");
+        return key != null;
     }
 
     private static void check(boolean right, String what) {

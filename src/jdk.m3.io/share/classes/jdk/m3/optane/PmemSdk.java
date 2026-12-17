@@ -39,7 +39,8 @@ public final class PmemSdk {
      * Map an existing regular file range with long offsets. The file must not be
      * truncated/replaced until close, including while open acquires the owner.
      * FILE captures provider file keys for alias checks; unavailable keys cause
-     * potentially overlapping distinct-owner copies to fail closed. This SDK
+     * potentially overlapping distinct-owner copies to fail closed, and a FILE
+     * region cannot go on after the interrupt of a thread that uses it. This SDK
      * does not create DAX namespaces.
      */
     public static PmemRegion open(Path path, long offset, long length,

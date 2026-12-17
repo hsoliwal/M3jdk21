@@ -163,7 +163,7 @@ final class PmemMapping implements PmemRegion {
     /**
      * Runs one step that can be repeated. An interrupt closes the channel for all its users, while
      * this region is open until close() and close() waits for the caller's lease. So a channel lost
-     * here is opened again, and the thread keeps its interrupt status.
+     * here is opened again if the file has a file key, and the thread keeps its interrupt status.
      */
     private void useChannel(ChannelUse use) throws IOException {
         boolean interrupted = Thread.interrupted();
@@ -181,9 +181,13 @@ final class PmemMapping implements PmemRegion {
 
     private synchronized void reopen(FileChannel lost) throws IOException {
         if (fileChannel != lost) return;
+        // Without a key, as on Windows, the path may name another file by now.
+        if (fileIdentity == null)
+            throw new IOException("PMem file was closed by an interrupt and has no file key, "
+                    + "so it cannot be opened again safely");
         FileChannel channel = openChannel(path, access);
         boolean same = false;
-        try { same = Objects.equals(fileIdentity, readFileIdentity(path)); }
+        try { same = fileIdentity.equals(readFileIdentity(path)); }
         finally { if (!same) channel.close(); }
         if (!same) throw new IOException("PMem path identity changed while open");
         fileChannel = channel;
