@@ -42,6 +42,7 @@ public final class M3TokenRegexTest {
         indexCases();
         predicateCases();
         matcherCases();
+        emptyIterationCases();
         System.out.println("M3TokenRegexTest PASS checks=" + checks);
     }
 
@@ -228,6 +229,30 @@ public final class M3TokenRegexTest {
         M3TokenMatcher greedy = matcher("a+ a", "a a a", M3TokenMatcher.FIND_NEXT);
         check(greedy.find() && greedy.start() == 0 && greedy.end() == 3,
                 "greedy repeat longest viable span");
+    }
+
+    /** An empty iteration also stands for the ones that a lower bound still requires. */
+    private static void emptyIterationCases() {
+        for (String pattern : List.of("(a?){2}", "(a??){3}", "(a* b?){2,}", "(a | b*){2,3}?",
+                "((a b)?){2}", "(a?){4096}", "((a | b)*?){2} c?", "c (a{0,2}){3} c",
+                "(a | $){3}")) {
+            String regex = pattern.replace(" ", "");
+            for (String words : List.of("a", "b", "c", "a a", "a b", "c c", "a b c", "a a a a",
+                    "c a a a c", "b b a b a a")) {
+                String text = words.replace(" ", "");
+                check(matcher(pattern, words, M3TokenMatcher.FIND_NEXT).matches()
+                        == Pattern.matches(regex, text), "matches " + pattern + " on " + words);
+                M3TokenMatcher m = matcher(pattern, words, M3TokenMatcher.FIND_NEXT);
+                Matcher expected = Pattern.compile(regex).matcher(text);
+                while (expected.find()) {
+                    check(m.find(), "find " + pattern + " on " + words);
+                    check(m.start() == expected.start() && m.end() == expected.end(),
+                            "span " + pattern + " on " + words + " got " + m.start() + ".."
+                            + m.end() + " expected " + expected.start() + ".." + expected.end());
+                }
+                check(!m.find(), "last " + pattern + " on " + words);
+            }
+        }
     }
 
     private static void expectSpans(String pattern, String words, int mode, int[][] spans) {
