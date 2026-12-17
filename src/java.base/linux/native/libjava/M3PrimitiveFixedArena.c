@@ -19,6 +19,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "jni_util.h"
 
 static void io_error(JNIEnv *env, const char *message) {
     jclass exception = (*env)->FindClass(env, "java/io/IOException");
@@ -45,10 +46,10 @@ Java_jdk_internal_mindex_M3PrimitiveFixedArena_mapExact0(
 #ifndef MAP_FIXED_NOREPLACE
     return 0; /* Never fall back to MAP_FIXED, which destroys existing mappings. */
 #else
-    const char *name = (*env)->GetStringUTFChars(env, path, NULL);
+    const char *name = JNU_GetStringPlatformChars(env, path, NULL);
     if (name == NULL) return 0;
     int fd = open(name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    (*env)->ReleaseStringUTFChars(env, path, name);
+    JNU_ReleaseStringPlatformChars(env, path, name);
     if (fd < 0) {
         io_error(env, "could not open M3 primitive image");
         return 0;
