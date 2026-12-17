@@ -9,7 +9,8 @@
  *          action instead of removing the row, a space in a text field is typed, and the current
  *          segment, moved texts and the closed menu follow the items; the columns of a cascade
  *          scroll on their own, and a filter, a board and a spark line show every item they have;
- *          disabled items stay, and chips, alerts, a drop zone, a map and a film take clicks where
+ *          disabled items stay, the keys pick no disabled time, and chips, alerts, a drop zone, a
+ *          map and a film take clicks where
  *          they show something to click
  * @modules java.desktop/jdk.m3.swing.web.model
  * @run main/othervm WidgetModelStateTest
@@ -598,6 +599,23 @@ public class WidgetModelStateTest {
         list.setState(-1, DISABLED, false);
         drag(list, 50, y, 50, list.itemRect(2, 1) + 5);
         same("b c a", texts(list), "rows after a drag");
+
+        M3TimePickerModel time = M3TimePickerModel.sample(); // 09:30
+        time.layout(COLUMNS, LINES);
+        time.setState(-1, OPEN, true);
+        int[] picked = {0};
+        time.setDelta((item, mask) -> picked[0] += mask == M3WebModel.D_ACTION ? 1 : 0);
+        time.key(KEY_DOWN, 0, 0);
+        time.setState(time.rowOf(time.cursor()), DISABLED, true);
+        time.key(KEY_ENTER, 0, 0);
+        time.key(KEY_SPACE, 0, 0);
+        same("09:30", time.valueText(), "Enter takes no disabled time");
+        same(0, picked[0], "picks of a disabled time");
+        same(true, time.isOpen(), "list after Enter on a disabled time");
+        time.key(KEY_DOWN, 0, 0);
+        time.key(KEY_ENTER, 0, 0);
+        same("10:00", time.valueText(), "Enter takes a time");
+        same(1, picked[0], "picks of a time");
     }
 
     private static void disabledDialogStays() {

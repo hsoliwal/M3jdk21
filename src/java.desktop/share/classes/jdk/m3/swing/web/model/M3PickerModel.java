@@ -546,7 +546,10 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 			return true;
 		}
 		if (key == KEY_ENTER || key == KEY_SPACE) {
-			pick(cursor);
+            int row = rowOf(cursor);
+            if (row < 0 || row >= count || (flags[row] & (DISABLED | HIDDEN)) == 0) {
+                pick(cursor); // a disabled row takes no keys, as it takes no clicks
+            }
 			return true;
 		}
 		return false;
