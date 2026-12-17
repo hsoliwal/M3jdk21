@@ -121,10 +121,11 @@ public final class CharTrieSet {
         int oldLength = label.length;
         int capacity = oldLength + (oldLength >>> 1) + 1;
         if (capacity < required) capacity = required;
-        label = Arrays.copyOf(label, capacity);
         firstChild = Arrays.copyOf(firstChild, capacity);
         nextSibling = Arrays.copyOf(nextSibling, capacity);
         terminal = Arrays.copyOf(terminal, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        label = Arrays.copyOf(label, capacity);
         Arrays.fill(firstChild, oldLength, capacity, -1);
         Arrays.fill(nextSibling, oldLength, capacity, -1);
     }

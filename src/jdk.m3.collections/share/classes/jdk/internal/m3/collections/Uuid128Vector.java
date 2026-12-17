@@ -114,8 +114,9 @@ public final class Uuid128Vector {
         private void ensure(int required) {
             if (required <= most.length) return;
             int next = Math.max(required, most.length << 1);
-            most = Arrays.copyOf(most, next);
             least = Arrays.copyOf(least, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            most = Arrays.copyOf(most, next);
         }
     }
 }

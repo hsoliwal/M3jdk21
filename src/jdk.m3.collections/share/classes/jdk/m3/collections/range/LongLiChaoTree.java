@@ -150,10 +150,11 @@ public final class LongLiChaoTree {
     private void ensure(int required) {
         if (required <= slopes.length) return;
         int next = Math.max(required, slopes.length + (slopes.length >>> 1) + 1);
-        slopes = Arrays.copyOf(slopes, next);
         intercepts = Arrays.copyOf(intercepts, next);
         leftChild = Arrays.copyOf(leftChild, next);
         rightChild = Arrays.copyOf(rightChild, next);
+        // Last: the length of this lane is the capacity the others are checked against.
+        slopes = Arrays.copyOf(slopes, next);
     }
 
     private long evaluate(long slope, long intercept, long x) {

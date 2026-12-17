@@ -142,8 +142,9 @@ public final class IntLongAdjacencyGraph {
         if (required <= to.length) return;
         int capacity = to.length + (to.length >>> 1) + 1;
         if (capacity < required) capacity = required;
-        to = Arrays.copyOf(to, capacity);
         next = Arrays.copyOf(next, capacity);
         weight = Arrays.copyOf(weight, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        to = Arrays.copyOf(to, capacity);
     }
 }

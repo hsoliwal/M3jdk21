@@ -210,10 +210,11 @@ public final class SetOperatorViews {
         private void grow() {
             if (size < values.length) return;
             int capacity = Math.multiplyExact(values.length, 2);
-            values = Arrays.copyOf(values, capacity);
             int words = (capacity >>> 6) + ((capacity & 63) == 0 ? 0 : 1);
             leftBits = Arrays.copyOf(leftBits, words);
             rightBits = Arrays.copyOf(rightBits, words);
+            // Last: the length of this lane is the capacity the others are checked against.
+            values = Arrays.copyOf(values, capacity);
         }
 
         Snapshot<E> finish(Mode mode) {

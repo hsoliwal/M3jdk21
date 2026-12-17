@@ -230,8 +230,11 @@ public final class PackedLongHashSet implements PackedMutableLongSet {
     private void rehash(int capacity) {
         long[] oldTable = table;
         byte[] oldStates = states;
-        table = new long[capacity];
-        states = new byte[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newTable = new long[capacity];
+        byte[] newStates = new byte[capacity];
+        table = newTable;
+        states = newStates;
         reservedCapacity = capacity;
         size = 0;
         used = 0;

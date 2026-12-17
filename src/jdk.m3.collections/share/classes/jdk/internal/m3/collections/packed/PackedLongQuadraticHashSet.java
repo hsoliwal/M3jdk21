@@ -212,8 +212,11 @@ public final class PackedLongQuadraticHashSet implements PackedMutableLongSet {
     private void rehash(int capacity) {
         long[] oldKeys = keys;
         byte[] oldStates = states;
-        keys = new long[capacity];
-        states = new byte[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        byte[] newStates = new byte[capacity];
+        keys = newKeys;
+        states = newStates;
         threshold = PackedQuadraticProbeAtoms.threshold(capacity, loadFactor);
         size = 0;
         used = 0;

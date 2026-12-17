@@ -182,13 +182,14 @@ public final class RecordArena {
         for (int lane = 0; lane < lanes; lane++) {
             System.arraycopy(data, lane * capacity, nextData, lane * next, highWater);
         }
-        data = nextData;
-        generations = Arrays.copyOf(generations, next);
-
-        int oldCapacity = capacity;
-        freeNext = Arrays.copyOf(freeNext, next);
-        Arrays.fill(freeNext, oldCapacity, next, -1);
+        int[] nextGenerations = Arrays.copyOf(generations, next);
+        int[] nextFree = Arrays.copyOf(freeNext, next);
+        Arrays.fill(nextFree, capacity, next, -1);
         occupied = Arrays.copyOf(occupied, (next + 63) >>> 6);
+        // Every lane is allocated; the lane stride and the capacity change together.
+        data = nextData;
+        generations = nextGenerations;
+        freeNext = nextFree;
         capacity = next;
     }
 

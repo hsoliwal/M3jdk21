@@ -127,7 +127,8 @@ public final class PackedLongPairs implements LongPairs {
             return;
         }
         int capacity = PackedFlatArrays.growthCapacity(first.length, minimum);
-        first = Arrays.copyOf(first, capacity);
         second = Arrays.copyOf(second, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        first = Arrays.copyOf(first, capacity);
     }
 }

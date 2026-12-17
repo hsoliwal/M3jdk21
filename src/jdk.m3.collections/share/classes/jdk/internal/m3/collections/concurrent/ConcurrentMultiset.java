@@ -319,10 +319,15 @@ public final class ConcurrentMultiset<E> {
         Object[] oldElements = elementLane;
         int[] oldCounts = countLane;
         int oldRegion = region;
-        region = oldRegion << 1;
-        elementLane = new Object[STRIPES * region];
-        countLane = new int[STRIPES * region];
-        hashIndexLane = new int[STRIPES * region * 2];
+        int newRegion = oldRegion << 1;
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        Object[] newElementLane = new Object[STRIPES * newRegion];
+        int[] newCountLane = new int[STRIPES * newRegion];
+        int[] newHashIndexLane = new int[STRIPES * newRegion * 2];
+        elementLane = newElementLane;
+        countLane = newCountLane;
+        hashIndexLane = newHashIndexLane;
+        region = newRegion;
         for (int stripe = 0; stripe < STRIPES; stripe++) {
             reseat(stripe, oldElements, oldCounts, stripe * oldRegion, used[stripe << INT_PAD]);
         }

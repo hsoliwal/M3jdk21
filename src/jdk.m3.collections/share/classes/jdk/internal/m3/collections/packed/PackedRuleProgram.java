@@ -267,6 +267,8 @@ public final class PackedRuleProgram {
             return;
         }
         int words = Math.multiplyExact(capacity, wordCount);
+        // First: the length of this lane is the capacity the others are checked against.
+        flags = Arrays.copyOf(flags, capacity);
         allOn = Arrays.copyOf(allOn, words);
         anyOn = Arrays.copyOf(anyOn, words);
         allOff = Arrays.copyOf(allOff, words);
@@ -275,7 +277,6 @@ public final class PackedRuleProgram {
         scalarIndex = Arrays.copyOf(scalarIndex, capacity);
         scalarMin = Arrays.copyOf(scalarMin, capacity);
         scalarMax = Arrays.copyOf(scalarMax, capacity);
-        flags = Arrays.copyOf(flags, capacity);
     }
 
     void evaluate(long[] state, byte[] scalars, long[] setOut, long[] clearOut) {

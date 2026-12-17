@@ -221,11 +221,12 @@ public final class MapOperatorViews {
         private void grow() {
             if (size < keys.length) return;
             int capacity = Math.multiplyExact(keys.length, 2);
-            keys = Arrays.copyOf(keys, capacity);
             values = Arrays.copyOf(values, capacity);
             int words = (capacity >>> 6) + ((capacity & 63) == 0 ? 0 : 1);
             seenLeft = Arrays.copyOf(seenLeft, words);
             seenRight = Arrays.copyOf(seenRight, words);
+            // Last: the length of this lane is the capacity the others are checked against.
+            keys = Arrays.copyOf(keys, capacity);
         }
 
         Snapshot<K, V> snapshot() {

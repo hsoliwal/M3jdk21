@@ -294,10 +294,11 @@ public final class InternSpace {
         public synchronized void freeze() { frozen = true; }
         private void resize() {
             int n = grow(starts.length);
-            starts = Arrays.copyOf(starts, n);
             lengths = Arrays.copyOf(lengths, n);
             hashes = Arrays.copyOf(hashes, n);
             links = Arrays.copyOf(links, n);
+            // Last: the length of this lane is the capacity the others are checked against.
+            starts = Arrays.copyOf(starts, n);
         }
         private void rehash(int n) {
             buckets = new int[n];
@@ -443,11 +444,12 @@ public final class InternSpace {
         public synchronized void freeze() { frozen = true; }
         private void resize() {
             int n = grow(starts.length);
-            starts = Arrays.copyOf(starts, n);
             hashes = Arrays.copyOf(hashes, n);
             lengths = Arrays.copyOf(lengths, n);
             kinds = Arrays.copyOf(kinds, n);
             links = Arrays.copyOf(links, n);
+            // Last: the length of this lane is the capacity the others are checked against.
+            starts = Arrays.copyOf(starts, n);
         }
         private void rehash(int n) {
             buckets = new int[n];

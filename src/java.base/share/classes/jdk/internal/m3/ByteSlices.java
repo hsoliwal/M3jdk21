@@ -297,9 +297,10 @@ public final class ByteSlices {
         lengths = Arrays.copyOf(lengths, grown);
         hashes = Arrays.copyOf(hashes, grown);
         generations = Arrays.copyOf(generations, grown);
-        states = Arrays.copyOf(states, grown);
         leases = Arrays.copyOf(leases, grown);
         freeLinks = Arrays.copyOf(freeLinks, grown);
+        // Last: the length of this lane is the capacity the others are checked against.
+        states = Arrays.copyOf(states, grown);
     }
 
     private int validSlot(long handle) {

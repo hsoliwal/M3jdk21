@@ -261,9 +261,13 @@ public final class UidTable<V> {
         long[] oldHigh = high;
         long[] oldLow = low;
         Object[] oldValues = values;
-        high = new long[capacity];
-        low = new long[capacity];
-        values = new Object[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newHigh = new long[capacity];
+        long[] newLow = new long[capacity];
+        Object[] newValues = new Object[capacity];
+        high = newHigh;
+        low = newLow;
+        values = newValues;
         int oldSize = size;
         size = 0;
         for (int i = 0; i < oldValues.length; i++) {

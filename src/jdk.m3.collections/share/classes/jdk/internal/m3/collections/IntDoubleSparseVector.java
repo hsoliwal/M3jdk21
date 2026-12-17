@@ -132,7 +132,8 @@ public final class IntDoubleSparseVector {
         if (required <= indices.length) return;
         int capacity = indices.length + (indices.length >>> 1) + 1;
         if (capacity < required) capacity = required;
-        indices = Arrays.copyOf(indices, capacity);
         values = Arrays.copyOf(values, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        indices = Arrays.copyOf(indices, capacity);
     }
 }

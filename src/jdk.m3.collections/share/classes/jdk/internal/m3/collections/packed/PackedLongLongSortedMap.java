@@ -407,7 +407,8 @@ public final class PackedLongLongSortedMap implements LongLongSortedMap {
             return;
         }
         int capacity = PackedSupport.growArrayCapacity(keys.length, minimumCapacity);
-        keys = Arrays.copyOf(keys, capacity);
         values = Arrays.copyOf(values, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        keys = Arrays.copyOf(keys, capacity);
     }
 }

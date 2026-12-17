@@ -348,7 +348,11 @@ public final class LongLongLinkedHashMap {
             first = -1;
             last = -1;
         } else if ((long) occupied > (long) size * 2 && keys.length > MIN_CAPACITY) {
-            rehash(keys.length);
+            try {
+                rehash(keys.length);
+            } catch (OutOfMemoryError optionalCompactionFailure) {
+                // The mapping is already removed and rehash leaves the old lanes in place.
+            }
         }
     }
 
@@ -412,11 +416,17 @@ public final class LongLongLinkedHashMap {
         int[] oldNext = next;
         int oldFirst = first;
         int previousSize = size;
-        keys = new long[capacity];
-        values = new long[capacity];
-        states = new byte[capacity];
-        previous = new int[capacity];
-        next = new int[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        long[] newValues = new long[capacity];
+        byte[] newStates = new byte[capacity];
+        int[] newPrevious = new int[capacity];
+        int[] newNext = new int[capacity];
+        keys = newKeys;
+        values = newValues;
+        states = newStates;
+        previous = newPrevious;
+        next = newNext;
         first = -1;
         last = -1;
         size = 0;

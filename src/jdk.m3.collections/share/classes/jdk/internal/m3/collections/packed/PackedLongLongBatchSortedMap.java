@@ -233,8 +233,9 @@ public final class PackedLongLongBatchSortedMap implements LongLongSortedMap {
         writable(); flush();
         sortedKeys = Arrays.copyOf(sortedKeys, Math.max(1, sortedSize));
         sortedValues = Arrays.copyOf(sortedValues, sortedKeys.length);
-        pendingKeys = new long[Math.max(1, batchSize)];
-        pendingValues = new long[pendingKeys.length];
+        long[] newPendingKeys = new long[Math.max(1, batchSize)];
+        pendingValues = new long[newPendingKeys.length];
+        pendingKeys = newPendingKeys;
         pendingSlots = NO_SLOTS; pendingIndexed = false;
     }
 

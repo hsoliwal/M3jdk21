@@ -125,8 +125,9 @@ public final class IntRollbackDisjointSet {
     private void ensureHistory(int required) {
         if (required <= historyChild.length) return;
         int next = Math.max(required, historyChild.length + (historyChild.length >>> 1) + 1);
-        historyChild = Arrays.copyOf(historyChild, next);
         historyParentSize = Arrays.copyOf(historyParentSize, next);
+        // Last: the length of this lane is the capacity the others are checked against.
+        historyChild = Arrays.copyOf(historyChild, next);
     }
 
     private void check(int value) {

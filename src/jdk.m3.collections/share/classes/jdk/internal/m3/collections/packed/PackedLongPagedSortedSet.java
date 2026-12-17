@@ -567,8 +567,9 @@ public final class PackedLongPagedSortedSet implements LongSortedSet {
         }
         int newPages = PackedSupport.growArrayCapacity(pageCounts.length, requiredPages);
         values = Arrays.copyOf(values, Math.multiplyExact(newPages, pageCapacity));
-        pageCounts = Arrays.copyOf(pageCounts, newPages);
         pageMaxima = Arrays.copyOf(pageMaxima, newPages);
+        // Last: the length of this lane is the capacity the others are checked against.
+        pageCounts = Arrays.copyOf(pageCounts, newPages);
     }
 
     private int pageOffset(int page) {

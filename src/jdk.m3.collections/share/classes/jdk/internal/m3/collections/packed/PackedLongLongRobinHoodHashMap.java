@@ -255,9 +255,13 @@ public final class PackedLongLongRobinHoodHashMap implements PackedLongLongMap {
         long[] oldKeys = keys;
         long[] oldValues = values;
         byte[] oldStates = states;
-        keys = new long[capacity];
-        values = new long[capacity];
-        states = new byte[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        long[] newValues = new long[capacity];
+        byte[] newStates = new byte[capacity];
+        keys = newKeys;
+        values = newValues;
+        states = newStates;
         threshold = PackedRobinHoodProbeAtoms.threshold(capacity, loadFactor);
         int oldSize = size;
         size = 0;

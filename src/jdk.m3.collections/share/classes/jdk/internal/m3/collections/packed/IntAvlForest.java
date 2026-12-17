@@ -81,20 +81,22 @@ abstract class IntAvlForest implements Serializable {
     private void ensureLeaf(int segment) {
         if (segment >= left.length) {
             int n = Math.max(segment + 1, Math.max(1, left.length * 2));
-            left = Arrays.copyOf(left, n);
             right = Arrays.copyOf(right, n);
             parent = Arrays.copyOf(parent, n);
             count = Arrays.copyOf(count, n);
             height = Arrays.copyOf(height, n);
             growExtraDirectory(n);
+            // Last: the length of this lane is the capacity the others are checked against.
+            left = Arrays.copyOf(left, n);
         }
         if (left[segment] == null) {
-            left[segment] = new int[LEAF_SIZE];
             right[segment] = new int[LEAF_SIZE];
             parent[segment] = new int[LEAF_SIZE];
             count[segment] = new int[LEAF_SIZE];
             height[segment] = new byte[LEAF_SIZE];
             allocateExtraLeaf(segment);
+            // Last: a present left leaf marks the whole segment as allocated.
+            left[segment] = new int[LEAF_SIZE];
             leaves++;
         }
     }

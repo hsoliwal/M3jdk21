@@ -110,8 +110,9 @@ public final class RunLengthLongList {
         if (required <= runValues.length) return;
         int capacity = runValues.length + (runValues.length >>> 1) + 1;
         if (capacity < required) capacity = required;
-        runValues = Arrays.copyOf(runValues, capacity);
         runEnds = Arrays.copyOf(runEnds, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        runValues = Arrays.copyOf(runValues, capacity);
     }
 
     /** OFFSET_ARRAY: exclusive start of {@code run}, i.e. the end of the run before it. */

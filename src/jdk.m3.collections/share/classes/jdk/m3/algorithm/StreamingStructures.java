@@ -45,8 +45,9 @@ public final class StreamingStructures {
 
         private void ensure() {
             if (size < values.length) return;
+            minima = Arrays.copyOf(minima, values.length << 1);
+            // Last: the length of this lane is the capacity the others are checked against.
             values = Arrays.copyOf(values, values.length << 1);
-            minima = Arrays.copyOf(minima, minima.length << 1);
         }
     }
 

@@ -301,10 +301,11 @@ public final class PackedLongLongMultiMap implements LongLongMultiMap {
         }
         int oldLength = entryKeys.length;
         int capacity = PackedFlatArrays.growthCapacity(oldLength, minimum);
-        entryKeys = Arrays.copyOf(entryKeys, capacity);
         entryValues = Arrays.copyOf(entryValues, capacity);
         next = Arrays.copyOf(next, capacity);
         Arrays.fill(next, oldLength, capacity, -1);
         states = Arrays.copyOf(states, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        entryKeys = Arrays.copyOf(entryKeys, capacity);
     }
 }

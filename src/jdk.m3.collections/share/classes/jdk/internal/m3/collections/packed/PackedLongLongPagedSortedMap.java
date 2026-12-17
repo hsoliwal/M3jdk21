@@ -651,8 +651,9 @@ public final class PackedLongLongPagedSortedMap implements LongLongSortedMap {
         int slots = Math.multiplyExact(newPages, pageCapacity);
         keys = Arrays.copyOf(keys, slots);
         values = Arrays.copyOf(values, slots);
-        pageCounts = Arrays.copyOf(pageCounts, newPages);
         pageMaxima = Arrays.copyOf(pageMaxima, newPages);
+        // Last: the length of this lane is the capacity the others are checked against.
+        pageCounts = Arrays.copyOf(pageCounts, newPages);
     }
 
     private int pageOffset(int page) {

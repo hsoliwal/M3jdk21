@@ -209,9 +209,13 @@ public final class TransformedMapView<K, V> {
         Object[] values = valueLane;
         long[] states = stateMaskWords;
         int slots = Math.max(MIN_SLOTS, 2 * keys.length);
-        keyLane = new Object[slots];
-        valueLane = new Object[slots];
-        stateMaskWords = new long[slots + (1 << WORD_SHIFT) - 1 >>> WORD_SHIFT];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        Object[] newKeyLane = new Object[slots];
+        Object[] newValueLane = new Object[slots];
+        long[] newStateMaskWords = new long[slots + (1 << WORD_SHIFT) - 1 >>> WORD_SHIFT];
+        keyLane = newKeyLane;
+        valueLane = newValueLane;
+        stateMaskWords = newStateMaskWords;
         for (int slot = 0; slot < keys.length; slot++) {
             if ((states[slot >>> WORD_SHIFT] >>> slot & STATE_OCCUPIED) != 0) {
                 place(keys[slot], values[slot]);

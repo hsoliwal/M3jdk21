@@ -30,6 +30,7 @@ public final class UidRefMap<V> {
     private Object[] values;
     private byte[] states;
     private int size;
+    private int used; // live and deleted slots: a probe ends only at an empty one
 
     public UidRefMap(){ this(8); }
     public UidRefMap(int expected){
@@ -45,7 +46,8 @@ public final class UidRefMap<V> {
     }    @SuppressWarnings("unchecked")
     public V put(long hi,long lo,V value){
         Objects.requireNonNull(value,"value");
-        if((size+1)*10 >= high.length*6) resize(high.length<<1);
+        if((used+1)*10L >= high.length*6L)
+            resize((size+1)*10L >= high.length*3L ? high.length<<1 : high.length);
         int mask=high.length-1, slot=mix(hi,lo)&mask, deleted=-1;
         while(states[slot]!=EMPTY){
             if(states[slot]==USED && high[slot]==hi && low[slot]==lo){
@@ -54,7 +56,7 @@ public final class UidRefMap<V> {
             if(states[slot]==DELETED && deleted<0) deleted=slot;
             slot=(slot+1)&mask;
         }
-        if(deleted>=0) slot=deleted;
+        if(deleted>=0) slot=deleted; else used++;
         states[slot]=USED; high[slot]=hi; low[slot]=lo; values[slot]=value; size++; return null;
     }    @SuppressWarnings("unchecked")
     public V remove(long hi,long lo){
@@ -72,15 +74,18 @@ public final class UidRefMap<V> {
     }
     private void resize(int capacity){
         long[] oh=high, ol=low; Object[] ov=values; byte[] os=states;
-        high=new long[capacity]; low=new long[capacity]; values=new Object[capacity]; states=new byte[capacity];
-        int oldSize=size; size=0;
+        // Allocate every lane first, so a failed allocation leaves the map as it was.
+        long[] nh=new long[capacity], nl=new long[capacity];
+        Object[] nv=new Object[capacity]; byte[] ns=new byte[capacity];
+        high=nh; low=nl; values=nv; states=ns;
+        int oldSize=size; size=0; used=0;
         for(int i=0;i<os.length;i++) if(os[i]==USED) putRaw(oh[i],ol[i],ov[i]);
         if(size!=oldSize) throw new IllegalStateException("rehash size mismatch");
     }
     private void putRaw(long hi,long lo,Object value){
         int mask=high.length-1, slot=mix(hi,lo)&mask;
         while(states[slot]==USED) slot=(slot+1)&mask;
-        states[slot]=USED; high[slot]=hi; low[slot]=lo; values[slot]=value; size++;
+        states[slot]=USED; high[slot]=hi; low[slot]=lo; values[slot]=value; size++; used++;
     }
     private static int mix(long hi,long lo){
         long x=hi ^ Long.rotateLeft(lo,29);
