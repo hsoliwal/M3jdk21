@@ -273,8 +273,17 @@ public final class IndexedListSnapshot<E> extends AbstractList<E> implements Ran
         // Java all-pass selection may share this immutable directory. The fused
         // sorter must detach it before writing; other selections already own one.
         if (selected.positions == positions) return selected.sorted(comparator);
-        selected.sortPositions(selected.positions, comparator);
-        return selected;
+        sortPositions(selected.positions, comparator);
+        return selected.publish();
+    }
+
+    /**
+     * A second wrapper around a directory that was ordered after its first wrapper was
+     * built. Final fields only protect what was written before the constructor ended, so
+     * a thread that gets the list through a data race could otherwise see the old order.
+     */
+    private IndexedListSnapshot<E> publish() {
+        return new IndexedListSnapshot<>(values, positions, from, to, physicalMembership);
     }
 
     /**
@@ -343,8 +352,8 @@ public final class IndexedListSnapshot<E> extends AbstractList<E> implements Ran
             Comparator<? super E> comparator, IndexPathMasks.Backend backend) {
         IndexedListSnapshot<E> selected = maskedByPhysicalState(
                 physicalStates, requiredMask, forbiddenMask, backend);
-        selected.sortPositions(selected.positions, comparator);
-        return selected;
+        sortPositions(selected.positions, comparator);
+        return selected.publish();
     }
 
     /**
@@ -358,8 +367,8 @@ public final class IndexedListSnapshot<E> extends AbstractList<E> implements Ran
             Comparator<? super E> comparator, IndexPathMasks.Backend backend) {
         IndexedListSnapshot<E> selected = maskedByPhysicalStates(
                 physicalStates, requiredMasks, forbiddenMasks, backend);
-        selected.sortPositions(selected.positions, comparator);
-        return selected;
+        sortPositions(selected.positions, comparator);
+        return selected.publish();
     }
 
     public IndexedListSnapshot<E> sorted(Comparator<? super E> comparator) {
@@ -399,8 +408,8 @@ public final class IndexedListSnapshot<E> extends AbstractList<E> implements Ran
             Comparator<? super E> comparator, IndexPathMasks.Backend backend) {
         IndexedListSnapshot<E> selected = maskedByPhysicalStates(
                 physicalStates, requiredMasks, forbiddenMasks, backend);
-        selected.orderDescending(selected.positions, comparator);
-        return selected;
+        orderDescending(selected.positions, comparator);
+        return selected.publish();
     }
 
     /**
