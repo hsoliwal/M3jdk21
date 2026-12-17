@@ -1,4 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary LegacyFingerprint gives the values of earlier versions
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.db:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          LegacyFingerprintParityTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.db.LegacyFingerprintParityTest
+ */
+
 package jdk.m3.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

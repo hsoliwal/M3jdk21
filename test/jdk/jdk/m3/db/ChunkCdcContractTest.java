@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Content defined chunks cover the input and find their borders again
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.db:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          HashFamilyContractSupport.java ChunkCdcContract.java ChunkCdcContractTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes}${path.separator}${test.src}/resources
+ *          --add-reads java.base=ALL-UNNAMED jdk.m3.db.ChunkCdcContractTest
+ */
+
 package jdk.m3.db;
 
 import java.nio.charset.StandardCharsets;
