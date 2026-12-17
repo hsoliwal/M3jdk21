@@ -24,7 +24,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/0616288bfa7d91eb0abb754c7a29707f10318752/synexia-index-precompute/src/test/java/com/synexia/precompute/IndexPrecomputeMultipassCompilerTest.java blob c9bdf49ad132; recipe m3/ports/precompute/recipe/planner-family-20261107/relocate.py v4
 class IndexPrecomputeMultipassCompilerTest {
@@ -36,8 +35,6 @@ class IndexPrecomputeMultipassCompilerTest {
       "1111111111111111111111111111111111111111111111111111111111111111";
   private static final String FACET_HASH =
       "2222222222222222222222222222222222222222222222222222222222222222";
-
-  @TempDir Path temp;
 
   @Test
   void sourceAndProviderOrderDoNotChangeSealedBuildIdentity() throws Exception {
@@ -120,7 +117,8 @@ class IndexPrecomputeMultipassCompilerTest {
         64,
         true);
 
-    Path image = temp.resolve("generation.sypm");
+    // Windows cannot delete a mapped file, so it stays in the scratch directory of jtreg.
+    Path image = Files.createTempDirectory(Path.of("."), "images").resolve("generation.sypm");
     IndexPrecomputeManifestImage.writeCreateOnly(result.manifest(), image);
     assertThrows(
         java.nio.file.FileAlreadyExistsException.class,
@@ -147,7 +145,7 @@ class IndexPrecomputeMultipassCompilerTest {
         64,
         true);
 
-    Path image = temp.resolve("corrupt.sypm");
+    Path image = Files.createTempDirectory(Path.of("."), "images").resolve("corrupt.sypm");
     IndexPrecomputeManifestImage.writeCreateOnly(result.manifest(), image);
     byte[] bytes = Files.readAllBytes(image);
     bytes[48] ^= 0x01;

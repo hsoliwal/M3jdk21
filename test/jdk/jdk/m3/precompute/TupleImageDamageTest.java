@@ -6,7 +6,8 @@
  * @test
  * @summary A damaged tuple index image is refused when it is mapped
  * @modules java.base/jdk.m3.precompute
- * @run main TupleImageDamageTest
+ * @comment Windows cannot delete mapped files before the VM ends
+ * @run main/othervm TupleImageDamageTest
  */
 
 import java.io.IOException;
