@@ -529,24 +529,31 @@ public class RepaintManager
 
     /** Unions the region into the nearest suspended ancestor; false when none. */
     private boolean m3Defer(JComponent c, int x, int y, int w, int h) {
-        if (w <= 0 || h <= 0) {
+        // Clip as painting does: a width such as Integer.MAX_VALUE would overflow below.
+        Rectangle region = new Rectangle(c.getWidth(), c.getHeight())
+                .intersection(new Rectangle(x, y, w, h));
+        if (region.isEmpty()) {
             return false;
         }
         Component p = c;
         while (p instanceof JComponent jc) {
             if (Boolean.TRUE.equals(jc.getClientProperty(M3_REDRAW_SUSPENDED))) {
                 synchronized (this) {
-                    Rectangle r = m3Deferred.get(jc);
-                    if (r == null) {
-                        m3Deferred.put(jc, new Rectangle(x, y, w, h));
-                    } else {
-                        SwingUtilities.computeUnion(x, y, w, h, r);
+                    // Another thread may have ended the suspension and repainted the union
+                    // since the first look; nothing would repaint a region added after that.
+                    if (Boolean.TRUE.equals(jc.getClientProperty(M3_REDRAW_SUSPENDED))) {
+                        Rectangle r = m3Deferred.get(jc);
+                        if (r == null) {
+                            m3Deferred.put(jc, region);
+                        } else {
+                            SwingUtilities.computeUnion(region.x, region.y,
+                                    region.width, region.height, r);
+                        }
+                        return true;
                     }
                 }
-                return true;
             }
-            x += p.getX();
-            y += p.getY();
+            region.translate(p.getX(), p.getY());
             p = p.getParent();
         }
         return false;
