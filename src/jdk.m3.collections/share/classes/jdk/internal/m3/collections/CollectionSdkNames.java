@@ -96,7 +96,8 @@ public final class CollectionSdkNames {
                     case APACHE -> "org.apache.commons.collections4.";
                 };
                 if (!cols[0].startsWith(requiredPrefix)
-                        || (!cols[2].equals("-") && !cols[2].startsWith("jdk.m3.collections."))
+                        || (!cols[2].equals("-") && !cols[2].startsWith("jdk.m3.collections.")
+                                && !cols[2].startsWith("jdk.internal.m3.collections."))
                         || cols[3].isBlank()) {
                     throw new IOException("SDK API namespace mismatch: " + cols[0]);
                 }
