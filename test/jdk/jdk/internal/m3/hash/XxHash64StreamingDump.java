@@ -7,7 +7,7 @@
  * Not a jtreg test: the differential dump driver of recipe m3/qualification/hash-xxhash64-streaming-20261106.
  *
  *   java [--patch-module java.base=<classes>] --add-exports java.base/jdk.internal.m3.hash=ALL-UNNAMED
- *        [-cp <donor classes>] M3XxHash64StreamingDump m3|<donor one-shot class> [random-cases]
+ *        [-cp <donor classes>] XxHash64StreamingDump m3|<donor one-shot class> [random-cases]
  *
  * One line per case: every length 0..1024 and <random-cases> log-uniform random lengths up to one MiB, each with the
  * seeds 0, 1, -1 and one drawn seed, each through the one-shot, the whole heap buffer (read-only, big-endian), the whole
@@ -15,8 +15,10 @@
  * prefix with an intermediate getValue, and reset-and-reuse; the no-seed one-shot forms (byte[], heap and direct
  * ByteBuffer) under the default seed; hashFile over files of the lengths 0, 1, 31, 32, 33, 4095, 4096, 4097 and
  * 1 MiB + 17 with the default seed and the four seeds. The dump over the donor surface (reflection on the donor's
- * XXHash64 and its nested StreamingHash64) and the dump over the relocated surface (M3XxHash64Streaming and
- * M3LongHashFunction.xx) must be byte-identical, and in every line every streaming value must equal the one-shot of the
+ * XXHash64 and its nested StreamingHash64) and the dump over the relocated surface
+ * (XxHash64Streaming and
+ * LongHashFunction.xx) must be byte-identical, and in every line every streaming value must equal
+ * the one-shot of the
  * same bytes (a MISMATCH line otherwise; exit code 1). Inputs, lengths, splits and the drawn seed come from one
  * SplittableRandom(M3JDK_DIFFERENTIAL_SEED), so both runs see the same corpus.
  */
@@ -75,7 +77,7 @@ public final class XxHash64StreamingDump {
         long hashFile(Path path, long seed) throws Throwable;
     }
 
-    /** The relocated surface: M3XxHash64Streaming and the owner's one-shot M3LongHashFunction.xx(seed). */
+    /** The relocated surface: XxHash64Streaming and the one-shot LongHashFunction.xx(seed). */
     static final class Relocated implements Surface {
         @Override public long oneShot(byte[] data, long seed) { return LongHashFunction.xx(seed).hashBytes(data); }
         @Override public long oneShotDefault(byte[] data) { return oneShot(data, XxHash64Streaming.DEFAULT_SEED); }

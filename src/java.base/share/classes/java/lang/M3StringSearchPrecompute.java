@@ -331,6 +331,31 @@ final class M3StringSearchPrecompute {
                 && (last == 0 || facts.test(trigramKey(needle, middle == 0 ? last : 0)));
     }
 
+    /**
+     * The whole-String exact trigram facts of an M3-backed String inside the source band, for the
+     * literal-absence gate of {@link java.util.regex.Matcher} (A18): the per-owner facts that the
+     * M3 needle's lane and the flat-needle gate already share, so matchers over one subject reuse
+     * one precompute instead of each building its own region facts. A subject's first request
+     * registers it without facts and a repeated one builds them ({@link #repeatSourceFacts}, the
+     * A34/A42 register-then-build rule), so a subject matched once never pays the build.
+     * {@code null} for a flat String, a length outside the band, a first request, or when the
+     * facts are unavailable: the caller keeps its existing exact path. The facts cover exactly the
+     * whole String; absence of a trigram proves absence, presence proves nothing.
+     */
+    static M3TQ.Facts trigramFacts(String text) {
+        M3String source = text.m3();
+        if (source == null
+                || source.length() < MIN_TRIGRAM_SOURCE_UNITS
+                || source.length() > MAX_TRIGRAM_SOURCE_UNITS) {
+            return null;
+        }
+        try {
+            return repeatSourceFacts(source);
+        } catch (OutOfMemoryError unavailable) {
+            return null;
+        }
+    }
+
     /** The packed 48-bit key of the trigram of {@code needle} at {@code at}, as {@link M3TQ} packs it. */
     private static long trigramKey(String needle, int at) {
         return ((long) needle.charAt(at) << 32)

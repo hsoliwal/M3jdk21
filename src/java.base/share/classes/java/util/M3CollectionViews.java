@@ -124,9 +124,12 @@ final class M3CollectionViews {
         }
     }
 
-    static class FilteredCollection<E> extends AbstractCollection<E> {
+    static class FilteredCollection<E> extends AbstractCollection<E>
+            implements CollectionViews.MemberView {
         final Collection<E> source;
         final Predicate<? super E> test;
+        /* Members of an identity map match by reference, as they do in the map. */
+        private final int membership;
         @SuppressWarnings("unchecked")
         FilteredCollection(Collection<E> source, Predicate<? super E> test) {
             Objects.requireNonNull(source, "source");
@@ -135,7 +138,16 @@ final class M3CollectionViews {
                 FilteredCollection<E> old = (FilteredCollection<E>) nested;
                 this.source = old.source;
                 this.test = combine(old.test, test);
-            } else { this.source = source; this.test = test; }
+                this.membership = old.membership;
+            } else {
+                this.source = source;
+                this.test = test;
+                this.membership = CollectionViews.membershipKind(source);
+            }
+        }
+        @Override public Collection<?> members() { return source; }
+        private boolean matches(Object value, E stored) {
+            return CollectionViews.sameMember(membership, value, stored);
         }
         final void accepted(E value) {
             if (!test.test(value)) throw new IllegalArgumentException("element rejected by filter");
@@ -151,7 +163,7 @@ final class M3CollectionViews {
         }
         @Override public boolean isEmpty() { return !iterator().hasNext(); }
         @Override public boolean contains(Object value) {
-            for (E stored : source) if (test.test(stored) && Objects.equals(value, stored)) return true;
+            for (E stored : source) if (test.test(stored) && matches(value, stored)) return true;
             return false;
         }
         private void acceptedAddition(E value) {
@@ -170,7 +182,7 @@ final class M3CollectionViews {
             Iterator<E> iterator = source.iterator();
             while (iterator.hasNext()) {
                 E stored = iterator.next();
-                if (test.test(stored) && Objects.equals(value, stored)) {
+                if (test.test(stored) && matches(value, stored)) {
                     iterator.remove();
                     return true;
                 }

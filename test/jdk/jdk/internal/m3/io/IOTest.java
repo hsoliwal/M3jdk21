@@ -6,7 +6,7 @@
  * @test
  * @summary M3IO borrowed buffers, masked page offsets and logical projection parity
  * @modules java.base/jdk.internal.m3.io
- * @run main/othervm M3IOTest
+ * @run main/othervm IOTest
  */
 
 import java.io.ByteArrayInputStream;

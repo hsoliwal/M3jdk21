@@ -20,7 +20,7 @@ if [[ "${1:-}" == --current-source-20261203 || "${1:-}" == --current-source-2026
             successor_sha[$owner]=$sha
             successor_blob[$owner]=$git_id
         done <<'CHANGED_20261212'
-d133235b8a8abcb503b54086cb3f67fa3aa2ad922719de1f0a0087971302d51d b4320ea7fe4e98e5b83e07535918fe5a6b9dc49e src/java.base/share/classes/java/util/CollectionViews.java
+73f763d2719c15fd537b563ca1aca406c851c56b9fd6c940ea6a1850402f0b7e 57ec5e0ddc9cdbfc60e4c9ec16eb39dfb869296f src/java.base/share/classes/java/util/CollectionViews.java
 d3ab59384f24ae88907365fc85c45ea116e17fd60d2f542772ca97ca848c8bf8 89166b96b2c08ba01ab3003a86eba3fcfced9204 src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredLists.java
 CHANGED_20261212
     fi

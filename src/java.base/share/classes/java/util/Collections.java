@@ -4412,7 +4412,8 @@ public class Collections {
          *
          * @serial exclude
          */
-        static class CheckedEntrySet<K,V> implements Set<Map.Entry<K,V>> {
+        static class CheckedEntrySet<K,V>
+                implements Set<Map.Entry<K,V>>, CollectionViews.MemberView {
             private final Set<Map.Entry<K,V>> s;
             private final Class<V> valueType;
 
@@ -4420,6 +4421,9 @@ public class Collections {
                 this.s = s;
                 this.valueType = valueType;
             }
+
+            @Override
+            public Collection<?> members() { return s; }
 
             public int size()        { return s.size(); }
             public boolean isEmpty() { return s.isEmpty(); }
@@ -6258,7 +6262,7 @@ public class Collections {
      * @serial include
      */
     private static class SetFromMap<E> extends AbstractSet<E>
-        implements Set<E>, Serializable
+        implements Set<E>, Serializable, CollectionViews.MemberView
     {
         @SuppressWarnings("serial") // Conditionally serializable
         final Map<E, Boolean> m;          // The backing map
@@ -6268,6 +6272,9 @@ public class Collections {
             m = map;
             s = map.keySet();
         }
+
+        @Override
+        public Collection<?> members()    { return s; }
 
         public void clear()               {        m.clear(); }
         public int size()                 { return m.size(); }

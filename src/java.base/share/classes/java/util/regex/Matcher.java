@@ -1788,6 +1788,31 @@ public final class Matcher implements MatchResult {
         if (facts != null && m3TqFactsFrom == this.from && m3TqFactsTo == to) {
             return query.testPrecomputed(facts);
         }
+        // A whole-subject region first consults the subject's own shared precompute (A18): the
+        // exact trigram facts of an M3-backed String, built once per canonical owner on repeated
+        // use and shared by every matcher and by the M3 indexOf lanes. Exact facts of the same
+        // text decide exactly as this matcher's region facts would. A flat String, a sub-region,
+        // a first use or a size outside the band has none and takes the existing path below.
+        // A rejection by the shared facts leaves no per-matcher metadata, as a prepared negative
+        // does below; an admitting result keeps the shared instance as this matcher's
+        // whole-region facts, so reuse and reset keep the per-matcher contract without a copy.
+        if (this.from == 0 && to == text.length()) {
+            try {
+                jdk.internal.access.JavaLangAccess access =
+                        jdk.internal.access.SharedSecrets.getJavaLangAccess();
+                M3TQ.Facts owned = access == null ? null : access.m3TrigramFacts((String) text);
+                if (owned != null) {
+                    if (!query.testPrecomputed(owned)) return false;
+                    m3TqFactsFrom = this.from;
+                    m3TqFactsTo = to;
+                    m3TqFacts = owned;
+                    return true;
+                }
+            } catch (OutOfMemoryError unavailable) {
+                // Candidate precompute must never add a new failure mode to Matcher.find().
+                return true;
+            }
+        }
         // Preserve the established reusable facts contract for Pattern.LITERAL:
         // literals can share one precomputed region index across changing queries.
         // Existing Facts keep their ordinary stamps and reuse contract. A

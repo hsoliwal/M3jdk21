@@ -7,7 +7,8 @@
  * @test
  * @summary One JUnit test per atom of the zero-allocation-hashing absorption (jdk.internal.m3.hash.M3*). The algorithm
  *          atoms (xxHash, XXH3 64/128, wyhash, MurmurHash3 64/128, CityHash/FarmHash na/uo, MetroHash) are
- *          differential against the vendored library compiled unchanged (M3HashOracle) for every length 0..1100,
+ *          differential against the vendored library compiled unchanged (HashOracle) for every
+ *          length 0..1100,
  *          random inputs, fixed and random seeds, through every kept hashing overload of both facades: byte[] and
  *          slices, heap, read-only and direct ByteBuffers in both orders (direct ones also with a limit below
  *          off + len: the donor reads them up to the capacity), Latin-1 and UTF-16 Strings and slices,
@@ -15,11 +16,11 @@
  *          both result forms (a new long[] and a given result array). The facade atoms are checked against the
  *          vendored API minus the drop ledger and for identical exceptions; the access and kernel atoms against the
  *          vendored atom they replace or a JDK reference.
- * @modules java.base/jdk.internal.m3.hash:open
+ * @modules java.base/jdk.internal.m3.hash:+open
  *          java.base/sun.nio.ch
  *          jdk.compiler
  *          jdk.unsupported
- * @run junit M3HashAtomsTest
+ * @run junit HashAtomsTest
  */
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,7 +54,6 @@ import org.junit.jupiter.api.Test;
 
 public class HashAtomsTest {
     private static final String M3 = "jdk.internal.m3.hash.";
-    private static final String M3_PREFIX = "M3";
     private static final String LHF = "LongHashFunction";
     private static final String LTHF = "LongTupleHashFunction";
     private static final String ACCESS = "Access";
@@ -182,7 +182,7 @@ public class HashAtomsTest {
             "long hashInts(int[])", "long hashInts(int[],int,int)", "long hashLongs(long[])",
             "long hashLongs(long[],int,int)");
     private static final Set<String> DROPPED_TUPLE = droppedTuple();
-    private static final Set<String> DROPPED_ACCESS = Set.of("static M3Access unsafe()");
+    private static final Set<String> DROPPED_ACCESS = Set.of("static Access unsafe()");
 
     private static long checks;
 
@@ -302,12 +302,13 @@ public class HashAtomsTest {
 
     @Test
     void dualHashFunction() throws Throwable {
-        Class<?> dual = Class.forName(M3 + "M3DualHashFunction");
+        Class<?> dual = Class.forName(M3 + "DualHashFunction");
         SplittableRandom r = new SplittableRandom(CORPUS_SEED);
         for (long seed : SEEDS) {
             LongTupleHashFunction xx128 = LongTupleHashFunction.xx128(seed);
             LongTupleHashFunction murmur = LongTupleHashFunction.murmur_3(seed);
-            assertTrue(dual.isInstance(xx128) && dual.isInstance(murmur), "tuple functions are M3DualHashFunction");
+            assertTrue(dual.isInstance(xx128) && dual.isInstance(murmur),
+                    "tuple functions are DualHashFunction");
             for (int len = 0; len <= MAX_LENGTH; len += SLICE_PAD) {
                 byte[] b = bytes(r, len);
                 eq(xx128.hashBytes(b)[0], LongHashFunction.xx128low(seed).hashBytes(b), "xx128low", len, "low half");
@@ -322,7 +323,7 @@ public class HashAtomsTest {
     @Test
     @SuppressWarnings("unchecked")
     void byteArrayAccess() throws Throwable {
-        Field instance = Class.forName(M3 + "M3ByteArrayAccess").getDeclaredField("INSTANCE");
+        Field instance = Class.forName(M3 + "ByteArrayAccess").getDeclaredField("INSTANCE");
         instance.setAccessible(true);
         Access<byte[]> a = (Access<byte[]>) instance.get(null);
         Field base = HashOracle.type("UnsafeAccess").getDeclaredField("BYTE_BASE");
@@ -421,13 +422,13 @@ public class HashAtomsTest {
 
     @Test
     void maths() throws Throwable {
-        Class<?> maths = Class.forName(M3 + "M3Maths");
+        Class<?> maths = Class.forName(M3 + "Maths");
         MethodHandles.Lookup l = MethodHandles.privateLookupIn(maths, MethodHandles.lookup());
         MethodType binary = MethodType.methodType(long.class, long.class, long.class);
         MethodHandle fold = l.findStatic(maths, "unsignedLongMulXorFold", binary);
         MethodHandle high = l.findStatic(maths, "unsignedLongMulHigh", binary);
         List<Object> impls = new ArrayList<>();
-        for (String type : List.of("M3Maths", "M3MathsJDK9")) {
+        for (String type : List.of("Maths", "M3MathsJDK9")) {
             Class<?> c = Class.forName(M3 + type);
             impls.add(MethodHandles.privateLookupIn(c, MethodHandles.lookup())
                     .findConstructor(c, MethodType.methodType(void.class)).invoke());
@@ -440,8 +441,8 @@ public class HashAtomsTest {
             long y = i < MATH_SAMPLES ? r.nextLong() : EDGE_VALUES[(i - MATH_SAMPLES) % EDGE_VALUES.length];
             long refHigh = Math.unsignedMultiplyHigh(x, y);
             long refFold = (x * y) ^ refHigh;
-            eq(refHigh, (long) high.invokeExact(x, y), "M3Maths", i, "unsignedLongMulHigh");
-            eq(refFold, (long) fold.invokeExact(x, y), "M3Maths", i, "unsignedLongMulXorFold");
+            eq(refHigh, (long) high.invokeExact(x, y), "Maths", i, "unsignedLongMulHigh");
+            eq(refFold, (long) fold.invokeExact(x, y), "Maths", i, "unsignedLongMulXorFold");
             for (Object impl : impls) {
                 eq(refHigh, (long) highImp.invoke(impl, x, y), impl.getClass().getSimpleName(), i, "unsignedLongMulHighImp");
                 eq(refFold, (long) foldImp.invoke(impl, x, y), impl.getClass().getSimpleName(), i, "unsignedLongMulXorFoldImp");
@@ -452,7 +453,7 @@ public class HashAtomsTest {
 
     @Test
     void primitives() throws Throwable {
-        Class<?> p = Class.forName(M3 + "M3Primitives");
+        Class<?> p = Class.forName(M3 + "Primitives");
         MethodHandles.Lookup l = MethodHandles.privateLookupIn(p, MethodHandles.lookup());
         boolean little = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
         assertEquals(little, (boolean) l.findStaticGetter(p, "NATIVE_LITTLE_ENDIAN", boolean.class).invokeExact());
@@ -470,27 +471,38 @@ public class HashAtomsTest {
         SplittableRandom r = new SplittableRandom(CORPUS_SEED);
         for (int i = 0; i < PRIMITIVE_SAMPLES; i++) {
             long v = i < EDGE_VALUES.length ? EDGE_VALUES[i] : r.nextLong();
-            eq(Integer.toUnsignedLong((int) v), (long) uInt.invokeExact((int) v), "M3Primitives", i, "unsignedInt");
-            eq(Short.toUnsignedInt((short) v), (int) uShort.invokeExact((int) (short) v), "M3Primitives", i, "unsignedShort");
-            eq(Byte.toUnsignedInt((byte) v), (int) uByte.invokeExact((int) (byte) v), "M3Primitives", i, "unsignedByte");
-            eq(little ? v : Long.reverseBytes(v), (long) leLong.invokeExact(v), "M3Primitives", i, "nativeToLittleEndian(long)");
-            eq(little ? Long.reverseBytes(v) : v, (long) beLong.invokeExact(v), "M3Primitives", i, "nativeToBigEndian(long)");
+            eq(Integer.toUnsignedLong((int) v), (long) uInt.invokeExact((int) v), "Primitives", i,
+                    "unsignedInt");
+            eq(Short.toUnsignedInt((short) v), (int) uShort.invokeExact((int) (short) v),
+                    "Primitives", i, "unsignedShort");
+            eq(Byte.toUnsignedInt((byte) v), (int) uByte.invokeExact((int) (byte) v), "Primitives",
+                    i, "unsignedByte");
+            eq(little ? v : Long.reverseBytes(v), (long) leLong.invokeExact(v), "Primitives", i,
+                    "nativeToLittleEndian(long)");
+            eq(little ? Long.reverseBytes(v) : v, (long) beLong.invokeExact(v), "Primitives", i,
+                    "nativeToBigEndian(long)");
             int iv = (int) v;
-            eq(little ? iv : Integer.reverseBytes(iv), (int) leInt.invokeExact(iv), "M3Primitives", i, "nativeToLittleEndian(int)");
-            eq(little ? Integer.reverseBytes(iv) : iv, (int) beInt.invokeExact(iv), "M3Primitives", i, "nativeToBigEndian(int)");
+            eq(little ? iv : Integer.reverseBytes(iv), (int) leInt.invokeExact(iv), "Primitives", i,
+                    "nativeToLittleEndian(int)");
+            eq(little ? Integer.reverseBytes(iv) : iv, (int) beInt.invokeExact(iv), "Primitives", i,
+                    "nativeToBigEndian(int)");
             short sv = (short) v;
-            eq(little ? sv : Short.reverseBytes(sv), (short) leShort.invokeExact(sv), "M3Primitives", i, "nativeToLittleEndian(short)");
-            eq(little ? Short.reverseBytes(sv) : sv, (short) beShort.invokeExact(sv), "M3Primitives", i, "nativeToBigEndian(short)");
+            eq(little ? sv : Short.reverseBytes(sv), (short) leShort.invokeExact(sv), "Primitives",
+                    i, "nativeToLittleEndian(short)");
+            eq(little ? Short.reverseBytes(sv) : sv, (short) beShort.invokeExact(sv), "Primitives",
+                    i, "nativeToBigEndian(short)");
             char cv = (char) v;
-            eq(little ? cv : Character.reverseBytes(cv), (char) leChar.invokeExact(cv), "M3Primitives", i, "nativeToLittleEndian(char)");
-            eq(little ? Character.reverseBytes(cv) : cv, (char) beChar.invokeExact(cv), "M3Primitives", i, "nativeToBigEndian(char)");
+            eq(little ? cv : Character.reverseBytes(cv), (char) leChar.invokeExact(cv),
+                    "Primitives", i, "nativeToLittleEndian(char)");
+            eq(little ? Character.reverseBytes(cv) : cv, (char) beChar.invokeExact(cv),
+                    "Primitives", i, "nativeToBigEndian(char)");
         }
         report("primitives");
     }
 
     @Test
     void util() throws Throwable {
-        Class<?> u = Class.forName(M3 + "M3Util");
+        Class<?> u = Class.forName(M3 + "Util");
         MethodType check = MethodType.methodType(void.class, int.class, int.class, int.class);
         MethodHandle m3 = MethodHandles.privateLookupIn(u, MethodHandles.lookup()).findStatic(u, "checkArrayOffs", check);
         Method oracle = HashOracle.type("Util").getDeclaredMethod("checkArrayOffs", int.class, int.class, int.class);
@@ -698,7 +710,7 @@ public class HashAtomsTest {
         return s;
     }
 
-    /** Public and protected methods as "[static ]return name(params)", donor types named as their M3 types. */
+    /** Public and protected methods as "[static ]return name(params)", types by simple name. */
     private static Set<String> surface(Class<?> c, Set<String> dropped) {
         Set<String> s = Stream.of(c.getDeclaredMethods())
                 .filter(m -> !m.isSynthetic() && (m.getModifiers() & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0)
@@ -712,9 +724,7 @@ public class HashAtomsTest {
     }
 
     private static String name(Class<?> t) {
-        String simple = t.getSimpleName();
-        boolean donor = t.getName().startsWith(HashOracle.PKG);
-        return donor && !simple.startsWith(M3_PREFIX) ? M3_PREFIX + simple : simple;
+        return t.getSimpleName();
     }
 
     private static Access<byte[]> bytewise(ByteOrder order) {

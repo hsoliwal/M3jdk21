@@ -7,7 +7,7 @@
  * @test
  * @summary Per-atom contracts of jdk.internal.m3.IndexedView against java.util.ArrayList views (generated, template views)
  * @modules java.base/jdk.internal.m3:+open java.base/java.util:open
- * @run junit/othervm M3IndexedViewAtomsTest
+ * @run junit/othervm IndexedViewAtomsTest
  */
 
 import java.lang.invoke.MethodHandle;
@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,32 +67,41 @@ class IndexedViewAtomsTest {
     private static final Predicate<Kind> ALL_KINDS = kind -> true;
     private static final Predicate<Kind> PLAIN_KINDS = kind -> !kind.stateAware;
     private static final Predicate<Kind> STATE_KINDS = kind -> kind.stateAware;
-    /** M3IndexedView(backing, predicate, comparator) builds a lazy value-epoch view; a null backing is rejected. */
+    /**
+     * IndexedView(backing, predicate, comparator) builds a lazy value-epoch view;
+     * a null backing is rejected.
+     */
     @Test
     void constructorValueView() throws Throwable {
-        MethodHandle ctor = OWNER.constructor("M3IndexedView", "M3IndexedArray,Predicate,Comparator");
+        MethodHandle ctor = OWNER.constructor("IndexedView", "IndexedArray,Predicate,Comparator");
         forEachKind(PLAIN_KINDS, (f, kind, view, expected) -> {
-            assertEquals("M3IndexedView", view.getClass().getSimpleName(), "factories return the view type");
+            assertEquals("IndexedView", view.getClass().getSimpleName(),
+                    "factories return the view type");
             Predicate<Item> p = kind.filtered ? KEEP : null;
             Comparator<Item> c = kind.sorted ? BY_RANK : null;
             @SuppressWarnings("unchecked")
             List<Item> direct = (List<Item>) ctor.invoke(f.backing, p, c);
-            assertEquals(expected, direct, "M3IndexedView " + kind);
+            assertEquals(expected, direct, "IndexedView " + kind);
             assertEquals(expected, view, "factory view " + kind);
         });
         assertThrows(NullPointerException.class, () -> ctor.invoke((IndexedArray<Item>) null, (Predicate<Item>) null, (Comparator<Item>) null));
     }
-    /** M3IndexedView(backing, predicate, comparator, required, forbidden, stateAware) builds a lazy state-epoch view; a null backing is rejected. */
+    /**
+     * IndexedView(backing, predicate, comparator, required, forbidden, stateAware) builds a lazy
+     * state-epoch view; a null backing is rejected.
+     */
     @Test
     void constructorStateView() throws Throwable {
-        MethodHandle ctor = OWNER.constructor("M3IndexedView", "M3IndexedArray,Predicate,Comparator,int,int,boolean");
+        MethodHandle ctor = OWNER.constructor("IndexedView",
+                "IndexedArray,Predicate,Comparator,int,int,boolean");
         forEachKind(STATE_KINDS, (f, kind, view, expected) -> {
-            assertEquals("M3IndexedView", view.getClass().getSimpleName(), "factories return the view type");
+            assertEquals("IndexedView", view.getClass().getSimpleName(),
+                    "factories return the view type");
             Predicate<Item> p = kind.filtered ? KEEP : null;
             Comparator<Item> c = kind.sorted ? BY_RANK : null;
             @SuppressWarnings("unchecked")
             List<Item> direct = (List<Item>) ctor.invoke(f.backing, p, c, IndexedArray.LIVE, IndexedArray.LEASED, true);
-            assertEquals(expected, direct, "M3IndexedView " + kind);
+            assertEquals(expected, direct, "IndexedView " + kind);
             assertEquals(expected, view, "factory view " + kind);
         });
         assertThrows(NullPointerException.class, () -> ctor.invoke((IndexedArray<Item>) null, (Predicate<Item>) null, (Comparator<Item>) null, 0, 0, true));
@@ -257,7 +267,7 @@ class IndexedViewAtomsTest {
         VarHandle modCount = new Access("java.util.AbstractList").field("modCount");
         forEachKind((f, kind, view, expected) -> {
             assertEquals(Long.MIN_VALUE, (long) indexedVersion.get(view), "nothing selected before use");
-            assertEquals(0, indexes(view).length);
+            assertNull(indexes(view), "no directory before first use");
             atom.invoke(view);
             int[] first = indexes(view);
             assertEquals(version(f, kind), (long) indexedVersion.get(view));
@@ -731,7 +741,7 @@ class IndexedViewAtomsTest {
     }
     record Item(int rank, int id) { }
 
-    /** The seven view factories of M3IndexedArray: predicate, comparator and state-mask selection. */
+    /** The seven view factories of IndexedArray: predicate, comparator and state-mask selection. */
     enum Kind {
         FILTERED(true, false, false), SORTED(false, true, false), FILTERED_SORTED(true, true, false),
         MASKED(false, false, true), MASKED_SORTED(false, true, true), FILTERED_MASKED(true, false, true),

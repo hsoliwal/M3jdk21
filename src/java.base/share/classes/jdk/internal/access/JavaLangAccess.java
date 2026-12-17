@@ -500,6 +500,78 @@ public interface JavaLangAccess {
     }
 
     /**
+     * Return the exact whole-String trigram facts that an M3-backed String's canonical owner
+     * shares among its searches, or null (A18). Unlike {@link #stringM3TrigramFacts}, which only
+     * looks up, this request may build them: inside the precompute's size band, a String's first
+     * request registers it and a repeated request builds the facts once per canonical owner.
+     * Null for a flat String, a length outside the band, a first request or unavailable facts;
+     * the caller then keeps its exact path. Absence of a trigram proves absence; presence is
+     * never a match proof.
+     */
+    default jdk.internal.mindex.M3TQ.Facts m3TrigramFacts(String text) {
+        return null;
+    }
+
+    /**
+     * Fixed-size scalar facts of one exact visible range of an M3-backed String, copied from
+     * the canonical owner's precompute (L6). Signals and hashes are candidate filters only;
+     * exact String operations remain the semantic authority. No text, owner or array is
+     * retained, so a snapshot never extends the lifetime of canonical storage. Trim and strip
+     * bounds are half-open; a non-empty range made only of trimmed (or stripped) units reports
+     * start == utf16Length and end == 0, and an empty range reports zeros.
+     */
+    record M3StringFactsSnapshot(
+            int utf16Length,
+            int utf8Length,
+            int modifiedUtf8Length,
+            int codePointCount,
+            int unpairedSurrogateCount,
+            int javaHash,
+            int hash31Power,
+            long bitSignal64,
+            boolean ascii,
+            boolean latin1,
+            int asciiUpperHash,
+            int asciiLowerHash,
+            int asciiTitleHash,
+            long prefix4,
+            long suffix4,
+            long bigramSignal64,
+            long trigramSignal64,
+            int trimStart,
+            int trimEnd,
+            int stripStart,
+            int stripEnd,
+            long ownerStructuralHash64,
+            long coordinate) { }
+
+    /**
+     * Returns the facts of the whole String, or null when the String has no M3 storage; a null
+     * result is therefore also the storage test (L6). This may prepare the canonical owner's
+     * fixed-size facts once; it never admits storage or copies text.
+     *
+     * @throws NullPointerException if {@code text} is null
+     */
+    default M3StringFactsSnapshot stringM3Facts(String text) {
+        java.util.Objects.requireNonNull(text, "text");
+        return null;
+    }
+
+    /**
+     * Returns the facts of the exact half-open UTF-16 range, or null when the String has no M3
+     * storage (L6). Bounds are checked exactly like String range operations, before storage is
+     * consulted.
+     *
+     * @throws NullPointerException if {@code text} is null
+     * @throws IndexOutOfBoundsException if the range is not inside {@code text}
+     */
+    default M3StringFactsSnapshot stringM3Facts(String text, int beginIndex, int endIndex) {
+        java.util.Objects.requireNonNull(text, "text");
+        java.util.Objects.checkFromToIndex(beginIndex, endIndex, text.length());
+        return null;
+    }
+
+    /**
      * Returns a bounded token image over canonical M3 scalar ranges, or null when the String is
      * not M3-backed, contains non-ASCII text, or exceeds the caller's resource budget.
      */

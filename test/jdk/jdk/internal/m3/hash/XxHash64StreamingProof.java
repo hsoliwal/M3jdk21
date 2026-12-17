@@ -5,11 +5,12 @@
 
 /*
  * @test
- * @summary Dependency-free parity proof of M3XxHash64Streaming (recipe m3/qualification/hash-xxhash64-streaming-20261106):
+ * @summary Dependency-free parity proof of XxHash64Streaming (recipe
+ * m3/qualification/hash-xxhash64-streaming-20261106):
  *          17 lengths x 4 seeds, 7-byte and 4,097-byte updates, files, the known empty-input vector, every value equal
- *          to the one-shot of the owner, M3LongHashFunction.xx(seed).hashBytes(byte[]).
- * @modules java.base/jdk.internal.m3.hash:open
- * @run main M3XxHash64StreamingProof
+ *          to the one-shot of the owner, LongHashFunction.xx(seed).hashBytes(byte[]).
+ * @modules java.base/jdk.internal.m3.hash:+open
+ * @run main XxHash64StreamingProof
  */
 
 import jdk.internal.m3.hash.LongHashFunction;
@@ -58,7 +59,8 @@ public final class XxHash64StreamingProof {
         System.out.println("PASS: 17 lengths x 4 seeds, streamed and file parity, zero-seed vector");
     }
 
-    //FLLDCIM: RELOCATE - the donor's one-shot hash(byte[], seed) is the owner's existing API, M3LongHashFunction.xx(seed).hashBytes (no second kernel, no second facade)
+    //FLLDCIM: RELOCATE - the donor's one-shot hash(byte[], seed) is the owner's existing API,
+    // LongHashFunction.xx(seed).hashBytes (no second kernel, no second facade)
     private static long oneShot(byte[] data, long seed) {
         return LongHashFunction.xx(seed).hashBytes(data);
     }

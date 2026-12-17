@@ -13,10 +13,10 @@ mkdir -p "$OUT"/{before-src,after-src}/java/util
 cp "$ROOT/src/java.base/share/classes/java/util/CollectionViews.java" "$OUT/after-src/java/util/CollectionViews.java"
 {
   test "$(git -C "$ROOT" hash-object "$OUT/before-src/java/util/CollectionViews.java")" = "2ff7ec57ab93c8bd118ceb320fd76aae1c0e7d66"
-  test "$(git -C "$ROOT" hash-object "$OUT/after-src/java/util/CollectionViews.java")" = "b4320ea7fe4e98e5b83e07535918fe5a6b9dc49e"
+  test "$(git -C "$ROOT" hash-object "$OUT/after-src/java/util/CollectionViews.java")" = "57ec5e0ddc9cdbfc60e4c9ec16eb39dfb869296f"
   printf '%s  %s\n' "a6ea3101c0573d33808b5a25262e4bf26d72d2a8882ee544cfbbe3e693f7145d" "$OUT/before-src/java/util/CollectionViews.java" | sha256sum -c -
   printf '%s  %s\n' "f32eeb5079bcd6322e597303a937614931b7f33779a58d0ed03b53ae0a8302c6" "$ROOT/test/jdk/java/util/CollectionViews/StoredRepresentativeOracle.java" | sha256sum -c -
-  printf '%s  %s\n' "d133235b8a8abcb503b54086cb3f67fa3aa2ad922719de1f0a0087971302d51d" "$OUT/after-src/java/util/CollectionViews.java" | sha256sum -c -
+  printf '%s  %s\n' "73f763d2719c15fd537b563ca1aca406c851c56b9fd6c940ea6a1850402f0b7e" "$OUT/after-src/java/util/CollectionViews.java" | sha256sum -c -
 } | tee "$OUT/seals.log"
 java -version > "$OUT/java-version.log" 2>&1
 javac -version > "$OUT/javac-version.log" 2>&1

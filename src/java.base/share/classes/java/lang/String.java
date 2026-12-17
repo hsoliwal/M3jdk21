@@ -13812,7 +13812,8 @@ public final class String
     public IntStream codePoints() {
         M3String storage = m3();
         if (storage != null) {
-            return storage.codePointsStream();
+            // Latin-1 text has one code point per char, so its stream keeps the exact size.
+            return isLatin1() ? storage.charsStream() : storage.codePointsStream();
         }
         return StreamSupport.intStream(
             isLatin1() ? new StringLatin1.CharsSpliterator(value(), Spliterator.IMMUTABLE)
