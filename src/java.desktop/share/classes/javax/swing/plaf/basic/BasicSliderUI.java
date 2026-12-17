@@ -1298,7 +1298,7 @@ public class BasicSliderUI extends SliderUI{
                     int xPos = xPositionForValue(value);
                     if (xPos != painted) {
                         paintMinorTickForHorizSlider( g, tickBounds, xPos );
-                        painted = xPos;
+                        painted = getCoveredPosition(g, xPos);
                     }
 
                     // Overflow checking
@@ -1318,7 +1318,7 @@ public class BasicSliderUI extends SliderUI{
                     int xPos = xPositionForValue(value);
                     if (xPos != painted) {
                         paintMajorTickForHorizSlider( g, tickBounds, xPos );
-                        painted = xPos;
+                        painted = getCoveredPosition(g, xPos);
                     }
 
                     // Overflow checking
@@ -1348,7 +1348,7 @@ public class BasicSliderUI extends SliderUI{
                     int yPos = yPositionForValue(value);
                     if (yPos != painted) {
                         paintMinorTickForVertSlider( g, tickBounds, yPos );
-                        painted = yPos;
+                        painted = getCoveredPosition(g, yPos);
                     }
 
                     // Overflow checking
@@ -1376,7 +1376,7 @@ public class BasicSliderUI extends SliderUI{
                     int yPos = yPositionForValue(value);
                     if (yPos != painted) {
                         paintMajorTickForVertSlider( g, tickBounds, yPos );
-                        painted = yPos;
+                        painted = getCoveredPosition(g, yPos);
                     }
 
                     // Overflow checking
@@ -1393,6 +1393,16 @@ public class BasicSliderUI extends SliderUI{
             }
             g.translate(-tickBounds.x, 0);
         }
+    }
+
+    /**
+     * Returns the position at which no further tick is needed after one was
+     * painted at {@code position}. Ticks of a translucent color add up, so for
+     * them there is none.
+     */
+    private static int getCoveredPosition(Graphics g, int position) {
+        Color color = g.getColor();
+        return color == null || color.getAlpha() == 255 ? position : Integer.MIN_VALUE;
     }
 
     /**
