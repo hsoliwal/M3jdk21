@@ -28,6 +28,7 @@ package java.util;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.StreamCorruptedException;
+import java.util.concurrent.ProgressMonitor;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -1393,6 +1394,29 @@ public class Vector<E>
         if (modCount != expectedModCount)
             throw new ConcurrentModificationException();
         modCount++;
+    }
+
+    // These inherited operations walk an iterator, so they hold the lock throughout.
+    @Override
+    public synchronized void copyRangeToArray(int fromIndex, int length,
+            Object[] destination, int destinationOffset) {
+        super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+    }
+
+    @Override
+    public synchronized int indexOfMonitored(Object target, ProgressMonitor monitor) {
+        return super.indexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public synchronized int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+        return super.lastIndexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public synchronized void forEachMonitored(Consumer<? super E> action,
+            ProgressMonitor monitor) {
+        super.forEachMonitored(action, monitor);
     }
 
     /**

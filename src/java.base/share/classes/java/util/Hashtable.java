@@ -26,6 +26,7 @@
 package java.util;
 
 import java.io.*;
+import java.util.concurrent.ProgressMonitor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.BiFunction;
@@ -898,6 +899,12 @@ public class Hashtable<K,V>
                 }
             }
         }
+    }
+
+    // The inherited search walks an iterator, so it holds the lock throughout.
+    @Override
+    public synchronized boolean containsValueMonitored(Object target, ProgressMonitor monitor) {
+        return Map.super.containsValueMonitored(target, monitor);
     }
 
     @SuppressWarnings("unchecked")
