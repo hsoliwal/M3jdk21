@@ -145,7 +145,8 @@
       "before": "13f92a675d002851095aca8464e30c52c2a27a2d585b4da6c7263a787c11242d",
       "after": "a5e7213ca951fab21d6db842804a8abd79e90f924ec672de6c4c455cdebb47d5",
       "superseded": [
-        "925200df3be7b09b3fdd018baf40e7a6fe51886bf5476abeef333fd8aba39a1f"
+        "925200df3be7b09b3fdd018baf40e7a6fe51886bf5476abeef333fd8aba39a1f",
+        "2999a92ca57d04c102f2947eff23c0f312738c62b8d0b238543bcd268eeaf9fc"
       ]
     },
     "src/java.base/share/classes/java/lang/M3String.java": {
