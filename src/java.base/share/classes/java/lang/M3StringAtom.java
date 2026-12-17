@@ -21,7 +21,9 @@ import jdk.internal.util.ArraysSupport;
  */
 final class M3StringAtom extends M3StringOwner {
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
-    private static final int BULK_COPY_THRESHOLD = 64;
+    private static final int BULK_COPY_THRESHOLD = 16;
+    /** Heap scratch of the copies between arrays and the payload; even, so no unit is split. */
+    private static final int COPY_CHUNK_BYTES = 1 << 12;
 
     /** Retains mapped ownership. VM-local native blocks are lifetime-managed by M3StringPool. */
     final Object payloadOwner;
@@ -154,6 +156,12 @@ final class M3StringAtom extends M3StringOwner {
         }
     }
 
+    /** Copies heap bytes to the payload at {@code target} and returns the address after them. */
+    private static long copyOut(byte[] chunk, int count, long target) {
+        UNSAFE.copyMemory(chunk, Unsafe.ARRAY_BYTE_BASE_OFFSET, null, target, count);
+        return target + count;
+    }
+
     private static void putUnit(long address, byte width, int index, char unit) {
         if (width == 1) {
             UNSAFE.putByte(address + index, (byte) unit);
@@ -186,24 +194,27 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
+            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+            long target = address;
+            int used = 0;
             int javaHash = 0;
             for (int index = 0; index < length; index++) {
                 char unit =
                         sourceCoder == String.LATIN1
                                 ? (char) (source[sourceOffset + index] & 0xff)
-                                : StringUTF16.charAt(source, sourceOffset + index);
+                                : StringUTF16.getChar(source, sourceOffset + index);
                 if (targetCoder == String.LATIN1 && unit > 0xff) {
                     throw new IllegalArgumentException("Latin1 unit out of range");
                 }
                 javaHash = 31 * javaHash + unit;
-                if (width == 1) {
-                    UNSAFE.putByte(address + index, (byte) unit);
-                } else {
-                    long at = address + ((long) index << 1);
-                    UNSAFE.putByte(at, (byte) (unit >>> 8));
-                    UNSAFE.putByte(at + 1L, (byte) unit);
+                if (used == chunk.length) {
+                    target = copyOut(chunk, used, target);
+                    used = 0;
                 }
+                if (width != 1) chunk[used++] = (byte) (unit >>> 8);
+                chunk[used++] = (byte) unit;
             }
+            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
@@ -238,18 +249,21 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
+            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+            long target = address;
+            int used = 0;
             int javaHash = 0;
             for (int index = 0; index < length; index++) {
                 char unit = (char) (source[offset + index] & 0xff);
                 javaHash = 31 * javaHash + unit;
-                if (width == 1) {
-                    UNSAFE.putByte(address + index, (byte) unit);
-                } else {
-                    long at = address + ((long) index << 1);
-                    UNSAFE.putByte(at, (byte) 0);
-                    UNSAFE.putByte(at + 1L, (byte) unit);
+                if (used == chunk.length) {
+                    target = copyOut(chunk, used, target);
+                    used = 0;
                 }
+                if (width != 1) chunk[used++] = 0;
+                chunk[used++] = (byte) unit;
             }
+            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
@@ -284,6 +298,9 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
+            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+            long target = address;
+            int used = 0;
             int javaHash = 0;
             for (int index = 0; index < length; index++) {
                 char unit = source[offset + index];
@@ -291,14 +308,14 @@ final class M3StringAtom extends M3StringOwner {
                     throw new IllegalArgumentException("Latin1 unit out of range");
                 }
                 javaHash = 31 * javaHash + unit;
-                if (width == 1) {
-                    UNSAFE.putByte(address + index, (byte) unit);
-                } else {
-                    long at = address + ((long) index << 1);
-                    UNSAFE.putByte(at, (byte) (unit >>> 8));
-                    UNSAFE.putByte(at + 1L, (byte) unit);
+                if (used == chunk.length) {
+                    target = copyOut(chunk, used, target);
+                    used = 0;
                 }
+                if (width != 1) chunk[used++] = (byte) (unit >>> 8);
+                chunk[used++] = (byte) unit;
             }
+            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
@@ -431,6 +448,17 @@ final class M3StringAtom extends M3StringOwner {
                 : (char) (first | (second << 8));
     }
 
+    /** Copies checked one-byte units through a heap chunk, not with a native call for each. */
+    private void copyNarrowUnits(int start, int end, char[] destination, int target) {
+        byte[] chunk = new byte[Math.min(end - start, COPY_CHUNK_BYTES)];
+        for (int at = start, count; at < end; at += count, target += count) {
+            count = Math.min(chunk.length, end - at);
+            UNSAFE.copyMemory(
+                    null, address + at, chunk, Unsafe.ARRAY_BYTE_BASE_OFFSET, count);
+            StringLatin1.inflate(chunk, 0, destination, target, count);
+        }
+    }
+
     /** Copy checked, equal-width UTF-16 units to a heap array in native byte order. */
     private void copyWideUnits(int start, int count, Object destination, long target) {
         long source = address + ((long) start << 1);
@@ -448,6 +476,10 @@ final class M3StringAtom extends M3StringOwner {
         Objects.checkFromIndexSize(destinationStart, end - start, destination.length);
         try {
             if (storageWidth == 1) {
+                if (end - start >= BULK_COPY_THRESHOLD) {
+                    copyNarrowUnits(start, end, destination, destinationStart);
+                    return;
+                }
                 long source = address + start;
                 for (int target = destinationStart; start < end; start++, target++, source++) {
                     destination[target] = (char) (UNSAFE.getByte(source) & 0xff);
@@ -583,6 +615,9 @@ final class M3StringAtom extends M3StringOwner {
             long origin = Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) offset << 1);
             int index = matchingHeapPrefix(source, origin, count, String.UTF16);
             if (index < 0) return false;
+            if (count - index >= BULK_COPY_THRESHOLD) {
+                return matchesWindows(source, offset, index, count);
+            }
             for (; index < count; index++) {
                 if (source[offset + index] != unitAt(index)) return false;
             }
@@ -610,6 +645,9 @@ final class M3StringAtom extends M3StringOwner {
             long origin = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) offset << sourceCoder);
             int index = matchingHeapPrefix(source, origin, count, sourceCoder);
             if (index < 0) return false;
+            if (count - index >= BULK_COPY_THRESHOLD) {
+                return matchesWindows(source, offset, index, count, sourceCoder);
+            }
             for (; index < count; index++) {
                 char candidate = sourceCoder == String.LATIN1
                         ? (char) (source[offset + index] & 0xff)
@@ -620,6 +658,36 @@ final class M3StringAtom extends M3StringOwner {
         } finally {
             Reference.reachabilityFence(this);
         }
+    }
+
+    /** Compares the units from {@code index} on through a heap window, many for a native call. */
+    private boolean matchesWindows(char[] source, int offset, int index, int count) {
+        char[] window = new char[Math.min(count - index, COPY_CHUNK_BYTES >> 1)];
+        for (int size; index < count; index += size) {
+            size = Math.min(window.length, count - index);
+            getChars(index, index + size, window, 0);
+            for (int at = 0; at < size; at++) {
+                if (source[offset + index + at] != window[at]) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean matchesWindows(
+            byte[] source, int offset, int index, int count, byte sourceCoder) {
+        char[] window = new char[Math.min(count - index, COPY_CHUNK_BYTES >> 1)];
+        for (int size; index < count; index += size) {
+            size = Math.min(window.length, count - index);
+            getChars(index, index + size, window, 0);
+            for (int at = 0; at < size; at++) {
+                int place = offset + index + at;
+                char candidate = sourceCoder == String.LATIN1
+                        ? (char) (source[place] & 0xff)
+                        : StringUTF16.getChar(source, place);
+                if (candidate != window[at]) return false;
+            }
+        }
+        return true;
     }
 
     /** Return a verified equal prefix length, or -1 if the bulk comparison found a mismatch. */

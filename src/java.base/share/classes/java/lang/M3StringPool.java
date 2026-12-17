@@ -294,7 +294,7 @@ final class M3StringPool {
         boolean latin1 = String.COMPACT_STRINGS;
         if (latin1 && sourceCoder == String.UTF16) {
             for (int index = 0; index < length; index++) {
-                if (StringUTF16.charAt(source, sourceOffset + index) > 0xff) {
+                if (StringUTF16.getChar(source, sourceOffset + index) > 0xff) {
                     latin1 = false;
                     break;
                 }
@@ -326,8 +326,12 @@ final class M3StringPool {
             char unit =
                     sourceCoder == String.LATIN1
                             ? (char) (source[sourceOffset + index] & 0xff)
-                            : StringUTF16.charAt(source, sourceOffset + index);
-            hash64 = mix64(hash64 ^ unit);
+                            : StringUTF16.getChar(source, sourceOffset + index);
+            // mix64, written out for each unit: a call costs more than the mixing when interpreted
+            hash64 ^= unit;
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
         }
         Fingerprint fingerprint = new Fingerprint(targetCoder, byteLength, hash64);
 
@@ -398,7 +402,10 @@ final class M3StringPool {
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ coder ^ Integer.toUnsignedLong(byteLength));
         for (int index = 0; index < length; index++) {
-            hash64 = mix64(hash64 ^ (source[offset + index] & 0xffL));
+            hash64 ^= source[offset + index] & 0xffL;
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L; // mix64, written out
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
         }
         Fingerprint fingerprint = new Fingerprint(coder, byteLength, hash64);
 
@@ -478,7 +485,10 @@ final class M3StringPool {
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ coder ^ Integer.toUnsignedLong(byteLength));
         for (int index = 0; index < length; index++) {
-            hash64 = mix64(hash64 ^ source[offset + index]);
+            hash64 ^= source[offset + index];
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L; // mix64, written out
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
         }
         Fingerprint fingerprint = new Fingerprint(coder, byteLength, hash64);
 
