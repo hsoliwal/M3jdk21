@@ -73,7 +73,12 @@ public final class UidIntIndex {
                 throw new IllegalArgumentException("expectedSize must be nonnegative");
             }
             int capacity = 8;
-            while (capacity * 3L / 5L < expectedSize) capacity <<= 1;
+            while (capacity * 3L / 5L < expectedSize) {
+                capacity <<= 1;
+                if (capacity << 1 <= 0) {
+                    throw new IllegalArgumentException("expectedSize too large");
+                }
+            }
             words = new long[capacity << 1];
             values = new int[capacity];
             Arrays.fill(values, EMPTY);

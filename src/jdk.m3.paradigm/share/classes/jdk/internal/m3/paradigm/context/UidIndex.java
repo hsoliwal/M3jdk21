@@ -38,7 +38,10 @@ public final class UidIndex {
     public UidIndex(int expectedSize) {
         if (expectedSize < 0) throw new IllegalArgumentException("negative expected size");
         int capacity = MIN_CAPACITY;
-        while (capacity < Math.max(MIN_CAPACITY, expectedSize << 1)) capacity <<= 1;
+        while (capacity < expectedSize * 2L) {
+            capacity <<= 1;
+            if (capacity <= 0) throw new IllegalArgumentException("expected size too large");
+        }
         high = new long[capacity];
         low = new long[capacity];
         values = new int[capacity];
