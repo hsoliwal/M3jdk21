@@ -1011,7 +1011,9 @@ public final class String
      * Throws iae, instead of replacing, if unmappable.
      */
     static byte[] getBytesUTF8NoRepl(String s) {
-        return encodeUTF8(s.coder(), s.value(), false);
+        M3String storage = s.m3Prepared();
+        return storage != null ? storage.encodeUtf8NoRepl()
+                               : encodeUTF8(s.coder(), s.value(), false);
     }
 
     private static boolean isASCII(byte[] src) {
@@ -1035,6 +1037,10 @@ public final class String
     }
 
     private static byte[] getBytesNoRepl1(String s, Charset cs) {
+        M3String storage = s.m3Prepared();
+        if (storage != null) {
+            return storage.encodeNoRepl(cs);
+        }
         byte[] val = s.value();
         byte coder = s.coder();
         if (cs == UTF_8.INSTANCE) {
@@ -1917,7 +1923,8 @@ public final class String
     public byte[] getBytes(String charsetName)
             throws UnsupportedEncodingException {
         Charset charset = lookupCharset(charsetName);
-        return encode(charset, coder(), value());
+        M3String storage = m3Prepared();
+        return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
     }
 
     /**
@@ -1940,7 +1947,9 @@ public final class String
      */
     public byte[] getBytes(Charset charset) {
         if (charset == null) throw new NullPointerException();
-        return encode(charset, coder(), value());
+        M3String storage = m3;
+        if (storage != null) storage = M3StringPrecomputeBridge.encodingSource(storage, charset);
+        return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
      }
 
     /**
@@ -1959,7 +1968,8 @@ public final class String
      */
     public byte[] getBytes() {
         Charset charset = Charset.defaultCharset();
-        return encode(charset, coder(), value());
+        M3String storage = m3Prepared();
+        return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
     }
 
     /**
@@ -2487,7 +2497,8 @@ public final class String
         }
         M3String sourceM3 = m3();
         if (sourceM3 != null) {
-            return M3StringPrecomputeBridge.startsWith(this, sourceM3, prefix, toffset);
+            return prefix.length() >= 64 ? regionMatches(toffset, prefix, 0, prefix.length())
+                    : M3StringPrecomputeBridge.startsWith(sourceM3, prefix, toffset);
         }
         M3String prefixM3 = prefix.m3();
         if (prefixM3 != null) {
@@ -2868,9 +2879,9 @@ public final class String
     public int indexOf(String str, int fromIndex) {
         Objects.requireNonNull(str, "str");
         M3String sourceM3 = m3();
-        if (sourceM3 != null) {
+        if (sourceM3 != null && M3StringPrecomputeBridge.provesAbsent(sourceM3, str)) {
             return M3StringPrecomputeBridge.indexOf(
-                    this, sourceM3, str, fromIndex, sourceM3.length());
+                    sourceM3, str, fromIndex, sourceM3.length());
         }
         return indexOf(value(), coder(), length(), str, fromIndex);
     }
@@ -2906,9 +2917,9 @@ public final class String
         }
         checkBoundsBeginEnd(beginIndex, endIndex, length());
         M3String sourceM3 = m3();
-        if (sourceM3 != null) {
+        if (sourceM3 != null && M3StringPrecomputeBridge.provesAbsent(sourceM3, str)) {
             return M3StringPrecomputeBridge.indexOf(
-                    this, sourceM3, str, beginIndex, endIndex);
+                    sourceM3, str, beginIndex, endIndex);
         }
         return indexOf(value(), coder(), endIndex, str, beginIndex);
     }
@@ -2936,7 +2947,10 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (target != null && tgtCount > 8) {
+        if (tgtCount <= 8) {
+            target = null; // the plan of a short needle costs more than the direct search
+        }
+        if (target != null) {
             return M3StringSearchPrecompute.indexOf(
                     src, srcCoder, srcCount, target, fromIndex);
         }
@@ -3001,8 +3015,8 @@ public final class String
     public int lastIndexOf(String str, int fromIndex) {
         Objects.requireNonNull(str, "str");
         M3String storage = m3();
-        if (storage != null) {
-            return M3StringPrecomputeBridge.lastIndexOf(this, storage, str, fromIndex);
+        if (storage != null && M3StringPrecomputeBridge.provesAbsent(storage, str)) {
+            return M3StringPrecomputeBridge.lastIndexOf(storage, str, fromIndex);
         }
         return lastIndexOf(value(), coder(), length(), str, fromIndex);
     }
@@ -3038,7 +3052,10 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (target != null && tgtCount > 8) {
+        if (tgtCount <= 8) {
+            target = null; // the plan of a short needle costs more than the direct search
+        }
+        if (target != null) {
             return M3StringSearchPrecompute.lastIndexOf(
                     src, srcCoder, srcCount, target, fromIndex);
         }
@@ -3119,8 +3136,11 @@ public final class String
             return "";
         }
         M3String storage = m3();
+        if (storage != null && storage.owner() instanceof M3StringTuple) {
+            return m3Range(beginIndex, endIndex);
+        }
         if (storage != null) {
-            return M3StringPrecomputeBridge.substring(this, beginIndex, endIndex);
+            return M3StringPrecomputeBridge.substring(storage, beginIndex, endIndex);
         }
         byte[] currentValue = value();
         return isLatin1() ? StringLatin1.newString(currentValue, beginIndex, subLen)
@@ -14424,6 +14444,12 @@ public final class String
         return m3;
     }
 
+    /** {@link #m3} when its facts are prepared: one call does not pay for measuring the text. */
+    private M3String m3Prepared() {
+        M3String storage = m3;
+        return storage != null && storage.factsIfPrepared() != null ? storage : null;
+    }
+
     /**
      * The const chars of this string (layout invariant, decision 51): fills {@link #chValue} once
      * with the chars of {@link #value} on the first call and returns it. The fill is published
@@ -14506,11 +14532,14 @@ public final class String
         }
         long indexCoder = StringConcatHelper.mix(StringConcatHelper.initialCoder(), first);
         indexCoder = StringConcatHelper.mix(indexCoder, second);
-        byte[] text = StringConcatHelper.newArray(indexCoder); // checks the length as stock does
         M3String storage = M3String.join(first, second);
         if (storage == null) {
             return null;
         }
+        if (!(storage.owner() instanceof M3StringTuple)) {
+            return new String(storage); // one owner holds the whole text
+        }
+        byte[] text = StringConcatHelper.newArray(indexCoder);
         byte coder = (byte) (indexCoder >> 32);
         first.getBytes(text, 0, coder);
         second.getBytes(text, first.length(), coder);

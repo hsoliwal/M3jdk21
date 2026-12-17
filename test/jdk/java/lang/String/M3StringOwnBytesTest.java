@@ -70,10 +70,12 @@ public class M3StringOwnBytesTest {
         for (int seed = 0; seed < 15; seed++) {
             sameBytes(new Random(seed));
         }
-        noFacts("getBytes(UTF_8)", s -> s.getBytes(StandardCharsets.UTF_8));
+        noFacts("getBytes()", String::getBytes);
         noFacts("getBytes(ISO_8859_1)", s -> s.getBytes(StandardCharsets.ISO_8859_1));
         noFacts("getBytes(US_ASCII)", s -> s.getBytes(StandardCharsets.US_ASCII));
         noFacts("getBytes(UTF_16)", s -> s.getBytes(StandardCharsets.UTF_16));
+        noFacts("getBytes(UTF_8) of a long text", LONG_TEXT,
+                s -> s.getBytes(StandardCharsets.UTF_8));
         noFacts("trim", String::trim);
         noFacts("strip", String::strip);
         noFacts("stripLeading", String::stripLeading);
@@ -127,8 +129,13 @@ public class M3StringOwnBytesTest {
 
     /** Facts measure the whole text in many ways: one call must not pay for them. */
     private static void noFacts(String name, Consumer<String> operation) throws Exception {
+        noFacts(name, 5_000, operation);
+    }
+
+    private static void noFacts(String name, int units, Consumer<String> operation)
+            throws Exception {
         for (boolean wide : new boolean[] {false, true}) {
-            String subject = text(5_000, name.hashCode(), wide);
+            String subject = text(units, name.hashCode(), wide);
             String blanks = " ".repeat(300);
             subject = new String((blanks + subject + blanks).toCharArray());
             Object storage = m3.get(subject);

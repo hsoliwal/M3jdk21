@@ -433,6 +433,7 @@ final class StringConcatHelper {
         long indexCoder = mix(initialCoder(), s1);
         indexCoder = mix(indexCoder, s2);
         if (String.m3JoinedStringsEnabled()) {
+            m3CheckLength(indexCoder);
             String joined = String.m3Concat(s1, s2);
             if (joined != null) {
                 return joined;
@@ -456,6 +457,61 @@ final class StringConcatHelper {
         long indexCoder = initialCoder();
         for (int index = 0; index < args.length; index++) {
             if (constants[index] != null) indexCoder = mix(indexCoder, constants[index]);
+            if (args[index] != null) indexCoder = mix(indexCoder, args[index]);
+        }
+        if (constants[args.length] != null) indexCoder = mix(indexCoder, constants[args.length]);
+        m3CheckLength(indexCoder);
+        M3String result = M3String.empty();
+        for (int index = 0; index < args.length; index++) {
+            result = m3Append(result, constants[index]);
+            if (result == null) return flatConcat(constants, args);
+            result = m3Append(result, args[index]);
+            if (result == null) return flatConcat(constants, args);
+        }
+        result = m3Append(result, constants[args.length]);
+        if (result != null && result.owner() instanceof M3StringTuple) {
+            // The pieces are at hand: copy them instead of walking all leaves of the composition.
+            return new String(result, pieceBytes(indexCoder, constants, args));
+        }
+        return result == null ? flatConcat(constants, args) : new String(result);
+    }
+
+    /**
+     * The M3 paths build no flat byte[], so they apply the length limits of mix() (checkOverflow)
+     * and newArray() themselves: the same OutOfMemoryError as the stock strategy, before any M3
+     * storage is built.
+     */
+    private static void m3CheckLength(long indexCoder) {
+        byte coder = (byte)(indexCoder >> 32);
+        if ((((int)indexCoder) << coder) < 0) {
+            throw new OutOfMemoryError("Overflow: String length out of range");
+        }
+    }
+
+    /** The bytes of all pieces, whose length and coder are {@code indexCoder}. */
+    private static byte[] pieceBytes(long indexCoder, String[] constants, String[] args) {
+        byte[] buf = newArray(indexCoder);
+        String suffix = constants[args.length];
+        if (suffix != null) indexCoder = prepend(indexCoder, buf, suffix);
+        for (int index = args.length - 1; index >= 0; index--) {
+            indexCoder = prepend(indexCoder, buf, args[index], constants[index]);
+        }
+        return buf;
+    }
+
+    /** Null or empty pieces are skipped; {@code null} when the pool refuses the piece (budget). */
+    private static M3String m3Append(M3String result, String piece) {
+        if (piece == null || piece.isEmpty()) return result;
+        M3String admitted = M3String.canonicalize(piece);
+        if (admitted == null) return null;
+        return result.length() == 0 ? admitted : result.concat(admitted);
+    }
+
+    /** The stock one-array shape for the same pieces when the M3 pool refuses an admission. */
+    private static String flatConcat(String[] constants, String[] args) {
+        long indexCoder = initialCoder();
+        for (int index = 0; index < args.length; index++) {
+            if (constants[index] != null) indexCoder = mix(indexCoder, constants[index]);
             indexCoder = mix(indexCoder, args[index]);
         }
         String suffix = constants[args.length];
@@ -465,25 +521,7 @@ final class StringConcatHelper {
         for (int index = args.length - 1; index >= 0; index--) {
             indexCoder = prepend(indexCoder, buf, args[index], constants[index]);
         }
-        M3String joined = m3Join(constants, args);
-        return joined != null ? new String(joined, buf) : newString(buf, indexCoder);
-    }
-
-    /** The canonical composition of the pieces; {@code null} when the pool refuses one (budget). */
-    private static M3String m3Join(String[] constants, String[] args) {
-        M3String result = M3String.empty();
-        for (int index = 0; index < args.length && result != null; index++) {
-            result = m3Append(m3Append(result, constants[index]), args[index]);
-        }
-        return m3Append(result, constants[args.length]);
-    }
-
-    /** Null or empty pieces are skipped; {@code null} when the pool refuses the piece (budget). */
-    private static M3String m3Append(M3String result, String piece) {
-        if (result == null || piece == null || piece.isEmpty()) return result;
-        M3String admitted = M3String.canonicalize(piece);
-        if (admitted == null) return null;
-        return result.length() == 0 ? admitted : result.concat(admitted);
+        return newString(buf, indexCoder);
     }
 
     /**

@@ -900,26 +900,20 @@ final class M3StringPool {
         route = mix64(route ^ coder);
 
         int edge = Math.min(4, totalLength);
-        char[] units = new char[4];
-        joinedChars(left, right, 0, edge, units);
         for (int index = 0; index < edge; index++) {
-            route = mix64(route ^ units[index]);
+            route = mix64(route ^ joinedCharAt(left, right, index));
         }
-        int tail = Math.max(edge, totalLength - 4);
-        joinedChars(left, right, tail, totalLength, units);
-        for (int index = tail; index < totalLength; index++) {
-            route = mix64(route ^ Long.rotateLeft(units[index - tail], 23));
+        for (int index = Math.max(edge, totalLength - 4); index < totalLength; index++) {
+            route = mix64(route ^ Long.rotateLeft(joinedCharAt(left, right, index), 23));
         }
         return route;
     }
 
-    /** Copies a few units of {@code left} followed by {@code right} in one walk down each. */
-    private static void joinedChars(
-            M3String left, M3String right, int from, int end, char[] units) {
-        int split = left.length();
-        int middle = Math.max(from, Math.min(split, end));
-        if (from < middle) left.getChars(from, middle, units, 0);
-        if (middle < end) right.getChars(middle - split, end - split, units, middle - from);
+    private static char joinedCharAt(M3String left, M3String right, int index) {
+        int leftLength = left.length();
+        return index < leftLength
+                ? left.charAt(index)
+                : right.charAt(index - leftLength);
     }
 
     /** Leaf identity for canonical tuple comparison; immediate owners are equal by packed text. */

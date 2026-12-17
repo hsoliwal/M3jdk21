@@ -220,20 +220,8 @@ final class M3StringTuple extends M3StringOwner {
     void getChars(int start, int end, char[] destination, int destinationStart) {
         Objects.checkFromToIndex(start, end, length);
         Objects.checkFromIndexSize(destinationStart, end - start, destination.length);
-        M3StringOwner owner = this;
-        // A short range mostly lies in one child: go down to it before a cursor is needed.
-        while (owner instanceof M3StringTuple tuple) {
-            int split = tuple.left.length();
-            boolean inLeft = end <= split;
-            if (!inLeft && start < split) break;
-            M3String child = inLeft ? tuple.left : tuple.right;
-            int shift = inLeft ? child.start() : child.start() - split;
-            start += shift;
-            end += shift;
-            owner = child.owner();
-        }
         // The pool cursor already resolves canonical nested owner paths and exact offsets.
-        M3StringPool.copyCharsFromPath(owner, start, end, destination, destinationStart);
+        M3StringPool.copyCharsFromPath(this, start, end, destination, destinationStart);
     }
 
     @Override
