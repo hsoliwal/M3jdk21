@@ -35,9 +35,8 @@ public final class IndexPrecomputeSnapshotBuilder {
     Objects.requireNonNull(facet, "facet");
     if (!plan.wants(facet.capability())) return this;
     String owner = IndexPrecomputeFacetGroup.requireOwnerId(ownerId);
-    TreeMap<String, IndexPrecomputeFacet> capabilityOwners =
-        facets.computeIfAbsent(facet.capability(), ignored -> new TreeMap<>());
-    if (capabilityOwners.containsKey(owner)) {
+    TreeMap<String, IndexPrecomputeFacet> owners = facets.get(facet.capability());
+    if (owners != null && owners.containsKey(owner)) {
       throw new IllegalArgumentException(
           "duplicate capability owner " + facet.capability() + ":" + owner);
     }
@@ -65,7 +64,7 @@ public final class IndexPrecomputeSnapshotBuilder {
           "precompute byte budget exceeded by " + facet.capability()
               + ": " + next + " > " + plan.maxRetainedBytes());
     }
-    capabilityOwners.put(owner, facet);
+    facets.computeIfAbsent(facet.capability(), ignored -> new TreeMap<>()).put(owner, facet);
     newClaims.forEach(storageBytes::putIfAbsent);
     retainedBytes = next;
     return this;

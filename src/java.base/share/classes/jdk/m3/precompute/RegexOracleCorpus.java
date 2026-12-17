@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.precompute;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -125,7 +124,7 @@ public final class RegexOracleCorpus {
 
     static String sha256(String value) {
         return HexFormat.of().formatHex(
-                digest().digest(value.getBytes(StandardCharsets.UTF_8)));
+                digest().digest(PrecomputeHashes.textBytes(value)));
     }
 
     private static MessageDigest digest() {
