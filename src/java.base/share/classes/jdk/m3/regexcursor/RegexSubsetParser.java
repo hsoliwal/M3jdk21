@@ -248,6 +248,8 @@ final class RegexSubsetParser {
         int hi = lo;
         if (peek('-') && pos + 1 < text.length() && text.charAt(pos + 1) != ']') {
             pos++;
+            // Stock reads "a-[b]" as 'a', '-' and a nested class, never as a range to '['.
+            if (peek('[')) throw new RegexRefusal("nested class");
             if (classEscapePeek()) throw new RegexRefusal("range to class");
             hi = classUnit();
             if (hi < lo) throw new RegexRefusal("range order");

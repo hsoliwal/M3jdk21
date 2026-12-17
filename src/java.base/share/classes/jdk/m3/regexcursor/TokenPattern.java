@@ -33,7 +33,8 @@ public final class TokenPattern {
     /**
      * Compiles {@code notation}; {@code <#NAME>} resolves through {@code classes}.
      *
-     * @throws IllegalArgumentException on malformed notation or unknown classes
+     * @throws IllegalArgumentException on malformed notation, unknown classes or a pattern that
+     *         needs more automaton states than the engine allows
      */
     public static TokenPattern compile(String notation, Map<String, int[]> classes) {
         return compile(notation, classes, CursorDfa.DEFAULT_MAX_STATES);
@@ -43,7 +44,12 @@ public final class TokenPattern {
     public static TokenPattern compile(String notation, Map<String, int[]> classes, int maxDfaStates) {
         Objects.requireNonNull(notation, "notation");
         RegexAst ast = TokenPatternParser.parse(notation, Objects.requireNonNull(classes, "classes"));
-        return new TokenPattern(new CursorRegex(notation, null, ast, null, maxDfaStates));
+        try {
+            return new TokenPattern(new CursorRegex(notation, null, ast, null, maxDfaStates));
+        } catch (RegexRefusal tooLarge) {
+            // There is no stock engine for token ids, so the limit is an error of the notation.
+            throw new IllegalArgumentException("token pattern: " + tooLarge.getMessage(), tooLarge);
+        }
     }
 
     /** New matcher over a token cursor. */
