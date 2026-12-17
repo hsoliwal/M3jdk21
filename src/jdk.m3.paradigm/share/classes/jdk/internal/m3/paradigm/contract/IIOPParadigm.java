@@ -551,11 +551,13 @@ public sealed interface IIOPParadigm extends IIOPConcept
      *            paradigm name
      * @return paradigm or null
      * @m3.pattern synexia:iop
-     * @m3.algorithm Calls name.toUpperCase() using the default locale, switches over COP, AOP, OOP, FOP, IOP and ANOP, and creates the corresponding standard record. Returns null for unmatched names and throws NullPointerException for a null name.
+     * @m3.algorithm Calls name.toUpperCase with Locale.ROOT, switches over COP, AOP, OOP, FOP,
+     *     IOP and ANOP, and creates the corresponding standard record. Returns null for unmatched
+     *     names and throws NullPointerException for a null name.
      * @m3.dataStructures One String input, its uppercase String, a switch expression and a newly allocated paradigm record with a fresh String array or null.
      */
     static IIOPParadigm byName(String name) {
-        return switch (name.toUpperCase()) {
+        return switch (name.toUpperCase(java.util.Locale.ROOT)) {
             case "COP" -> COP.standard();
             case "AOP" -> AOP.standard();
             case "OOP" -> OOP.standard();
