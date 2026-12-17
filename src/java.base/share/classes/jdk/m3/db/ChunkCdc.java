@@ -63,7 +63,7 @@ public final class ChunkCdc {
 
     /** First cut position after {@code start}; the end of input when the rest is shorter than min. */
     static int cut(byte[] bytes, int start, Parameters parameters) {
-        int limit = Math.min(bytes.length, start + parameters.max());
+        int limit = (int) Math.min(bytes.length, (long) start + parameters.max());
         long mask = parameters.avg() - 1L;
         long fp = 0;
         for (int i = start; i < limit; i++) {
