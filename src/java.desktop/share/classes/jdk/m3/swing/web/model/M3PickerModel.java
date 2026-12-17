@@ -235,11 +235,11 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 
 	@Override
 	protected void emit(M3WebPaint p) {
-		if (isOpen()) {
-			popup(p);
-		}
+        if (isOpen()) {
+            popup(p);
+        }
 		if (mode != CALENDAR) {
-			p.rect(0, 0, width, field(), theme.slot(M3WebTheme.BG)); // rows scroll under the field
+            p.rect(0, 0, width, field(), theme.slot(M3WebTheme.BG)); // rows scroll under the field
 			int st = widgetFlags & (FOCUS | ERROR | DISABLED);
 			p.round(0, 0, width, field(), radius(), theme.slot(M3WebTheme.SURFACE));
 			p.roundLine(0, 0, width, field(), radius(), theme.line(V_DEFAULT, st));
@@ -256,10 +256,10 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 				row(p, i, rects[b], rects[b + 1], rects[b + 2], rects[b + 3]);
 			}
 		}
-		if (mode == DATE || mode == RANGE || mode == CALENDAR) {
-			p.rect(0, field(), width, rowHeight(), theme.slot(M3WebTheme.SURFACE));
-			weekdays(p);
-		}
+        if (mode == DATE || mode == RANGE || mode == CALENDAR) {
+            p.rect(0, field(), width, rowHeight(), theme.slot(M3WebTheme.SURFACE));
+            weekdays(p);
+        }
 	}
 
 	private void weekdays(M3WebPaint p) {
@@ -327,15 +327,15 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 		return -1;
 	}
 
-	/** A press on the field opens the pop-up, or closes it again. */
-	@Override
-	public void pointer(int kind, int x, int y, int mods) {
-		super.pointer(kind, x, y, mods);
-		if (kind == P_DOWN && x >= 0 && x < width && y >= 0 && y < field()
-				&& (widgetFlags & DISABLED) == 0) {
-			setOpen(!isOpen());
-		}
-	}
+    /** A press on the field opens the pop-up, or closes it again. */
+    @Override
+    public void pointer(int kind, int x, int y, int mods) {
+        super.pointer(kind, x, y, mods);
+        if (kind == P_DOWN && x >= 0 && x < width && y >= 0 && y < field()
+                && (widgetFlags & DISABLED) == 0) {
+            setOpen(!isOpen());
+        }
+    }
 
 	@Override
 	protected void activateAt(int item, int x, int y) {
@@ -447,8 +447,8 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 
 	@Override
 	protected void onWheel(int delta) {
-		if (isOpen() && mode != CASCADER) { // the columns of a cascader have no scroll offset
-			scrollTo(scroll + (long) delta * itemExtent);
-		}
+        if (isOpen() && mode != CASCADER) { // the columns of a cascader have no scroll offset
+            scrollTo(scroll + (long) delta * itemExtent);
+        }
 	}
 }

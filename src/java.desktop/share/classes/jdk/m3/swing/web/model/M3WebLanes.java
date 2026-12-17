@@ -35,7 +35,7 @@ public abstract class M3WebLanes implements M3WebApi {
 	protected int[] flags = new int[8], value = new int[8], aux = new int[8], group = new int[8], rects = new int[32];
 	protected String[] text = new String[8], detail = new String[8];
 	protected boolean rtl;
-	String[] keys; // source texts of a localized model, else null
+    String[] keys; // source texts of a localized model, else null
 	/** The toolkit's viewport core (SWT public M3 facades or the M3JDK Swing port), generated per side. */
 	final M3WebViewportCore core = new M3WebViewportCore();
 	private int generation;

@@ -110,7 +110,7 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 
 	@Override
 	public void setValueAt (Object aValue, int row, int column) {
-		settle (TableModelEvent.UPDATE, row);
+        settle (TableModelEvent.UPDATE, row);
 		checkRow (row);
 		column (column).set (row, aValue);
 		fire (TableModelEvent.UPDATE, row, row, column);
@@ -134,7 +134,7 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 	}
 
 	public void insertRow (int row, Object [] rowData) {
-		settle (TableModelEvent.INSERT, row);
+        settle (TableModelEvent.INSERT, row);
 		if (row < 0 || row > rowCount) throw new ArrayIndexOutOfBoundsException (row + " > " + rowCount);
 		for (int c = 0; c < columnCount; c++) {
 			columns [c].insert (row, 1);
@@ -145,7 +145,7 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 	}
 
 	public void removeRow (int row) {
-		settle (TableModelEvent.DELETE, row);
+        settle (TableModelEvent.DELETE, row);
 		checkRow (row);
 		for (int c = 0; c < columnCount; c++) columns [c].remove (row, 1);
 		rowCount--;
@@ -154,7 +154,7 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 
 	/** Moves rows {@code [start, end]} so that {@code start} lands at {@code to}. */
 	public void moveRow (int start, int end, int to) {
-		settle (TableModelEvent.UPDATE, start);
+        settle (TableModelEvent.UPDATE, start);
 		int shift = to - start;
 		int first = shift < 0 ? to : start;
 		int last = shift < 0 ? end : to + end - start;
@@ -168,10 +168,10 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 	}
 
 	public void setNumRows (int rows) {
-		if (rowCount == rows) return;
+        if (rowCount == rows) return;
 		if (rows < 0) throw new ArrayIndexOutOfBoundsException (rows);
-		settle (rows < rowCount ? TableModelEvent.DELETE : TableModelEvent.INSERT, rowCount);
-		int old = rowCount;
+        settle (rows < rowCount ? TableModelEvent.DELETE : TableModelEvent.INSERT, rowCount);
+        int old = rowCount;
 		for (int c = 0; c < columnCount; c++) columns [c].setSize (rows);
 		rowCount = rows;
 		if (rows <= old) fire (TableModelEvent.DELETE, rows, old - 1, TableModelEvent.ALL_COLUMNS);
@@ -181,15 +181,15 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 	// ---- DefaultTableModel column API ------------------------------------------------------------
 
 	public void setColumnIdentifiers (Object [] newIdentifiers) {
-		flush ();
+        flush ();
 		setIdentifiersQuiet (newIdentifiers);
-		fireTableStructureChanged ();
+        fireTableStructureChanged ();
 	}
 
 	public void setColumnCount (int count) {
-		flush ();
+        flush ();
 		setColumnCountQuiet (count);
-		fireTableStructureChanged ();
+        fireTableStructureChanged ();
 	}
 
 	public void addColumn (Object columnName) {
@@ -197,7 +197,7 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 	}
 
 	public void addColumn (Object columnName, Object [] columnData) {
-		flush ();
+        flush ();
 		int c = columnCount;
 		setColumnCountQuiet (c + 1);
 		identifiers [c] = columnName;
@@ -208,13 +208,13 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 			}
 			for (int r = 0; r < columnData.length; r++) columns [c].set (r, columnData [r]);
 		}
-		fireTableStructureChanged ();
+        fireTableStructureChanged ();
 	}
 
 	public void setDataVector (Object [][] data, Object [] columnNames) {
-		flush ();
+        flush ();
 		setDataVectorQuiet (data, columnNames);
-		fireTableStructureChanged ();
+        fireTableStructureChanged ();
 	}
 
 	// ---- batches and diagnostics -----------------------------------------------------------------
@@ -279,20 +279,20 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 		}
 	}
 
-	/** Whether an event of this kind joins the pending one, which otherwise fires alone. */
-	private boolean joins (int type, int first) {
-		if (pendingType != type) return false;
-		return type == TableModelEvent.UPDATE
-				|| type == TableModelEvent.INSERT
-					&& first >= pendingFirst && first <= pendingLast + 1;
-	}
+    /** Whether an event of this kind joins the pending one, which otherwise fires alone. */
+    private boolean joins (int type, int first) {
+        if (pendingType != type) return false;
+        return type == TableModelEvent.UPDATE
+                || type == TableModelEvent.INSERT
+                    && first >= pendingFirst && first <= pendingLast + 1;
+    }
 
-	/**
-	 * Called before a change: fires the pending event if the change's own event cannot join it, so
-	 * that listeners read the rows the event is about, not the rows after the change.
-	 */
-	private void settle (int type, int first) {
-		if (!joins (type, first)) flush ();
+    /**
+     * Called before a change: fires the pending event if the change's own event cannot join it, so
+     * that listeners read the rows the event is about, not the rows after the change.
+     */
+    private void settle (int type, int first) {
+        if (!joins (type, first)) flush ();
 	}
 
 	private void fire (int type, int first, int last, int column) {
@@ -300,11 +300,11 @@ public class M3PackedTableModel extends AbstractTableModel implements M3PackedCe
 			fireTableChanged (new TableModelEvent (this, first, last, column, type));
 			return;
 		}
-		if (joins (type, first)) {
-			if (type == TableModelEvent.INSERT) {
-				pendingLast += last - first + 1;
-				return;
-			}
+        if (joins (type, first)) {
+            if (type == TableModelEvent.INSERT) {
+                pendingLast += last - first + 1;
+                return;
+            }
 			pendingFirst = Math.min (pendingFirst, first);
 			pendingLast = Math.max (pendingLast, last);
 			if (pendingColumn != column) pendingColumn = TableModelEvent.ALL_COLUMNS;

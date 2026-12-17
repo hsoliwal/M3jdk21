@@ -61,8 +61,8 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 	public int maxValue() {
 		int m = 1;
 		for (int i = 0; i < count; i++) {
-			long end = mode == GANTT ? (long) value[i] + aux[i] : value[i];
-			m = (int) Math.min(Integer.MAX_VALUE, Math.max(m, end));
+            long end = mode == GANTT ? (long) value[i] + aux[i] : value[i];
+            m = (int) Math.min(Integer.MAX_VALUE, Math.max(m, end));
 		}
 		return m;
 	}
@@ -104,10 +104,10 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 		for (int i = window[2]; i < window[3]; i++) {
 			int pos = (int) ((long) i * itemExtent - scroll);
 			if (mode == GANTT) {
-				// whole pixels per unit, or a plan longer than the view scaled down to it
-				long unit = width / max, scale = unit > 0 ? unit : width, per = unit > 0 ? 1 : max;
-				setRect(i, (int) (value[i] * scale / per), pos + 4,
-						(int) Math.max(2, aux[i] * scale / per), itemExtent - 8);
+                // whole pixels per unit, or a plan longer than the view scaled down to it
+                long unit = width / max, scale = unit > 0 ? unit : width, per = unit > 0 ? 1 : max;
+                setRect(i, (int) (value[i] * scale / per), pos + 4,
+                        (int) Math.max(2, aux[i] * scale / per), itemExtent - 8);
 			} else {
 				int h = (int) ((long) value[i] * plotH / max);
 				setRect(i, pos, mode == SPARK ? plotH - h : height - h, mode == SPARK ? itemExtent : itemExtent - 6, mode == SPARK ? 4 : h);
@@ -200,17 +200,17 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 		return ((h ^ (h >>> 15)) & 1) == 1;
 	}
 
-	/** The focus ring of a spark line is larger than its item. */
-	private void damageRing(int item) {
-		if (mode == SPARK && item >= window[2] && item < window[3]) {
-			damage(rects[item * 4] + itemExtent / 2 - 6, rects[item * 4 + 1] - 6, 13, 13);
-		}
-	}
+    /** The focus ring of a spark line is larger than its item. */
+    private void damageRing(int item) {
+        if (mode == SPARK && item >= window[2] && item < window[3]) {
+            damage(rects[item * 4] + itemExtent / 2 - 6, rects[item * 4 + 1] - 6, 13, 13);
+        }
+    }
 
 	@Override
 	public void setFocus(int item) {
-		damageRing(focus);
-		damageRing(item);
+        damageRing(focus);
+        damageRing(item);
 		super.setFocus(item);
 		if (item >= 0 && (mode == SPARK || mode == BARS || mode == GANTT)) {
 			long at = (long) item * itemExtent;
@@ -222,8 +222,8 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 
 	@Override
 	protected void onWheel(int delta) {
-		if (mode != QR && mode != TREEMAP) { // both fill the view
-			scrollTo(scroll + (long) delta * itemExtent);
-		}
+        if (mode != QR && mode != TREEMAP) { // both fill the view
+            scrollTo(scroll + (long) delta * itemExtent);
+        }
 	}
 }

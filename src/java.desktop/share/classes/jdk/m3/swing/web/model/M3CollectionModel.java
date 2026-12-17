@@ -32,7 +32,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 	/** Number of modes; preserve the existing Swing family's public constant. */
 	public static final int MODES = 9;
 	private int pull, loadedAt = -1, threshold = 5, columns = 1, dragFrom = -1, dragX, dragY;
-	private int swipedFrom; // swipe offset of the row when it was pressed
+    private int swipedFrom; // swipe offset of the row when it was pressed
 	private final boolean residentOnlyLayout;
 	// Only the previous paint window is retired on a warm left-to-right layout.
 	private int[] residentIds = new int[0];
@@ -92,16 +92,16 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
         super.layout(w, h);
     }
 
-	/** The cards of a board scroll below the column titles. */
-	@Override
-	public int viewOrigin() {
-		return mode == KANBAN ? rowHeight() : 0;
-	}
+    /** The cards of a board scroll below the column titles. */
+    @Override
+    public int viewOrigin() {
+        return mode == KANBAN ? rowHeight() : 0;
+    }
 
-	@Override
-	public int viewLength() {
-		return Math.max(0, height - viewOrigin());
-	}
+    @Override
+    public int viewLength() {
+        return Math.max(0, height - viewOrigin());
+    }
 
 	/** Positions per row: equal tiles or bounded shortest-column masonry, else 1. */
 	protected int perRow() {
@@ -242,9 +242,9 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			previousResidents = n;
 			mirroredRects = rtl;
 		}
-		// column frames and the refresh indicator stay in place when the rows scroll
-		setPlane(HEADER, 0, 0, width, mode == KANBAN ? height : 0);
-		setPlane(OVERLAY, 0, 0, width, mode == PULL ? rowHeight() * 2 : 0);
+        // column frames and the refresh indicator stay in place when the rows scroll
+        setPlane(HEADER, 0, 0, width, mode == KANBAN ? height : 0);
+        setPlane(OVERLAY, 0, 0, width, mode == PULL ? rowHeight() * 2 : 0);
 	}
 
 	private void masonry() {
@@ -271,7 +271,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			int y = (int) ((long) row * itemExtent - scroll) + pull;
 			int x = mode == MESSAGES ? (group[i] == 1 ? width / 4 : 0) : col * tile;
 			int w = mode == MESSAGES ? width * 3 / 4 : mode == GALLERY ? tile : width;
-			setRect(i, x, y, w, itemExtent - (mode == GALLERY || mode == MESSAGES ? gap() : 1));
+            setRect(i, x, y, w, itemExtent - (mode == GALLERY || mode == MESSAGES ? gap() : 1));
 		}
 	}
 
@@ -308,40 +308,40 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 				cell(p, i, rects[b], rects[b + 1], rects[b + 2], rects[b + 3]);
 			}
 		}
-		if (mode == KANBAN && scroll > 0) {
-			titleRow(p);
-		}
+        if (mode == KANBAN && scroll > 0) {
+            titleRow(p);
+        }
 	}
 
 	private void headers(M3WebPaint p) {
 		int colW = width / Math.max(1, columns);
 		for (int c = 0; c < columns; c++) {
-			p.round(columnX(c, colW) + 2, 0, colW - 4, height, radius(), frameColor());
-			title(p, c, colW);
-		}
-	}
+            p.round(columnX(c, colW) + 2, 0, colW - 4, height, radius(), frameColor());
+            title(p, c, colW);
+        }
+    }
 
-	private int columnX(int c, int colW) {
-		return rtl ? width - (c + 1) * colW : c * colW;
-	}
+    private int columnX(int c, int colW) {
+        return rtl ? width - (c + 1) * colW : c * colW;
+    }
 
-	private int frameColor() {
-		return M3WebTheme.mix(theme.slot(M3WebTheme.FG), theme.slot(M3WebTheme.BG), 4);
-	}
+    private int frameColor() {
+        return M3WebTheme.mix(theme.slot(M3WebTheme.FG), theme.slot(M3WebTheme.BG), 4);
+    }
 
-	private void title(M3WebPaint p, int c, int colW) {
-		muted(p, "#" + (c + 1), columnX(c, colW) + gap(), 0, colW - 2 * gap(), rowHeight(),
-				M3WebPaint.BOLD);
-	}
+    private void title(M3WebPaint p, int c, int colW) {
+        muted(p, "#" + (c + 1), columnX(c, colW) + gap(), 0, colW - 2 * gap(), rowHeight(),
+                M3WebPaint.BOLD);
+    }
 
-	/** Covers the part of a card that has scrolled under the column titles. */
-	private void titleRow(M3WebPaint p) {
-		int colW = width / Math.max(1, columns);
-		for (int c = 0; c < columns; c++) {
-			int x = columnX(c, colW) + 2;
-			p.round(x, 0, colW - 4, rowHeight(), radius(), frameColor());
-			p.rect(x, radius(), colW - 4, rowHeight() - radius(), frameColor());
-			title(p, c, colW);
+    /** Covers the part of a card that has scrolled under the column titles. */
+    private void titleRow(M3WebPaint p) {
+        int colW = width / Math.max(1, columns);
+        for (int c = 0; c < columns; c++) {
+            int x = columnX(c, colW) + 2;
+            p.round(x, 0, colW - 4, rowHeight(), radius(), frameColor());
+            p.rect(x, radius(), colW - 4, rowHeight() - radius(), frameColor());
+            title(p, c, colW);
 		}
 	}
 
@@ -355,10 +355,10 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 
 	private void cell(M3WebPaint p, int i, int x, int y, int w, int h) {
 		if (mode == SWIPE && aux[i] < 0) {
-			int open = -aux[i], at = rtl ? x : x + w - open;
-			p.rect(at, y, open, h, theme.slot(M3WebTheme.DANGER));
-			p.text(at, y, open, h, 0xffffff, font() | M3WebPaint.CENTER, "Delete");
-			x += rtl ? open : -open; // the row moves aside and shows the action
+            int open = -aux[i], at = rtl ? x : x + w - open;
+            p.rect(at, y, open, h, theme.slot(M3WebTheme.DANGER));
+            p.text(at, y, open, h, 0xffffff, font() | M3WebPaint.CENTER, "Delete");
+            x += rtl ? open : -open; // the row moves aside and shows the action
 		}
 		boolean bubble = mode == MESSAGES || mode == KANBAN || mode == GALLERY || mode == MASONRY;
 		int st = flags[i] | (i == focus ? SELECTED : 0);
@@ -420,23 +420,23 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		check(to);
 		String t = text[from], d = detail[from];
 		int f = flags[from], v = value[from], a = aux[from], g = group[from];
-		String key = keys == null ? null : keys[from];
+        String key = keys == null ? null : keys[from];
 		remove(from);
-		insertAt(to, t, d, f, v, a, g, key);
+        insertAt(to, t, d, f, v, a, g, key);
 		setFocus(to);
 	}
 
-	private void insertAt(int to, String t, String d, int f, int v, int a, int g, String key) {
+    private void insertAt(int to, String t, String d, int f, int v, int a, int g, String key) {
 		add(t, d);
 		for (int i = count - 1; i > to; i--) {
 			text[i] = text[i - 1]; detail[i] = detail[i - 1]; flags[i] = flags[i - 1];
 			value[i] = value[i - 1]; aux[i] = aux[i - 1]; group[i] = group[i - 1];
 		}
 		text[to] = t; detail[to] = d; flags[to] = f; value[to] = v; aux[to] = a; group[to] = g;
-		if (keys != null) {
-			System.arraycopy(keys, to, keys, to + 1, count - 1 - to);
-			keys[to] = key;
-		}
+        if (keys != null) {
+            System.arraycopy(keys, to, keys, to + 1, count - 1 - to);
+            keys[to] = key;
+        }
 		relayout(to, D_ITEMS);
 	}
 
@@ -482,12 +482,12 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			}
 			return mode == SWIPE;
 		case KEY_PAGE_DOWN: case KEY_PAGE_UP:
-			int dir = key == KEY_PAGE_DOWN ? 1 : -1, to = focus;
-			for (int n = Math.max(1, viewLength() / itemExtent); n > 0; n--) {
-				int next = nextEnabled(to, dir);
-				to = next < 0 ? to : next;
-			}
-			setFocus(to);
+            int dir = key == KEY_PAGE_DOWN ? 1 : -1, to = focus;
+            for (int n = Math.max(1, viewLength() / itemExtent); n > 0; n--) {
+                int next = nextEnabled(to, dir);
+                to = next < 0 ? to : next;
+            }
+            setFocus(to);
 			reveal(focus);
 			return true;
 		default: return false;
@@ -521,26 +521,26 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		}
 	}
 
-	/** The keys pass over items that the filter hides; a board shows every card. */
-	@Override
-	protected int nextEnabled(int from, int dir) {
-		int next = super.nextEnabled(from, dir);
-		while (next >= 0 && mode != KANBAN && !matched(next)) {
-			next = super.nextEnabled(next, dir);
-		}
-		return next;
-	}
+    /** The keys pass over items that the filter hides; a board shows every card. */
+    @Override
+    protected int nextEnabled(int from, int dir) {
+        int next = super.nextEnabled(from, dir);
+        while (next >= 0 && mode != KANBAN && !matched(next)) {
+            next = super.nextEnabled(next, dir);
+        }
+        return next;
+    }
 
-	/** A click on the revealed action removes the row; a click beside it hides the action. */
-	@Override
-	protected void activateAt(int item, int x, int y) {
-		int open = mode == SWIPE ? -aux[item] : 0;
-		if (open > 0 && (rtl ? x >= open : x < rects[item * 4 + 2] - open)) {
-			swipe(item, 0);
-		} else {
-			activate(item);
-		}
-	}
+    /** A click on the revealed action removes the row; a click beside it hides the action. */
+    @Override
+    protected void activateAt(int item, int x, int y) {
+        int open = mode == SWIPE ? -aux[item] : 0;
+        if (open > 0 && (rtl ? x >= open : x < rects[item * 4 + 2] - open)) {
+            swipe(item, 0);
+        } else {
+            activate(item);
+        }
+    }
 
 	@Override
 	protected void activate(int item) {
@@ -557,18 +557,18 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		if (mode == PULL && scroll == 0 && delta < 0) {
 			overscroll(-delta * 16);
 		} else {
-			letGo();
+            letGo();
 			scrollTo(scroll + (long) delta * itemExtent);
 		}
 	}
 
-	/** Puts rows back that were not pulled far enough to refresh. */
-	private void letGo() {
-		if (mode == PULL && pull > 0 && !is(-1, LOADING)) {
-			pull = 0;
-			relayout(-1, D_SCROLL);
-		}
-	}
+    /** Puts rows back that were not pulled far enough to refresh. */
+    private void letGo() {
+        if (mode == PULL && pull > 0 && !is(-1, LOADING)) {
+            pull = 0;
+            relayout(-1, D_SCROLL);
+        }
+    }
 
 	private void overscroll(int px) {
 		pull = Math.min(rowHeight() * 3, pull + px);
@@ -587,14 +587,14 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			dragFrom = hitTest(x, y);
 			dragX = x;
 			dragY = y;
-			swipedFrom = dragFrom >= 0 ? aux[dragFrom] : 0;
+            swipedFrom = dragFrom >= 0 ? aux[dragFrom] : 0;
 		}
 		if (kind == P_UP && dragFrom >= 0) {
 			drop(x, y);
-			if (mode == SWIPE && Math.abs((long) x - dragX) > 4) {
-				super.pointer(kind, -1, -1, mods); // the end of a swipe is no click
-				return;
-			}
+            if (mode == SWIPE && Math.abs((long) x - dragX) > 4) {
+                super.pointer(kind, -1, -1, mods); // the end of a swipe is no click
+                return;
+            }
 		}
 		super.pointer(kind, x, y, mods);
 	}
@@ -605,7 +605,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			return;
 		}
 		if (mode == SWIPE) {
-			swipe(dragFrom, swipedFrom + (rtl ? dragX - x : x - dragX));
+            swipe(dragFrom, swipedFrom + (rtl ? dragX - x : x - dragX));
 		} else if (mode == PULL && scroll == 0 && y > dragY) {
 			overscroll(Math.max(0, (y - dragY) / 2 - pull));
 		} else {
@@ -616,7 +616,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 	private void drop(int x, int y) {
 		int from = dragFrom;
 		dragFrom = -1;
-		letGo();
+        letGo();
 		if (from >= count) {
 			return;
 		}
@@ -626,8 +626,8 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			setState(from, DRAGGING, false);
 			int to = hitTest(x, y);
 			if (mode == KANBAN) {
-				int at = (int) ((rtl ? width - 1L - x : x) * columns / Math.max(1, width));
-				moveToColumn(from, Math.min(columns - 1, at));
+                int at = (int) ((rtl ? width - 1L - x : x) * columns / Math.max(1, width));
+                moveToColumn(from, Math.min(columns - 1, at));
 			} else if (to >= 0 && to != from) {
 				move(from, to);
 			}

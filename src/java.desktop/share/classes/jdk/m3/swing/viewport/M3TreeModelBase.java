@@ -52,22 +52,22 @@ public abstract class M3TreeModelBase implements TreeModel {
 	/** Size of the key space (every key is below it). */
 	public abstract int keySpace ();
 
-	/**
-	 * Selection models told (silently, without an event) that a key was recycled. Held weakly: the
-	 * model lives longer than the trees that show it.
-	 */
-	private final ArrayList<WeakReference<M3TreeSelectionModel>> selections = new ArrayList<> ();
+    /**
+     * Selection models told (silently, without an event) that a key was recycled. Held weakly: the
+     * model lives longer than the trees that show it.
+     */
+    private final ArrayList<WeakReference<M3TreeSelectionModel>> selections = new ArrayList<> ();
 
-	void addSelection (M3TreeSelectionModel selection) {
-		selections.removeIf (r -> r.get () == null || r.refersTo (selection));
-		selections.add (new WeakReference<> (selection));
+    void addSelection (M3TreeSelectionModel selection) {
+        selections.removeIf (r -> r.get () == null || r.refersTo (selection));
+        selections.add (new WeakReference<> (selection));
 	}
 
 	void keyFreed (int key) {
-		for (WeakReference<M3TreeSelectionModel> r : selections) {
-			M3TreeSelectionModel s = r.get ();
-			if (s != null) s.keyFreed (this, key);
-		}
+        for (WeakReference<M3TreeSelectionModel> r : selections) {
+            M3TreeSelectionModel s = r.get ();
+            if (s != null) s.keyFreed (this, key);
+        }
 	}
 
 	/** Asks-allows-children mode ({@code DefaultTreeModel.asksAllowsChildren}). */

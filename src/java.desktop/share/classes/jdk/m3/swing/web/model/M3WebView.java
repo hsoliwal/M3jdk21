@@ -112,10 +112,10 @@ public abstract class M3WebView extends M3WebLanes {
 		relayout(-1, D_ITEMS);
 	}
 
-	/** Whether the filter shows the item; the matches are in item order. */
-	final boolean matched(int item) {
-		return nm < 0 || Arrays.binarySearch(matches, 0, nm, item) >= 0;
-	}
+    /** Whether the filter shows the item; the matches are in item order. */
+    final boolean matched(int item) {
+        return nm < 0 || Arrays.binarySearch(matches, 0, nm, item) >= 0;
+    }
 
 	public String filter() {
 		return filter;

@@ -211,11 +211,11 @@ final class M3PackedColumn {
 		}
 	}
 
-	/** Gives the row's text up; the empty lanes keep {@link #compact} off the old characters. */
+    /** Gives the row's text up; the empty lanes keep {@link #compact} off the old characters. */
 	private void releaseString (int row) {
-		if (kind != STRING || nulls.get (row)) return;
-		poolLive -= ints [2 * row + 1];
-		ints [2 * row] = ints [2 * row + 1] = 0;
+        if (kind != STRING || nulls.get (row)) return;
+        poolLive -= ints [2 * row + 1];
+        ints [2 * row] = ints [2 * row + 1] = 0;
 	}
 
 	private void putString (int row, String s) {

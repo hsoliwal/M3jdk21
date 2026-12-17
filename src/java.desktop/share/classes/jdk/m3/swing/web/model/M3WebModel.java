@@ -167,9 +167,9 @@ public abstract class M3WebModel extends M3WebView {
 
 	@Override
 	public int hitTest(int x, int y) {
-		if (viewOrigin() > 0 && y < viewOrigin() && !scrollsHorizontally()) {
-			return -1; // a field or header covers the items that scrolled under it
-		}
+        if (viewOrigin() > 0 && y < viewOrigin() && !scrollsHorizontally()) {
+            return -1; // a field or header covers the items that scrolled under it
+        }
 		for (int i = count - 1; i >= 0; i--) {
 			int b = i * 4;
 			if ((flags[i] & HIDDEN) == 0 && x >= rects[b] && y >= rects[b + 1] && x < (long) rects[b] + rects[b + 2] && y < (long) rects[b + 1] + rects[b + 3]) {
@@ -186,16 +186,16 @@ public abstract class M3WebModel extends M3WebView {
 			return;
 		}
 		emit(p);
-		if (focus >= 0 && focus < count && (widgetFlags & FOCUS) != 0
-				&& (flags[focus] & HIDDEN) == 0
-				&& rects[focus * 4 + 2] > 0 && rects[focus * 4 + 3] > 0) { // not out of view
+        if (focus >= 0 && focus < count && (widgetFlags & FOCUS) != 0
+                && (flags[focus] & HIDDEN) == 0
+                && rects[focus * 4 + 2] > 0 && rects[focus * 4 + 3] > 0) { // not out of view
 			int b = focus * 4;
-			// the part of the item under a field or header gets no ring
-			int covered = viewOrigin() == 0 ? 0 : Math.max(0, viewOrigin() - rects[b + 1]);
-			if (covered < rects[b + 3]) {
-				p.roundLine(rects[b] - 2, rects[b + 1] + covered - 2, rects[b + 2] + 4,
-						rects[b + 3] - covered + 4, radius() + 2, theme.slot(M3WebTheme.ACCENT));
-			}
+            // the part of the item under a field or header gets no ring
+            int covered = viewOrigin() == 0 ? 0 : Math.max(0, viewOrigin() - rects[b + 1]);
+            if (covered < rects[b + 3]) {
+                p.roundLine(rects[b] - 2, rects[b + 1] + covered - 2, rects[b + 2] + 4,
+                        rects[b + 3] - covered + 4, radius() + 2, theme.slot(M3WebTheme.ACCENT));
+            }
 		}
 	}
 
