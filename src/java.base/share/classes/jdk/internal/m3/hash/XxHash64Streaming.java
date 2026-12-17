@@ -46,7 +46,7 @@ public final class XxHash64Streaming {
         int len = input.remaining();
         totalLen += len;
 
-        if (bufferSize + len < XxHash.STRIPE_BYTES) {
+        if (len < XxHash.STRIPE_BYTES - bufferSize) {
             // Not enough data, just buffer it
             input.get(buffer, bufferSize, len);
             bufferSize += len;
