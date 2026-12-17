@@ -17,14 +17,14 @@ ifneq ($(filter gcc clang microsoft, $(TOOLCHAIN_TYPE)), )
   ifeq ($(TOOLCHAIN_TYPE), microsoft)
     M3_NCM_STRICT := /W4 /WX /fp:strict
     M3_NCM_CFLAGS := /std:c17 $(M3_NCM_STRICT)
-    M3_NCM_CXXFLAGS := /std:c++20 /EHsc $(M3_NCM_STRICT) \
+    M3_NCM_CXXFLAGS := /std:c++17 /EHsc $(M3_NCM_STRICT) \
         /FIjdk_m3_llm_model_M3NcmNative.h \
         /FIjdk_m3_llm_projection_M3NcmNativeOps.h
   else
     M3_NCM_STRICT := -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic \
         -fno-fast-math -ffp-contract=off
     M3_NCM_CFLAGS := -std=c17 $(M3_NCM_STRICT)
-    M3_NCM_CXXFLAGS := -std=c++20 -fexceptions $(M3_NCM_STRICT) \
+    M3_NCM_CXXFLAGS := -std=c++17 -fexceptions $(M3_NCM_STRICT) \
         -include jdk_m3_llm_model_M3NcmNative.h \
         -include jdk_m3_llm_projection_M3NcmNativeOps.h
   endif
