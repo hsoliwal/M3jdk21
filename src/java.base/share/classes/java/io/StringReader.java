@@ -226,8 +226,8 @@ public class StringReader extends Reader {
     }
 
     /**
-     * Transfers immutable String ranges directly to the existing M3-aware
-     * encoder only when both endpoints have exact trusted JDK classes.
+     * Transfers the text through one char window, which is not larger than
+     * the text, only when both endpoints have exact trusted JDK classes.
      * Subclasses and arbitrary writers retain Reader's original dispatch.
      *
      * <p>The source lock is released before invoking the writer, preserving
@@ -242,19 +242,19 @@ public class StringReader extends Reader {
             return super.transferTo(out);
         }
         long transferred = 0L;
+        char[] window = null;
         for (;;) {
-            String source;
-            int start;
             int count;
             synchronized (lock) {
                 ensureOpen();
                 if (next >= length) return transferred;
-                start = next;
-                count = Math.min(length - next, 8192);
-                source = str;
+                if (window == null) window = new char[Math.min(length - next, 8192)];
+                count = Math.min(length - next, window.length);
+                str.getChars(next, next + count, window, 0);
                 next += count;
             }
-            out.write(source, start, count);
+            // not write(String, int, int), which makes a new window for every call
+            out.write(window, 0, count);
             transferred += count;
         }
     }
