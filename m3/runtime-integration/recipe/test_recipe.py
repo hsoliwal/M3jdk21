@@ -68,9 +68,12 @@ class RecipeTest(unittest.TestCase):
             if hashes["before"] is None:
                 self.assertIn(actual, hashes.get("superseded", []), name)
 
-    def test_only_the_withdrawn_native_shadow_change_is_retired(self):
+    def test_only_the_withdrawn_changes_are_retired(self):
         retired = {name: row["retired"] for name, row in manifest["files"].items() if "retired" in row}
-        self.assertEqual({"src/java.base/share/native/libjava/String.c": "31b1943156e7"}, retired)
+        self.assertEqual({
+            "src/java.base/share/native/libjava/String.c": "31b1943156e7",
+            "src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/oops/OopUtilities.java": "ec8aa72daf9e",
+        }, retired)
 
     def test_tree_states_and_mixed_trees(self):
         rows = manifest["files"]

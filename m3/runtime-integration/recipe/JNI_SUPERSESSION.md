@@ -51,3 +51,9 @@ text lane `jdk21-hash-pinned-text/m3-jni-sa-m3-field`). Postimage SHA-256:
 `OopUtilities.java` `f964925e59e6b1ef233d3508a6ba901afc9c4bf1430b60fc6ea0f71d6999cc86`.
 The older `runtime.patch` image (MIndexString era) remains stale for these two paths and for the
 `M3String` runtime files; regenerating it against current master is a separate leaf (R1).
+
+## SA `OopUtilities.java` is OpenJDK's file again (2026-12-17)
+
+Commit `ec8aa72daf9e` withdrew the change above. Every constructor fills `String.value`, also with
+`-XX:+UseM3StringStorage`, so the reader of OpenJDK 21 is right in every mode, and it has no
+second copy of the storage layout to keep up to date. The manifest marks the entry `retired`.
