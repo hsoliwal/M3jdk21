@@ -641,6 +641,8 @@ public class JRangeSlider extends JSlider {
             private int startMinimum;
             private int startMaximum;
             private int centerOffset;
+            /** Whether the press found both thumbs at one value; the first move picks one. */
+            private boolean tied;
 
             private int coordinate(MouseEvent event) {
                 return slider.getOrientation() == HORIZONTAL ? event.getX() : event.getY();
@@ -666,11 +668,14 @@ public class JRangeSlider extends JSlider {
                 interval = event.isControlDown() && pressed >= range().getLowerValue()
                         && pressed <= range().getUpperValue();
                 if (!interval) {
+                    boolean same = range().getLowerValue() == range().getUpperValue();
                     boolean high = highHit && (!lowHit || range().isUpperThumbSelected());
                     if (!lowHit && !highHit) {
-                        high = Math.abs((long) pressed - range().getUpperValue())
+                        high = same ? pressed > range().getUpperValue()
+                                : Math.abs((long) pressed - range().getUpperValue())
                                 < Math.abs((long) pressed - range().getLowerValue());
                     }
+                    tied = same && (lowHit || highHit || pressed == range().getLowerValue());
                     range().setUpperThumbSelected(high);
                     if (slider == null || component.getUI() != RangeSliderUI.this) { return; }
                     Rectangle thumb = high ? upperThumb : thumbRect;
@@ -712,8 +717,17 @@ public class JRangeSlider extends JSlider {
                     }
                     range().moveRange(startLower, startUpper, delta);
                 } else {
-                    setActive(valueAt(coordinate(event) - centerOffset));
+                    int next = valueAt(coordinate(event) - centerOffset);
+                    if (pickTiedThumb(next)) { setActive(next); }
                 }
+            }
+
+            /** Selects the thumb that can follow the first move away from one shared value. */
+            private boolean pickTiedThumb(int next) {
+                if (!tied || next == startLower) { return true; }
+                tied = false;
+                range().setUpperThumbSelected(next > startLower);
+                return validDrag();
             }
 
             @Override public void mouseReleased(MouseEvent event) { finish(); }

@@ -14,7 +14,8 @@
 
 /*
  * @test
- * @summary Ordered range slider model, keyboard, pointer, accessibility and painting contracts
+ * @summary Ordered range slider model, keyboard, pointer, accessibility and painting contracts;
+ *          the mouse pulls thumbs with one value apart in both directions
  * @run main/othervm -Djava.awt.headless=true RangeSliderTest
  */
 
@@ -209,6 +210,16 @@ public class RangeSliderTest {
                     interval(slider, 60, 80);
                     drag(slider, 80, 40, 0);
                     interval(slider, 60, 60);
+                    // thumbs with one value follow the first move, whichever thumb is selected
+                    drag(slider, 60, 30, 0);
+                    interval(slider, 30, 60);
+                    drag(slider, 30, 60, 0);
+                    interval(slider, 60, 60);
+                    drag(slider, 60, 90, 0);
+                    interval(slider, 60, 90);
+                    slider.setRange(70, 70);
+                    drag(slider, 85, 95, 0);
+                    interval(slider, 70, 95);
                     slider.setRange(20, 80);
                     Point start = pointFor(slider, 20);
                     send(slider, MouseEvent.MOUSE_PRESSED, start, InputEvent.BUTTON1_DOWN_MASK,
