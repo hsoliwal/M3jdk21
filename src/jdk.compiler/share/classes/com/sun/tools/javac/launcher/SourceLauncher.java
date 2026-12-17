@@ -68,7 +68,8 @@ public final class SourceLauncher {
      * arguments to the main method of the first class found in the file.
      *
      * <p>A file that cannot be part of a multi-file program is compiled and
-     * run alone by {@link Main}, as in JDK 21.
+     * run alone by {@link Main}, as in JDK 21. Any other file is compiled
+     * alone first; neighbouring files are used if it needs them.
      *
      * <p>If any problem occurs before executing the main class, it will
      * be reported to the standard error stream, and the JVM will be

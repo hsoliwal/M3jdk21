@@ -33,6 +33,8 @@ import com.sun.tools.javac.file.JavacFileManager;
 import com.sun.tools.javac.resources.LauncherProperties.Errors;
 import com.sun.tools.javac.util.Context;
 import com.sun.tools.javac.util.Context.Factory;
+import com.sun.tools.javac.util.JCDiagnostic;
+import com.sun.tools.javac.util.Log;
 
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.NestingKind;
@@ -44,6 +46,7 @@ import javax.tools.StandardLocation;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.module.ModuleDescriptor;
 import java.lang.module.ModuleFinder;
 import java.lang.module.ModuleReference;
@@ -53,6 +56,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,6 +83,9 @@ final class MemoryContext {
 
     private final Map<String, byte[]> inMemoryClasses = new HashMap<>();
 
+    /** Whether the program is compiled from its file alone, without neighbouring files. */
+    private boolean alone;
+
     MemoryContext(PrintWriter out, ProgramDescriptor descriptor, RelevantJavacOptions options) throws Fault {
         this.out = out;
         this.descriptor = descriptor;
@@ -86,13 +93,15 @@ final class MemoryContext {
 
         this.compiler = JavacTool.create();
         this.standardFileManager = compiler.getStandardFileManager(null, null, null);
+        this.memoryFileManager = new MemoryFileManager(inMemoryClasses, standardFileManager);
+    }
+
+    private void setSourcePath(List<File> searchPath) {
         try {
-            List<File> searchPath = descriptor.fileObject().isFirstLineIgnored() ? List.of() : List.of(descriptor.sourceRootPath().toFile());
             standardFileManager.setLocation(StandardLocation.SOURCE_PATH, searchPath);
         } catch (IOException e) {
             throw new Error("unexpected exception from file manager", e);
         }
-        this.memoryFileManager = new MemoryFileManager(inMemoryClasses, standardFileManager);
     }
 
     ProgramDescriptor getProgramDescriptor() {
@@ -112,20 +121,64 @@ final class MemoryContext {
      * Any messages generated during compilation will be written to the stream
      * provided when this object was created.
      *
+     * <p>The file is compiled alone first, as in JDK 21. Neighbouring files take part only
+     * if it does not compile without them. A program in a module is compiled with its
+     * module first, and alone if that fails.
+     *
      * @return the list of top-level types defined in the source file
      * @throws Fault if any compilation errors occur, or if no class was found
      */
     List<String> compileProgram() throws Fault {
+        boolean modular = descriptor.isModular();
+        alone = !modular;
+        var result = compile();
+        if (!result.ok() && !descriptor.fileObject().isFirstLineIgnored()) {
+            alone = !alone;
+            var other = compile();
+            // Show the errors of the file alone, unless neighbouring files declare missing names.
+            if (other.ok() || !modular && !other.unresolved().containsAll(result.unresolved())) {
+                result = other;
+            }
+        }
+        out.print(result.messages());
+        out.flush();
+        if (!result.ok()) {
+            throw new Fault(Errors.CompilationFailed);
+        }
+        if (result.names().isEmpty()) {
+            throw new Fault(Errors.NoClass);
+        }
+        return result.names();
+    }
+
+    /**
+     * The result of a compilation of the program.
+     *
+     * @param ok whether there are no errors
+     * @param names the top-level types defined in the source file
+     * @param messages the text written by the compiler
+     * @param unresolved the errors for names that have no declaration
+     */
+    private record Compilation(boolean ok, List<String> names, String messages,
+                               Set<String> unresolved) {}
+
+    private Compilation compile() {
+        inMemoryClasses.clear();
+        setSourcePath(alone ? List.of() : List.of(descriptor.sourceRootPath().toFile()));
         var units = new ArrayList<JavaFileObject>();
         units.add(descriptor.fileObject());
-        if (descriptor.isModular()) {
+        if (!alone && descriptor.isModular()) {
             var root = descriptor.sourceRootPath();
             units.add(standardFileManager.getJavaFileObject(root.resolve("module-info.java")));
         }
         var opts = options.forProgramCompilation();
         var context = new Context();
         MemoryPreview.registerInstance(context);
-        var task = compiler.getTask(out, memoryFileManager, null, opts, null, units, context);
+        var unresolved = new HashSet<String>();
+        MemoryLog.registerInstance(context, unresolved);
+        var messages = new StringWriter();
+        var writer = new PrintWriter(messages);
+        var task = compiler.getTask(writer, memoryFileManager, null, opts, null, units, context);
         var fileUri = descriptor.fileObject().toUri();
         var names = new ArrayList<String>();
         task.addTaskListener(new TaskListener() {
@@ -147,14 +200,9 @@ final class MemoryContext {
                 names.add(name);
             }
         });
-        var ok = task.call();
-        if (!ok) {
-            throw new Fault(Errors.CompilationFailed);
-        }
-        if (names.isEmpty()) {
-            throw new Fault(Errors.NoClass);
-        }
-        return List.copyOf(names);
+        boolean ok = task.call();
+        writer.flush();
+        return new Compilation(ok, List.copyOf(names), messages.toString(), unresolved);
     }
 
     /**
@@ -191,6 +239,9 @@ final class MemoryContext {
         if (!Files.exists(file)) return null;
 
         // Compile source file (unit) with similar options as the program.
+        if (!descriptor.fileObject().isFirstLineIgnored()) {
+            setSourcePath(List.of(descriptor.sourceRootPath().toFile()));
+        }
         var opts = options.forSubsequentCompilations();
         var unit = standardFileManager.getJavaFileObject(file);
         var task = compiler.getTask(out, memoryFileManager, null, opts, null, List.of(unit));
@@ -200,6 +251,9 @@ final class MemoryContext {
             var fault = new Fault(Errors.CompilationFailed);
             // Don't throw fault - fail fast!
             out.println(fault.getMessage());
+            if (alone) {
+                return null; // the class is not found, as in JDK 21
+            }
             System.exit(2);
         }
 
@@ -220,7 +274,8 @@ final class MemoryContext {
         var moduleInfoBytes = inMemoryClasses.get("module-info");
         if (moduleInfoBytes == null) {
             // Trivial case: no compiled module descriptor available, no extra module layer required
-            return new MemoryClassLoader(inMemoryClasses, parent, null, descriptor, this::compileJavaFileByName);
+            return new MemoryClassLoader(inMemoryClasses, parent, null, descriptor,
+                                         this::compileJavaFileByName, alone);
         }
 
         // Ensure main class resides in a named package.
@@ -247,7 +302,8 @@ final class MemoryContext {
         var applicationModule = ModuleDescriptor.read(ByteBuffer.wrap(moduleInfoBytes), descriptor::computePackageNames);
         var memoryFinder = new MemoryModuleFinder(inMemoryClasses, applicationModule, descriptor);
         var memoryConfig = parentLayer.configuration().resolveAndBind(memoryFinder, ModuleFinder.of(), Set.of(applicationModule.name()));
-        var memoryClassLoader = new MemoryClassLoader(inMemoryClasses, parentLoader, applicationModule, descriptor, this::compileJavaFileByName);
+        var memoryClassLoader = new MemoryClassLoader(inMemoryClasses, parentLoader,
+                applicationModule, descriptor, this::compileJavaFileByName, false);
         var memoryController = ModuleLayer.defineModules(memoryConfig, List.of(parentLayer), __ -> memoryClassLoader);
         var memoryLayer = memoryController.layer();
 
@@ -280,6 +336,30 @@ final class MemoryContext {
         @Override
         public void reportDeferredDiagnostics() {
             // suppress diagnostics like "Note: Recompile with -Xlint:preview for details."
+        }
+    }
+
+    /** A log that also collects the errors for names that have no declaration. */
+    static class MemoryLog extends Log {
+        static void registerInstance(Context context, Set<String> unresolved) {
+            context.put(logKey, (Factory<Log>)c -> new MemoryLog(c, unresolved));
+        }
+
+        private final Set<String> unresolved;
+
+        MemoryLog(Context context, Set<String> unresolved) {
+            super(context);
+            this.unresolved = unresolved;
+        }
+
+        @Override
+        protected void writeDiagnostic(JCDiagnostic diagnostic) {
+            super.writeDiagnostic(diagnostic);
+            var code = diagnostic.getCode();
+            if (code.startsWith("compiler.err.cant.resolve")
+                    || code.equals("compiler.err.doesnt.exist")) {
+                unresolved.add(diagnostic.toString());
+            }
         }
     }
 }
