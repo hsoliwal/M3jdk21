@@ -318,24 +318,29 @@ public sealed interface IPointer<Self extends IPointer<Self>>
     /**
      * Parse pointer from string.
      *
-     * <p>Accepts: "ux1a" (sequence), UUID string (identity).
+     * <p>Accepts: "ux1a" (sequence), UUID string (identity), "null" (null identity).
      *
      * @param s the string
      * @return parsed pointer
      */
     static IPointer<?> parse(String s) {
-        if (s == null || s.isBlank()) {
+        if (s == null || s.isBlank() || s.trim().equals(IdentityPointer.NULL.toCanonical())) {
             return IdentityPointer.NULL;
         }
         String normalized = s.trim().toLowerCase();
         if (normalized.startsWith(PREFIX)) {
-            long value = Long.parseLong(normalized.substring(PREFIX.length()), 16);
-            return new SequencePointer(value);
+            return new SequencePointer(parseHex(normalized.substring(PREFIX.length())));
         }
         try {
             return new IdentityPointer(UUID.fromString(s.trim()));
         } catch (IllegalArgumentException e) {
-            return new SequencePointer(Long.parseLong(normalized, 16));
+            return new SequencePointer(parseHex(normalized));
         }
+    }
+
+    /** Reads what {@link Long#toHexString} writes, and text with a minus sign. */
+    private static long parseHex(String digits) {
+        return digits.startsWith("-") ? Long.parseLong(digits, 16)
+                : Long.parseUnsignedLong(digits, 16);
     }
 }
