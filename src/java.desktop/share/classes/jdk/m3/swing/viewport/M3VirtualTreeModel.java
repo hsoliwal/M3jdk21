@@ -141,6 +141,7 @@ public class M3VirtualTreeModel extends M3TreeModelBase implements M3PackedCells
 	/** Expands every node above {@code depth} (O(1) memory); clears exceptions. */
 	public void expandToDepth (int depth) {
 		shape.expandToDepth (depth);
+        nodeChanged (rootKey); // a tree that shows the model has another height now
 	}
 
 	public boolean isExpandedKey (int key) {

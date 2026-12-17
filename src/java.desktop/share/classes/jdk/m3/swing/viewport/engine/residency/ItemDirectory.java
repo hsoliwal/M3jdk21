@@ -33,6 +33,17 @@ public final class ItemDirectory {
 		return pages [p] [item & MASK];
 	}
 
+    /** The first item from {@code from} on that has an entry, or {@code limit}. */
+    int next (int from, int limit) {
+        for (int item = from; item < limit; item++) {
+            int p = item >>> SHIFT;
+            if (p >= pages.length) return limit;
+            if (pages [p] == null) item |= MASK;
+            else if (pages [p] [item & MASK] != 0) return item;
+        }
+        return limit;
+    }
+
 	public void put (int item, int value) {
 		int p = item >>> SHIFT;
 		ensurePages (p + 1);

@@ -6,8 +6,9 @@
 /*
  * @test
  * @summary A packed tree shows and selects the rows of the model it was given last, also of an
- *          ordinary one, paints inside its border and from right to left, and a model does not
- *          keep the trees that showed it
+ *          ordinary one, also after the model expanded its nodes, paints inside its border and
+ *          from right to left, keeps rows beyond the range of pixels below the others, and a
+ *          model does not keep the trees that showed it
  * @modules java.desktop/jdk.m3.swing.viewport
  * @run main/othervm -Djava.awt.headless=true PackedTreeViewTest
  */
@@ -51,6 +52,8 @@ public class PackedTreeViewTest {
     public static void main(String[] args) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             modelIsReplaced();
+            modelExpandsNodes();
+            rowsBeyondPixels();
             ordinaryModelIsSelected();
             paintKeepsToBorder();
             paintFromRightToLeft();
@@ -88,6 +91,30 @@ public class PackedTreeViewTest {
         same(5, tree.getRowCount(), "rows of the last model");
         tree.setModel(null);
         same(0, tree.getRowCount(), "rows without a model");
+    }
+
+    private static void modelExpandsNodes() {
+        M3VirtualTreeModel model = model("node", 5);
+        M3PackedTree tree = new M3PackedTree(model);
+        int row = tree.getRowHeight();
+        same(5 * row, tree.getPreferredSize().height, "height of closed nodes");
+        model.expandToDepth(1);
+        same(15, tree.getRowCount(), "rows of open nodes");
+        same(15 * row, tree.getPreferredSize().height, "height of open nodes");
+        model.expandToDepth(0);
+        same(5 * row, tree.getPreferredSize().height, "height after the nodes were closed");
+    }
+
+    private static void rowsBeyondPixels() {
+        M3PackedTree tree = new M3PackedTree(model("node", 500_000_000));
+        tree.setSize(300, 400);
+        int bottom = 0;
+        for (int row : new int[] {100_000_000, 130_000_000, 300_000_000, 499_999_999}) {
+            Rectangle r = tree.getRowBounds(row);
+            same(true, r.y >= bottom, "row " + row + " at " + r.y);
+            same(true, r.y + r.height > 0, "end of row " + row);
+            bottom = r.y;
+        }
     }
 
     private static void ordinaryModelIsSelected() {

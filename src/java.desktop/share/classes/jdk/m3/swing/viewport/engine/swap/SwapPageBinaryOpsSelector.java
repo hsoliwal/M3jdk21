@@ -36,7 +36,7 @@ public final class SwapPageBinaryOpsSelector {
 			longs.putLong (0, 3).putLong (8, 70).putLong (16, 70_000);
 			checked.deltaEncodeMonotonicLongs (longs, ByteBuffer.allocate (32));
 			return checked;
-		} catch (RuntimeException parityFailure) {
+        } catch (RuntimeException | LinkageError failure) { // or it has no library
 			return JavaSwapPageBinaryOps.INSTANCE;
 		}
 	}

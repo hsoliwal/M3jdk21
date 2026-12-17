@@ -157,7 +157,8 @@ public final class M3TreeRows extends AbstractLayoutCache {
 	/** Bounds of {@code row} at path {@code level} into {@code placeIn} (allocated only if null). */
 	public Rectangle bounds (int row, int level, Rectangle placeIn) {
 		Rectangle r = placeIn != null ? placeIn : new Rectangle ();
-		r.setBounds (rowX.rowX (row, level), row * getRowHeight (), cellWidth, getRowHeight ());
+        int y = (int) Math.min ((long) row * getRowHeight (), Integer.MAX_VALUE - getRowHeight ());
+        r.setBounds (rowX.rowX (row, level), y, cellWidth, getRowHeight ());
 		return r;
 	}
 

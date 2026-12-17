@@ -6,11 +6,14 @@
 /*
  * @test
  * @summary A thread that is interrupted while it uses a swap file reads and writes its records
- *          and leaves the file open for the other threads; the file goes with its store
+ *          and leaves the file open for the other threads; the file goes with its store; page
+ *          operations that fail or have no library are not chosen
  * @modules java.desktop/jdk.m3.swing.viewport.engine.swap
  * @run main/othervm -Djava.awt.headless=true SwapStoreInterruptTest
  */
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -18,6 +21,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import jdk.m3.swing.viewport.engine.swap.FileSwapStore;
+import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOps;
 import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOpsSelector;
 
 public class SwapStoreInterruptTest {
@@ -31,6 +35,21 @@ public class SwapStoreInterruptTest {
             interruptsDuringReads(store);
         }
         check(Files.exists(file), false, "the file after the end of its store");
+        SwapPageBinaryOps java = SwapPageBinaryOpsSelector.java();
+        check(SwapPageBinaryOpsSelector.select(failing(new UnsatisfiedLinkError("copy"))), java,
+                "operations without a library");
+        check(SwapPageBinaryOpsSelector.select(failing(new IllegalStateException())), java,
+                "operations that fail");
+        check(SwapPageBinaryOpsSelector.select(java).id(), "parity(java)", "working operations");
+    }
+
+    private static SwapPageBinaryOps failing(Throwable failure) {
+        InvocationHandler handler = (proxy, method, args) -> {
+            throw failure;
+        };
+        return (SwapPageBinaryOps) Proxy.newProxyInstance(
+                SwapStoreInterruptTest.class.getClassLoader(),
+                new Class<?>[] {SwapPageBinaryOps.class}, handler);
     }
 
     private static void interruptedThreadUsesStore(FileSwapStore store) throws Exception {

@@ -6,8 +6,9 @@
 /*
  * @test
  * @summary Virtual models keep only the rows near the viewport, ask a source that failed again, and
- *          the binding paints rows that were filled after the viewport had moved; closing one of
- *          them leaves the memory thresholds of the others and of the application
+ *          the binding paints rows that were filled after the viewport had moved; a shorter list
+ *          costs work for the rows it held, not for its length; closing one of them leaves the
+ *          memory thresholds of the others and of the application
  * @modules java.desktop/jdk.m3.swing.viewport
  *          java.desktop/jdk.m3.swing.viewport.engine.residency
  * @run main/othervm -Djava.awt.headless=true VirtualRowsTest
@@ -66,6 +67,7 @@ public class VirtualRowsTest {
             failedReadIsRepeated();
             failedViewportIsRepeated();
             lastRowsOfHugeModels();
+            hugeListShrinks();
             treeTakesWholeRange();
             bindingPaintsFilledRows();
             paintTouchesVisibleRows();
@@ -120,6 +122,23 @@ public class VirtualRowsTest {
         model.setViewport(rows - 5, 20, 1000);
         same("r" + (rows - 1) + "c0", model.getValueAt(rows - 1, 0), "last row");
         same(1005L, model.fills(), "rows filled at the end of a huge model");
+        model.close();
+    }
+
+    private static void hugeListShrinks() {
+        M3VirtualListModel model = new M3VirtualListModel(Integer.MAX_VALUE - 1, new Source());
+        model.setViewport(50, 10, 0);
+        model.setViewport(1_000_000_000, 10, 0);
+        same(20L, model.fills(), "rows filled");
+        long cpu = ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+        model.setSize(55);
+        cpu = ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - cpu;
+        same(true, cpu < 500_000_000, "a shorter list took " + cpu + " ns of processor time");
+        same("r54c0", model.getElementAt(54), "last row of the shorter list");
+        same(20L, model.fills(), "rows that stay are not filled again");
+        model.setSize(60);
+        same("r57c0", model.getElementAt(57), "row of the longer list");
+        same(21L, model.fills(), "a removed row is filled again");
         model.close();
     }
 
