@@ -108,7 +108,7 @@ public abstract class AbstractEventStore implements IEventStore {
         }
 
         // Find the index of the event with matching ID
-        List<IStoredEvent> snapshot = new ArrayList<>(log);
+        List<IStoredEvent> snapshot = replay().toList();
         int startIndex = java.util.stream.IntStream.range(0, snapshot.size())
                 .filter(i -> snapshot.get(i).id().equals(fromId))
                 .findFirst()
@@ -123,7 +123,7 @@ public abstract class AbstractEventStore implements IEventStore {
 
     @Override
     public long count() {
-        return log.size();
+        return doReplay().map(Stream::count).orElseGet(() -> (long) log.size());
     }
 
     // --- Template Methods (Override for Custom Behavior) ---

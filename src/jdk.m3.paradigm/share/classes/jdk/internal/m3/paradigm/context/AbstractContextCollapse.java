@@ -93,7 +93,7 @@ public abstract class AbstractContextCollapse implements IContextCollapse {
         int before = events.size();
         ContextSummary summary = analyze(events);
         context.snapshot(summary);
-        return new CollapseResult(true, summary, before, keepRecent);
+        return new CollapseResult(true, summary, before, Math.min(before, keepRecent));
     }
 
     // --- Template Methods (Override for Custom Behavior) ---
