@@ -63,6 +63,7 @@ public class CompositeBuilderWorkTest {
         flatteningOperations();
         middleEdits();
         readers();
+        bulkReads();
         for (int seed = 0; seed < 12; seed++) {
             randomOperations(seed);
         }
@@ -156,6 +157,33 @@ public class CompositeBuilderWorkTest {
         check(used < 10L * TEXT_UNITS, "comparisons with an early difference allocated " + used);
         check(lane.get(subject) == pieces && value.get(subject) == buffer,
                 "a reader changed the builder");
+    }
+
+    /** Searching and reversing read many units at a time: not a binary search for each unit. */
+    private static void bulkReads() {
+        StringBuilder subject = composite(30_000);
+        StringBuilder stock = flat(30_000);
+        bulkRead("indexOf", subject, stock, b -> b.indexOf("no match"));
+        bulkRead("lastIndexOf", subject, stock, b -> b.lastIndexOf("no match"));
+        bulkRead("reverse", subject, stock, StringBuilder::reverse);
+        same(subject, stock, "reverse");
+    }
+
+    private static void bulkRead(String name, StringBuilder subject, StringBuilder stock,
+            Consumer<StringBuilder> operation) {
+        long pieces = Long.MAX_VALUE;
+        long flat = Long.MAX_VALUE;
+        for (int i = 0; i < 6; i++) {
+            pieces = Math.min(pieces, cpuTime(subject, operation));
+            flat = Math.min(flat, cpuTime(stock, operation));
+        }
+        check(pieces < 30 * flat + 1_000_000, name + ": " + pieces + " ns, flat " + flat + " ns");
+    }
+
+    private static long cpuTime(StringBuilder builder, Consumer<StringBuilder> operation) {
+        long start = THREADS.getCurrentThreadCpuTime();
+        operation.accept(builder);
+        return THREADS.getCurrentThreadCpuTime() - start;
     }
 
     /** The same random operations on a builder that gets Strings and on one that gets arrays. */

@@ -217,6 +217,27 @@ public class M3CompositeBuilderSearchReverseTest {
         reverse(subject);
         content(subject, "large reverse");
     }
+    /** Finds each place of a text without repeated parts, near and far from the start. */
+    static void places(boolean buffer) throws Exception {
+        Subject subject = new Subject(buffer);
+        for (int number = 1000; number < 1600; number++) {
+            subject.piece(("<" + number).toCharArray(), 0, 5);
+        }
+        String text = subject.oracle.toString();
+        for (int size : new int[] {5, 31, 32, 33}) {
+            for (int at = 0; at <= text.length() - size; at += size == 5 ? 1 : size) {
+                String needle = text.substring(at, at + size);
+                for (int from : new int[] {at, 0, Math.max(0, at - 70)}) {
+                    check(subject.search(needle, from, false) == at, "place " + at);
+                }
+                for (int from : new int[] {at, text.length(), at + 70}) {
+                    check(subject.search(needle, from, true) == at, "last place " + at);
+                }
+                check(subject.search(needle, at + 1, false) == -1, "after " + at);
+                check(subject.search(needle, at - 1, true) == -1, "before " + at);
+            }
+        }
+    }
     static void publicAppend(boolean buffer) throws Exception {
         if ("0".equals(System.getProperty("m3.string.pool.maxBytes"))) return;
         Subject subject = new Subject(buffer);
@@ -237,6 +258,7 @@ public class M3CompositeBuilderSearchReverseTest {
             seams(buffer);
             random(buffer);
             large(buffer);
+            places(buffer);
             if (args.length > 0) publicAppend(buffer);
         }
         System.out.println("M3 composite search/reverse checks=" + checks);

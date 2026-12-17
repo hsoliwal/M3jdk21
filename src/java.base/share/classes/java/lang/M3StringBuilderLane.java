@@ -42,6 +42,8 @@ final class M3StringBuilderLane {
     static final int PIN_RATIO = 8;
     /** Upper bound on transient UTF-16 scratch and each copied immutable edit/reverse chunk. */
     private static final int COPY_CHUNK_UNITS = 1024;
+    /** Needles up to this length are compared at each place of a copied window of the text. */
+    private static final int WINDOW_NEEDLE_UNITS = 32;
 
     /** Some piece is UTF16-coded (its content may still be Latin-1 when it is a range). */
     private static final int UTF16_PIECE = 1;
@@ -418,8 +420,9 @@ final class M3StringBuilderLane {
 
     /**
      * Exact UTF-16 search without changing the builder. An existing composed owner uses the
-     * canonical search/precompute owner; otherwise two-way matching needs constant scratch,
-     * including for needles too large for bounded precompute. Admission refusal is immaterial.
+     * canonical search/precompute owner. Otherwise a short needle is searched in copied windows
+     * of the text, and two-way matching needs constant scratch for the longer ones, including
+     * those too large for bounded precompute. Admission refusal is immaterial.
      */
     int indexOf(byte[] flat, byte flatCoder, int flatCount, String needle, int fromIndex,
             boolean backwards) {
@@ -441,10 +444,58 @@ final class M3StringBuilderLane {
                     ? M3StringPrecomputeBridge.lastIndexOf(cached, needle, start)
                     : M3StringPrecomputeBridge.indexOf(cached, needle, start, length);
         }
+        if (needleLength <= WINDOW_NEEDLE_UNITS) {
+            char[] wanted = new char[needleLength];
+            copyChars(needle.value(), needle.coder(), 0, needleLength, wanted, 0);
+            return backwards ? windowLastIndexOf(flat, flatCoder, wanted, start)
+                    : windowIndexOf(flat, flatCoder, length, wanted, start);
+        }
         int first = backwards ? length - needleLength - start : start;
         int found = M3StringSearchPrecompute.twoWay(
                 flat, flatCoder, length, this, needle, first, backwards);
         return found < 0 || !backwards ? found : length - needleLength - found;
+    }
+
+    /** The first place from {@code at} on; the windows grow, as a match may be near. */
+    private int windowIndexOf(byte[] flat, byte flatCoder, int length, char[] needle, int at) {
+        char[] window = new char[Math.min(COPY_CHUNK_UNITS, length - at)];
+        int size = 2 * WINDOW_NEEDLE_UNITS;
+        for (; at <= length - needle.length; size = Math.min(2 * size, COPY_CHUNK_UNITS)) {
+            int count = Math.min(Math.min(size, window.length), length - at);
+            getChars(flat, flatCoder, at, at + count, window, 0);
+            int places = count - needle.length + 1;
+            for (int index = 0; index < places; index++) {
+                if (window[index] == needle[0] && matches(window, index, needle)) return at + index;
+            }
+            at += places;
+        }
+        return -1;
+    }
+
+    /** The last place up to {@code at}, which the caller has bounded by the text. */
+    private int windowLastIndexOf(byte[] flat, byte flatCoder, char[] needle, int at) {
+        char[] window = new char[(int) Math.min(COPY_CHUNK_UNITS, (long) at + needle.length)];
+        int size = 2 * WINDOW_NEEDLE_UNITS;
+        for (; at >= 0; size = Math.min(2 * size, COPY_CHUNK_UNITS)) {
+            int places = (int) Math.min(
+                    Math.min(size, window.length) - needle.length + 1L, at + 1L);
+            int start = at + 1 - places;
+            getChars(flat, flatCoder, start, at + needle.length, window, 0);
+            for (int index = places - 1; index >= 0; index--) {
+                if (window[index] == needle[0] && matches(window, index, needle)) {
+                    return start + index;
+                }
+            }
+            at = start - 1;
+        }
+        return -1;
+    }
+
+    private static boolean matches(char[] units, int from, char[] needle) {
+        for (int index = 1; index < needle.length; index++) {
+            if (units[from + index] != needle[index]) return false;
+        }
+        return true;
     }
 
     /**
@@ -457,30 +508,40 @@ final class M3StringBuilderLane {
     void reverse(AbstractStringBuilder builder) {
         int length = builder.count + units;
         if (length < 2) return;
+        byte[] flat = builder.value;
+        byte flatCoder = builder.coder;
         M3StringBuilderLane replacement = new M3StringBuilderLane(virtualCapacity);
-        replacement.state = state | (builder.coder == UTF16 ? UTF16_PIECE : 0);
+        replacement.state = state | (flatCoder == UTF16 ? UTF16_PIECE : 0);
         char[] chunk = new char[Math.min(COPY_CHUNK_UNITS, length)];
-        int used = 0;
-        int index = length;
-        while (index > 0) {
-            char last = charAt(builder.value, builder.coder, --index);
-            boolean pair = Character.isLowSurrogate(last) && index > 0
-                    && Character.isHighSurrogate(charAt(builder.value, builder.coder, index - 1));
-            int needed = pair ? 2 : 1;
-            if (used > chunk.length - needed) {
-                String text = new String(chunk, 0, used);
-                replacement.push(text, 0, used, 0, builder.coder);
-                used = 0;
+        for (int end = length, start; end > 0; end = start) {
+            start = Math.max(0, end - chunk.length);
+            if (start > 0 && Character.isLowSurrogate(charAt(flat, flatCoder, start))
+                    && Character.isHighSurrogate(charAt(flat, flatCoder, start - 1))) {
+                start++;
             }
-            if (pair) chunk[used++] = charAt(builder.value, builder.coder, --index);
-            chunk[used++] = last;
-        }
-        if (used != 0) {
-            String text = new String(chunk, 0, used);
-            replacement.push(text, 0, used, 0, builder.coder);
+            getChars(flat, flatCoder, start, end, chunk, 0);
+            reverse(chunk, end - start);
+            replacement.push(new String(chunk, 0, end - start), 0, end - start, 0, flatCoder);
         }
         builder.count = 0;
         builder.m3Lane = replacement;
+    }
+
+    /** Reverses the units and then puts the units of each surrogate pair back in order. */
+    private static void reverse(char[] units, int count) {
+        for (int low = 0, high = count - 1; low < high; low++, high--) {
+            char unit = units[low];
+            units[low] = units[high];
+            units[high] = unit;
+        }
+        for (int index = 1; index < count; index++) {
+            char unit = units[index];
+            if ((unit & 0xfc00) == 0xd800 && (units[index - 1] & 0xfc00) == 0xdc00) {
+                units[index] = units[index - 1];
+                units[index - 1] = unit;
+                index++;
+            }
+        }
     }
 
     /** Whether further edits in the middle would cost more than one flat copy of the text. */
