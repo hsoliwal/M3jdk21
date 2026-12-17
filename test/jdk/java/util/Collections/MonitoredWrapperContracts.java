@@ -16,15 +16,18 @@ import java.util.AbstractMap;
 import java.util.AbstractSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ProgressMonitor;
 import java.util.function.Consumer;
@@ -299,6 +302,58 @@ public class MonitoredWrapperContracts {
         mutex(map, map.keySet(), 1, false);
         mutex(map, map.values(), "a", false);
         mutex(map, map.entrySet(), Map.entry(1, "a"), false);
+        listSearches();
+        mapOperations();
+    }
+
+    private static void listSearches() {
+        var list = Collections.synchronizedList(new ArrayList<>(List.of("a", "b", "a", "c")));
+        for (List<String> view : List.of(list, list.subList(0, 3))) {
+            Trace first = new Trace(list, 0);
+            equal(view.indexOfMonitored("b", first), 1);
+            first.expect("CWCWC");
+            Trace last = new Trace(list, 0);
+            equal(view.lastIndexOfMonitored("a", last), 2);
+            last.expect(view == list ? "CWCWC" : "CWC");
+        }
+        Object[] owner = new Object[1];
+        var backing = new ArrayList<>(List.of("a", "b", "c")) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public ListIterator<String> listIterator(int index) {
+                equal(Thread.holdsLock(owner[0]), true);
+                return super.listIterator(index);
+            }
+
+            @Override
+            public void copyRangeToArray(int from, int length, Object[] target, int offset) {
+                equal(Thread.holdsLock(owner[0]), true);
+                super.copyRangeToArray(from, length, target, offset);
+            }
+        };
+        List<String> copied = Collections.synchronizedList(backing);
+        owner[0] = copied;
+        Object[] target = new Object[3];
+        copied.copyRangeToArray(1, 2, target, 1);
+        equal(Arrays.asList(target), Arrays.asList(null, "b", "c"));
+    }
+
+    private static void mapOperations() {
+        var sorted = Collections.synchronizedNavigableMap(new TreeMap<>(Map.of(1, "a", 2, "b")));
+        var hashed = Collections.synchronizedMap(new LinkedHashMap<>(sorted));
+        for (Map<Integer, String> map : List.of(hashed, sorted)) {
+            Trace found = new Trace(map, 0);
+            equal(map.containsValueMonitored("b", found), true);
+            found.expect("CWCWC");
+            Trace absent = new Trace(map, 0);
+            equal(map.containsValueMonitored("z", absent), false);
+            absent.expect("CWCWC");
+            Trace put = new Trace(map, 0);
+            map.putAllMonitored(Map.of(3, "c"), put);
+            put.expect("CWC");
+            equal(map, Map.of(1, "a", 2, "b", 3, "c"));
+        }
     }
 
     public static void main(String... args) {

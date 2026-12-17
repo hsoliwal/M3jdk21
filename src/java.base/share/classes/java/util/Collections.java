@@ -3090,6 +3090,21 @@ public class Collections {
         public void sort(Comparator<? super E> c) {
             synchronized (mutex) {list.sort(c);}
         }
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                                     Object[] destination, int destinationOffset) {
+            synchronized (mutex) {
+                list.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+        @Override
+        public int indexOfMonitored(Object target, ProgressMonitor monitor) {
+            synchronized (mutex) {return list.indexOfMonitored(target, monitor);}
+        }
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            synchronized (mutex) {return list.lastIndexOfMonitored(target, monitor);}
+        }
 
         /**
          * SynchronizedRandomAccessList instances are serialized as
@@ -3282,6 +3297,15 @@ public class Collections {
         @Override
         public void forEach(BiConsumer<? super K, ? super V> action) {
             synchronized (mutex) {m.forEach(action);}
+        }
+        @Override
+        public boolean containsValueMonitored(Object target, ProgressMonitor monitor) {
+            synchronized (mutex) {return m.containsValueMonitored(target, monitor);}
+        }
+        @Override
+        public void putAllMonitored(Map<? extends K, ? extends V> source,
+                                    ProgressMonitor monitor) {
+            synchronized (mutex) {m.putAllMonitored(source, monitor);}
         }
         @Override
         public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
