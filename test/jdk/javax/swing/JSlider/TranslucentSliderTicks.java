@@ -23,14 +23,19 @@
 
 /*
  * @test
- * @summary Ticks of a translucent color add up where several fall on one pixel
+ * @summary Ticks of a translucent color, of another composite or with antialiasing add up where
+ *          several fall on one pixel
  * @run main/othervm -Djava.awt.headless=true TranslucentSliderTicks
  */
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.function.Consumer;
 import javax.swing.JSlider;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -49,7 +54,7 @@ public class TranslucentSliderTicks {
 
         @Override
         public void paintTicks(java.awt.Graphics g) {
-            g.setColor(TICK);
+            g.setColor(UIManager.getColor("Slider.tickColor"));
             boolean horizontal = slider.getOrientation() == JSlider.HORIZONTAL;
             g.translate(horizontal ? 0 : tickRect.x, horizontal ? tickRect.y : 0);
             for (int v = slider.getMinimum(); v <= slider.getMaximum();
@@ -74,27 +79,39 @@ public class TranslucentSliderTicks {
 
     public static void main(String[] args) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            UIManager.put("Slider.tickColor", TICK);
-            for (int orientation : new int[] {JSlider.HORIZONTAL, JSlider.VERTICAL}) {
-                int[] expected = paint(orientation, true);
-                int[] actual = paint(orientation, false);
-                int different = 0;
-                for (int i = 0; i < expected.length; i++) {
-                    different += expected[i] == actual[i] ? 0 : 1;
-                }
-                if (different > 0) {
-                    throw new RuntimeException("orientation " + orientation + ": " + different
-                            + " pixels are not those of every single tick");
-                }
-                if (Arrays.stream(actual).distinct().count() < 3) {
-                    throw new RuntimeException("no ticks");
-                }
-            }
+            check("translucent color", TICK, g -> { });
+            check("translucent composite", Color.BLACK, g -> g.setComposite(
+                    AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f)));
+            check("XOR", Color.BLACK, g -> g.setXORMode(Color.RED));
+            check("antialiasing", Color.BLACK, g -> {
+                g.setRenderingHints(Map.of(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON));
+                g.scale(1.25, 1.25);
+            });
         });
         System.out.println("passed");
     }
 
-    private static int[] paint(int orientation, boolean everyTick) {
+    private static void check(String name, Color color, Consumer<Graphics2D> setup) {
+        UIManager.put("Slider.tickColor", color);
+        for (int orientation : new int[] {JSlider.HORIZONTAL, JSlider.VERTICAL}) {
+            int[] expected = paint(orientation, true, setup);
+            int[] actual = paint(orientation, false, setup);
+            int different = 0;
+            for (int i = 0; i < expected.length; i++) {
+                different += expected[i] == actual[i] ? 0 : 1;
+            }
+            if (different > 0) {
+                throw new RuntimeException(name + ", orientation " + orientation + ": "
+                        + different + " pixels are not those of every single tick");
+            }
+            if (Arrays.stream(actual).distinct().count() < 3) {
+                throw new RuntimeException(name + ": no ticks");
+            }
+        }
+    }
+
+    private static int[] paint(int orientation, boolean everyTick, Consumer<Graphics2D> setup) {
         JSlider slider = new JSlider(orientation, 0, 700, 0);
         slider.setMinorTickSpacing(1);
         slider.setMajorTickSpacing(3);
@@ -111,6 +128,7 @@ public class TranslucentSliderTicks {
         Graphics2D g = image.createGraphics();
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, w, h);
+        setup.accept(g);
         slider.paint(g);
         g.dispose();
         return image.getRGB(0, 0, w, h, null, 0, w);

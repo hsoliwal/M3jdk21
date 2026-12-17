@@ -25,15 +25,18 @@
 
 package javax.swing.plaf.basic;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.IllegalComponentStateException;
 import java.awt.Insets;
 import java.awt.Polygon;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -1397,12 +1400,18 @@ public class BasicSliderUI extends SliderUI{
 
     /**
      * Returns the position at which no further tick is needed after one was
-     * painted at {@code position}. Ticks of a translucent color add up, so for
-     * them there is none.
+     * painted at {@code position}. Ticks of a translucent color add up, as do
+     * ticks painted with another composite or with antialiasing, so for them
+     * there is none.
      */
     private static int getCoveredPosition(Graphics g, int position) {
         Color color = g.getColor();
-        return color == null || color.getAlpha() == 255 ? position : Integer.MIN_VALUE;
+        boolean covered = (color == null || color.getAlpha() == 255)
+                && g instanceof Graphics2D g2
+                && AlphaComposite.SrcOver.equals(g2.getComposite())
+                && g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING)
+                        != RenderingHints.VALUE_ANTIALIAS_ON;
+        return covered ? position : Integer.MIN_VALUE;
     }
 
     /**
