@@ -15,6 +15,7 @@
 package jdk.internal.m3.paradigm.context;
 
 import java.util.Objects;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -28,14 +29,11 @@ import java.util.regex.Pattern;
  * RELOCATE_M3_OWNER v4 (paradigm COP batch (jdk.m3.paradigm, context) v6.3: identifiers and package only; bytecode equal to the source modulo names).
  */
 public final class ToStringShape {
-    private static final Pattern JSON_KEY =
-            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"\\s*:");
+    /** A quoted text, with the colon behind a JSON key. Without end quote it runs to the end. */
     private static final Pattern QUOTED =
-            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"");
+            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+(?:(\")(\\s*+:)?)?");
     private static final Pattern NUMBER =
             Pattern.compile("[-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?");
-    private static final Pattern ASSIGNMENT_KEY =
-            Pattern.compile("[\\p{L}_$][\\p{L}\\p{N}_$]*(?=\\s*=)");
     private static final Pattern WORD =
             Pattern.compile("[\\p{L}_$][\\p{L}\\p{N}_$]*");
     private static final Pattern SPACE =
@@ -62,10 +60,10 @@ public final class ToStringShape {
 
     public static String shape(CharSequence input) {
         String value = Objects.requireNonNull(input, "input").toString();
-        value = JSON_KEY.matcher(value).replaceAll("\"k\":");
-        value = QUOTED.matcher(value).replaceAll("\"*\"");
+        value = QUOTED.matcher(value).replaceAll(quoted -> quoted.group(1) == null
+                ? Matcher.quoteReplacement(quoted.group())
+                : quoted.group(2) == null ? "\"*\"" : "\"*\":");
         value = NUMBER.matcher(value).replaceAll("#");
-        value = ASSIGNMENT_KEY.matcher(value).replaceAll("k");
         value = WORD.matcher(value).replaceAll("@");
         return SPACE.matcher(value).replaceAll(" ").strip();
     }
