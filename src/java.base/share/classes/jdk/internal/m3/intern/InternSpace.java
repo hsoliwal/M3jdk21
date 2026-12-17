@@ -203,15 +203,15 @@ public final class InternSpace {
             }
             int from = 0;
             while (from < bytes.length) {
-                int page = (int) (length >>> SHIFT);
+                int page = (int) ((start + from) >>> SHIFT);
                 if (page >= pages.length) pages = Arrays.copyOf(pages, grow(pages.length));
                 if (pages[page] == null) pages[page] = new byte[SIZE];
-                int inPage = (int) (length & MASK);
+                int inPage = (int) ((start + from) & MASK);
                 int n = Math.min(bytes.length - from, SIZE - inPage);
                 System.arraycopy(bytes, from, pages[page], inPage, n);
-                length += n;
                 from += n;
             }
+            length = end;
             return start;
         }
 
@@ -274,8 +274,9 @@ public final class InternSpace {
             if (frozen) throw new IllegalStateException("store frozen");
             if (count == MAX_READ_COUNT) throw new IllegalStateException("too many atoms");
             if (count + 1 >= starts.length) resize();
+            // Count the entry only when the arena holds it: the arena can run out of memory.
+            starts[count + 1] = arena.add(input);
             int id = ++count;
-            starts[id] = arena.add(input);
             lengths[id] = input.length;
             hashes[id] = h;
             links[id] = buckets[bucket];
@@ -339,15 +340,15 @@ public final class InternSpace {
             if ((end >>> SHIFT) > Integer.MAX_VALUE - 1L) throw new IllegalStateException("tuple arena limit");
             int from = 0;
             while (from < members.length) {
-                int page = (int) (length >>> SHIFT);
+                int page = (int) ((start + from) >>> SHIFT);
                 if (page >= pages.length) pages = Arrays.copyOf(pages, grow(pages.length));
                 if (pages[page] == null) pages[page] = new long[SIZE];
-                int inPage = (int) (length & MASK);
+                int inPage = (int) ((start + from) & MASK);
                 int n = Math.min(members.length - from, SIZE - inPage);
                 System.arraycopy(members, from, pages[page], inPage, n);
-                length += n;
                 from += n;
             }
+            length = end;
             return start;
         }
         boolean matches(long start, long[] value) {
@@ -410,8 +411,8 @@ public final class InternSpace {
             if (frozen) throw new IllegalStateException("store frozen");
             if (count == MAX_READ_COUNT) throw new IllegalStateException("too many tuples");
             if (count + 1 >= starts.length) resize();
+            starts[count + 1] = arena.add(seq);
             int id = ++count;
-            starts[id] = arena.add(seq);
             hashes[id] = h;
             kinds[id] = kind;
             lengths[id] = seq.length;
