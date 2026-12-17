@@ -58,7 +58,10 @@ class M3FastFloatMath {
      * The number of bits in the significand, including the implicit bit.
      */
     private static final int FLOAT_SIGNIFICAND_WIDTH = 24;
-    private final static int FLOAT_MIN_EXPONENT_POWER_OF_TEN = -45;
+    /** A significand below 2^64 times a smaller power of ten is under half of the smallest float */
+    private final static int FLOAT_MIN_EXPONENT_POWER_OF_TEN = -64;
+    /** The exponent the parsers pass on for a literal only the original converter may decide. */
+    private static final int DECLINED_EXPONENT = Integer.MIN_VALUE;
     private final static int FLOAT_MAX_EXPONENT_POWER_OF_TEN = 38;
     private final static int FLOAT_MIN_EXPONENT_POWER_OF_TWO = Float.MIN_EXPONENT;
     private final static int FLOAT_MAX_EXPONENT_POWER_OF_TWO = Float.MAX_EXPONENT;
@@ -97,6 +100,8 @@ class M3FastFloatMath {
                 if (!Float.isNaN(withoutRounding) && roundedUp == withoutRounding) {
                     return withoutRounding;
                 }
+            } else {
+                return valueOutOfRange(isNegative, exponentOfTruncatedSignificand);
             }
 
             // We have to take a slow path.
@@ -107,9 +112,25 @@ class M3FastFloatMath {
         } else if (FLOAT_MIN_EXPONENT_POWER_OF_TEN <= exponent && exponent <= FLOAT_MAX_EXPONENT_POWER_OF_TEN) {
             result = tryDecToFloatWithFastAlgorithm(isNegative, significand, exponent);
         } else {
-            result = Float.NaN;
+            result = valueOutOfRange(isNegative, exponent);
         }
         return result;
+    }
+
+    /**
+     * The value of a nonzero significand times a power of ten outside the table range: at least
+     * 10^39 is over the largest float, and less than 2^64 * 10^-65 rounds to zero.
+     *
+     * @param isNegative whether the number is negative
+     * @param exponent   the power of ten, or {@link #DECLINED_EXPONENT}
+     * @return infinity or zero with the sign, or {@link Float#NaN} for a declined exponent
+     */
+    private static float valueOutOfRange(boolean isNegative, int exponent) {
+        if (exponent == DECLINED_EXPONENT) {
+            return Float.NaN;
+        }
+        float value = exponent > 0 ? Float.POSITIVE_INFINITY : 0.0f;
+        return isNegative ? -value : value;
     }
 
     /**
