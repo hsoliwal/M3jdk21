@@ -148,7 +148,8 @@ public class TestHiMemReport {
 
     static void testDumpWithExecToReportDir() throws Exception {
         String reportDirName = "himemreport-2";
-        // Here we not only dump, but we also execute several jcmds. Therefore we take some more seconds to sleep
+        // Here we not only dump, but we also execute several jcmds. They take half a
+        // minute on a busy machine.
         ProcessBuilder pb = ProcessTools.createTestJavaProcessBuilder(
                 "-XX:+HiMemReport", "-XX:HiMemReportMax=64m",
                 "-XX:HiMemReportDir=himemreport-2",
@@ -157,7 +158,7 @@ public class TestHiMemReport {
                 "-XX:NativeMemoryTracking=summary",
                 "-Xmx128m", "-Xms128m", "-XX:+AlwaysPreTouch",
                 TestHiMemReport.class.getName(),
-                "sleep", "30" // num seconds to sleep to give the reporter thread time to generate output
+                "sleep", "60" // num seconds to sleep to give the reporter thread time to generate output
         );
 
         OutputAnalyzer output = new OutputAnalyzer(pb.start());
@@ -264,7 +265,7 @@ public class TestHiMemReport {
                 "-XX:NativeMemoryTracking=summary",
                 "-Xmx128m", "-Xms128m", "-XX:+AlwaysPreTouch",
                 TestHiMemReport.class.getName(),
-                "sleep", "20" // num seconds to sleep to give the reporter thread time to generate output
+                "sleep", "60" // num seconds to sleep to give the reporter thread time to generate output
         );
 
         OutputAnalyzer output = new OutputAnalyzer(pb.start());
