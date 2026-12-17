@@ -2269,6 +2269,12 @@ public final class System {
         // SecurityManager
         Unsafe.getUnsafe().ensureClassInitialized(StringConcatFactory.class);
 
+        // Initialize the classes behind String.indexOf and String.toCharArray eagerly.
+        // If the first use were in a thread with too little stack left, the method
+        // would fail with a NoClassDefFoundError from then on.
+        Unsafe.getUnsafe().ensureClassInitialized(M3StringSearchPrecompute.class);
+        "".toCharArray();
+
         // Emit a warning if java.io.tmpdir is set via the command line
         // to a directory that doesn't exist
         if (SystemProps.isBadIoTmpdir()) {
