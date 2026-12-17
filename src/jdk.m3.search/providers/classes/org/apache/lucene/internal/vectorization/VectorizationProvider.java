@@ -103,6 +103,10 @@ public abstract class VectorizationProvider {
   // visible for tests
   static VectorizationProvider lookup(boolean testMode) {
     final int runtimeVersion = Runtime.version().feature();
+    if (VectorizationProvider.class.getResource("PanamaVectorizationProvider.class") == null) {
+      // the module jdk.m3.search does not carry this class: no option can enable the vector API
+      return new DefaultVectorizationProvider();
+    }
     if (runtimeVersion >= 20 && runtimeVersion <= 22) {
       // is locale sane (only buggy in Java 20)
       if (isAffectedByJDK8301190()) {

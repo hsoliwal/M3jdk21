@@ -24,7 +24,7 @@ import java.io.InputStream;
  * Class#forName(Module,String)} to open resources and classes, respectively. Resource paths must be
  * absolute to module's root.
  *
- * <p>To use this class, you must open the module to the {@code org.apache.lucene.core} module,
+ * <p>To use this class, you must open the module to the {@code jdk.m3.search} module,
  * otherwise resources can't be looked up.
  */
 public final class ModuleResourceLoader implements ResourceLoader {
