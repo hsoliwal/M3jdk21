@@ -107,13 +107,15 @@ public final class LazyInitializationUtils {
         T newValue = factory.get();
 
         // Try CAS: only first thread wins and invokes callback
-        if (handle.compareAndSet(instance, null, newValue)) {
-            callback.onInitialized(newValue);
-            return newValue;
+        while (!handle.compareAndSet(instance, null, newValue)) {
+            // Another thread won: return their value, unless it was evicted since
+            current = (T) handle.getAcquire(instance);
+            if (current != null) {
+                return current;
+            }
         }
-
-        // Another thread won: return their value
-        return (T) handle.getAcquire(instance);
+        callback.onInitialized(newValue);
+        return newValue;
     }
 
     /**
@@ -140,11 +142,14 @@ public final class LazyInitializationUtils {
         }
 
         T newValue = factory.get();
-        if (handle.compareAndSet(instance, null, newValue)) {
-            return newValue;
+        while (!handle.compareAndSet(instance, null, newValue)) {
+            // Null here means that the value of the winner was evicted since.
+            current = (T) handle.getAcquire(instance);
+            if (current != null) {
+                return current;
+            }
         }
-
-        return (T) handle.getAcquire(instance);
+        return newValue;
     }
 
     /**
