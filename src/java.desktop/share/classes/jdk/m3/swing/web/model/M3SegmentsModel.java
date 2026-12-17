@@ -74,6 +74,26 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 		relayout(current, D_VALUE);
 	}
 
+	/** The current segment stays current when an earlier one goes. */
+	@Override
+	public void remove(int item) {
+		check(item);
+		current = current == item ? -1 : current > item ? current - 1 : current;
+		super.remove(item);
+	}
+
+	@Override
+	public void clear() {
+		current = -1;
+		super.clear();
+	}
+
+	@Override
+	public void setLogicalCount(int n) {
+		current = current < n ? current : -1;
+		super.setLogicalCount(n);
+	}
+
 	/** Display label: the text, or the 1-based number for text-less segments (pages). */
 	@Override
 	public String labelOf(int item) {
@@ -121,7 +141,20 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 				setRect(i, pos, 0, ext, cross);
 			}
 		}
-		setPlane(OVERLAY, 0, Math.max(0, height - rowHeight()), width, rowHeight());
+		// the track and the dots stay in place when the segments scroll
+		int track = mode == SEGMENTED || mode == TOGGLE ? rowHeight() : 0;
+		int dots = mode == CAROUSEL ? rowHeight() : 0;
+		setPlane(HEADER, 0, 0, width, track);
+		setPlane(OVERLAY, 0, Math.max(0, height - rowHeight()), width, dots);
+	}
+
+	/** Every star up to the hovered or chosen one is lit. */
+	@Override
+	protected void damageItem(int item) {
+		super.damageItem(item);
+		for (int i = window[2]; mode == RATING && i < Math.min(item, window[3]); i++) {
+			super.damageItem(i);
+		}
 	}
 
 	private int crossExtent() {

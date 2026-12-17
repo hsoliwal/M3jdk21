@@ -218,6 +218,12 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 	}
 
 	@Override
+	protected int nextEnabled(int from, int dir) {
+		int next = super.nextEnabled(from, dir);
+		return mode == SPLIT && !isMenuOpen() && next > 0 ? -1 : next;
+	}
+
+	@Override
 	protected boolean vertical() {
 		return mode == SPLIT && isMenuOpen();
 	}
@@ -225,6 +231,9 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 	@Override
 	protected boolean onEscape() {
 		boolean was = isMenuOpen();
+		if (was && mode == SPLIT && focus > 0) {
+			setFocus(0); // without a choice the keys belong to the main command again
+		}
 		setMenuOpen(false);
 		return was;
 	}

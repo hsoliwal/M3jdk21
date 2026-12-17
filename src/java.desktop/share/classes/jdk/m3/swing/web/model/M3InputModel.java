@@ -135,9 +135,10 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == OTP) {
 			clearCell();
 		} else if (caret > 0) {
-			System.arraycopy(buf, caret, buf, caret - 1, len - caret);
-			caret--;
-			len--;
+			int n = caret > 1 && Character.isSurrogatePair(buf[caret - 2], buf[caret - 1]) ? 2 : 1;
+			System.arraycopy(buf, caret, buf, caret - n, len - caret);
+			caret -= n;
+			len -= n;
 			changedText();
 		} else if (mode == TAGS && len == 0 && count > 0) {
 			remove(count - 1);
@@ -160,7 +161,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 	@Override
 	public void deleteForward() {
 		if (mode != OTP && caret < len) {
-			caret++;
+			caret += insidePair(caret + 1) ? 2 : 1;
 			backspace();
 		}
 	}
@@ -171,11 +172,12 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == TAGS && !v.isEmpty()) {
 			add(v);
 			setValueText("");
-		} else if (mode == AUTOCOMPLETE && focus >= 0 && text[focus] != null) {
+		} else if (mode == AUTOCOMPLETE && focus >= 0 && matched(focus) && text[focus] != null) {
 			String pick = text[focus];
 			setFilter("");
 			setValueText(pick);
 			setState(-1, OPEN, false);
+			relayout(-1, D_STATE); // the rows of a closed list take no clicks and no focus ring
 		}
 		fire(-1, D_ACTION);
 	}
@@ -230,6 +232,10 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			cells(p);
 			return;
 		}
+		if (mode == AUTOCOMPLETE && is(-1, OPEN)) {
+			list(p);
+			p.rect(0, 0, width, field(), theme.slot(M3WebTheme.BG)); // rows scroll under the field
+		}
 		int st = widgetFlags & (FOCUS | ERROR | DISABLED);
 		p.round(0, 0, width, field(), radius(), theme.slot(M3WebTheme.SURFACE));
 		p.roundLine(0, 0, width, field(), radius(), theme.line(V_DEFAULT, st));
@@ -241,9 +247,6 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			tags(p);
 		}
 		entry(p, x0);
-		if (mode == AUTOCOMPLETE && is(-1, OPEN)) {
-			list(p);
-		}
 	}
 
 	private int tagsEnd() {
@@ -306,6 +309,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		case KEY_BACKSPACE: backspace(); return true;
 		case KEY_DELETE: deleteForward(); return true;
 		case KEY_ENTER: commit(); return true;
+		case KEY_SPACE: return mode != OTP; // typed as a character: it activates no item
 		case KEY_UP: case KEY_DOWN: return highlight(key == KEY_DOWN ? 1 : -1);
 		case KEY_LEFT: case KEY_RIGHT: return caretKey((key == KEY_RIGHT) != rtl ? 1 : -1);
 		case KEY_HOME: case KEY_END: return caretKey(key == KEY_END ? len : -len);
@@ -318,8 +322,13 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == OTP) {
 			return false;
 		}
-		setCaret(caret + delta);
+		int at = caret + delta;
+		setCaret(insidePair(at) ? at + delta : at);
 		return true;
+	}
+
+	private boolean insidePair(int at) {
+		return at > 0 && at < len && Character.isSurrogatePair(buf[at - 1], buf[at]);
 	}
 
 	/** Up/Down move the highlighted candidate of an autocomplete list (opening it); other modes leave them unused. */
@@ -332,7 +341,8 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			return true;
 		}
 		setState(-1, OPEN, true);
-		int next = focus < 0 ? 0 : Math.max(0, Math.min(n - 1, position(focus) + dir));
+		int next = focus < 0 || !matched(focus) ? 0
+				: Math.max(0, Math.min(n - 1, position(focus) + dir));
 		setFocus(itemAt(next));
 		revealPosition(next);
 		return true;
@@ -379,6 +389,8 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 
 	@Override
 	protected void onWheel(int delta) {
-		scrollTo(scroll + (long) delta * itemExtent);
+		if (mode == AUTOCOMPLETE && is(-1, OPEN)) { // only the list of candidates scrolls
+			scrollTo(scroll + (long) delta * itemExtent);
+		}
 	}
 }

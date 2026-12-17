@@ -112,6 +112,11 @@ public abstract class M3WebView extends M3WebLanes {
 		relayout(-1, D_ITEMS);
 	}
 
+	/** Whether the filter shows the item; the matches are in item order. */
+	final boolean matched(int item) {
+		return nm < 0 || Arrays.binarySearch(matches, 0, nm, item) >= 0;
+	}
+
 	public String filter() {
 		return filter;
 	}
@@ -164,8 +169,10 @@ public abstract class M3WebView extends M3WebLanes {
 			damage(planes[SCROLLBAR * 6], planes[SCROLLBAR * 6 + 1], planes[SCROLLBAR * 6 + 2], planes[SCROLLBAR * 6 + 3]);
 		}
 		if (Math.abs(dy) < viewLength()) { // every family declares D (M3WebChecks.viewport)
-			blit += (int) dy;
-			int at = viewOrigin() + (dy > 0 ? 0 : viewLength() + (int) dy), len = (int) Math.abs(dy);
+			// mirrored items move the other way
+			int move = (int) (rtl && scrollsHorizontally() ? -dy : dy);
+			blit += move;
+			int at = viewOrigin() + (move > 0 ? 0 : viewLength() + move), len = Math.abs(move);
 			if (scrollsHorizontally()) {
 				damage(at, 0, len, height);
 			} else {

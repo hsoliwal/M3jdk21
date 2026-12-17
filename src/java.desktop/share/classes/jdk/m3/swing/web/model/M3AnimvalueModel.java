@@ -136,7 +136,8 @@ public class M3AnimvalueModel extends M3WebModel implements M3AnimvalueApi {
 		int c = h / 2, rad = h * 2 / 5, d = Math.max(2, h / 8), accent = theme.slot(M3WebTheme.ACCENT);
 		if (value[i] > 0) {
 			p.ovalLine(x + c - rad, y + c - rad, 2 * rad, 2 * rad, theme.slot(M3WebTheme.BORDER));
-			p.arc(x + c - rad, y + c - rad, 2 * rad, 2 * rad, 90, -value[i] * 360 / max, accent);
+			p.arc(x + c - rad, y + c - rad, 2 * rad, 2 * rad, 90,
+					(int) (-value[i] * 360L / max), accent);
 		} else {
 			for (int k = 0; k < 8; k++) {
 				int fade = Math.floorMod(k * 125 - phase, 1000) / 10;

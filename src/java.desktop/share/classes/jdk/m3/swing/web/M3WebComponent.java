@@ -35,11 +35,13 @@ import java.util.Arrays;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import jdk.m3.swing.web.model.M3WebModel;
 import jdk.m3.swing.web.model.M3WebPaint;
 import jdk.m3.swing.web.model.M3WebStates;
+import jdk.m3.swing.web.model.M3WebView;
 
 /**
  * One lightweight JComponent per M3 web widget (pattern M3P-CORE-1, Swing side of the M3JDK port).
@@ -74,6 +76,7 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	private Color[] colors = new Color[16];
 	private Font[] fonts = new Font[4];
 	private int nc, nf;
+	private transient Font baseFont;
 	private boolean pending, partVisible, dirtyAll = true;
 	private transient java.awt.image.BufferedImage body;
 	private final Rectangle dirty = new Rectangle(), rendered = new Rectangle();
@@ -170,7 +173,13 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	@Override
 	protected void processMouseWheelEvent(MouseWheelEvent e) {
 		super.processMouseWheelEvent(e);
+		int before = model.generation();
 		model.pointer(M3WebStates.P_WHEEL, e.getX(), e.getWheelRotation(), mods(e.getModifiersEx()));
+		java.awt.Container parent = getParent();
+		if (model.generation() == before && parent != null && !e.isConsumed()) {
+			// nothing to scroll here: an enclosing scroll pane may take it
+			parent.dispatchEvent(SwingUtilities.convertMouseEvent(this, e, parent));
+		}
 	}
 
 	@Override
@@ -202,7 +211,9 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	/** Model delta: damage-only repaint while showing; while hidden only remember that damage exists. */
 	private void changed(int item, int mask) {
 		if (!partVisible) {
+			// blits and damage add up in no order until then, so the next paint renders everything
 			pending = true;
+			dirtyAll = true;
 			return;
 		}
 		int dy = model.takeBlit();
@@ -210,12 +221,7 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 			blit(dy);
 		}
 		if (model.takeDamage(damage)) {
-			Rectangle r = new Rectangle(damage[0], damage[1], damage[2], damage[3]);
-			if (dirty.isEmpty()) {
-				dirty.setBounds(r);
-			} else {
-				dirty.add(r);
-			}
+			mark(new Rectangle(damage[0], damage[1], damage[2], damage[3]));
 			repaint(dy != 0 ? new Rectangle(0, 0, getWidth(), getHeight()) : new Rectangle(damage[0], damage[1], damage[2], damage[3]));
 		}
 		if (model.isAnimating() && !timer.isRunning()) {
@@ -223,8 +229,37 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		}
 	}
 
+	private void mark(Rectangle r) {
+		if (dirty.isEmpty()) {
+			dirty.setBounds(r);
+		} else {
+			dirty.add(r);
+		}
+	}
+
+	/** Marks a region that must be rendered again, and the place where a scroll took its pixels. */
+	private void markMoved(int x, int y, int w, int h, int dy) {
+		if (w > 0 && h > 0) {
+			boolean across = model.scrollsHorizontally();
+			mark(new Rectangle(x, y, w, h));
+			mark(new Rectangle(across ? x + dy : x, across ? y : y + dy, w, h));
+		}
+	}
+
+	/** Only the body scrolls: a header or an overlay stays in place with its focus margin. */
+	private void markPlane(int plane, int dy) {
+		int w = model.plane(plane, 2), h = model.plane(plane, 3);
+		if (w > 0 && h > 0) {
+			markMoved(model.plane(plane, 0) + model.plane(plane, 4) - 3,
+					model.plane(plane, 1) + model.plane(plane, 5) - 3, w + 6, h + 6, dy);
+		}
+	}
+
 	/** Short scroll: moves the retained body plane along the model's axis inside the viewport rect. */
 	private void blit(int dy) {
+		markMoved(dirty.x, dirty.y, dirty.width, dirty.height, dy);
+		markPlane(M3WebView.HEADER, dy);
+		markPlane(M3WebView.OVERLAY, dy);
 		Graphics2D g = body.createGraphics();
 		int o = model.viewOrigin(), len = model.viewLength();
 		if (model.scrollsHorizontally()) {
@@ -250,6 +285,12 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		int w = Math.max(1, getWidth()), h = Math.max(1, getHeight());
 		if (body == null || body.getWidth() != w || body.getHeight() != h) {
 			body = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+			dirtyAll = true;
+		}
+		Font font = getFont();
+		if (font != null && !font.equals(baseFont)) {
+			baseFont = font;
+			nf = 0;
 			dirtyAll = true;
 		}
 		if (dirtyAll || !dirty.isEmpty()) {
