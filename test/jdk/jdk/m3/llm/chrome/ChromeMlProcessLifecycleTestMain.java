@@ -26,7 +26,7 @@ public final class ChromeMlProcessLifecycleTestMain {
     /** The time limits grow with the timeout factor of jtreg: processes may start slowly. */
     private static final float FACTOR = Math.clamp(
             Float.parseFloat(System.getProperty("test.timeout.factor", "1")), 1f, 100f);
-    /** Far less than a child sleeps and than a runner waits: who waits for either comes too late. */
+    /** Far below the sleep of a child and the wait of a runner: waiting for either is too late. */
     private static final long LIMIT_MILLIS = (long) (5_000 * FACTOR);
     private static final Duration RUNNER_TIMEOUT = Duration.ofMillis(3 * LIMIT_MILLIS);
     /** For a runner that has to give up: long enough to check its files and start the child. */
@@ -61,9 +61,13 @@ public final class ChromeMlProcessLifecycleTestMain {
             expect("closed-instance", "RUNNER_CLOSED", () -> closed.generate(request()));
             expect("duration-ceiling-exact", "timeout", () -> runner(ok, Duration.ofMinutes(30).plusMillis(1), 4096));
             expect("capture-ceiling", "maxCaptureBytes", () -> runner(ok, Duration.ofSeconds(1), 100));
-            processFailure(root, "long-line", "import os,time\nos.write(1,b'x'*8192)\n" + SLEEP, "RUNNER_OUTPUT_LIMIT", 2048);
-            processFailure(root, "stderr-overflow", "import os,time\nos.write(2,b'x'*8192)\n" + SLEEP, "RUNNER_OUTPUT_LIMIT", 2048);
-            processFailure(root, "invalid-utf8", "import os,time\nos.write(1,b'\\xff\\n')\n" + SLEEP, "RUNNER_INVALID_UTF8", 4096);
+            processFailure(root, "long-line", "import os,time\nos.write(1,b'x'*8192)\n" + SLEEP,
+                    "RUNNER_OUTPUT_LIMIT", 2048);
+            processFailure(root, "stderr-overflow",
+                    "import os,time\nos.write(2,b'x'*8192)\n" + SLEEP, "RUNNER_OUTPUT_LIMIT", 2048);
+            processFailure(root, "invalid-utf8",
+                    "import os,time\nos.write(1,b'\\xff\\n')\n" + SLEEP,
+                    "RUNNER_INVALID_UTF8", 4096);
             processFailure(root, "nonzero", "import sys\nsys.exit(7)\n", "RUNNER_EXIT_7", 4096);
             processFailure(root, "no-completion", "print('full_text=not completion')\n", "RUNNER_COMPLETION_REJECTED", 4096);
             processFailure(root, "native-wait-timeout", "print('generate_wait=258 complete_status=1 full_text=x')\nprint('destroyed_session=1')\nprint('destroyed_model=1')\n", "RUNNER_COMPLETION_REJECTED", 4096);
@@ -80,7 +84,11 @@ public final class ChromeMlProcessLifecycleTestMain {
             try (var runner = runner(ok, SHORT_TIMEOUT, 4096)) {
                 long start = System.nanoTime();
                 expect("callback-timeout", "RUNNER_TIMEOUT", () -> runner.generate(request(), token -> {
-                    try { Thread.sleep(SLEEP_MILLIS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    try {
+                        Thread.sleep(SLEEP_MILLIS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }));
                 check("callback-timeout-bounded", isFast(start));
             }
