@@ -475,6 +475,10 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		if ((style & M3WebPaint.UNDERLINE) != 0) {
 			c.drawLine(tx - x, ty - y + 1, tx - x + tw, ty - y + 1);
 		}
+        if ((style & M3WebPaint.STRIKE) != 0) {
+            int sy = ty - y + Math.round(fm.getLineMetrics(s, c).getStrikethroughOffset());
+            c.drawLine(tx - x, sy, tx - x + tw, sy);
+        }
 		c.dispose();
 	}
 
