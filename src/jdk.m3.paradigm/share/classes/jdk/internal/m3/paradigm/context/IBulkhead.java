@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -297,12 +298,21 @@ public interface IBulkhead {
         ThreadPoolBulkhead(int coreSize, int maxSize, Duration maxWait) {
             this.maxConcurrent = maxSize;
             this.maxWait = maxWait;
-            this.executor = new ThreadPoolExecutor(
+            ThreadFactory threads = Executors.defaultThreadFactory();
+            ThreadPoolExecutor pool = new ThreadPoolExecutor(
                     coreSize, maxSize,
                     60L, TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(maxSize),
+                    task -> {
+                        Thread thread = threads.newThread(task);
+                        thread.setDaemon(true);
+                        return thread;
+                    },
                     new ThreadPoolExecutor.AbortPolicy()
             );
+            // Nobody can close the pool: idle threads end, and none keeps the program running.
+            pool.allowCoreThreadTimeOut(true);
+            this.executor = pool;
         }
 
         @Override
