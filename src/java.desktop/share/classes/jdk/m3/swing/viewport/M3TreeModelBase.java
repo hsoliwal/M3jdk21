@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package jdk.m3.swing.viewport;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+
 import javax.swing.event.EventListenerList;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
@@ -49,16 +52,22 @@ public abstract class M3TreeModelBase implements TreeModel {
 	/** Size of the key space (every key is below it). */
 	public abstract int keySpace ();
 
-	/** Listeners told (silently, without an event) that a key was recycled. */
-	private java.util.function.IntConsumer [] freedListeners = new java.util.function.IntConsumer [0];
+	/**
+	 * Selection models told (silently, without an event) that a key was recycled. Held weakly: the
+	 * model lives longer than the trees that show it.
+	 */
+	private final ArrayList<WeakReference<M3TreeSelectionModel>> selections = new ArrayList<> ();
 
-	void addFreedKeyListener (java.util.function.IntConsumer l) {
-		freedListeners = java.util.Arrays.copyOf (freedListeners, freedListeners.length + 1);
-		freedListeners [freedListeners.length - 1] = l;
+	void addSelection (M3TreeSelectionModel selection) {
+		selections.removeIf (r -> r.get () == null || r.refersTo (selection));
+		selections.add (new WeakReference<> (selection));
 	}
 
 	void keyFreed (int key) {
-		for (java.util.function.IntConsumer l : freedListeners) l.accept (key);
+		for (WeakReference<M3TreeSelectionModel> r : selections) {
+			M3TreeSelectionModel s = r.get ();
+			if (s != null) s.keyFreed (this, key);
+		}
 	}
 
 	/** Asks-allows-children mode ({@code DefaultTreeModel.asksAllowsChildren}). */
