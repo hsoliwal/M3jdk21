@@ -4,79 +4,136 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
+import java.util.Arrays;
+import jdk.m3.collections.LongIntHashMap;
 
 /**
- * M3 five-library superset scaffold {@code ConcurrentLongMultiset}: API group {@code CONCURRENT_LONG_MULTISET} over arrays and state masks.
+ * Thread-safe multiset of {@code long} elements: it keeps how often each element was added.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>GUAVA ConcurrentHashMultiset: concurrent counts [license Apache-2.0; NEW_OWNER (concurrent counted; no fleet branch); priority P2; matrix owner count lane + stripe locks]</li>
- * </ul>
+ * <p>The counts live in the primitive arrays of 32 {@link LongIntHashMap} stripes. The element
+ * picks its stripe and each stripe is its own monitor, so threads that touch different stripes do
+ * not wait for each other. Every operation on one element is atomic. {@link #size()} and
+ * {@link #clear()} visit one stripe after the other, so they are weakly consistent while other
+ * threads write.
  *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] elementLane;int[] countLane}; offset scheme striped slot regions; CAS on count lane; state-mask bits OCCUPIED,DELETED,LOCKED; stored nodes NONE; API entry objects TRANSIENT_FACADE (transient facades over slots, never the stored representation); matrix note: element+count lanes; striped regions / occupancy per stripe.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>Provider comparison: Guava {@code ConcurrentHashMultiset} (Apache-2.0): the same results and
+ * the same refusals for the operations declared here.
  */
 public final class ConcurrentLongMultiset {
-    /** State-mask bit {@code OCCUPIED} (per-slot state word, bit 0). */
-    static final long STATE_OCCUPIED = 1L << 0;
-    /** State-mask bit {@code DELETED} (per-slot state word, bit 1). */
-    static final long STATE_DELETED = 1L << 1;
-    /** State-mask bit {@code LOCKED} (per-slot state word, bit 2). */
-    static final long STATE_LOCKED = 1L << 2;
+    private static final int STRIPE_BITS = 5;
+    private static final long GOLDEN_RATIO_64 = 0x9E3779B97F4A7C15L;
 
-    /** Storage lane {@code elementLane}: dynamic primitive/reference array lane. */
-    private long[] elementLane = new long[0];
-    /** Storage lane {@code countLane}: dynamic primitive/reference array lane. */
-    private int[] countLane = new int[0];
-    /** Per-slot state words (OCCUPIED,DELETED,LOCKED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
+    private final LongIntHashMap[] stripes = new LongIntHashMap[1 << STRIPE_BITS];
+    /** Per stripe: the sum of its counts. */
+    private final long[] totals = new long[1 << STRIPE_BITS];
 
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty multiset. */
     public ConcurrentLongMultiset() {
+        Arrays.setAll(stripes, stripe -> new LongIntHashMap());
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3ConcurrentLongMultiset|CONCURRENT_LONG_MULTISET|LONG|OCCUPIED,DELETED,LOCKED|long[] elementLane;int[] countLane";
+        return "ConcurrentLongMultiset|CONCURRENT_LONG_MULTISET|LONG|NONE|long[] keys;int[] values";
     }
 
-    /** ConcurrentHashMultiset.count (long lane) (scaffold: not yet received). */
+    /** The count of an element; 0 when it is absent. */
     public int count(long element) {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.count");
+        LongIntHashMap stripe = stripes[stripeOf(element)];
+        synchronized (stripe) {
+            return stripe.get(element);
+        }
     }
 
-    /** ConcurrentHashMultiset.add (scaffold: not yet received). */
+    /**
+     * Adds occurrences of an element and returns its count before the call. A negative number, or
+     * a sum above {@code Integer.MAX_VALUE}, is refused with {@code IllegalArgumentException}.
+     */
     public int add(long element, int occurrences) {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.add");
+        requireNonNegative(occurrences, "occurrences");
+        int stripe = stripeOf(element);
+        synchronized (stripes[stripe]) {
+            int old = stripes[stripe].get(element);
+            if (occurrences > Integer.MAX_VALUE - old) {
+                throw new IllegalArgumentException(
+                        "Overflow adding " + occurrences + " occurrences to a count of " + old);
+            }
+            return store(stripe, element, old, old + occurrences);
+        }
     }
 
-    /** ConcurrentHashMultiset.remove (scaffold: not yet received). */
+    /**
+     * Removes occurrences of an element, all of them when it has fewer, and returns its count
+     * before the call. A negative number is refused with {@code IllegalArgumentException}.
+     */
     public int remove(long element, int occurrences) {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.remove");
+        requireNonNegative(occurrences, "occurrences");
+        int stripe = stripeOf(element);
+        synchronized (stripes[stripe]) {
+            int old = stripes[stripe].get(element);
+            return store(stripe, element, old, Math.max(0, old - occurrences));
+        }
     }
 
-    /** ConcurrentHashMultiset.setCount (scaffold: not yet received). */
+    /** Sets the count of an element, 0 removes it, and returns its count before the call. */
     public int setCount(long element, int count) {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.setCount");
+        requireNonNegative(count, "count");
+        int stripe = stripeOf(element);
+        synchronized (stripes[stripe]) {
+            return store(stripe, element, stripes[stripe].get(element), count);
+        }
     }
 
-    /** ConcurrentHashMultiset.setCount (CAS) (scaffold: not yet received). */
+    /** Sets the count of an element only if it is the expected one; tells whether it was. */
     public boolean setCount(long element, int expectedOldCount, int newCount) {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.setCount");
+        requireNonNegative(expectedOldCount, "oldCount");
+        requireNonNegative(newCount, "newCount");
+        int stripe = stripeOf(element);
+        synchronized (stripes[stripe]) {
+            int old = stripes[stripe].get(element);
+            return old == expectedOldCount && store(stripe, element, old, newCount) == old;
+        }
     }
 
-    /** Multiset.size (scaffold: not yet received). */
+    /** The sum of all counts, at most {@code Integer.MAX_VALUE}. */
     public int size() {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.size");
+        long sum = 0;
+        for (int stripe = 0; stripe < stripes.length; stripe++) {
+            synchronized (stripes[stripe]) {
+                sum += totals[stripe];
+            }
+        }
+        return (int) Math.min(sum, Integer.MAX_VALUE);
     }
 
-    /** Multiset.clear (scaffold: not yet received). */
+    /** Removes every element, one stripe after the other. */
     public void clear() {
-        throw new NotYetReceived("M3ConcurrentLongMultiset.clear");
+        for (int stripe = 0; stripe < stripes.length; stripe++) {
+            synchronized (stripes[stripe]) {
+                stripes[stripe].clear();
+                totals[stripe] = 0;
+            }
+        }
+    }
+
+    /** Stores a changed count under the stripe's monitor and returns the old one. */
+    private int store(int stripe, long element, int old, int next) {
+        if (next == 0) {
+            stripes[stripe].remove(element);
+        } else if (next != old) {
+            stripes[stripe].put(element, next);
+        }
+        totals[stripe] += next - old;
+        return old;
+    }
+
+    private static int stripeOf(long element) {
+        return (int) (element * GOLDEN_RATIO_64 >>> Long.SIZE - STRIPE_BITS);
+    }
+
+    private static void requireNonNegative(int value, String name) {
+        if (value < 0) {
+            throw new IllegalArgumentException(name + " cannot be negative but was: " + value);
+        }
     }
 }

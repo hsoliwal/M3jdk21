@@ -4,96 +4,94 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
-import jdk.m3.collections.LongDeque;
-import jdk.m3.collections.LongQueue;
+import jdk.m3.collections.LongArrayDeque;
 
 /**
- * M3 five-library superset scaffold {@code ConcurrentLongLinkedDeque}: API group {@code CONCURRENT_LONG_DEQUE} over arrays and state masks.
+ * Thread-safe double-ended queue of {@code long} values: the primitive counterpart of
+ * {@link java.util.concurrent.ConcurrentLinkedDeque}.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JDK ConcurrentLinkedQueue/Deque: lock-free linked CAS queue [license GPLv2+CPE; SUPERSET_VIEW VIEW_OF:LongQueue; priority P2; matrix owner LongQueue / LongDeque (interim)]</li>
- * </ul>
- *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] valueLane;int[] prevLane;int[] nextLane}; offset scheme slot + CAS-published link lanes; state-mask bits OCCUPIED,DELETED; stored nodes NONE; API entry objects NONE (transient facades over slots, never the stored representation); matrix note: ring/chunk lanes + CAS indices / head/tail epoch words.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>Unlike its boxed counterpart it links no nodes: the values live in the array of one
+ * {@link LongArrayDeque}, and every operation is one short step under that deque's monitor, so each
+ * is atomic and {@link #size()} is exact. Both ends are constant time; {@link #remove} searches
+ * from the first value on. An empty deque answers with the caller's default value, so every
+ * {@code long} can be stored.
  */
 public final class ConcurrentLongLinkedDeque {
-    /** State-mask bit {@code OCCUPIED} (per-slot state word, bit 0). */
-    static final long STATE_OCCUPIED = 1L << 0;
-    /** State-mask bit {@code DELETED} (per-slot state word, bit 1). */
-    static final long STATE_DELETED = 1L << 1;
+    private final LongArrayDeque values = new LongArrayDeque();
 
-    /** Storage lane {@code valueLane}: dynamic primitive/reference array lane. */
-    private long[] valueLane = new long[0];
-    /** Storage lane {@code prevLane}: dynamic primitive/reference array lane. */
-    private int[] prevLane = new int[0];
-    /** Storage lane {@code nextLane}: dynamic primitive/reference array lane. */
-    private int[] nextLane = new int[0];
-    /** Per-slot state words (OCCUPIED,DELETED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty deque. */
     public ConcurrentLongLinkedDeque() {
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3ConcurrentLongLinkedDeque|CONCURRENT_LONG_DEQUE|LONG|OCCUPIED,DELETED|long[] valueLane;int[] prevLane;int[] nextLane";
+        return "ConcurrentLongLinkedDeque|CONCURRENT_LONG_DEQUE|LONG|NONE|long[] elements";
     }
 
-    /** ConcurrentLinkedDeque.addFirst (scaffold: not yet received). */
+    /** Adds a value before the first one. */
     public void addFirst(long value) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.addFirst");
+        synchronized (values) {
+            values.addFirst(value);
+        }
     }
 
-    /** ConcurrentLinkedDeque.addLast (scaffold: not yet received). */
+    /** Adds a value after the last one. */
     public void addLast(long value) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.addLast");
+        synchronized (values) {
+            values.addLast(value);
+        }
     }
 
-    /** ConcurrentLinkedQueue.offer (scaffold: not yet received). */
+    /** Adds a value after the last one; always returns true. */
     public boolean offer(long value) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.offer");
+        addLast(value);
+        return true;
     }
 
-    /** ConcurrentLinkedDeque.pollFirst (scaffold: not yet received). */
+    /** Removes the first value; returns the default when the deque is empty. */
     public long pollFirstOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.pollFirstOrDefault");
+        synchronized (values) {
+            return values.isEmpty() ? defaultValue : values.removeFirstLong();
+        }
     }
 
-    /** ConcurrentLinkedDeque.pollLast (scaffold: not yet received). */
+    /** Removes the last value; returns the default when the deque is empty. */
     public long pollLastOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.pollLastOrDefault");
+        synchronized (values) {
+            return values.isEmpty() ? defaultValue : values.removeLastLong();
+        }
     }
 
-    /** ConcurrentLinkedDeque.peekFirst (scaffold: not yet received). */
+    /** Returns the first value without removing it; the default when the deque is empty. */
     public long peekFirstOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.peekFirstOrDefault");
+        synchronized (values) {
+            return values.isEmpty() ? defaultValue : values.getFirst();
+        }
     }
 
-    /** ConcurrentLinkedDeque.remove(Object) (scaffold: not yet received). */
+    /** Removes the first occurrence of a value; returns whether there was one. */
     public boolean remove(long value) {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.remove");
+        synchronized (values) {
+            return values.removeFirstOccurrence(value);
+        }
     }
 
-    /** Deque.isEmpty (scaffold: not yet received). */
+    /** Tells whether the deque has no value. */
     public boolean isEmpty() {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.isEmpty");
+        return size() == 0;
     }
 
-    /** Deque.size (O(n) weakly consistent) (scaffold: not yet received). */
+    /** The number of values. */
     public int size() {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.size");
+        synchronized (values) {
+            return values.size();
+        }
     }
 
-    /** Deque.clear (scaffold: not yet received). */
+    /** Removes every value. */
     public void clear() {
-        throw new NotYetReceived("M3ConcurrentLongLinkedDeque.clear");
+        synchronized (values) {
+            values.clear();
+        }
     }
 }

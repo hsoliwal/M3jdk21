@@ -4,84 +4,154 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
-import jdk.m3.collections.M3BlockingDeque;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
+import jdk.m3.collections.LongArrayDeque;
 
 /**
- * M3 five-library superset scaffold {@code ArrayBlockingLongQueue}: API group {@code ARRAY_BLOCKING_LONG_QUEUE} over arrays and state masks.
+ * Blocking first-in-first-out queue of {@code long} values with a fixed capacity: the primitive
+ * counterpart of {@link java.util.concurrent.ArrayBlockingQueue}.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JDK ArrayBlockingQueue: bounded ring + lock + conditions [license GPLv2+CPE; SUPERSET_VIEW VIEW_OF:M3BlockingDeque; priority P2; matrix owner PackedLongBlockingQueue donor]</li>
- * </ul>
- *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] ringLane}; offset scheme ring: head/tail offsets mod capacity; state-mask bits FULL; stored nodes NONE; API entry objects NONE (transient facades over slots, never the stored representation); matrix note: value ring lane; head/tail offsets; lock / none (dense ring).
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>The values live in the array of one {@link LongArrayDeque}, guarded by one lock with a
+ * condition for "not empty" and one for "not full". {@code put} waits for room and {@code take}
+ * waits for a value; an interrupted wait leaves the queue unchanged. An empty queue answers the
+ * {@code OrDefault} methods with the caller's default value, so every {@code long} can be stored.
  */
 public final class ArrayBlockingLongQueue {
-    /** State-mask bit {@code FULL} (per-slot state word, bit 0). */
-    static final long STATE_FULL = 1L << 0;
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition notEmpty = lock.newCondition();
+    private final Condition notFull = lock.newCondition();
+    private final LongArrayDeque values;
+    private final int capacity;
 
-    /** Storage lane {@code ringLane}: dynamic primitive/reference array lane. */
-    private long[] ringLane = new long[0];
-    /** Per-slot state words (FULL); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty queue that holds up to 1024 values. */
     public ArrayBlockingLongQueue() {
+        this(ReferenceRing.DEFAULT_CAPACITY);
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Creates an empty queue that holds up to the given number of values, not rounded. */
+    public ArrayBlockingLongQueue(int capacity) {
+        if (capacity < 1) {
+            throw new IllegalArgumentException("capacity must be positive: " + capacity);
+        }
+        this.capacity = capacity;
+        values = new LongArrayDeque();
+    }
+
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3ArrayBlockingLongQueue|ARRAY_BLOCKING_LONG_QUEUE|LONG|FULL|long[] ringLane";
+        return "ArrayBlockingLongQueue|ARRAY_BLOCKING_LONG_QUEUE|LONG|NONE|long[] elements";
     }
 
-    /** ArrayBlockingQueue.put (scaffold: not yet received). */
+    /** Adds a value and waits while the queue is full. */
     public void put(long value) throws InterruptedException {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.put");
+        lock.lockInterruptibly();
+        try {
+            while (values.size() == capacity) {
+                notFull.await();
+            }
+            append(value);
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.offer (scaffold: not yet received). */
+    /** Adds a value; returns false when the queue is full. */
     public boolean offer(long value) {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.offer");
+        lock.lock();
+        try {
+            return values.size() < capacity && append(value);
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.offer(timeout) (scaffold: not yet received). */
-    public boolean offer(long value, long timeout, java.util.concurrent.TimeUnit unit) throws InterruptedException {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.offer");
+    /** Adds a value and waits at most the given time for room; returns whether it was added. */
+    public boolean offer(long value, long timeout, TimeUnit unit) throws InterruptedException {
+        long nanos = unit.toNanos(timeout);
+        lock.lockInterruptibly();
+        try {
+            while (values.size() == capacity) {
+                if (nanos <= 0) {
+                    return false;
+                }
+                nanos = notFull.awaitNanos(nanos);
+            }
+            return append(value);
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.take (scaffold: not yet received). */
+    /** Removes the oldest value and waits while the queue is empty. */
     public long take() throws InterruptedException {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.take");
+        lock.lockInterruptibly();
+        try {
+            while (values.isEmpty()) {
+                notEmpty.await();
+            }
+            return removeOldest();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.poll (scaffold: not yet received). */
+    /** Removes the oldest value; returns the default when the queue is empty. */
     public long pollOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.pollOrDefault");
+        lock.lock();
+        try {
+            return values.isEmpty() ? defaultValue : removeOldest();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.peek (scaffold: not yet received). */
+    /** Returns the oldest value without removing it; the default when the queue is empty. */
     public long peekOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.peekOrDefault");
+        lock.lock();
+        try {
+            return values.isEmpty() ? defaultValue : values.getFirst();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.remainingCapacity (scaffold: not yet received). */
+    /** The number of values that can still be added without waiting. */
     public int remainingCapacity() {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.remainingCapacity");
+        return capacity - size();
     }
 
-    /** ArrayBlockingQueue.size (scaffold: not yet received). */
+    /** The number of values. */
     public int size() {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.size");
+        lock.lock();
+        try {
+            return values.size();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** ArrayBlockingQueue.clear (scaffold: not yet received). */
+    /** Removes every value. */
     public void clear() {
-        throw new NotYetReceived("M3ArrayBlockingLongQueue.clear");
+        lock.lock();
+        try {
+            values.clear();
+            notFull.signalAll();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private boolean append(long value) {
+        values.addLast(value);
+        notEmpty.signal();
+        return true;
+    }
+
+    private long removeOldest() {
+        long value = values.removeFirstLong();
+        notFull.signal();
+        return value;
     }
 }

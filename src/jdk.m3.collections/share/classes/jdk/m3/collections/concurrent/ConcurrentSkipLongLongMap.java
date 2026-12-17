@@ -4,109 +4,181 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import jdk.m3.collections.LongLongConsumer;
-import jdk.m3.collections.LockedTreeMap;
-import jdk.m3.collections.LockedTreeSet;
+import jdk.m3.collections.LongLongTreeMap;
 
 /**
- * M3 five-library superset scaffold {@code ConcurrentSkipLongLongMap}: API group {@code SKIP_LONG_MAP} over arrays and state masks.
+ * Thread-safe map from {@code long} keys in ascending order to {@code long} values: the primitive
+ * counterpart of {@link java.util.concurrent.ConcurrentSkipListMap}.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JDK ConcurrentSkipListMap/Set: lock-free sorted; weakly consistent iter [license GPLv2+CPE; SUPERSET_VIEW VIEW_OF:LockedTreeMap (full lock-free = gap); priority P2; matrix owner LockedTreeMap/LockedTreeSet (interim)]</li>
- * </ul>
+ * <p>Unlike its boxed counterpart it links no nodes: the keys and values live in the two sorted
+ * arrays of one {@link LongLongTreeMap}. Readers share its lock and writers take it alone, so every
+ * operation is atomic and {@link #size()} is exact. A lookup is a binary search; adding or removing
+ * a key in the middle moves the entries behind it. {@link #forEach} walks a copy and holds no lock
+ * while the action runs.
  *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] keyLane;long[] valueLane;int[] levelNextLane}; offset scheme slot + per-level next lanes (level*capacity+slot); state-mask bits OCCUPIED,DELETED,MARKED; stored nodes NONE; API entry objects TRANSIENT_FACADE (transient facades over slots, never the stored representation); matrix note: sorted lanes + monitor interim; skip-lane ladder PROPOSED / occupancy mask.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>{@code put}, {@code putIfAbsent} and {@code remove} return the previous value, or 0 for an
+ * absent key as {@link jdk.m3.collections.LongIntHashMap} does. A key method that finds no key
+ * throws {@link NoSuchElementException}.
  */
 public final class ConcurrentSkipLongLongMap {
-    /** State-mask bit {@code OCCUPIED} (per-slot state word, bit 0). */
-    static final long STATE_OCCUPIED = 1L << 0;
-    /** State-mask bit {@code DELETED} (per-slot state word, bit 1). */
-    static final long STATE_DELETED = 1L << 1;
-    /** State-mask bit {@code MARKED} (per-slot state word, bit 2). */
-    static final long STATE_MARKED = 1L << 2;
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+    private final LongLongTreeMap entries = new LongLongTreeMap();
 
-    /** Storage lane {@code keyLane}: dynamic primitive/reference array lane. */
-    private long[] keyLane = new long[0];
-    /** Storage lane {@code valueLane}: dynamic primitive/reference array lane. */
-    private long[] valueLane = new long[0];
-    /** Storage lane {@code levelNextLane}: dynamic primitive/reference array lane. */
-    private int[] levelNextLane = new int[0];
-    /** Per-slot state words (OCCUPIED,DELETED,MARKED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty map. */
     public ConcurrentSkipLongLongMap() {
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3ConcurrentSkipLongLongMap|SKIP_LONG_MAP|LONG|OCCUPIED,DELETED,MARKED|long[] keyLane;long[] valueLane;int[] levelNextLane";
+        return "ConcurrentSkipLongLongMap|SKIP_LONG_MAP|LONG|NONE|long[] keys;long[] values";
     }
 
-    /** ConcurrentSkipListMap.get (scaffold: not yet received). */
+    /** The value of a key; the default when the key is absent. */
     public long getOrDefault(long key, long defaultValue) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.getOrDefault");
+        lock.readLock().lock();
+        try {
+            return entries.getOrDefault(key, defaultValue);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListMap.put (scaffold: not yet received). */
+    /** Stores a value; returns the previous one, or 0 when the key was absent. */
     public long put(long key, long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.put");
+        lock.writeLock().lock();
+        try {
+            long previous = entries.getOrDefault(key, 0);
+            entries.put(key, value);
+            return previous;
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListMap.putIfAbsent (scaffold: not yet received). */
+    /** Stores a value only if the key is absent; returns the present value, or 0 if it stored. */
     public long putIfAbsent(long key, long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.putIfAbsent");
+        lock.writeLock().lock();
+        try {
+            int index = entries.indexOfKey(key);
+            if (index >= 0) {
+                return entries.valueAt(index);
+            }
+            entries.put(key, value);
+            return 0;
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListMap.remove (scaffold: not yet received). */
+    /** Removes a key; returns its value, or 0 when it was absent. */
     public long remove(long key) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.remove");
+        lock.writeLock().lock();
+        try {
+            long previous = entries.getOrDefault(key, 0);
+            entries.remove(key);
+            return previous;
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListMap.containsKey (scaffold: not yet received). */
+    /** Tells whether a key is present. */
     public boolean containsKey(long key) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.containsKey");
+        lock.readLock().lock();
+        try {
+            return entries.containsKey(key);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** ConcurrentNavigableMap.firstKey (scaffold: not yet received). */
+    /** The smallest key. */
     public long firstKey() {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.firstKey");
+        lock.readLock().lock();
+        try {
+            return keyAt(0);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** ConcurrentNavigableMap.lastKey (scaffold: not yet received). */
+    /** The largest key. */
     public long lastKey() {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.lastKey");
+        lock.readLock().lock();
+        try {
+            return keyAt(entries.size() - 1);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableMap.ceilingKey (scaffold: not yet received). */
+    /** The smallest key that is at least the given one. */
     public long ceilingKey(long key) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.ceilingKey");
+        lock.readLock().lock();
+        try {
+            int index = entries.indexOfKey(key);
+            return keyAt(index >= 0 ? index : -index - 1);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableMap.floorKey (scaffold: not yet received). */
+    /** The largest key that is at most the given one. */
     public long floorKey(long key) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.floorKey");
+        lock.readLock().lock();
+        try {
+            int index = entries.indexOfKey(key);
+            return keyAt(index >= 0 ? index : -index - 2);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** weakly consistent ascending traversal (scaffold: not yet received). */
+    private long keyAt(int index) {
+        if (index < 0 || index >= entries.size()) {
+            throw new NoSuchElementException();
+        }
+        return entries.keyAt(index);
+    }
+
+    /** Hands a copy of the entries to the action in ascending key order. */
     public void forEach(LongLongConsumer action) {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.forEach");
+        Objects.requireNonNull(action);
+        long[] keys;
+        long[] values;
+        lock.readLock().lock();
+        try {
+            keys = entries.keysToArray();
+            values = entries.valuesToArray();
+        } finally {
+            lock.readLock().unlock();
+        }
+        for (int index = 0; index < keys.length; index++) {
+            action.accept(keys[index], values[index]);
+        }
     }
 
-    /** Map.size (O(n) weakly consistent) (scaffold: not yet received). */
+    /** The number of keys. */
     public int size() {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.size");
+        lock.readLock().lock();
+        try {
+            return entries.size();
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** Map.clear (scaffold: not yet received). */
+    /** Removes every entry. */
     public void clear() {
-        throw new NotYetReceived("M3ConcurrentSkipLongLongMap.clear");
+        lock.writeLock().lock();
+        try {
+            entries.clear();
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 }
