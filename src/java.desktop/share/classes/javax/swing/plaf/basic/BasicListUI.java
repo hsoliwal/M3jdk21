@@ -196,6 +196,12 @@ public class BasicListUI extends ListUI
     private static final int heightChanged = 1 << 8;
     private static final int widthChanged = 1 << 9;
     private static final int componentOrientationChanged = 1 << 10;
+    /** A combo box model selected another item; no cell changed. */
+    private static final int selectedItemChanged = 1 << 11;
+
+    /** The cell of the selected item of a combo box model at the last layout, and its size. */
+    private int selectedItemCell = -1;
+    private Dimension selectedItemSize;
 
     private static final int DROP_LINE_THICKNESS = 2;
 
@@ -1415,9 +1421,51 @@ public class BasicListUI extends ListUI
     protected void maybeUpdateLayoutState()
     {
         if (updateLayoutStateNeeded != 0) {
-            updateLayoutState();
+            if (updateLayoutStateNeeded != selectedItemChanged || isSelectedItemResized()) {
+                updateLayoutState();
+            }
             updateLayoutStateNeeded = 0;
         }
+    }
+
+    /**
+     * Returns whether a selection change of the combo box model can change the
+     * layout: a renderer may give the selected item of the model another size.
+     * Only the cells of the old and the new selected item are measured.
+     */
+    private boolean isSelectedItemResized() {
+        Dimension oldSize = selectedItemSize;
+        ListCellRenderer<Object> renderer = list.getCellRenderer();
+        ListModel<Object> model = list.getModel();
+        if (oldSize == null || renderer == null || selectedItemCell >= model.getSize()
+                || !oldSize.equals(measureCell(renderer, model, selectedItemCell))) {
+            return true;
+        }
+        selectedItemCell = indexOfSelectedItem(model);
+        if (selectedItemCell == -1) {
+            selectedItemSize = null;
+            return false;
+        }
+        Dimension size = measureCell(renderer, model, selectedItemCell);
+        selectedItemSize = size;
+        return (list.getFixedCellWidth() == -1 && size.width > cellWidth)
+                || (cellHeights != null && cellHeights[selectedItemCell] != size.height);
+    }
+
+    private Dimension measureCell(ListCellRenderer<Object> renderer, ListModel<Object> model,
+            int index) {
+        Component c = renderer.getListCellRendererComponent(
+                list, model.getElementAt(index), index, false, false);
+        addMeasuredComponent(c);
+        return new Dimension(c.getPreferredSize());
+    }
+
+    private static int indexOfSelectedItem(ListModel<Object> model) {
+        if (model.getClass() != DefaultComboBoxModel.class) {
+            return -1;
+        }
+        DefaultComboBoxModel<Object> combo = (DefaultComboBoxModel<Object>) model;
+        return combo.getIndexOf(combo.getSelectedItem());
     }
 
 
@@ -1430,6 +1478,8 @@ public class BasicListUI extends ListUI
      */
     protected void updateLayoutState()
     {
+        selectedItemCell = -1;
+        selectedItemSize = null;
         if (layoutOrientation == JList.VERTICAL && m3Measure.measure(this, list, rendererPane)) {
             cellWidth = m3Measure.cellWidth();
             cellHeight = -1;
@@ -1470,11 +1520,15 @@ public class BasicListUI extends ListUI
             ListCellRenderer<Object> renderer = list.getCellRenderer();
 
             if (renderer != null) {
+                selectedItemCell = indexOfSelectedItem(dataModel);
                 for(int index = 0; index < dataModelSize; index++) {
                     Object value = dataModel.getElementAt(index);
                     Component c = renderer.getListCellRendererComponent(list, value, index, false, false);
                     addMeasuredComponent(c);
                     Dimension cellSize = c.getPreferredSize();
+                    if (index == selectedItemCell) {
+                        selectedItemSize = new Dimension(cellSize);
+                    }
                     if (fixedCellWidth == -1) {
                         cellWidth = Math.max(cellSize.width, cellWidth);
                     }
@@ -2879,8 +2933,11 @@ public class BasicListUI extends ListUI
 
 
         public void contentsChanged(ListDataEvent e) {
-            // a combo box model's -1..-1 event is its selection change: no cell changed, nothing to measure //FLLDCIM: MARK — every-widget BasicListUI D
+            // a combo box model's -1..-1 event is its selection change: no cell changed, only the
+            // selected item can have another size //FLLDCIM: MARK — every-widget BasicListUI D
             if (BasicComboBoxUI.isSelectionChangeOnly(e)) {
+                updateLayoutStateNeeded |= selectedItemChanged;
+                redrawList();
                 return;
             }
             m3Measure.changed(e.getIndex0(), e.getIndex1());

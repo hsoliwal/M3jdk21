@@ -7,13 +7,16 @@
  * @test
  * @summary A selection change of a JComboBox does not make its popup list
  *          measure every cell again; the list keeps the same cell bounds
- *          (every-widget D).
+ *          (every-widget D). The list is painted again, and measured again
+ *          when the renderer gives the selected item another size.
  * @run main/othervm -Djava.awt.headless=true M3ComboPopupListSelectionTest
  */
 
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Rectangle;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JList;
@@ -64,8 +67,56 @@ public class M3ComboPopupListSelectionTest {
             combo.insertItemAt("a new first item that is much wider than the others", 0);
             list.getCellBounds(0, 0);
             check(renderer.calls >= ITEMS, "an inserted item still measures the list, got " + renderer.calls);
+            checkSelectedItemRenderer();
         });
         System.out.println("PASSED");
+    }
+
+    /* shows the selected item of the model larger than the others */
+    static final class Marking extends DefaultListCellRenderer {
+        final DefaultComboBoxModel<String> model;
+
+        Marking(DefaultComboBoxModel<String> model) {
+            this.model = model;
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<?> list, Object value,
+                int index, boolean selected, boolean focus) {
+            super.getListCellRendererComponent(list, value, index, selected, focus);
+            boolean marked = value.equals(model.getSelectedItem());
+            setPreferredSize(marked ? new Dimension(200, 40) : new Dimension(50, 20));
+            return this;
+        }
+    }
+
+    static void checkSelectedItemRenderer() {
+        DefaultComboBoxModel<String> model =
+                new DefaultComboBoxModel<>(new String[] {"a", "b", "c", "d"});
+        int[] repaints = new int[1];
+        JList<String> list = new JList<>(model) {
+            @Override
+            public void repaint() {
+                repaints[0]++;
+                super.repaint();
+            }
+        };
+        list.setCellRenderer(new Marking(model));
+        for (String item : new String[] {"b", "d", null, "c", "x", "a"}) {
+            list.setSize(list.getPreferredSize());
+            repaints[0] = 0;
+            model.setSelectedItem(item);
+            check(repaints[0] > 0, "the list is painted again for " + item);
+            JList<String> fresh = new JList<>(model);
+            fresh.setCellRenderer(new Marking(model));
+            check(list.getPreferredSize().equals(fresh.getPreferredSize()), "size for " + item);
+            for (int i = 0; i < model.getSize(); i++) {
+                Rectangle expected = fresh.getCellBounds(i, i);
+                Rectangle actual = list.getCellBounds(i, i);
+                check(expected.height == actual.height && expected.y == actual.y,
+                        "cell " + i + " for " + item + ": " + actual + ", expected " + expected);
+            }
+        }
     }
 
     static void check(boolean condition, String message) {
