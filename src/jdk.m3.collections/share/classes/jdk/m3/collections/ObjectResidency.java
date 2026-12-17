@@ -422,7 +422,14 @@ public final class ObjectResidency<T> {
     private void ensureResident(int slot, long estimatedBytes) {
         State before = stateAt(slot);
         if (before == State.RESIDENT) {
-            if ((flags & PRESSURE_AWARE) != 0) enforceBudget(slot, 0L);
+            if ((flags & PRESSURE_AWARE) != 0) {
+                active[slot]++; // An eviction callback that uses the arena must not evict it.
+                try {
+                    enforceBudget(slot, 0L);
+                } finally {
+                    active[slot]--;
+                }
+            }
             return;
         }
         if (before == State.CREATING || before == State.RESTORING || before == State.SWAPPING) {
