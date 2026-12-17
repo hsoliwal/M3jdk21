@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary The event publishers follow the rules of java.util.concurrent.Flow: no event before
- *          onSubscribe has returned, never more events than requested, one event at a time
+ *          onSubscribe has returned, never more events than requested, one event at a time,
+ *          the end after the events
  * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.context
  * @run main EventDemandTest
  */
@@ -33,7 +34,12 @@ import jdk.internal.m3.paradigm.context.IRegistryEventPublisher;
 import jdk.internal.m3.paradigm.context.IRegistryEventPublisher.RegistryEvent;
 
 public class EventDemandTest {
-    static final class Cache extends AbstractCacheEventPublisher { }
+    static final class Cache extends AbstractCacheEventPublisher {
+        void close() { getSubscribers().forEach(Flow.Subscriber::onComplete); }
+        void fail(Throwable failure) { getSubscribers().forEach(s -> s.onError(failure)); }
+        int count() { return getSubscribers().size(); }
+        void send(long n) { publish(new CacheEvent(null, null, 0, 0, n)); }
+    }
     static final class Factory extends AbstractFactoryEventPublisher { }
     static final class Registry extends AbstractRegistryEventPublisher { }
     static final class Changes extends AbstractObservableContext {
@@ -63,6 +69,53 @@ public class EventDemandTest {
         check(new Source<>("Changes", changes,
                 n -> changes.send(new ContextChange(null, ChangeType.LINKED, null, null, n)),
                 ContextChange::timestamp));
+        checkEnd();
+    }
+
+    private static void checkEnd() {
+        Cache cache = new Cache();
+        Source<CacheEvent> source = new Source<>("end", cache, cache::send, CacheEvent::timestamp);
+
+        // The events that wait come before the end, later ones do not come.
+        Probe<CacheEvent> slow = new Probe<>(source, 1);
+        cache.subscribe(slow);
+        for (int n = 1; n <= 3; n++) cache.send(n);
+        cache.close();
+        cache.close();
+        cache.send(4);
+        equal(source, 0, slow.completed);
+        slow.subscription.request(5);
+        equal(source, List.of(1L, 2L, 3L), slow.seen);
+        equal(source, 1, slow.completed);
+        equal(source, 0, cache.count());
+
+        // The end does not come while another thread is in onNext, and an error comes once.
+        for (boolean fails : new boolean[] {false, true}) {
+            Probe<CacheEvent> busy = new Probe<>(source, 5) {
+                @Override public void onNext(CacheEvent event) {
+                    Thread other = new Thread(() -> {
+                        if (fails) cache.fail(new IllegalStateException("first"));
+                        if (fails) cache.fail(new IllegalStateException("second"));
+                        cache.close();
+                    });
+                    other.start();
+                    try {
+                        other.join();
+                    } catch (InterruptedException stop) {
+                        throw new AssertionError(stop);
+                    }
+                    equal(source, 0, completed);
+                    equal(source, "null", String.valueOf(error));
+                    super.onNext(event);
+                }
+            };
+            cache.subscribe(busy);
+            cache.send(1);
+            equal(source, List.of(1L), busy.seen);
+            equal(source, fails ? 0 : 1, busy.completed);
+            equal(source, fails ? "first" : "none",
+                    busy.error == null ? "none" : busy.error.getMessage());
+        }
     }
 
     private static <T> void check(Source<T> source) throws Exception {
@@ -164,6 +217,7 @@ public class EventDemandTest {
         final List<Long> seen = Collections.synchronizedList(new ArrayList<>());
         volatile Flow.Subscription subscription;
         volatile Throwable error;
+        volatile int completed;
 
         Probe(Source<T> source, long first) {
             this.source = source;
@@ -175,7 +229,7 @@ public class EventDemandTest {
         }
         @Override public void onNext(T event) { seen.add(source.number().apply(event)); }
         @Override public void onError(Throwable failure) { error = failure; }
-        @Override public void onComplete() { }
+        @Override public void onComplete() { completed++; }
     }
 
     private static void equal(Source<?> source, Object wanted, Object got) {

@@ -23,7 +23,10 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
     private long demand;
     private boolean busy = true;
     private boolean done;
-    private IllegalArgumentException refused;
+
+    // After an error the subscriber gets no event more, after completion only the waiting ones.
+    private boolean ended;
+    private Throwable error;
 
     /** Creates a subscription that leaves the given list when it ends. */
     DemandSubscription(Flow.Subscriber<? super T> subscriber,
@@ -47,7 +50,7 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
     public void onNext(T event) {
         Objects.requireNonNull(event, "event");
         synchronized (this) {
-            if (done || waiting.size() - Flow.defaultBufferSize() >= demand) {
+            if (done || ended || waiting.size() - Flow.defaultBufferSize() >= demand) {
                 return;
             }
             waiting.add(event);
@@ -61,12 +64,12 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
 
     @Override
     public void request(long n) {
+        if (n <= 0) {
+            end(new IllegalArgumentException("demand must be positive: " + n));
+            return;
+        }
         synchronized (this) {
-            if (n <= 0) {
-                refused = new IllegalArgumentException("demand must be positive: " + n);
-            } else {
-                demand = demand + n < 0 ? Long.MAX_VALUE : demand + n;
-            }
+            demand = demand + n < 0 ? Long.MAX_VALUE : demand + n;
             if (busy) {
                 return;
             }
@@ -91,14 +94,27 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
 
     @Override
     public void onError(Throwable failure) {
-        cancel();
-        subscriber.onError(failure);
+        end(Objects.requireNonNull(failure, "failure"));
     }
 
     @Override
     public void onComplete() {
-        cancel();
-        subscriber.onComplete();
+        end(null);
+    }
+
+    private void end(Throwable failure) {
+        synchronized (this) {
+            if (done || error != null) {
+                return;
+            }
+            ended = true;
+            error = failure;
+            if (busy) {
+                return;
+            }
+            busy = true;
+        }
+        drain();
     }
 
     /** Runs in the one thread that has set busy. */
@@ -106,11 +122,12 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
         for (;;) {
             T event = null;
             synchronized (this) {
-                if (done || refused == null && (demand == 0 || waiting.isEmpty())) {
+                boolean last = error != null || ended && waiting.isEmpty();
+                if (done || !last && (demand == 0 || waiting.isEmpty())) {
                     busy = false;
                     return;
                 }
-                if (refused == null) {
+                if (!last) {
                     event = waiting.remove();
                     if (demand != Long.MAX_VALUE) {
                         demand--;
@@ -118,7 +135,12 @@ final class DemandSubscription<T> implements Flow.Subscriber<T>, Flow.Subscripti
                 }
             }
             if (event == null) {
-                onError(refused);
+                cancel();
+                if (error == null) {
+                    subscriber.onComplete();
+                } else {
+                    subscriber.onError(error);
+                }
                 return;
             }
             boolean taken = false;
