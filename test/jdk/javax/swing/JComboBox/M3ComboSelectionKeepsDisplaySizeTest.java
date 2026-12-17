@@ -7,17 +7,21 @@
  * @test
  * @summary A selection change of a non-editable JComboBox keeps the cached
  *          display size: the next baseline query measures no item, and the
- *          size equals a fresh measurement (every-widget D).
+ *          size equals a fresh measurement (every-widget D). A renderer that
+ *          shows the selected item in another way gets its baseline measured
+ *          again.
  * @run main/othervm -Djava.awt.headless=true M3ComboSelectionKeepsDisplaySizeTest
  */
 
 import java.awt.Component;
 import java.awt.Dimension;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 
 public class M3ComboSelectionKeepsDisplaySizeTest {
 
@@ -70,8 +74,45 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
             combo.setSelectedIndex(18);
             combo.getBaseline(combo.getWidth(), combo.getHeight());
             check(renderer.calls >= ITEMS, "an editable combo measures its items again, got " + renderer.calls);
+            checkSelectedItemRenderer();
         });
         System.out.println("PASSED");
+    }
+
+    /* gives the selected item of the model more space above its text than the others */
+    static final class Marking extends DefaultListCellRenderer {
+        final DefaultComboBoxModel<String> model;
+
+        Marking(DefaultComboBoxModel<String> model) {
+            this.model = model;
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                boolean selected, boolean focus) {
+            super.getListCellRendererComponent(list, value, index, selected, focus);
+            boolean marked = "b".equals(value) && "b".equals(model.getSelectedItem());
+            setBorder(new EmptyBorder(marked ? 12 : 1, 1, 1, 1));
+            return this;
+        }
+    }
+
+    static void checkSelectedItemRenderer() {
+        DefaultComboBoxModel<String> model =
+                new DefaultComboBoxModel<>(new String[] {"a", "b", "", "c"});
+        JComboBox<String> combo = new JComboBox<>(model);
+        combo.setRenderer(new Marking(model));
+        for (String item : new String[] {"c", "b", "a", "", null, "b", "c"}) {
+            model.setSelectedItem(item);
+            JComboBox<String> fresh = new JComboBox<>(model);
+            fresh.setRenderer(new Marking(model));
+            int baseline = combo.getBaseline(100, 50);
+            int expected = fresh.getBaseline(100, 50);
+            check(baseline == expected,
+                    "baseline for " + item + ": " + baseline + ", expected " + expected);
+            check(combo.getBaselineResizeBehavior() == fresh.getBaselineResizeBehavior(),
+                    "baseline resize behavior for " + item);
+        }
     }
 
     static void check(boolean condition, String message) {
