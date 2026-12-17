@@ -6,8 +6,9 @@
 /*
  * @test
  * @summary A web widget that repaints in parts shows what a first paint of the same state shows,
- *          also after several scrolls, from right to left, while it was hidden and with a new
- *          font; a board shows its last card, and an unused wheel turn reaches the scroll pane
+ *          also after several scrolls, from right to left, while it was hidden, with a new font and
+ *          on a scaled display, where it uses every device pixel; a board shows its last card, and
+ *          an unused wheel turn reaches the scroll pane
  * @modules java.desktop/jdk.m3.swing.web
  *          java.desktop/jdk.m3.swing.web.model
  * @run main/othervm -Djava.awt.headless=true PartialRepaintTest
@@ -32,6 +33,8 @@ import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -70,6 +73,8 @@ import jdk.m3.swing.web.model.M3WebModel;
 public class PartialRepaintTest {
     private static final int COLUMNS = 331;
     private static final int LINES = 187;
+    private static double scale = 1;
+    private static double origin; // of the component in the picture, in device pixels
 
     /** A component that behaves as on the screen. */
     private static final class Shown extends M3WebComponent<M3WebModel> {
@@ -99,6 +104,16 @@ public class PartialRepaintTest {
                 hoveredStars(rtl);
             }
             linesAfterAnArc();
+            for (double at : new double[] {1.25, 1.5, 2}) {
+                scale = at;
+                origin = at == 2 ? 0 : 3 * at;
+                randomInput(at == 1.5);
+                scrolledPages(false);
+                linesAfterAnArc();
+                usesDevicePixels();
+            }
+            scale = 1;
+            origin = 0;
             rowsStayBelowField();
             closedListTakesNoClicks();
             changedWhileHidden();
@@ -143,18 +158,34 @@ public class PartialRepaintTest {
     }
 
     private static BufferedImage paint(M3WebComponent<?> component) {
-        BufferedImage image = new BufferedImage(COLUMNS, LINES, BufferedImage.TYPE_INT_RGB);
+        return paint(component, false);
+    }
+
+    private static BufferedImage paint(M3WebComponent<?> component, boolean print) {
+        BufferedImage image = new BufferedImage((int) Math.ceil(origin + COLUMNS * scale),
+                (int) Math.ceil(origin + LINES * scale), BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
-        component.paint(g);
+        g.translate(origin, origin);
+        g.scale(scale, scale);
+        if (print) {
+            component.print(g); // straight from the list of shapes
+        } else {
+            component.paint(g);
+        }
         g.dispose();
         return image;
     }
 
     /** Antialiased edges may differ a little where a part ends; anything else may not. */
     private static void sameImage(BufferedImage expected, BufferedImage actual, String what) {
+        if (expected.getRaster().getDataBuffer() instanceof DataBufferInt p
+                && actual.getRaster().getDataBuffer() instanceof DataBufferInt q
+                && Arrays.equals(p.getData(), q.getData())) {
+            return; // the usual case
+        }
         Rectangle wrong = null;
-        for (int y = 0; y < LINES; y++) {
-            for (int x = 0; x < COLUMNS; x++) {
+        for (int y = 0; y < expected.getHeight(); y++) {
+            for (int x = 0; x < expected.getWidth(); x++) {
                 int p = expected.getRGB(x, y);
                 int q = actual.getRGB(x, y);
                 int far = 0;
@@ -186,14 +217,15 @@ public class PartialRepaintTest {
                 m.setState(-1, FOCUS, true);
             });
             paint(component);
-            for (int step = 0; step < 40; step++) {
+            for (int step = 0; step < (scale == 1 ? 40 : 8); step++) {
                 StringBuilder input = new StringBuilder();
                 for (int i = random.nextInt(3); i >= 0; i--) {
                     input.append(input(model, twin, random)).append(' ');
                 }
                 BufferedImage parts = paint(component);
                 sameImage(paint(new Shown(twin)), parts,
-                        name + (rtl ? " from right to left" : "") + " at step " + step
+                        name + (rtl ? " from right to left" : "") + " at scale " + scale
+                        + ", step " + step
                         + " after " + input);
             }
             component.showing(false); // stops an animation
@@ -266,6 +298,21 @@ public class PartialRepaintTest {
             }
             sameImage(paint(new Shown(twin)), parts, "stars up to " + star);
         }
+    }
+
+    /** The picture has the detail of the display and is the one that a printer gets. */
+    private static void usesDevicePixels() {
+        Shown component = shown(M3NavigationModel.sample());
+        BufferedImage image = paint(component);
+        sameImage(paint(component, true), image, "shapes painted straight at scale " + scale);
+        int detail = 0;
+        for (int y = 0; scale == 2 && y < 2 * LINES; y += 2) {
+            for (int x = 0; x < 2 * COLUMNS; x += 2) {
+                int rgb = image.getRGB(x, y);
+                detail += rgb != image.getRGB(x + 1, y) || rgb != image.getRGB(x, y + 1) ? 1 : 0;
+            }
+        }
+        same(scale == 2, detail > 100, "places with more detail than one pixel per unit");
     }
 
     /** The refresh arc has a wide line; the focus ring painted after it has not. */
