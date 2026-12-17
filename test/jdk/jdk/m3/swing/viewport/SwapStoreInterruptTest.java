@@ -6,8 +6,9 @@
 /*
  * @test
  * @summary A thread that is interrupted while it uses a swap file reads and writes its records
- *          and leaves the file open for the other threads; the file goes with its store; page
- *          operations that fail or have no library are not chosen
+ *          and leaves the file open for the other threads, with the public API only, as on a
+ *          stock JDK 21; the file goes with its store; page operations that fail or have no
+ *          library are not chosen
  * @modules java.desktop/jdk.m3.swing.viewport.engine.swap
  * @run main/othervm -Djava.awt.headless=true SwapStoreInterruptTest
  */
@@ -35,6 +36,8 @@ public class SwapStoreInterruptTest {
             interruptsDuringReads(store);
         }
         check(Files.exists(file), false, "the file after the end of its store");
+        check(Object.class.getModule().isExported("sun.nio.ch", FileSwapStore.class.getModule()),
+                false, "sun.nio.ch exported to the module of the store");
         SwapPageBinaryOps java = SwapPageBinaryOpsSelector.java();
         check(SwapPageBinaryOpsSelector.select(failing(new UnsatisfiedLinkError("copy"))), java,
                 "operations without a library");

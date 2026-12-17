@@ -10,19 +10,18 @@ package jdk.m3.swing.viewport.engine.swap;
 
 import java.io.*;
 import java.nio.*;
-import java.nio.channels.*;
 import java.nio.file.*;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 
 import jdk.m3.swing.viewport.engine.PackedHeapGrowth;
-import sun.nio.ch.FileChannelImpl;
 
 /**
  * Java {@link SwapStore} for desktop SWT: the fail-closed backend when the Synexia JNI SQLite
- * store is absent (SWT ships no native swap library). Session-scoped: one delete-on-close
- * temporary file written with positional {@link FileChannel} I/O; the OS page cache is the
+ * store is absent (SWT ships no native swap library). Session-scoped: one temporary file, read
+ * and written with {@link RandomAccessFile}, which an interrupt does not close; on Unix it has
+ * no name while it is open, elsewhere it is deleted at close. The OS page cache is the
  * second-level cache. Record bytes move through {@link SwapPageBinaryOps#copy} (Java ops, or a
  * native candidate under Java parity checking, see {@link SwapPageBinaryOpsSelector}).
  *
@@ -36,13 +35,14 @@ import sun.nio.ch.FileChannelImpl;
 public final class FileSwapStore implements SwapStore {
 	static final int BLOCK_SHIFT = 5, CLASS_BITS = 5, HEADER = 16, MAX_BLOCKS = 1 << (31 - CLASS_BITS);
 
-	private final FileChannel channel;
+    private final RandomAccessFile data;
+    private final Path name;
 	private final SwapPageBinaryOps ops;
 	private final int [][] free = new int [27][];
 	private final int [] freeCount = new int [27];
 	private final Map<String, Head> heads = new HashMap<> ();
 	private final ByteBuffer header = ByteBuffer.allocate (HEADER);
-	private ByteBuffer scratch = ByteBuffer.allocateDirect (4096);
+    private byte [] scratch = new byte [4096];
 	private int nextBlock, sequence;
 	private long live, fileBytes, reused;
 
@@ -54,11 +54,28 @@ public final class FileSwapStore implements SwapStore {
             ownerOnly = new FileAttribute<?> [] {PosixFilePermissions.asFileAttribute (
                     PosixFilePermissions.fromString ("rw-------"))};
         }
-        channel = FileChannel.open (file, Set.of (StandardOpenOption.CREATE_NEW,
-                StandardOpenOption.READ, StandardOpenOption.WRITE,
-                StandardOpenOption.DELETE_ON_CLOSE), ownerOnly);
-        // The store is shared: an interrupt of one reader must not close it for the others.
-        if (channel instanceof FileChannelImpl impl) impl.setUninterruptible ();
+        Files.createFile (file, ownerOnly); // refuses an existing file or link
+        // The store is shared: an interrupt of one reader must not close it for the others,
+        // as it would close a FileChannel.
+        RandomAccessFile opened = null;
+        try {
+            opened = new RandomAccessFile (file.toFile (), "rw");
+            if (ownerOnly.length > 0) {
+                Files.delete (file); // as DELETE_ON_CLOSE does on Unix
+            }
+        } catch (IOException | RuntimeException e) {
+            try {
+                if (opened != null) {
+                    opened.close ();
+                }
+                Files.deleteIfExists (file);
+            } catch (IOException again) {
+                e.addSuppressed (again);
+            }
+            throw e;
+        }
+        data = opened;
+        name = ownerOnly.length > 0 ? null : file;
 	}
 
 	/** A store in {@code java.io.tmpdir} using the selected page ops; deleted on close. */
@@ -118,21 +135,21 @@ public final class FileSwapStore implements SwapStore {
 	}
 
 	private void readHeader (long at) throws IOException {
-		header.clear ();
-		while (header.hasRemaining ()) {
-			if (channel.read (header, at + header.position ()) < 0) {
-				header.putLong (0, 0L);
-				return;
-			}
-		}
+        data.seek (at);
+        for (int n = 0; n < HEADER;) {
+            int got = data.read (header.array (), n, HEADER - n);
+            if (got < 0) {
+                header.putLong (0, 0L);
+                return;
+            }
+            n += got;
+        }
 	}
 
 	private void writeHeader (long at, long id, int length, int cls) throws IOException {
-		header.clear ();
-		header.putLong (0, id).putInt (8, length).putInt (12, cls);
-		while (header.hasRemaining ()) {
-			channel.write (header, at + header.position ());
-		}
+        header.putLong (0, id).putInt (8, length).putInt (12, cls);
+        data.seek (at);
+        data.write (header.array (), 0, HEADER);
 	}
 
 	@Override
@@ -140,21 +157,26 @@ public final class FileSwapStore implements SwapStore {
 		SwapStore.requireId (id);
 		if (!matches (id)) return null;
 		int length = header.getInt (8);
-		ByteBuffer direct = scratch (length);
-		while (direct.hasRemaining ()) {
-			if (channel.read (direct, offset (id) + HEADER + direct.position ()) < 0) throw new EOFException ("swap record truncated");
-		}
-		direct.flip ();
-		byte [] out = new byte [length];
-		ops.copy (direct, ByteBuffer.wrap (out));
+        byte [] in = scratch (length);
+        data.seek (offset (id) + HEADER);
+        for (int n = 0; n < length;) {
+            int got = data.read (in, n, length - n);
+            if (got < 0) {
+                throw new EOFException ("swap record truncated");
+            }
+            n += got;
+        }
+        byte [] out = new byte [length];
+        ops.copy (ByteBuffer.wrap (in, 0, length), ByteBuffer.wrap (out));
 		return out;
 	}
 
-	private ByteBuffer scratch (int length) {
-		if (scratch.capacity () < length) scratch = ByteBuffer.allocateDirect (PackedHeapGrowth.capacity (scratch.capacity (), length, 1));
-		scratch.clear ().limit (length);
-		return scratch;
-	}
+    private byte [] scratch (int length) {
+        if (scratch.length < length) {
+            scratch = new byte [PackedHeapGrowth.capacity (scratch.length, length, 1)];
+        }
+        return scratch;
+    }
 
 	@Override
 	public synchronized void write (Map<Long, byte []> records, Publication publication) throws IOException {
@@ -173,13 +195,11 @@ public final class FileSwapStore implements SwapStore {
 		if (publication != null) checkPublication (publication);
 		for (long id : fresh) {
 			byte [] bytes = records.get (id);
-			ByteBuffer direct = scratch (bytes.length);
-			ops.copy (ByteBuffer.wrap (bytes), direct);
-			direct.limit (bytes.length).position (0);
-			long at = offset (id) + HEADER;
-			while (direct.hasRemaining ()) {
-				channel.write (direct, at + direct.position ());
-			}
+            byte [] out = scratch (bytes.length);
+            ops.copy (ByteBuffer.wrap (bytes), ByteBuffer.wrap (out, 0, bytes.length));
+            long at = offset (id) + HEADER;
+            data.seek (at);
+            data.write (out, 0, bytes.length);
 			writeHeader (offset (id), id, bytes.length, ((int) id) & ((1 << CLASS_BITS) - 1));
 			fileBytes = Math.max (fileBytes, at + bytes.length);
 			live++;
@@ -253,6 +273,12 @@ public final class FileSwapStore implements SwapStore {
 
 	@Override
 	public synchronized void close () throws IOException {
-		channel.close ();
+        try {
+            data.close ();
+        } finally {
+            if (name != null) {
+                Files.deleteIfExists (name);
+            }
+        }
 	}
 }
