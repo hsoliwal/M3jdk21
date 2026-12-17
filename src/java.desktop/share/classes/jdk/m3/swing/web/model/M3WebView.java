@@ -169,10 +169,10 @@ public abstract class M3WebView extends M3WebLanes {
 			damage(planes[SCROLLBAR * 6], planes[SCROLLBAR * 6 + 1], planes[SCROLLBAR * 6 + 2], planes[SCROLLBAR * 6 + 3]);
 		}
 		if (Math.abs(dy) < viewLength()) { // every family declares D (M3WebChecks.viewport)
-			// mirrored items move the other way
-			int move = (int) (rtl && scrollsHorizontally() ? -dy : dy);
-			blit += move;
-			int at = viewOrigin() + (move > 0 ? 0 : viewLength() + move), len = Math.abs(move);
+            // mirrored items move the other way
+            int move = (int) (rtl && scrollsHorizontally() ? -dy : dy);
+            blit += move;
+            int at = viewOrigin() + (move > 0 ? 0 : viewLength() + move), len = Math.abs(move);
 			if (scrollsHorizontally()) {
 				damage(at, 0, len, height);
 			} else {
