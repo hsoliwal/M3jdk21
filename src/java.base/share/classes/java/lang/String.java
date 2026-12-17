@@ -2956,26 +2956,68 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (tgtCount <= 8) {
-            target = null; // the plan of a short needle costs more than the direct search
-        }
-        if (target != null) {
-            return M3StringSearchPrecompute.indexOf(
-                    src, srcCoder, srcCount, target, fromIndex);
-        }
-
         byte[] tgt = tgtStr.value();
         byte tgtCoder = tgtStr.coder();
         if (srcCoder != tgtCoder && srcCoder == LATIN1) {
             return -1;
         }
-        // Recipe-pinned to the existing DENSE_CANDIDATES work bound (8).
-        // Short needles or at most eight starts retain the stock intrinsic lane.
-        if (tgtCount > 8 && srcCount - tgtCount - fromIndex >= 8
-                && jdk.internal.misc.VM.isBooted()) {
-            return M3StringSearchPrecompute.twoWay(
-                    src, srcCoder, srcCount, null, tgtStr, fromIndex, false);
+        if (tgtCount <= 8) {
+            return indexOfUnits(src, srcCoder, srcCount, tgt, tgtCoder, tgtCount, fromIndex);
         }
+        int found = searchLongTarget(src, srcCoder, srcCount, tgt, tgtCoder, tgtCount, fromIndex);
+        if (found != TOO_MUCH_WORK) {
+            return found;
+        }
+        if (target != null) {
+            return M3StringSearchPrecompute.indexOf(
+                    src, srcCoder, srcCount, target, fromIndex);
+        }
+        return M3StringSearchPrecompute.twoWay(
+                src, srcCoder, srcCount, null, tgtStr, fromIndex, false);
+    }
+
+    private static final int TOO_MUCH_WORK = -2;
+
+    // Lets the intrinsics look for the first eight units of the target. The equal units at
+    // each place found are work, and the distance from the last place pays for it. So places
+    // that do not overlap never use up the spare work. If a hard text does, the caller takes
+    // the search that compares each unit of any text only a few times.
+    private static int searchLongTarget(byte[] src, byte srcCoder, int srcCount,
+                                        byte[] tgt, byte tgtCoder, int tgtCount, int fromIndex) {
+        int probeEnd = srcCount - tgtCount + 8;
+        for (long spare = 8L * tgtCount; spare > 0 || !jdk.internal.misc.VM.isBooted(); ) {
+            int found = indexOfUnits(src, srcCoder, probeEnd, tgt, tgtCoder, 8, fromIndex);
+            if (found < 0) {
+                return -1;
+            }
+            int equal = countEqualUnits(src, srcCoder, found, tgt, tgtCoder);
+            if (equal == tgtCount) {
+                return found;
+            }
+            spare += found + 1 - fromIndex - equal;
+            fromIndex = found + 1;
+        }
+        return TOO_MUCH_WORK;
+    }
+
+    // Counts the units of the target that are equal to those of the text at the given place.
+    private static int countEqualUnits(byte[] src, byte srcCoder, int start,
+                                       byte[] tgt, byte tgtCoder) {
+        int units = tgt.length >> tgtCoder;
+        if (srcCoder == tgtCoder) {
+            int from = start << srcCoder;
+            int equal = Arrays.mismatch(src, from, from + tgt.length, tgt, 0, tgt.length);
+            return equal < 0 ? units : equal >> tgtCoder;
+        }
+        int equal = 0;
+        while (equal < units && StringUTF16.charAt(src, start + equal) == (tgt[equal] & 0xff)) {
+            equal++;
+        }
+        return equal;
+    }
+
+    private static int indexOfUnits(byte[] src, byte srcCoder, int srcCount,
+                                    byte[] tgt, byte tgtCoder, int tgtCount, int fromIndex) {
         if (srcCoder == tgtCoder) {
             return srcCoder == LATIN1
                 ? StringLatin1.indexOf(src, srcCount, tgt, tgtCount, fromIndex)
@@ -3061,26 +3103,25 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (tgtCount <= 8) {
-            target = null; // the plan of a short needle costs more than the direct search
-        }
-        if (target != null) {
-            return M3StringSearchPrecompute.lastIndexOf(
-                    src, srcCoder, srcCount, target, fromIndex);
-        }
-
         byte[] tgt = tgtStr.value();
         byte tgtCoder = tgtStr.coder();
         if (srcCoder != tgtCoder && srcCoder == LATIN1) {
             return -1;
         }
-        // Recipe-pinned to the existing DENSE_CANDIDATES work bound (8).
-        // Short needles or at most eight starts retain the stock intrinsic lane.
-        if (tgtCount > 8 && fromIndex >= 8 && jdk.internal.misc.VM.isBooted()) {
-            int first = srcCount - tgtCount - fromIndex;
-            int found = M3StringSearchPrecompute.twoWay(
-                    src, srcCoder, srcCount, null, tgtStr, first, true);
-            return found < 0 ? -1 : srcCount - tgtCount - found;
+        if (tgtCount > 8) {
+            char last = tgtStr.charAt(tgtCount - 1);
+            int found = searchLongTargetBackwards(
+                    src, srcCoder, tgt, tgtCoder, tgtCount, last, fromIndex);
+            if (found != TOO_MUCH_WORK) {
+                return found;
+            }
+            if (target != null) {
+                return M3StringSearchPrecompute.lastIndexOf(
+                        src, srcCoder, srcCount, target, fromIndex);
+            }
+            found = M3StringSearchPrecompute.twoWay(
+                    src, srcCoder, srcCount, null, tgtStr, rightIndex - fromIndex, true);
+            return found < 0 ? -1 : rightIndex - found;
         }
         if (srcCoder == tgtCoder) {
             return srcCoder == LATIN1
@@ -3089,6 +3130,33 @@ public final class String
         }
         // srcCoder == UTF16 && tgtCoder == LATIN1
         return StringUTF16.lastIndexOfLatin1(src, srcCount, tgt, tgtCount, fromIndex);
+    }
+
+    // Looks for the last unit of the target, as the stock search does, and counts the work
+    // like searchLongTarget.
+    private static int searchLongTargetBackwards(
+            byte[] src, byte srcCoder, byte[] tgt, byte tgtCoder, int tgtCount,
+            char last, int fromIndex) {
+        for (long spare = 8L * tgtCount; spare > 0 || !jdk.internal.misc.VM.isBooted(); ) {
+            int found = lastIndexOfUnit(src, srcCoder, last, fromIndex + tgtCount - 1)
+                    - tgtCount + 1;
+            if (found < 0) {
+                return -1;
+            }
+            int equal = countEqualUnits(src, srcCoder, found, tgt, tgtCoder);
+            if (equal == tgtCount) {
+                return found;
+            }
+            spare += fromIndex + 1 - found - equal;
+            fromIndex = found - 1;
+        }
+        return TOO_MUCH_WORK;
+    }
+
+    private static int lastIndexOfUnit(byte[] src, byte srcCoder, char unit, int fromIndex) {
+        return srcCoder == LATIN1
+            ? StringLatin1.lastIndexOf(src, unit, fromIndex)
+            : StringUTF16.lastIndexOf(src, unit, fromIndex);
     }
 
     /**
