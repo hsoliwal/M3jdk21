@@ -55,8 +55,10 @@ These owner decisions are open. Each one changes these notes.
   incompatibilities below and updating the four tier1 tests that fail because
   of it. Removing it changes most of "New and changed API". A fifth test,
   `DotFileTest`, fails because `java.desktop` now `requires transitive
-  java.management` (`cf0004bd251`). #3534 has since updated one of the four,
-  `DefaultStaticInvokeTest`; no tier1 run on `master` has confirmed it yet.
+  java.management` (`cf0004bd251`). Since then `DefaultStaticInvokeTest`
+  (#3534), `CompletionSuggestionTest` and `DotFileTest` have been updated, and
+  `MethodRefStuck` gives the JDK 21 result without a change. No tier1 run on
+  `master` is recorded here yet.
 - **tier1 scope.** Whether the 13 M3 String tests (12 of them run with the
   experimental `-XX:+UseM3StringStorage`), `M3CompositeBuilderTest`,
   `M3NumberParseAtomsPerf` and `M3RuntimeCompatibilityHold` stay in tier1.
@@ -138,11 +140,11 @@ These owner decisions are open. Each one changes these notes.
    `tools/javac/lambda/methodReference/MethodRefStuck.java` gives the JDK 21
    result.
 
-**Seen as tier1 test failures:**
+**Found by tests of JDK 21:**
 
 4. Reflection: `Class.getMethods()` returns two more public methods on every
-   class (`toAdapter` and `toAdpater`). `DefaultStaticInvokeTest` expects 1
-   method and finds 3.
+   class (`toAdapter` and `toAdpater`). The JDK 21 form of
+   `DefaultStaticInvokeTest` expects 1 method and finds 3.
 5. jshell code completion lists the new members, such as `toAdapter(`,
    `toAdpater(`, `progressMonitor()`, `runScoped(` and the `contains*` family
    (`CompletionSuggestionTest`).
@@ -154,8 +156,7 @@ These owner decisions are open. Each one changes these notes.
    `java.util.function.ext`; the largest stock package, `javax.swing`, needs
    564 MB.
 
-**Names that this JDK adds to the packages and types of Java 21**, compiled with
-both JDKs:
+**Name clashes with added types and methods**, compiled with both JDKs:
 
 8. Fixed in `javac`, and tested: a simple name that two on-demand imports
    provide is a compile error. New public types share simple names with existing
@@ -218,6 +219,12 @@ both JDKs:
 13. Class files compiled against this JDK can link to fork-only API. They then
     fail with `NoSuchMethodError` or `NoClassDefFoundError` on a stock JDK 21.
     Compile against a stock JDK 21 when the output must run there.
+14. The pages that `javadoc` writes for your classes list the added methods that
+    they inherit, such as `toAdapter`, `toAdpater`, the `...Monitored` methods
+    and `copyRangeToArray`.
+15. `javadoc` copies the subdirectories of `doc-files` by default (JDK-8347112).
+    JDK 21 does that only with `-docfilessubdirs`, so a build can now publish
+    more files. `-excludedocfilessubdir '*'` gives the JDK 21 result.
 
 ## New and changed API
 
@@ -299,6 +306,9 @@ stock JDK 21.
   `java.security.SHA256Adapter`.
 - **`java.security.KeyStore.getCreationInstant(String)`** and
   `KeyStoreSpi.engineGetCreationInstant(String)`. The Javadoc says `@since 27`.
+- **`java.security.spec.NamedParameterSpec`:** the constants `ML_DSA_44`,
+  `ML_DSA_65`, `ML_DSA_87`, `ML_KEM_512`, `ML_KEM_768` and `ML_KEM_1024`. The
+  Javadoc says `@since 24`.
 - **Swing (`java.desktop`):**
   - new components `JRangeSlider`, `JToggleSwitch` and `JProgressCircle`
     (#3303), and `JBadgedLabel`;
@@ -307,7 +317,9 @@ stock JDK 21.
     `fireTableRowsChanged(List, List)`.
 - **`jdk.compiler`:** the new public interface `com.sun.source.util.M3AST`, and
   a javac plugin, `com.sun.tools.javac.m3.M3ASTPC`, registered as a
-  `com.sun.source.util.Plugin` provider.
+  `com.sun.source.util.Plugin` provider. From JDK 22:
+  `InheritDocTree.getSupertype()` and
+  `DocTreeFactory.newInheritDocTree(ReferenceTree)`.
 
 ## Launcher
 
