@@ -50,6 +50,7 @@ import java.util.concurrent.locks.LockSupport;
  *   return myTicket
  *
  * exit(myTicket):
+ *   check(serving.get() == myTicket)         // Only the held ticket may leave
  *   serving.incrementAndGet()                // Release slot
  * </pre>
  *
@@ -104,10 +105,22 @@ public abstract class AbstractSequencer implements ISequencer {
     @Override
     public void exit(long myTicket) {
         log.debug("Releasing ticket: {}", myTicket);
+        checkServed(myTicket);
         doExit(myTicket);
-        serving.incrementAndGet();
+        if (!serving.compareAndSet(myTicket, myTicket + 1)) {
+            checkServed(myTicket);
+        }
         onExit(myTicket);
         log.debug("Ticket {} released, now serving: {}", myTicket, serving.get());
+    }
+
+    private void checkServed(long myTicket) {
+        long served = serving.get();
+        // After the last exit the served number belongs to a ticket that nobody has drawn yet.
+        if (served != myTicket || myTicket >= ticket.get()) {
+            throw new IllegalMonitorStateException(
+                    "ticket " + myTicket + " is not held, now serving: " + served);
+        }
     }
 
     @Override

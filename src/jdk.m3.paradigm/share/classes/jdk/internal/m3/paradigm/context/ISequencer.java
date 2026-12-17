@@ -94,6 +94,7 @@ public interface ISequencer {
      * Exit the sequencer with ticket.
      *
      * @param ticket the ticket from enter()
+     * @throws IllegalMonitorStateException if the ticket is not the one being served
      */
     void exit(long ticket);
 
