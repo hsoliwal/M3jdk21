@@ -97,11 +97,35 @@ public class M3StringFactsScanWindowTest {
         }
         verify(repeat("🙂", 1500), "pairs-only-3000");
         verify(repeat("\ud83d", 2100), "lone-high-only-2100");
+        String ascii = everyAsciiUnit();
+        verify(ascii, "every-ascii-unit");
+        verify(new StringBuilder(ascii).reverse().toString(), "every-ascii-unit-reversed");
+        verify(repeat(ascii + "\r\n\r\r\n ", 2100), "ascii-2100");
         verify(repeat(" ", 2100) + "z", "whitespace-head-2101");
+    }
+
+    private static String everyAsciiUnit() {
+        StringBuilder units = new StringBuilder();
+        for (char unit = 0; unit < 0x80; unit++) units.append(unit);
+        return units.toString();
+    }
+
+    /** ASCII texts only, half of their units blanks or line terminators. */
+    private static void asciiOnly(Random random) throws Exception {
+        String blanks = " \t\r\n\f\u000b\u001c\u0000";
+        for (int trial = 0; trial < 1_000; trial++) {
+            StringBuilder text = new StringBuilder();
+            for (int length = 1 + trial % 9; length > 0; length--) {
+                text.append(random.nextBoolean() ? blanks.charAt(random.nextInt(blanks.length()))
+                        : (char) random.nextInt(0x80));
+            }
+            verify(text.toString(), "ascii " + trial);
+        }
     }
 
     private static void randomized() throws Exception {
         Random random = new Random(0x4d33464143545353L);
+        asciiOnly(new Random(4));
         for (int trial = 0; trial < 4_000; trial++) {
             String spelling = spell(random, 1 + random.nextInt(6));
             if (trial % 40 == 0) {

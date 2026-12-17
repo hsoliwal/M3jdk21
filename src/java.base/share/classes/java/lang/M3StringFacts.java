@@ -165,6 +165,8 @@ final class M3StringFacts implements java.util.function.LongPredicate {
      * strip and trim lanes that are M3JDK-only.
      */
     static M3StringFacts scan(M3String value) {
+        M3StringFacts asciiOnly = scanAscii(value);
+        if (asciiOnly != null) return asciiOnly;
         int length = value.length();
         int hash = 0;
         long utf8 = 0L;
@@ -322,6 +324,140 @@ final class M3StringFacts implements java.util.function.LongPredicate {
                 regexAll,
                 regexAny,
                 lineTerminators);
+    }
+
+    /**
+     * The same facts for a text of ASCII units, composed window by window and without a method
+     * call for each unit; {@code null} for an empty text or one with other units.
+     */
+    private static M3StringFacts scanAscii(M3String value) {
+        int length = value.length();
+        char[] window = new char[Math.min(length, SCAN_WINDOW)];
+        M3StringFacts facts = null;
+        for (int base = 0, end; base < length; base = end) {
+            end = scanWindowEnd(base, length);
+            value.getChars(base, end, window, 0);
+            if (!isAscii(window, end - base)) return null;
+            M3StringFacts next = asciiFacts(window, end - base);
+            facts = facts == null ? next : compose(facts, next);
+        }
+        return facts;
+    }
+
+    private static boolean isAscii(char[] units, int count) {
+        int union = 0;
+        for (int index = 0; index < count; index++) union |= units[index];
+        return union <= 0x7f;
+    }
+
+    private static M3StringFacts asciiFacts(char[] units, int count) {
+        long[] signals = LATIN1_UNIT_SIGNAL;
+        int[] classes = ASCII_REGEX_CLASSES;
+        long signal = 0L;
+        int all = REGEX_CLASSES;
+        int any = 0;
+        int nuls = 0;
+        for (int index = 0; index < count; index++) {
+            char unit = units[index];
+            signal |= signals[unit];
+            all &= classes[unit];
+            any |= classes[unit];
+            if (unit == 0) nuls++;
+        }
+        int upperHash = asciiHash(units, count, 'a');
+        int lowerHash = asciiHash(units, count, 'A');
+        int trimEnd = asciiEnd(units, count, true);
+        int stripEnd = asciiEnd(units, count, false);
+        return new M3StringFacts(
+                count,
+                count,
+                count + nuls,
+                count,
+                0,
+                asciiHash(units, count, 0x80),
+                pow31(count),
+                units[0],
+                units[count - 1],
+                signal,
+                true,
+                true,
+                upperHash,
+                lowerHash,
+                lowerHash + (asciiUpper(units[0]) - asciiLower(units[0])) * pow31(count - 1),
+                packed(units, 0, Math.min(count, 4)) << 16 * Math.max(4 - count, 0),
+                packed(units, Math.max(count - 4, 0), count),
+                ngramSignals(units, count, 1),
+                ngramSignals(units, count, 2),
+                trimEnd == 0 ? count : asciiStart(units, true),
+                trimEnd,
+                stripEnd == 0 ? count : asciiStart(units, false),
+                stripEnd,
+                all,
+                any,
+                (any & REGEX_VERTICAL) == 0 ? 0 : lineTerminators(units, count));
+    }
+
+    /** The 31-polynomial; the 26 units from {@code letters} on count in the other case. */
+    private static int asciiHash(char[] units, int count, int letters) {
+        int hash = 0;
+        for (int index = 0; index < count; index++) {
+            int unit = units[index];
+            if (unit >= letters && unit < letters + 26) unit ^= 0x20;
+            hash = 31 * hash + unit;
+        }
+        return hash;
+    }
+
+    /** {@link #addBigramSignal} (one round of mixing) or {@link #addTrigramSignal} (two). */
+    private static long ngramSignals(char[] units, int count, int rounds) {
+        long signal = 0L;
+        long mask = (1L << 16 * (rounds + 1)) - 1;
+        long packed = packed(units, 0, Math.min(count, rounds));
+        for (int index = rounds; index < count; index++) {
+            packed = (packed << 16 | units[index]) & mask;
+            long mixed = packed;
+            for (int round = 0; round < rounds; round++) {
+                mixed = (mixed ^ mixed >>> 30) * 0xbf58476d1ce4e5b9L;
+                mixed = (mixed ^ mixed >>> 27) * 0x94d049bb133111ebL;
+                mixed ^= mixed >>> 31;
+            }
+            signal |= 1L << mixed | 1L << (mixed >>> 32);
+        }
+        return signal;
+    }
+
+    /** Up to four units, the last one in the lowest bits. */
+    private static long packed(char[] units, int from, int to) {
+        long packed = 0L;
+        for (int index = from; index < to; index++) packed = packed << 16 | units[index];
+        return packed;
+    }
+
+    /** The end without trailing blanks of {@code trim()} or of {@code strip()}. */
+    private static int asciiEnd(char[] units, int count, boolean trim) {
+        int end = count;
+        while (end > 0 && asciiBlank(units[end - 1], trim)) end--;
+        return end;
+    }
+
+    /** The start without leading blanks; the caller knows that another unit follows. */
+    private static int asciiStart(char[] units, boolean trim) {
+        int start = 0;
+        while (asciiBlank(units[start], trim)) start++;
+        return start;
+    }
+
+    private static boolean asciiBlank(char unit, boolean trim) {
+        return unit <= ' ' && (trim || Character.isWhitespace(unit));
+    }
+
+    private static int lineTerminators(char[] units, int count) {
+        int terminators = 0;
+        for (int index = 0; index < count; index++) {
+            if (units[index] > '\r') continue;
+            terminators += lineTerminatorStep(index == 0 ? 0 : units[index - 1], units[index]);
+        }
+        return terminators;
     }
 
     /**
