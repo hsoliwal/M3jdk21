@@ -6,16 +6,21 @@
 /*
  * @test
  * @summary A SHA-256 text is accepted as a valid hash, so that comparing two hashes tells a
- *          changed text from an unchanged one; the quick hash is FNV-1a in 16 hex digits
+ *          changed text from an unchanged one; the quick hash is FNV-1a in 16 hex digits; text
+ *          with an unpaired surrogate has its own hashes
  * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.annotation
+ *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
  * @run main HashOpsTest
  */
 
+import java.util.HashSet;
+import java.util.Set;
 import jdk.internal.m3.paradigm.annotation.HashOps;
 import jdk.internal.m3.paradigm.annotation.HashOps.CompareResult;
+import jdk.internal.m3.paradigm.context.SemanticHash;
 
 public class HashOpsTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         String first = HashOps.sha256("first");
         String second = HashOps.sha256("second");
 
@@ -45,6 +50,22 @@ public class HashOpsTest {
             String hash = HashOps.fnv1aHash("key" + i);
             check(hash.length() == "xxhash64:".length() + 16, hash);
         }
+
+        Set<String> seen = new HashSet<>();
+        for (String text : new String[] {"?", "\ud800", "\udc00", "a?", "a\ud800", "ÿ", "é", "😀"}) {
+            check(seen.add(HashOps.sha256(text)), "own SHA-256");
+            check(seen.add(HashOps.fnv1aHash(text)), "own quick hash");
+            check(seen.add(SemanticHash.sha256("domain", text)), "own field hash");
+            check(seen.add(SemanticHash.sha256(text, "field")), "own domain hash");
+        }
+        // Well-formed text: the SHA-256 of its UTF-8, with the length before each field.
+        check(HashOps.sha256("é 😀").equals("sha256:" + hex("é 😀")), "UTF-8");
+        check(SemanticHash.sha256("é", "😀").equals(hex("\0\0\0\2é\0\0\0\4😀")), "fields");
+    }
+
+    private static String hex(String text) throws java.security.NoSuchAlgorithmException {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private static String fnv(String text) {

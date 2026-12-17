@@ -230,7 +230,7 @@ public final class ImmutablePools {
      * UTF-8, or byte 0xff and UTF-16 for text with an unpaired surrogate, which UTF-8 would
      * replace by a question mark. No UTF-8 text starts with 0xff.
      */
-    private static byte[] textBytes(String text) {
+    static byte[] textBytes(String text) {
         if (text.codePoints().noneMatch(c -> c >= Character.MIN_SURROGATE
                 && c <= Character.MAX_SURROGATE)) {
             return text.getBytes(StandardCharsets.UTF_8);
