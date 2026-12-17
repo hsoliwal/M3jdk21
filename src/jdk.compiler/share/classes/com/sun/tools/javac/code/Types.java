@@ -996,8 +996,13 @@ public class Types {
        public boolean test(Symbol sym) {
            return sym.kind == MTH &&
                    (sym.flags() & (ABSTRACT | DEFAULT)) == ABSTRACT &&
-                   !overridesObjectMethod(origin, sym) &&
+                   (!overridesObjectMethod(origin, sym) || isAddedToObject(sym.name)) &&
                    (interfaceCandidates(origin.type, (MethodSymbol)sym).head.flags() & DEFAULT) == 0;
+       }
+
+       /** An interface with such an abstract method is a functional interface in Java 21. */
+       private boolean isAddedToObject(Name name) {
+           return name.contentEquals("toAdapter") || name.contentEquals("toAdpater");
        }
     }
 

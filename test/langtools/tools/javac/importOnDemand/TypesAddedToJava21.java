@@ -24,7 +24,8 @@
 /*
  * @test
  * @summary A type, static method or static field that this JDK adds to a package or class of
- *          Java 21 does not change a name that Java 21 finds through another import on demand
+ *          Java 21 does not change a name that Java 21 finds through another import on demand,
+ *          and an added instance method does not clash with a method of Java 21 code
  * @modules jdk.compiler java.desktop
  * @run main/othervm -Xmx1g TypesAddedToJava21
  */
@@ -37,14 +38,18 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.ModuleElement;
@@ -111,7 +116,42 @@ public class TypesAddedToJava21 {
             javax.xml.crypto.dsig.SignatureMethod ED25519 ED448
             """);
 
-    /** A static method or field; the parameters of a field are null. */
+    private static final Set<String> INSTANCE_METHODS_NEW_IN_JDK_21 = names("""
+            com.sun.management.ThreadMXBean getTotalThreadAllocatedBytes
+            com.sun.source.doctree.DocTreeVisitor visitEscape
+            com.sun.source.tree.CaseTree getGuard
+            com.sun.source.tree.TreeVisitor visitAnyPattern visitStringTemplate
+            com.sun.source.util.DocTreeFactory newEscapeTree
+            com.sun.source.util.DocTreeScanner visitEscape
+            com.sun.source.util.SimpleDocTreeVisitor visitEscape
+            com.sun.source.util.SimpleTreeVisitor visitAnyPattern visitStringTemplate
+            com.sun.source.util.TreeScanner visitAnyPattern visitStringTemplate
+            java.lang.foreign.SymbolLookup or
+            java.net.http.HttpClient awaitTermination close isTerminated shutdown shutdownNow
+            java.util.ArrayList addFirst addLast getFirst getLast removeFirst removeLast
+            java.util.Deque reversed
+            java.util.LinkedHashMap putFirst putLast reversed sequencedEntrySet sequencedKeySet
+            java.util.LinkedHashMap sequencedValues
+            java.util.LinkedHashSet addFirst addLast getFirst getLast removeFirst removeLast
+            java.util.LinkedHashSet reversed
+            java.util.LinkedList reversed
+            java.util.List addFirst addLast getFirst getLast removeFirst removeLast reversed
+            java.util.NavigableMap reversed
+            java.util.NavigableSet removeFirst removeLast reversed
+            java.util.SortedMap putFirst putLast reversed
+            java.util.SortedSet addFirst addLast getFirst getLast removeFirst removeLast reversed
+            java.util.TreeMap putFirst putLast
+            java.util.TreeSet addFirst addLast
+            java.util.concurrent.ConcurrentSkipListMap putFirst putLast
+            java.util.concurrent.ConcurrentSkipListSet addFirst addLast
+            java.util.concurrent.CopyOnWriteArrayList addFirst addLast getFirst getLast removeFirst
+            java.util.concurrent.CopyOnWriteArrayList removeLast reversed
+            javax.lang.model.element.TypeElement isUnnamed
+            javax.lang.model.element.VariableElement isUnnamed
+            jdk.jshell.spi.ExecutionEnv console
+            """);
+
+    /** A method or static field; the parameters of a field are null. */
     private record Member(String owner, String name, List<String> parameters) {
         String qualifiedName() {
             return owner + '.' + name;
@@ -120,7 +160,8 @@ public class TypesAddedToJava21 {
         /** An expression that uses the member by its simple name. */
         String use() {
             return parameters == null ? name : parameters.stream()
-                    .map(type -> type.equals("boolean") ? "false" : "(" + type + ") null")
+                    .map(type -> type.equals("boolean") ? "false"
+                            : "(" + type + (type.matches("[a-z]+") ? ") 0" : ") null"))
                     .collect(Collectors.joining(", ", name + "(", ")"));
         }
 
@@ -128,19 +169,25 @@ public class TypesAddedToJava21 {
         String declaration(String className, boolean sameParameters) {
             String rest = " = 1;";
             if (parameters != null) {
-                rest = "(" + (!sameParameters ? "Object... p"
-                        : IntStream.range(0, parameters.size())
-                                .mapToObj(i -> parameters.get(i) + " p" + i)
-                                .collect(Collectors.joining(", "))) + ") { return 1; }";
+                rest = "(" + (!sameParameters ? "Object... p" : declaredParameters())
+                        + ") { return 1; }";
             }
             return "public class " + className + " { public static Integer " + name + rest + " }";
         }
+
+        String declaredParameters() {
+            return IntStream.range(0, parameters.size())
+                    .mapToObj(i -> parameters.get(i) + " p" + i)
+                    .collect(Collectors.joining(", "));
+        }
     }
 
-    /** The names of packages and types, and the static members of the types. */
-    private record Api(Set<String> types, Set<Member> members) {
+    /** The names of packages and types, the static members of the types, and the instance methods
+     *  that a class can inherit, each with the start of a class that inherits it.
+     */
+    private record Api(Set<String> types, Set<Member> members, Map<Member, String> inherited) {
         Api() {
-            this(new TreeSet<>(), new HashSet<>());
+            this(new TreeSet<>(), new HashSet<>(), new HashMap<>());
         }
     }
 
@@ -153,7 +200,7 @@ public class TypesAddedToJava21 {
         added.types().removeAll(NEW_IN_JDK_21);
         added.members().removeAll(release20.members());
         added.members().removeIf(m -> MEMBERS_NEW_IN_JDK_21.contains(m.qualifiedName()));
-        System.out.println(added);
+        System.out.println(added.types() + " " + added.members());
         for (String name : List.of("java.util.concurrent.ProgressMonitor", "java.util.Strings",
                 "java.util.stream.Gatherer", "java.lang.String$XmlVersion")) {
             check(added.types().contains(name), name + " not found");
@@ -174,6 +221,16 @@ public class TypesAddedToJava21 {
         realProgramsCompile();
         compiledMembersRun();
         otherClashesRemain();
+
+        Set<String> known = release20.inherited().keySet().stream().map(Member::qualifiedName)
+                .collect(Collectors.toSet());
+        added.inherited().keySet().removeIf(m -> known.contains(m.qualifiedName())
+                || INSTANCE_METHODS_NEW_IN_JDK_21.contains(m.qualifiedName()));
+        System.out.println(added.inherited().keySet());
+        inheritedMethodsGiveWay(added.inherited());
+        methodsOfJava21CodeRun();
+        addedMethodsAreUsable();
+        sameDescriptorInInterfaceFails();
     }
 
     /** The library type is found beside each added type, which is still found elsewhere. */
@@ -241,7 +298,177 @@ public class TypesAddedToJava21 {
                     """.formatted(owner, i, member.use())));
         }
         List<String> errors = compile(units);
-        check(errors.isEmpty(), "Add a new member to Resolve.isMemberAddedToJava21: " + errors);
+        check(errors.isEmpty(), "Add a new member to Resolve.addedMembers: " + errors);
+    }
+
+    /** A method of an enclosing or of the same class is found, not the added method. */
+    private static void inheritedMethodsGiveWay(Map<Member, String> added) throws IOException {
+        Set<String> names = added.keySet().stream().map(Member::qualifiedName)
+                .collect(Collectors.toSet());
+        for (String name : List.of("java.lang.Object.toAdapter",
+                "java.lang.Runnable.progressMonitor", "java.util.ArrayList.copyRangeToArray")) {
+            check(names.contains(name), name + " not found");
+        }
+        List<JavaFileObject> units = new ArrayList<>();
+        int i = 0;
+        for (Member member : added.keySet()) {
+            i++;
+            units.add(source("Outer" + i, """
+                    class Outer%d {
+                        static Integer %s(Object... p) { return 1; }
+                        %s
+                        Integer field = %s; }
+                    }
+                    """.formatted(i, member.name(), added.get(member), member.use())));
+            for (String modifier : List.of("private ", "", "static ")) {
+                String type = "Same" + ++i;
+                units.add(source(type, """
+                        class %s {
+                            %s
+                            %sInteger %s(%s) throws Exception { return 1; }
+                            Integer use() throws Exception { return %s; } }
+                        }
+                        """.formatted(type, added.get(member), modifier, member.name(),
+                                member.declaredParameters(), member.use())));
+            }
+        }
+        List<String> errors = compile(units);
+        check(errors.isEmpty(), "Add a new method to Resolve.addedMembers: " + errors);
+    }
+
+    /** Programs that a compiler for Java 21 accepts; each prints only what its own method gives. */
+    private static void methodsOfJava21CodeRun() throws Exception {
+        List<JavaFileObject> units = List.of(source("library.Adapters", """
+                package library;
+                public class Adapters {
+                    public static String toAdapter(Object type) { return "library"; }
+                }
+                """), source("Main", """
+                import static library.Adapters.toAdapter;
+                import java.io.IOException;
+                import java.security.spec.NamedParameterSpec;
+                import java.util.ArrayList;
+                import java.util.List;
+                import java.util.function.Consumer;
+                import java.util.function.Function;
+                public class Main {
+                    public static final List<Object> RESULTS = new ArrayList<>();
+                    static final int ML_KEM_512 = 512;
+                    static String progressMonitor() { return "outer"; }
+                    interface Monitored { default String progressMonitor() { return "default"; } }
+                    interface Progress { String progressMonitor(); }
+                    @FunctionalInterface interface Adapter { <T> T toAdapter(Class<T> type); }
+                    @FunctionalInterface interface Wild { Object toAdapter(Class<?> type); }
+                    interface Named { default String toAdapter(Class<?> type) { return "named"; } }
+                    static class Base { public String progressMonitor() { return "base"; } }
+                    static class Nested implements Runnable {
+                        public void run() { Object o = progressMonitor(); RESULTS.add(o); }
+                    }
+                    static class Own implements Runnable {
+                        public void run() { RESULTS.add(progressMonitor()); }
+                        private Object progressMonitor() { return "own"; }
+                    }
+                    static class Thrower implements Runnable {
+                        public void run() {
+                            try { RESULTS.add(progressMonitor()); } catch (IOException e) { }
+                        }
+                        public Object progressMonitor() throws IOException { return "thrower"; }
+                    }
+                    static class Both implements Runnable, Monitored {
+                        public void run() { RESULTS.add(progressMonitor()); }
+                    }
+                    static class Inherited extends Base implements Runnable, Progress {
+                        public void run() { RESULTS.add(progressMonitor()); }
+                    }
+                    static class Wide {
+                        Object toAdapter(Object type) { return "wide"; }
+                        Object toAdpater(Object type) { return "wider"; }
+                    }
+                    static class Same {
+                        private <T> T toAdapter(Class<T> type) { return type.cast("same"); }
+                    }
+                    static class Static {
+                        static String toAdapter(Class<?> type) { return "static"; }
+                    }
+                    static class Default implements Named { }
+                    static class Spec extends NamedParameterSpec {
+                        Spec() { super(""); }
+                        static Object size() { return ML_KEM_512; }
+                    }
+                    static class Imported { static Object adapt() { return toAdapter("x"); } }
+                    static <T> T cast(Class<T> type) { return type.cast("cast"); }
+                    static Object apply(Function<Object, Object> f) { return f.apply("x"); }
+                    static Object apply(Consumer<Object> c) { return "wrong"; }
+                    static {
+                        new Runnable() {
+                            public void run() { Object o = progressMonitor(); RESULTS.add(o); }
+                        }.run();
+                        List.of(new Nested(), new Own(), new Thrower(), new Both(),
+                                new Inherited()).forEach(Runnable::run);
+                        RESULTS.add(new Wide().toAdapter(String.class));
+                        RESULTS.add(apply(new Wide()::toAdpater));
+                        RESULTS.add(new Same().toAdapter(String.class));
+                        RESULTS.add(Static.toAdapter(String.class));
+                        RESULTS.add(new Default().toAdapter(String.class));
+                        RESULTS.add(Imported.adapt());
+                        RESULTS.add(Spec.size());
+                        Adapter adapter = Main::cast;
+                        Wild wild = type -> "wild";
+                        RESULTS.add(adapter.toAdapter(String.class));
+                        RESULTS.add(wild.toAdapter(String.class));
+                    }
+                }
+                """));
+        Object results = run(units, "RESULTS");
+        check(results.toString().equals("[outer, outer, own, thrower, default, base, wide, wider, "
+                + "same, static, named, library, 512, cast, wild]"), results.toString());
+    }
+
+    /** Code for this JDK can call and override the added methods. */
+    private static void addedMethodsAreUsable() throws Exception {
+        Object results = run(List.of(source("Main", """
+                import java.util.ArrayList;
+                import java.util.List;
+                import java.util.concurrent.ProgressMonitor;
+                import java.util.concurrent.ProgressMonitors;
+                import java.util.function.Supplier;
+                public class Main {
+                    public static final List<Object> RESULTS = new ArrayList<>();
+                    static class Task implements Runnable {
+                        final ProgressMonitor monitor = ProgressMonitors.current();
+                        public void run() { }
+                        @Override public ProgressMonitor progressMonitor() { return monitor; }
+                        @Override public <T> T toAdapter(Class<T> type) { return type.cast("t"); }
+                    }
+                    static {
+                        Task task = new Task();
+                        Runnable runnable = task;
+                        Supplier<ProgressMonitor> monitor = runnable::progressMonitor;
+                        RESULTS.add(monitor.get() == task.monitor);
+                        RESULTS.add(((Runnable) () -> { }).progressMonitor() != null);
+                        RESULTS.add(task.toAdpater(String.class));
+                        RESULTS.add("text".toAdapter(CharSequence.class));
+                    }
+                }
+                """)), "RESULTS");
+        check(results.toString().equals("[true, true, t, text]"), results.toString());
+        List<String> errors = compile(List.of(source("Wrong", """
+                class Wrong implements Runnable {
+                    public void run() { }
+                    @Override public String progressMonitor() { return ""; }
+                }
+                """)));
+        check(errors.size() == 2 && errors.get(0)
+                .startsWith("compiler.err.override.incompatible.ret"), errors.toString());
+    }
+
+    /** The JVM would call the method of Object, so this remains an error. */
+    private static void sameDescriptorInInterfaceFails() throws IOException {
+        for (String method : List.of("<T> T toAdapter(Class<T> type)",
+                "Object toAdapter(Class<?> type)")) {
+            check(compile(List.of(source("Adapter", "interface Adapter { default " + method
+                    + " { return null; } }"))).size() == 1, method);
+        }
     }
 
     private static void realProgramsCompile() throws IOException {
@@ -273,8 +500,7 @@ public class TypesAddedToJava21 {
     }
 
     private static void compiledMembersRun() throws Exception {
-        Path classes = Files.createDirectories(Path.of("classes"));
-        check(compile(List.of(source("library.Util", """
+        Object text = run(List.of(source("library.Util", """
                 package library;
                 public class Util {
                     public static final String ML_KEM_512 = " library ";
@@ -291,11 +517,17 @@ public class TypesAddedToJava21 {
                     public static final String TEXT = stripToNull(" a ") + ML_KEM_512
                             + firstNonBlank("", "b") + trimToNull(" c ") + ML_DSA_44.getName();
                 }
-                """)), "-d", classes.toString()).isEmpty(), "Main");
+                """)), "TEXT");
+        // the added methods are used where the library has none for the arguments
+        check(text.equals("library1 library bcML-DSA-44"), text.toString());
+    }
+
+    /** Compiles the sources and returns the value of a field of the class Main. */
+    private static Object run(List<JavaFileObject> units, String field) throws Exception {
+        Path classes = Files.createDirectories(Path.of("classes" + field));
+        check(compile(units, "-d", classes.toString()).isEmpty(), "Main");
         try (var loader = new URLClassLoader(new URL[] {classes.toUri().toURL()})) {
-            Object text = loader.loadClass("Main").getField("TEXT").get(null);
-            // the added methods are used where the library has none for the arguments
-            check(text.equals("library1 library bcML-DSA-44"), text.toString());
+            return loader.loadClass("Main").getField(field).get(null);
         }
     }
 
@@ -397,14 +629,50 @@ public class TypesAddedToJava21 {
                 addType(found, known, elements, types, nested);
             } else if (isPublicOrProtected(member)
                     && member.getModifiers().contains(Modifier.STATIC)) {
-                List<String> parameters = member instanceof ExecutableElement method
-                        ? method.getParameters().stream()
-                                .map(p -> types.erasure(p.asType()).toString()).toList()
-                        : null;
-                found.members().add(
-                        new Member(name, member.getSimpleName().toString(), parameters));
+                found.members().add(member(name, member, types));
             }
         }
+        String subclass = subclass(type, types);
+        if (subclass != null) {
+            // an override is not an addition, so release 20 counts with all it inherits
+            for (Element member : known == null ? elements.getAllMembers(type)
+                    : type.getEnclosedElements()) {
+                if (member.getKind() == ElementKind.METHOD && isPublicOrProtected(member)
+                        && !member.getModifiers().contains(Modifier.STATIC)) {
+                    found.inherited().put(member(name, member, types), subclass);
+                }
+            }
+        }
+    }
+
+    private static Member member(String owner, Element member, Types types) {
+        return new Member(owner, member.getSimpleName().toString(),
+                member instanceof ExecutableElement method ? parameters(method, types) : null);
+    }
+
+    private static List<String> parameters(ExecutableElement method, Types types) {
+        return method.getParameters().stream()
+                .map(p -> types.erasure(p.asType()).toString()).toList();
+    }
+
+    /** Returns the start of an abstract class that extends or implements the type, or null. */
+    private static String subclass(TypeElement type, Types types) {
+        if (type.getModifiers().contains(Modifier.FINAL)
+                || type.getModifiers().contains(Modifier.SEALED)) {
+            return null;
+        }
+        String start = "static abstract class Inner "
+                + (type.getKind().isInterface() ? "implements " : "extends ")
+                + type.getQualifiedName() + " { ";
+        if (type.getKind().isInterface()) {
+            return start;
+        }
+        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
+                .filter(TypesAddedToJava21::isPublicOrProtected)
+                .map(c -> new Member("", "super", parameters(c, types)).use())
+                .min(Comparator.comparing(String::length).thenComparing(String::toString))
+                .map(use -> start + "Inner() throws Throwable { " + use + "; } ")
+                .orElse(null);
     }
 
     private static boolean isPublicOrProtected(Element element) {

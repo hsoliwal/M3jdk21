@@ -1805,6 +1805,11 @@ public class Check {
             return;
         }
 
+        // A method of Java 21 need not override a method that this JDK adds.
+        if (isBesideAddedMethod(m, other)) {
+            return;
+        }
+
         // Error if static method overrides instance method (JLS 8.4.8.2).
         if ((m.flags() & STATIC) != 0 &&
                    (other.flags() & STATIC) == 0) {
@@ -1995,6 +2000,7 @@ public class Check {
                         if (s2 == s1 ||
                             s2.kind != MTH ||
                             (s2.flags() & (STATIC|SYNTHETIC|BRIDGE)) != 0 ||
+                            isBesideAddedMethod(s1, s2) ||
                             s2.type.getParameterTypes().length() != s1ArgsLength ||
                             !s2.isInheritedIn(site.tsym, types) ||
                             ((MethodSymbol)s2).implementation(site.tsym,
@@ -2087,7 +2093,8 @@ public class Check {
             for (Symbol s2 : t2.tsym.members().getSymbolsByName(s1.name)) {
                 if (s1 == s2) continue;
                 if (s2.kind != MTH || !s2.isInheritedIn(site.tsym, types) ||
-                        (s2.flags() & SYNTHETIC) != 0) continue;
+                        (s2.flags() & SYNTHETIC) != 0 ||
+                        isBesideAddedMethod(s1, s2) || isBesideAddedMethod(s2, s1)) continue;
                 if (st1 == null) st1 = types.memberType(t1, s1);
                 Type st2 = types.memberType(t2, s2);
                 if (types.overrideEquivalent(st1, st2)) {
@@ -2142,6 +2149,19 @@ public class Check {
             }
         }
         return false;
+    }
+
+    /** Can a method of Java 21 code have the name and the parameters of a method that this JDK
+     *  adds to a class or interface of Java 21, without overriding it? The exception is a default
+     *  method with the descriptor of a method of Object, because the JVM never selects it.
+     *  @param m            The method.
+     *  @param added        The other method.
+     */
+    private boolean isBesideAddedMethod(Symbol m, Symbol added) {
+        return rs.isMemberAddedToJava21(added) && !rs.isMemberAddedToJava21(m) &&
+                m.attribute(syms.overrideType.tsym) == null &&
+                ((m.flags() & DEFAULT) == 0 || added.owner != syms.objectType.tsym ||
+                 !types.isSameType(m.erasure(types), added.erasure(types)));
     }
 
     /** Check that a given method conforms with any method it overrides.
@@ -2608,7 +2628,7 @@ public class Check {
 
             //...check each method m2 that is a member of 'site'
             for (Symbol m2 : symbolsByName) {
-                if (m2 == m1) continue;
+                if (m2 == m1 || isBesideAddedMethod(sym, m2)) continue;
                 //if (i) the signature of 'sym' is not a subsignature of m1 (seen as
                 //a member of 'site') and (ii) m1 has the same erasure as m2, issue an error
                 if (!types.isSubSignature(sym.type, types.memberType(site, m2)) &&
@@ -2650,7 +2670,8 @@ public class Check {
         for (Symbol s : types.membersClosure(site, true).getSymbolsByName(sym.name, cf)) {
             //if (i) the signature of 'sym' is not a subsignature of m1 (seen as
             //a member of 'site') and (ii) 'sym' has the same erasure as m1, issue an error
-            if (!types.isSubSignature(sym.type, types.memberType(site, s))) {
+            if (!types.isSubSignature(sym.type, types.memberType(site, s)) &&
+                    !isBesideAddedMethod(sym, s)) {
                 if (types.hasSameArgs(s.erasure(types), sym.erasure(types))) {
                     log.error(pos,
                               Errors.NameClashSameErasureNoHide(sym, sym.location(), s, s.location()));
@@ -2689,6 +2710,10 @@ public class Check {
         for (Symbol m : types.membersClosure(site, false).getSymbols(dcf)) {
             Assert.check(m.kind == MTH);
             List<MethodSymbol> prov = types.interfaceCandidates(site, (MethodSymbol)m);
+            for (MethodSymbol added : prov) {
+                if (prov.stream().anyMatch(s -> isBesideAddedMethod(s, added)))
+                    prov = List.filter(prov, added);
+            }
             if (prov.size() > 1) {
                 ListBuffer<Symbol> abstracts = new ListBuffer<>();
                 ListBuffer<Symbol> defaults = new ListBuffer<>();
