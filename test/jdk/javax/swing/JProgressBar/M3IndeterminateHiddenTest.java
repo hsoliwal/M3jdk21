@@ -8,7 +8,8 @@
  * @key headful
  * @summary An indeterminate JProgressBar paints no animation frame while it
  *          cannot be seen (an ancestor hidden, or its frame iconified) and
- *          animates again when it is shown (every-widget H).
+ *          animates again when it is shown (every-widget H). A bar that is
+ *          removed from an iconified frame leaves no listener on the frame.
  * @run main M3IndeterminateHiddenTest
  */
 
@@ -67,6 +68,19 @@ public class M3IndeterminateHiddenTest {
                     SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
                     Thread.sleep(500);
                     check(frames.get() > 0, "the bar animates again after deiconify");
+                    SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.ICONIFIED));
+                    Thread.sleep(500);
+                    SwingUtilities.invokeAndWait(() -> panel.remove(bar));
+                    int listeners = frame.getWindowStateListeners().length;
+                    check(listeners == 0, "listeners left by the removed bar: " + listeners);
+                    frames.set(0);
+                    SwingUtilities.invokeAndWait(() -> {
+                        frame.setExtendedState(Frame.NORMAL);
+                        panel.add(bar);
+                        panel.revalidate();
+                    });
+                    Thread.sleep(500);
+                    check(frames.get() > 0, "the bar animates when it is added again");
                     System.out.println("iconify: checked");
                 } else {
                     System.out.println("iconify: the frame did not iconify, not checked");

@@ -25,10 +25,12 @@
 
 package javax.swing.plaf.basic;
 
+import sun.awt.AWTAccessor;
 import sun.swing.SwingUtilities2;
 import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.event.*;
+import java.awt.peer.FramePeer;
 import javax.swing.*;
 import javax.swing.event.*;
 import javax.swing.plaf.*;
@@ -1244,9 +1246,19 @@ public class BasicProgressBarUI extends ProgressBarUI {
         return isIconified(SwingUtilities.getWindowAncestor(progressBar));
     }
 
-    private static boolean isIconified(Window window) {
+    private static boolean hasIconifiedState(Window window) {
         return window instanceof Frame frame
                 && (frame.getExtendedState() & Frame.ICONIFIED) != 0;
+    }
+
+    /*
+     * A frame keeps the state it was given when no window manager acts on it.
+     * No event reports the end of such a state, so only the peer is trusted.
+     */
+    private static boolean isIconified(Window window) {
+        return hasIconifiedState(window)
+                && AWTAccessor.getComponentAccessor().getPeer(window) instanceof FramePeer peer
+                && (peer.getState() & Frame.ICONIFIED) != 0;
     }
 
     private void unparkAnimation() {
@@ -1351,7 +1363,9 @@ public class BasicProgressBarUI extends ProgressBarUI {
                 lastCall = time;
             }
 
-            incrementAnimationIndex(); //paint next frame
+            if (!hasIconifiedState(SwingUtilities.getWindowAncestor(progressBar))) {
+                incrementAnimationIndex(); //paint next frame
+            }
         }
     }
 
@@ -1421,6 +1435,7 @@ public class BasicProgressBarUI extends ProgressBarUI {
                         startAnimationTimer();
                     } else {
                         stopAnimationTimer();
+                        unparkAnimation();
                     }
                 }
             }
