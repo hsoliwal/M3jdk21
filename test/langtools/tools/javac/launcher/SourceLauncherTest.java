@@ -692,14 +692,18 @@ public class SourceLauncherTest extends TestRunner {
                     }
 
                     public static void main(String[] args) {
-                        // Warmup to trigger C2 compilation
+                        // Warm up until C2 has compiled the method; the
+                        // compiler threads may be busy with javac for a while
                         TestLauncher t = new TestLauncher();
-                        for (int i = 0; i < 10_000; ++i) {
+                        long end = System.nanoTime() + 60_000_000_000L;
+                        int frames = 1;
+                        for (int i = 0; i < 10_000 || frames > 0 && System.nanoTime() < end; ++i) {
                             testCheckcast(t);
                             try {
                                 testCheckcast(42);
                             } catch (Exception e) {
                                 // Expected
+                                frames = e.getStackTrace().length;
                             }
                         }
                         // This will throw a ClassCastException without
