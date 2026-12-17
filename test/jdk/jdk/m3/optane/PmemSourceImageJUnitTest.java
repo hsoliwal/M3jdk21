@@ -20,6 +20,7 @@ import jdk.m3.optane.PmemBackend;
 import jdk.m3.optane.PmemSourceImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -112,14 +113,29 @@ public final class PmemSourceImageJUnitTest {
         assertThrows(IllegalStateException.class, () -> file.indexOf(0, new byte[0]));
     }
 
+    /** False if this user of Windows may not create symbolic links, which is the default. */
+    private static boolean linked(Path link, Path target) throws IOException {
+        try {
+            Files.createSymbolicLink(link, target);
+            return true;
+        } catch (FileSystemException refused) {
+            if (System.getProperty("os.name").startsWith("Windows")) {
+                return false;
+            }
+            throw refused;
+        }
+    }
+
     @Test void refusesUnsafePathsDuplicatesSymlinksAndExistingDestination() throws Exception {
         Path repo = repository(); Files.writeString(repo.resolve("a"), "abc");
         for (String path : List.of("../a", "/a", "a\\b", "./a", "a/../a", "", "a//b")) {
             assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of(path), temp.resolve("bad"), LIMITS), path);
         }
         assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of("a", "a"), temp.resolve("dup"), LIMITS));
-        Files.createSymbolicLink(repo.resolve("link"), repo.resolve("a"));
-        assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("link"), temp.resolve("symlink"), LIMITS));
+        if (linked(repo.resolve("link"), repo.resolve("a"))) {
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of("link"), temp.resolve("symlink"), LIMITS));
+        }
         Path existing = Files.createDirectory(temp.resolve("existing"));
         assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("a"), existing, LIMITS));
         Path partial = Files.createDirectory(temp.resolve("partial")); Files.write(partial.resolve("source.bin"), new byte[]{0});
@@ -175,8 +191,10 @@ public final class PmemSourceImageJUnitTest {
         assertThrows(IllegalArgumentException.class, () -> new PmemSourceImage.Limits(1, 0, 16 * 1024 * 1024 + 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new PmemSourceImage.Limits(1, 0, 0, 16 * 1024 * 1024 + 1));
         assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of("x".repeat(4097)), temp.resolve("long"), LIMITS));
-        Files.createSymbolicLink(repo.resolve("linked-dir"), repo.resolve("src"));
-        assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("linked-dir/雪/file.java"), temp.resolve("linked"), LIMITS));
+        if (linked(repo.resolve("linked-dir"), repo.resolve("src"))) {
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of("linked-dir/雪/file.java"), temp.resolve("linked"), LIMITS));
+        }
     }
 
     @Test void rejectsForgedChecksummedGeometryAndMalformedUtf8() throws Exception {

@@ -4,6 +4,7 @@
 /*
  * @test
  * @summary Parts of a source are read into the given range only
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
  *          JDK module can use it
  * @library /lib/testlibrary/bootlib

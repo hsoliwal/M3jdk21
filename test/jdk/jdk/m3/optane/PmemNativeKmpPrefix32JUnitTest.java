@@ -4,6 +4,7 @@
 /*
  * @test
  * @summary The search with a prefix table finds the last possible offset
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
  *          JDK module can use it
  * @library /lib/testlibrary/bootlib
