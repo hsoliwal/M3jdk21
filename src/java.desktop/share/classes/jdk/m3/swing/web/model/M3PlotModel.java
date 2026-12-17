@@ -224,9 +224,15 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 		}
 	}
 
+    /** A code and a tree map fill the view. */
+    @Override
+    boolean follows() {
+        return mode != QR && mode != TREEMAP;
+    }
+
 	@Override
 	protected void onWheel(int delta) {
-        if (mode != QR && mode != TREEMAP) { // both fill the view
+        if (follows()) {
             scrollTo(scroll + (long) delta * itemExtent);
         }
 	}

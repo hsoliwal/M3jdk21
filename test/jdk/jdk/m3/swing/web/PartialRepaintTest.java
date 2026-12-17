@@ -7,8 +7,9 @@
  * @test
  * @summary A web widget that repaints in parts shows what a first paint of the same state shows,
  *          also after several scrolls, from right to left, while it was hidden, with a new font and
- *          on a scaled display, where it uses every device pixel; a board shows its last card, and
- *          an unused wheel turn reaches the scroll pane
+ *          on a scaled display, where it uses every device pixel, and if the application scrolls a
+ *          widget that has nothing to scroll; a board shows its last card, and an unused wheel turn
+ *          reaches the scroll pane
  * @modules java.desktop/jdk.m3.swing.web
  *          java.desktop/jdk.m3.swing.web.model
  * @run main/othervm -Djava.awt.headless=true PartialRepaintTest
@@ -101,6 +102,7 @@ public class PartialRepaintTest {
             for (boolean rtl : new boolean[] {false, true}) {
                 randomInput(rtl);
                 scrolledPages(rtl);
+                scrolledInPlace(rtl);
                 hoveredStars(rtl);
             }
             linesAfterAnArc();
@@ -240,7 +242,7 @@ public class PartialRepaintTest {
     private static String input(M3WebModel model, M3WebModel twin, Random random) {
         int x = random.nextInt(COLUMNS);
         int y = random.nextInt(LINES);
-        switch (random.nextInt(6)) {
+        switch (random.nextInt(7)) {
             case 0, 1 -> {
                 int turn = random.nextInt(5) - 2;
                 both(model, twin, m -> m.pointer(P_WHEEL, x, turn, 0));
@@ -259,6 +261,11 @@ public class PartialRepaintTest {
             case 4 -> {
                 both(model, twin, m -> m.key(KEY_CHAR, 'a', 0));
                 return "a";
+            }
+            case 5 -> {
+                int to = random.nextInt(150);
+                both(model, twin, m -> m.scrollTo(to));
+                return "scroll to " + to;
             }
             default -> {
                 int kind = new int[] {P_MOVE, P_DOWN, P_UP, P_DRAG, P_EXIT}[random.nextInt(5)];
@@ -279,6 +286,29 @@ public class PartialRepaintTest {
         BufferedImage parts = paint(component);
         sameImage(paint(new Shown(model)), parts, "pages scrolled twice, right to left " + rtl);
         same(rtl ? COLUMNS - 34 + 30 : -30, model.itemRect(0, 0), "place of the first page");
+    }
+
+    /** The items of these stay in place whatever the application asks for. */
+    private static void scrolledInPlace(boolean rtl) {
+        models().forEach((name, sample) -> {
+            M3WebModel model = sample.get();
+            M3WebModel twin = sample.get();
+            both(model, twin, m -> {
+                for (int i = 0; i < 40; i++) {
+                    m.setValue(m.add("added " + i), 1 + i % 5);
+                }
+                m.setRtl(rtl);
+            });
+            Shown component = shown(model);
+            twin.layout(COLUMNS, LINES);
+            paint(component);
+            for (int to : new int[] {3, 20, 4, 60, 0}) {
+                both(model, twin, m -> m.scrollTo(to));
+                BufferedImage parts = paint(component);
+                sameImage(paint(new Shown(twin)), parts, name + " scrolled to " + to);
+            }
+            component.showing(false);
+        });
     }
 
     private static void hoveredStars(boolean rtl) {

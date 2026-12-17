@@ -83,6 +83,10 @@ public class M3ContainerModel extends M3WebModel implements M3ContainerApi {
 	@Override
 	public void dismiss(int item) {
 		setState(item, HIDDEN, true);
+        if (focus == item) { // the keys go on with the next one
+            int next = nextEnabled(item, 1);
+            setFocus(next >= 0 ? next : nextEnabled(item, -1));
+        }
 		relayout(item, D_ACTION);
 	}
 
@@ -101,9 +105,27 @@ public class M3ContainerModel extends M3WebModel implements M3ContainerApi {
 		if ((flags[i] & OPEN) == 0 || detail[i] == null || mode == STAT) {
 			return 0;
 		}
-		int perLine = Math.max(1, (width - 2 * pad()) / Math.max(1, font() * 55 / 100));
-		return ((detail[i].length() + perLine - 1) / perLine) * (font() + 6) + pad();
-	}
+        return lines(detail[i]) * (font() + 6) + pad();
+    }
+
+    private int lines(String s) {
+        int n = 0;
+        for (int at = 0; at < s.length(); at = lineEnd(s, at)) {
+            n++;
+        }
+        return n;
+    }
+
+    /** Where the next line of a detail text begins: behind a space, if the line has one. */
+    private int lineEnd(String s, int from) {
+        int end = from + Math.max(1, (width - 2 * pad()) / Math.max(1, font() * 55 / 100));
+        if (end >= s.length()) {
+            return s.length();
+        }
+        int space = s.lastIndexOf(' ', end);
+        return space > from ? space + 1 : Character.isLowSurrogate(s.charAt(end)) && end > from + 1
+                ? end - 1 : end;
+    }
 
 	@Override
 	protected void doLayout() {
@@ -145,31 +167,50 @@ public class M3ContainerModel extends M3WebModel implements M3ContainerApi {
 	private void alert(M3WebPaint p, int i, int x, int y, int w, int h) {
 		int c = theme.fill(variant == V_DEFAULT ? V_INFO : variant, 0);
 		p.round(x, y, w, h, radius(), M3WebTheme.mix(c, theme.slot(M3WebTheme.SURFACE), 14));
-		p.rect(x, y, 4, h, c);
-		M3WebGlyphs.glyph(p, M3WebGlyphs.I_CLOSE, x + w - rowHeight(), y + pad() / 2, rowHeight() - pad() / 2, theme.slot(M3WebTheme.MUTED));
+        p.rect(rtl ? x + w - 4 : x, y, 4, h, c);
+        int cross = rowHeight() - pad() / 2;
+        M3WebGlyphs.glyph(p, M3WebGlyphs.I_CLOSE,
+                rtl ? x + rowHeight() - cross : x + w - rowHeight(),
+                y + pad() / 2, cross, theme.slot(M3WebTheme.MUTED));
 	}
 
 	private void titled(M3WebPaint p, int i, int x, int y, int w, int h) {
 		int hh = header();
-		p.text(x + pad(), y, w - 2 * pad() - rowHeight(), hh, theme.slot(M3WebTheme.FG), font() | M3WebPaint.BOLD | (rtl ? M3WebPaint.RIGHT : 0), text[i]);
+        p.text(rtl ? x + pad() + rowHeight() : x + pad(), y, w - 2 * pad() - rowHeight(), hh,
+                theme.slot(M3WebTheme.FG),
+                font() | M3WebPaint.BOLD | (rtl ? M3WebPaint.RIGHT : 0), text[i]);
 		if (mode == ACCORDION) {
 			int g = (flags[i] & OPEN) != 0 ? M3WebGlyphs.I_DOWN : rtl ? M3WebGlyphs.I_PREV : M3WebGlyphs.I_NEXT;
-			M3WebGlyphs.glyph(p, g, rtl ? x + pad() / 2 : x + w - rowHeight(), y + (hh - rowHeight()) / 2, rowHeight(), theme.slot(M3WebTheme.MUTED));
+            M3WebGlyphs.glyph(p, g, rtl ? x : x + w - rowHeight(), y + (hh - rowHeight()) / 2,
+                    rowHeight(), theme.slot(M3WebTheme.MUTED));
 			p.line(x, y + hh, x + w, y + hh, theme.slot(M3WebTheme.BORDER));
 		}
 		if (h > hh) {
-			muted(p, detail[i], x + pad(), y + hh, w - 2 * pad(), h - hh, 0);
+            detail(p, detail[i], x + pad(), y + hh, w - 2 * pad(), h - hh);
 		}
 	}
+
+    private void detail(M3WebPaint p, String s, int x, int y, int w, int h) {
+        int n = Math.max(1, lines(s)), step = font() + 6;
+        for (int k = 0, at = 0; k < n; k++) {
+            int end = lineEnd(s, at);
+            muted(p, s.substring(at, end), x, y + k * step, w, h - (n - 1) * step, 0);
+            at = end;
+        }
+    }
 
 	private void stat(M3WebPaint p, int i, int x, int y, int w) {
 		int r = rowHeight();
 		muted(p, text[i], x + pad(), y + pad() / 2, w - 2 * pad(), r, 0);
-		p.text(x + pad(), y + r, w - 2 * pad(), r, theme.slot(M3WebTheme.FG), Math.min(255, font() * 2) | M3WebPaint.BOLD, Integer.toString(value[i]));
+        int start = rtl ? M3WebPaint.RIGHT : 0;
+        p.text(x + pad(), y + r, w - 2 * pad(), r, theme.slot(M3WebTheme.FG),
+                Math.min(255, font() * 2) | M3WebPaint.BOLD | start, Integer.toString(value[i]));
 		boolean up = aux[i] >= 0;
 		int c = theme.slot(up ? M3WebTheme.SUCCESS : M3WebTheme.DANGER);
-		M3WebGlyphs.glyph(p, up ? M3WebGlyphs.I_UP : M3WebGlyphs.I_DOWN, x + pad(), y + 2 * r, r * 2 / 3, c);
-		p.text(x + pad() + r, y + 2 * r, w - 2 * pad() - r, r * 2 / 3, c, font(), (up ? "+" : "") + aux[i] + "%");
+        M3WebGlyphs.glyph(p, up ? M3WebGlyphs.I_UP : M3WebGlyphs.I_DOWN,
+                rtl ? x + w - pad() - r * 2 / 3 : x + pad(), y + 2 * r, r * 2 / 3, c);
+        p.text(rtl ? x + pad() : x + pad() + r, y + 2 * r, w - 2 * pad() - r, r * 2 / 3, c,
+                font() | start, (up ? "+" : "") + aux[i] + "%");
 	}
 
 	private void empty(M3WebPaint p, int i, int x, int y, int w) {
@@ -200,7 +241,7 @@ public class M3ContainerModel extends M3WebModel implements M3ContainerApi {
 
 	@Override
 	protected boolean onEscape() {
-		if (mode == ALERT && focus >= 0) {
+        if (mode == ALERT && focus >= 0 && (flags[focus] & (DISABLED | HIDDEN)) == 0) {
 			dismiss(focus);
 			return true;
 		}

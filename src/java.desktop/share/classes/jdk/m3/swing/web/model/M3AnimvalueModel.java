@@ -132,12 +132,13 @@ public class M3AnimvalueModel extends M3WebModel implements M3AnimvalueApi {
 		}
 	}
 
-	private void spinner(M3WebPaint p, int i, int x, int y, int h) {
+    private void spinner(M3WebPaint p, int i, int left, int y, int h) {
+        int x = rtl ? left + rects[i * 4 + 2] - h : left;
 		int c = h / 2, rad = h * 2 / 5, d = Math.max(2, h / 8), accent = theme.slot(M3WebTheme.ACCENT);
 		if (value[i] > 0) {
 			p.ovalLine(x + c - rad, y + c - rad, 2 * rad, 2 * rad, theme.slot(M3WebTheme.BORDER));
             p.arc(x + c - rad, y + c - rad, 2 * rad, 2 * rad, 90,
-                    (int) (-value[i] * 360L / max), accent);
+                    (int) (-Math.min(value[i], max) * 360L / max), accent);
 		} else {
 			for (int k = 0; k < 8; k++) {
 				int fade = Math.floorMod(k * 125 - phase, 1000) / 10;
@@ -145,7 +146,8 @@ public class M3AnimvalueModel extends M3WebModel implements M3AnimvalueApi {
 						M3WebTheme.mix(accent, theme.slot(M3WebTheme.SURFACE), 100 - fade));
 			}
 		}
-		label(p, i, text[i], x + h + gap(), y, Math.max(0, rects[i * 4 + 2] - h - gap()), h, 0);
+        label(p, i, text[i], rtl ? left : x + h + gap(), y,
+                Math.max(0, rects[i * 4 + 2] - h - gap()), h, 0);
 	}
 
 	private void box(M3WebPaint p, int i, int x, int y, int w, int h) {

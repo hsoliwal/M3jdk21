@@ -265,6 +265,7 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 
 	/** Scrolls the minimum so the value's row is visible. */
 	public void reveal(int v) {
+        settle();
 		long top = (long) rowOf(v) * itemExtent;
 		if (top < scroll || top + itemExtent > scroll + viewLength()) {
 			scrollTo(top < scroll ? top : top + itemExtent - viewLength());
@@ -388,7 +389,9 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 			int st = widgetFlags & (FOCUS | ERROR | DISABLED);
 			p.round(0, 0, width, field(), radius(), theme.slot(M3WebTheme.SURFACE));
 			p.roundLine(0, 0, width, field(), radius(), theme.line(V_DEFAULT, st));
-			p.text(pad(), 0, width - 2 * pad() - field(), field(), theme.slot(M3WebTheme.FG), font() | (rtl ? M3WebPaint.RIGHT : 0), valueText());
+            p.text(pad() + (rtl ? field() : 0), 0, width - 2 * pad() - field(), field(),
+                    theme.ink(V_DEFAULT, st & DISABLED),
+                    font() | (rtl ? M3WebPaint.RIGHT : 0), valueText());
 			M3WebGlyphs.glyph(p, M3WebGlyphs.I_DOWN, rtl ? 0 : width - field(), 0, field(), theme.slot(M3WebTheme.MUTED));
 		}
 	}
@@ -504,7 +507,7 @@ public class M3PickerModel extends M3WebModel implements M3PickerApi {
 
 	/** Cascader: makes a node the active node at its depth; a leaf completes the value. */
 	public void choose(int item) {
-		int d = Math.min(path.length - 1, aux[checked(item)]);
+        int d = Math.max(0, Math.min(path.length - 1, aux[checked(item)]));
         int same = d; // the columns up to here keep their nodes and their offsets
         for (int n = item, k = d; n >= 0 && k >= 0; n = group[n], k--) {
             same = path[k] == n && k < depth ? same : k;

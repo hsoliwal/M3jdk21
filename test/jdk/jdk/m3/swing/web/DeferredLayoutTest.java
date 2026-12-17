@@ -5,9 +5,9 @@
 
 /*
  * @test
- * @summary Filling a web widget model item by item needs one layout, at the next read; every read
- *          gives what it gives after a layout for each change, and a subclass outside the package
- *          still gets each layout at once
+ * @summary Filling a web widget model item by item needs one layout, at the next read, also when
+ *          the list is scrolled; every read gives what it gives after a layout for each change, and
+ *          a subclass outside the package still gets each layout at once
  * @modules java.desktop/jdk.m3.swing.web.model
  * @build java.desktop/jdk.m3.swing.web.model.LayoutCounter
  * @run main/othervm DeferredLayoutTest
@@ -53,6 +53,7 @@ public class DeferredLayoutTest {
     public static void main(String[] args) {
         for (int mode = 0; mode < M3CollectionModel.MODES; mode++) {
             oneLayoutForManyItems(mode);
+            scrolledListIsMeasuredOnce(mode);
         }
         outsideSubclassIsNotDeferred();
         readsAfterRandomChanges();
@@ -83,6 +84,28 @@ public class DeferredLayoutTest {
         model.paint(new M3WebPaint());
         same(1, counter.take(), "layouts for the first reads, mode " + mode);
         same(false, model.takeDamage(new int[4]), "damage by a read, mode " + mode);
+    }
+
+    private static void scrolledListIsMeasuredOnce(int mode) {
+        LayoutCounter counter = new LayoutCounter();
+        M3WebModel model = counter.list(mode);
+        for (int i = 0; i < 300; i++) {
+            model.setGroup(model.add("item " + i), i % 3);
+        }
+        model.layout(COLUMNS, LINES);
+        model.scrollTo(500);
+        long offset = model.scrollOffset();
+        same(true, offset > 0, "scrolled, mode " + mode);
+        counter.takeLengths();
+        for (int i = 300; i < 1300; i++) {
+            model.setGroup(model.add("item " + i), i % 3);
+            model.setValue(i, 30 + i % 60);
+        }
+        same(0, counter.takeLengths(), "lengths before the first read, mode " + mode);
+        same(offset, model.scrollOffset(), "offset after more items, mode " + mode);
+        model.setLogicalCount(4);
+        same(Math.max(0, model.logicalExtent() - model.viewLength()), model.scrollOffset(),
+                "offset in a short list, mode " + mode);
     }
 
     private static void outsideSubclassIsNotDeferred() {

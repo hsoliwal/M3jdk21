@@ -58,13 +58,13 @@ public abstract class M3WebLanes implements M3WebApi {
 		detail[count] = det;
 		flags[count] = value[count] = aux[count] = group[count] = 0;
 		count++;
-        added(count - 1);
+        named(count - 1);
 		relayout(count - 1, D_ITEMS);
 		return count - 1;
 	}
 
-    /** A new item, before the layout. */
-    void added(int item) { }
+    /** An item is new or has another text, with -1 every item may have: before the layout. */
+    void named(int item) { }
 
 	protected void grow(int cap) {
 		flags = Arrays.copyOf(flags, cap); value = Arrays.copyOf(value, cap); aux = Arrays.copyOf(aux, cap);
@@ -130,6 +130,7 @@ public abstract class M3WebLanes implements M3WebApi {
 		if (keys != null) {
 			keys[item] = s;
 		}
+        named(item);
 		relayout(item, D_TEXT);
 	}
 
@@ -225,6 +226,7 @@ public abstract class M3WebLanes implements M3WebApi {
 		for (int i = 0; i < count; i++) {
 			text[i] = keys[i] == null ? null : translator.apply(keys[i]);
 		}
+        named(-1);
 		relayout(-1, D_TEXT);
 	}
 

@@ -121,9 +121,6 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			planMasonry();
 			return masonryExtent;
 		}
-        if (mode == KANBAN) {
-            settle(); // counts the columns
-        }
 		return mode == KANBAN ? (long) columnDepth() * itemExtent : (((long) logicalCount() + perRow() - 1) / perRow()) * itemExtent;
 	}
 
@@ -207,8 +204,13 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		return lo;
 	}
 
+    /** Cards in the longest column; every group up to the last has a column. */
 	private int columnDepth() {
-		int[] depth = new int[Math.max(1, columns)];
+        int last = 0;
+        for (int i = 0; i < count; i++) {
+            last = Math.max(last, group[i]);
+        }
+        int[] depth = new int[Math.max(1, last + 1)];
 		int max = 0;
 		for (int i = 0; i < count; i++) {
 			max = Math.max(max, ++depth[Math.max(0, Math.min(depth.length - 1, group[i]))]);
@@ -446,6 +448,7 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
             System.arraycopy(keys, to, keys, to + 1, count - 1 - to);
             keys[to] = key;
         }
+        named(-1); // the texts moved
 		relayout(to, D_ITEMS);
 	}
 
@@ -513,18 +516,18 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 
 	/** Scrolls the minimum so the item's row is inside the viewport. */
 	public void reveal(int item) {
+        settle();
 		int pos = item;
         if (mode == KANBAN) {
             pos = cardsAbove(item);
+        } else if (!matched(item)) {
+            return; // Item excluded by the filter: no logical position to reveal.
         } else {
             for (int k = 0; k < logicalCount(); k++) {
                 pos = itemAt(k) == item ? k : pos;
             }
         }
 		if (mode == MASONRY) {
-			if (pos >= logicalCount() || itemAt(pos) != item) {
-				return; // Item excluded by the filter: no logical position to reveal.
-			}
 			planMasonry();
 		}
 		long top = mode == MASONRY ? masonryTop[pos] : (long) (pos / perRow()) * itemExtent;
@@ -605,8 +608,19 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 
 	@Override
 	public void pointer(int kind, int x, int y, int mods) {
+        if ((widgetFlags & DISABLED) != 0) {
+            if (dragFrom >= 0 && dragFrom < count && is(dragFrom, DRAGGING)) {
+                setState(dragFrom, DRAGGING, false); // the widget was disabled meanwhile
+            }
+            dragFrom = -1;
+            super.pointer(kind, x, y, mods);
+            return;
+        }
 		if (kind == P_DOWN) {
 			dragFrom = hitTest(x, y);
+            if (mode != PULL && dragFrom >= 0 && (flags[dragFrom] & DISABLED) != 0) {
+                dragFrom = -1; // it stays where it is
+            }
 			dragX = x;
 			dragY = y;
             swipedFrom = dragFrom >= 0 ? aux[dragFrom] : 0;

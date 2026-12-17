@@ -152,9 +152,6 @@ public abstract class M3WebModel extends M3WebView {
             return;
         }
         stale = true;
-        if (scroll > 0) {
-            scroll = Math.max(0, Math.min(scroll, logicalExtent() - viewLength()));
-        }
         damageAll();
     }
 
@@ -181,9 +178,10 @@ public abstract class M3WebModel extends M3WebView {
         settle();
 		int w = 0;
 		for (int i = 0; i < count; i++) {
-			w = Math.max(w, rects[i * 4] + rects[i * 4 + 2]);
+            w = Math.max(w, rtl ? width - rects[i * 4] : rects[i * 4] + rects[i * 4 + 2]);
 		}
-		return Math.max(w + pad(), metric(size, 0));
+        // items that fill the widget ask for no more than it has
+        return Math.max(w == width ? w : w + pad(), metric(size, 0));
 	}
 
 	@Override
@@ -193,7 +191,7 @@ public abstract class M3WebModel extends M3WebView {
 		for (int i = 0; i < count; i++) {
 			h = Math.max(h, rects[i * 4 + 1] + rects[i * 4 + 3]);
 		}
-		return Math.max(h + gap(), metric(size, 0));
+        return Math.max(h == height ? h : h + gap(), metric(size, 0));
 	}
 
 	@Override
@@ -254,7 +252,7 @@ public abstract class M3WebModel extends M3WebView {
 		case KEY_END: return focusTo(nextEnabled(count, -1));
 		case KEY_ENTER:
 		case KEY_SPACE:
-			if (focus >= 0 && (flags[focus] & DISABLED) == 0) {
+            if (focus >= 0 && (flags[focus] & (DISABLED | HIDDEN)) == 0) {
 				activate(focus);
 			}
 			return focus >= 0;
@@ -287,6 +285,10 @@ public abstract class M3WebModel extends M3WebView {
 	@Override
 	public void pointer(int kind, int x, int y, int mods) {
 		if ((widgetFlags & DISABLED) != 0) {
+            if (kind == P_UP || kind == P_EXIT) { // it may have been disabled in between
+                release(-1, x, y);
+                setHover(-1);
+            }
 			return;
 		}
 		int hit = hitTest(x, y);
@@ -301,8 +303,8 @@ public abstract class M3WebModel extends M3WebView {
 	}
 
 	private void press(int hit) {
-		pressed = hit;
-		if (hit >= 0) {
+        pressed = hit < 0 || (flags[hit] & DISABLED) != 0 ? -1 : hit;
+        if (pressed >= 0) {
 			setState(hit, PRESSED, true);
 			setFocus(hit);
 		}
@@ -453,8 +455,10 @@ public abstract class M3WebModel extends M3WebView {
 		p.text(x, y, w, h, ink, (style & 0xff) == 0 ? style | font() | align : style | align, s);
 	}
 
-	/** Paints a muted secondary text. */
+    /** Paints a muted secondary text; START and END alignment follow RTL. */
 	protected void muted(M3WebPaint p, String s, int x, int y, int w, int h, int style) {
-		p.text(x, y, w, h, theme.slot(M3WebTheme.MUTED), (style & 0xff) == 0 ? style | Math.max(9, font() - 1) : style, s);
+        int align = rtl && (style & M3WebPaint.CENTER) == 0 ? style ^ M3WebPaint.RIGHT : style;
+        p.text(x, y, w, h, theme.slot(M3WebTheme.MUTED),
+                (style & 0xff) == 0 ? align | Math.max(9, font() - 1) : align, s);
 	}
 }

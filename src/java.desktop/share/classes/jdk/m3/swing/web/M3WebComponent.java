@@ -32,6 +32,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
+import java.beans.PropertyChangeEvent;
 import java.util.Arrays;
 
 import javax.accessibility.AccessibleContext;
@@ -92,7 +93,18 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		setOpaque(true);
 		enableEvents(java.awt.AWTEvent.KEY_EVENT_MASK | java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.MOUSE_MOTION_EVENT_MASK
 				| java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK | java.awt.AWTEvent.FOCUS_EVENT_MASK | java.awt.AWTEvent.HIERARCHY_EVENT_MASK);
+        addPropertyChangeListener("enabled", this::follow);
+        addPropertyChangeListener("componentOrientation", this::follow);
 	}
+
+    /** The model knows what the component is told: whether it is enabled, and its direction. */
+    private void follow(PropertyChangeEvent e) {
+        if ("enabled".equals(e.getPropertyName())) {
+            model.setState(-1, M3WebStates.DISABLED, !isEnabled());
+        } else {
+            model.setRtl(!getComponentOrientation().isLeftToRight());
+        }
+    }
 
 	/**
 	 * Lays the model out at a size and drops its full-area damage: a resize repaints the whole control and a size
@@ -162,7 +174,8 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		if (kind == M3WebStates.P_DOWN && isRequestFocusEnabled()) {
 			requestFocusInWindow();
 		}
-		if (kind != 0) {
+        // the other buttons belong to the application, for a context menu
+        if (kind == M3WebStates.P_EXIT || kind != 0 && e.getButton() == MouseEvent.BUTTON1) {
 			model.pointer(kind, e.getX(), e.getY(), mods(e.getModifiersEx()));
 		}
 	}
@@ -170,7 +183,8 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	@Override
 	protected void processMouseMotionEvent(MouseEvent e) {
 		super.processMouseMotionEvent(e);
-		model.pointer(e.getID() == MouseEvent.MOUSE_DRAGGED ? M3WebStates.P_DRAG : M3WebStates.P_MOVE, e.getX(), e.getY(),
+        boolean drag = e.getID() == MouseEvent.MOUSE_DRAGGED && SwingUtilities.isLeftMouseButton(e);
+        model.pointer(drag ? M3WebStates.P_DRAG : M3WebStates.P_MOVE, e.getX(), e.getY(),
 				mods(e.getModifiersEx()));
 	}
 
@@ -221,7 +235,9 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 			return;
 		}
 		int dy = model.takeBlit();
-        if (dy != 0 && body != null && !dirtyAll) {
+        if (dy != 0 && (mask & M3WebView.D_LAYOUT) != 0) {
+            dirtyAll = true; // some items did not move with the scroll offset
+        } else if (dy != 0 && body != null && !dirtyAll) {
 			blit(dy);
 		}
 		if (model.takeDamage(damage)) {
