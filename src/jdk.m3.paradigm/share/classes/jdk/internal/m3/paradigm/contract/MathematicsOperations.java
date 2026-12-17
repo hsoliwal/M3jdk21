@@ -140,14 +140,19 @@ public final class MathematicsOperations {
      *            number to test
      * @return true if prime
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns false below two, true at two and false for other even inputs; scans odd long divisors starting at three while i*i compares less than or equal to n and returns noneMatch for divisibility. The unchecked squared-divisor bound can overflow.
-     * @m3.dataStructures One long input, a LongStream iterate state, remainder/squared-divisor intermediates and a boolean result.
+     * @m3.algorithm Returns false below two, true at two and false for other even inputs; scans
+     *     odd long divisors from three up to the square root of n and returns noneMatch for
+     *     divisibility.
+     * @m3.dataStructures One long input, a long root, a LongStream iterate state, remainder
+     *     intermediates and a boolean result.
      */
     public static boolean isPrime(long n) {
         if (n < 2) return false;
         if (n == 2) return true;
         if (n % 2 == 0) return false;
-        return java.util.stream.LongStream.iterate(3, i -> i * i <= n, i -> i + 2)
+        // Never below the exact root, where i * i would overflow near Long.MAX_VALUE.
+        long root = (long) Math.sqrt(n);
+        return java.util.stream.LongStream.iterate(3, i -> i <= root, i -> i + 2)
                 .noneMatch(i -> n % i == 0);
     }
 
