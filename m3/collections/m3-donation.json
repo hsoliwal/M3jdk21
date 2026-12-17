@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "concurrent_owner_source_successor_20261217",
+  "source_set_successor_current": "native_kernel_source_successor_20261217",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -3528,5 +3528,62 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repairs: the module's filtered views, its timed waits, its concurrent owners, its helpers, growth that survives a failed allocation, and four tests."
+  },
+  "native_kernel_source_successor_20261217": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-native-kernels.tsv",
+    "successor_receipt_sha256": "c93bfe60f0e2a3d74c267fcf3678cd14001f85bf68cd10f4576e88d4fe51a929",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "d296c699a613a20b1a1511d691e9564cd370bce397c464ca5c8669749b81ff37",
+    "inherited_rows": 2230,
+    "successor_rows": 3,
+    "refined_rows": 1,
+    "added_rows": 2,
+    "removed_rows": 0,
+    "resulting_rows": 2232,
+    "exact_java_source_membership": 2226,
+    "resulting_composed_manifest_sha256": "2e5fe6f96a7c081d6751f4080e2318167d23fbdb98f1f77a68fab00d15ba58d8",
+    "predecessor_successor": "concurrent_owner_source_successor_20261217",
+    "current_source_identity": {
+      "receiver_preimage_commit": "ab0b87e59e1293c4d4a31d6ca9c30516ecfad5c3",
+      "scope": "Only the listed sources change their custody digests; the new tests are added."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/native/collections/m3_long_address_kernel.c",
+        "located": "src/jdk.m3.collections/share/native/libm3collections/collections/m3_long_address_kernel.c",
+        "before_sha256": "e44ab2f47dc1b7834f692e8eaddc7c13698541d1516eeee0d8c6a9617fe34c58",
+        "after_sha256": "a0dc0d0381d485019ac9bd6f4e9b7a3ab01fc237cf1c08869f1d9949b7ee29bc",
+        "commits": [
+          "ab0b87e59e1293c4d4a31d6ca9c30516ecfad5c3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/NativeArrayCopyFailure.java",
+        "located": "test/jdk/jdk/internal/m3/collections/NativeArrayCopyFailure.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "9e40ec9f152ae961fbd5f0e333c49c23f5ecc65739d33c6f7f8af1bd4f7ad74c",
+        "commits": [
+          "ab0b87e59e1293c4d4a31d6ca9c30516ecfad5c3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/NativeSecondReadRace.java",
+        "located": "test/jdk/jdk/internal/m3/collections/NativeSecondReadRace.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "a49031af07c5ee614a286ff9ce3307f047a1ac78fc907053be0de29ed3f9494f",
+        "commits": [
+          "ab0b87e59e1293c4d4a31d6ca9c30516ecfad5c3"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repairs: native kernels check the values they use and report failed array copies, with tests."
   }
 }
