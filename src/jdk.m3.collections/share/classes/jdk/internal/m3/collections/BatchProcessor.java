@@ -61,7 +61,7 @@ public final class BatchProcessor<T> implements AutoCloseable {
     private final BlockingQueue<T> queue;
     private final ScheduledExecutorService scheduler;
     private final ReentrantLock flushLock = new ReentrantLock();
-    private final AtomicReference<RuntimeException> failure = new AtomicReference<>();
+    private final AtomicReference<Throwable> failure = new AtomicReference<>();
     private volatile boolean closed;
 
     /**
@@ -143,7 +143,8 @@ public final class BatchProcessor<T> implements AutoCloseable {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(ERR_INTERRUPTED, e);
         }
-        if (queue.size() >= batchSize) {
+        // close() may have drained the queue before this item arrived
+        if (queue.size() >= batchSize || closed) {
             flush();
         }
     }
@@ -166,7 +167,7 @@ public final class BatchProcessor<T> implements AutoCloseable {
             }
             try {
                 processor.accept(List.copyOf(batch));
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | Error e) {
                 failure.compareAndSet(null, e);
                 throw e;
             }
@@ -191,7 +192,7 @@ public final class BatchProcessor<T> implements AutoCloseable {
         }
         try {
             flush();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             failure.compareAndSet(null, e);
             scheduler.shutdown();
         }
@@ -204,7 +205,7 @@ public final class BatchProcessor<T> implements AutoCloseable {
     }
 
     private void throwIfFailed() {
-        RuntimeException recorded = failure.get();
+        Throwable recorded = failure.get();
         if (recorded != null) {
             throw new IllegalStateException("BatchProcessor callback previously failed", recorded);
         }
@@ -230,9 +231,10 @@ public final class BatchProcessor<T> implements AutoCloseable {
             throw new IllegalStateException("Interrupted while closing BatchProcessor", e);
         }
         throwIfFailed();
-        while (!queue.isEmpty()) {
+        // Flush even an empty queue: that waits for a callback that another thread runs
+        do {
             flush();
-        }
+        } while (!queue.isEmpty());
         throwIfFailed();
     }
 }

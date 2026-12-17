@@ -4,83 +4,83 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
+import java.util.function.Consumer;
 
 /**
- * M3 five-library superset scaffold {@code MpscQueue}: API group {@code MPSC_QUEUE} over arrays and state masks.
+ * Bounded first-in-first-out queue for any number of producer threads and one consumer thread.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JCTOOLS MpscArrayQueue/SpscArrayQueue/MpmcArrayQueue (MessagePassingQueue): bounded lock-free queues; relaxedOffer/relaxedPoll/drain/fill; no nulls [license Apache-2.0; NEW_OWNER (ring-2); priority P2; matrix owner PROPOSED:MpscQueue/SpscQueue/MpmcQueue (+ long lanes; donors PackedLongSpscQueue@7184e5e8, PackedLongMpmcQueue@07376712, m3-primitives PrimitiveMpscRingBuffer)]</li>
- * </ul>
+ * <p>The elements live in one reference array; nothing is allocated per element and no lock is
+ * taken. {@code poll}, {@code peek} and {@code drain} belong to the consumer thread. A producer
+ * first claims a slot and then writes it, so {@code poll} and {@code peek} may wait briefly for a
+ * producer between these two steps; {@code relaxedPoll} never waits. {@code size} and
+ * {@code isEmpty} are exact only while the queue is at rest. Null elements are refused.
  *
- * <p>DOOP mapping: lane kind OBJECT; lanes {@code Object[] ringLane}; offset scheme ring: producerIndex &amp; mask; consumerIndex &amp; mask; state-mask bits PUBLISHED; stored nodes NONE; API entry objects NONE (transient facades over slots, never the stored representation); matrix note: ring lane; producer/consumer index offsets mod capacity; sequence lane for MPMC / slot sequence bits.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>Provider comparison: JCTools {@code MpscArrayQueue} (Apache-2.0) has the same operations.
  */
 public final class MpscQueue<E> {
-    /** State-mask bit {@code PUBLISHED} (per-slot state word, bit 0). */
-    static final long STATE_PUBLISHED = 1L << 0;
+    private final ReferenceRing<E> ring;
 
-    /** Storage lane {@code ringLane}: dynamic primitive/reference array lane. */
-    private Object[] ringLane = new Object[0];
-    /** Per-slot state words (PUBLISHED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty queue that holds up to 1024 elements. */
     public MpscQueue() {
+        this(ReferenceRing.DEFAULT_CAPACITY);
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /**
+     * Creates an empty queue.
+     *
+     * @param capacity the smallest acceptable capacity, rounded up to a power of two
+     */
+    public MpscQueue(int capacity) {
+        ring = new ReferenceRing<>(capacity);
+    }
+
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3MpscQueue|MPSC_QUEUE|OBJECT|PUBLISHED|Object[] ringLane";
+        return "MpscQueue|MPSC_QUEUE|OBJECT|NONE|Object[] slots";
     }
 
-    /** MpscArrayQueue.offer (many producers) (scaffold: not yet received). */
+    /** Adds an element; returns false when the queue is full. */
     public boolean offer(E element) {
-        throw new NotYetReceived("M3MpscQueue.offer");
+        return ring.offerShared(element);
     }
 
-    /** MessagePassingQueue.relaxedOffer (scaffold: not yet received). */
+    /** The same as {@link #offer}: the full check is already exact and cheap. */
     public boolean relaxedOffer(E element) {
-        throw new NotYetReceived("M3MpscQueue.relaxedOffer");
+        return ring.offerShared(element);
     }
 
-    /** MpscArrayQueue.poll (single consumer) (scaffold: not yet received). */
+    /** Removes the oldest element; returns null when the queue is empty. */
     public E poll() {
-        throw new NotYetReceived("M3MpscQueue.poll");
+        return ring.poll();
     }
 
-    /** MessagePassingQueue.relaxedPoll (scaffold: not yet received). */
+    /** Like {@link #poll}, but also returns null while the oldest element is being written. */
     public E relaxedPoll() {
-        throw new NotYetReceived("M3MpscQueue.relaxedPoll");
+        return ring.relaxedPoll();
     }
 
-    /** Queue.peek (scaffold: not yet received). */
+    /** Returns the oldest element without removing it; null when the queue is empty. */
     public E peek() {
-        throw new NotYetReceived("M3MpscQueue.peek");
+        return ring.peek();
     }
 
-    /** MessagePassingQueue.drain (scaffold: not yet received). */
-    public int drain(java.util.function.Consumer<? super E> consumer, int limit) {
-        throw new NotYetReceived("M3MpscQueue.drain");
+    /** Removes up to {@code limit} elements, hands each to the consumer and returns how many. */
+    public int drain(Consumer<? super E> consumer, int limit) {
+        return ring.drain(consumer, limit);
     }
 
-    /** MessagePassingQueue.capacity (scaffold: not yet received). */
+    /** The number of elements the queue can hold. */
     public int capacity() {
-        throw new NotYetReceived("M3MpscQueue.capacity");
+        return ring.capacity();
     }
 
-    /** Queue.size (approximate) (scaffold: not yet received). */
+    /** The number of elements; an estimate while other threads use the queue. */
     public int size() {
-        throw new NotYetReceived("M3MpscQueue.size");
+        return ring.size();
     }
 
-    /** Queue.isEmpty (scaffold: not yet received). */
+    /** Tells whether the queue has no element; an estimate while other threads use it. */
     public boolean isEmpty() {
-        throw new NotYetReceived("M3MpscQueue.isEmpty");
+        return ring.size() == 0;
     }
 }

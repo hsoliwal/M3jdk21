@@ -52,6 +52,10 @@ back behind the constant as in HEX_ROUTE v1, unsignedToDouble and unsignedToFloa
 comments stay (gates: GATES.tsv and RECIPE_MEMORY.tsv in m3/tooling/jdk-superset/number-parse).
 Nothing else was changed.
 
+M3FastFloatMath (2026-12-17): a decimal literal whose power of ten lies outside the float table range gets its
+value, infinity or zero, directly, and the range starts at 10^-64 instead of 10^-45. The donor declined all of these,
+so the JDK converter parsed them a second time.
+
 ### LICENSE
 
 ```

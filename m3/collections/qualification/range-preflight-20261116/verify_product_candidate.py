@@ -15,8 +15,10 @@ import tempfile
 REPO = Path(__file__).resolve().parents[4]
 OWNER = REPO / "src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java"
 TEST = REPO / "test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java"
-EXPECTED_OLD = "d877ca569ebd0b0071709aef2e9a1e5f3c6e3f42f96a5f2ccaa0cd99e69dadd1"
-EXPECTED_NEW = "e44eb0497a6f0cda7b369cf19c1b0546022012976028b6a1edce93cbd1759407"
+# The owner without its range operations. Before the filtered views took the java.util repairs
+# of 2026-12-17 this was d877ca569ebd0b0071709aef2e9a1e5f3c6e3f42f96a5f2ccaa0cd99e69dadd1.
+EXPECTED_OLD = "ba744aa06446006330d2f55c1aa6c38327a5b6097934cb2f8c6b7124ebec0df0"
+EXPECTED_NEW = "1f64196a6b4297522afc59c07cbca0bf84181678d78fa662664361d68ecab20c"
 EXPECTED_TEST = "9d6dc566ee4d5a25e7c16e802309e4e050cf3f4bda26021e8c5a412082a710f2"
 MARKER = (
     "\n    /*\n"

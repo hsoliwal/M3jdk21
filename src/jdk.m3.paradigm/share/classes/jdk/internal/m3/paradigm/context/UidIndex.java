@@ -91,9 +91,13 @@ public final class UidIndex {
         long[] oldHigh = high;
         long[] oldLow = low;
         int[] oldValues = values;
-        high = new long[capacity];
-        low = new long[capacity];
-        values = new int[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newHigh = new long[capacity];
+        long[] newLow = new long[capacity];
+        int[] newValues = new int[capacity];
+        high = newHigh;
+        low = newLow;
+        values = newValues;
         Arrays.fill(values, EMPTY);
         int oldSize = size;
         size = 0;

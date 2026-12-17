@@ -10,11 +10,12 @@
  * @summary Per-atom MethodHandle invokeExact perf harness of the jdk.internal.mindex lookup/index hot paths
  * @modules java.base/jdk.internal.mindex:+open jdk.management
  * @build M3AtomKit M3AtomPerf AutomatonOracle DotStarOracle RelationOracle TokenRegexOracle ReflectOracle
- * @run main/othervm-XX:+UnlockDiagnosticVMOptions -XX:+PrintCompilation M3MindexAtomPerf
+ * @run junit/othervm -XX:+UnlockDiagnosticVMOptions -XX:+PrintCompilation M3MindexAtomPerf
  */
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;
+import org.junit.jupiter.api.Test;
 import jdk.internal.mindex.M3CI;
 import jdk.internal.mindex.M3MemberKind;
 import jdk.internal.mindex.M3Automaton;
@@ -53,6 +54,12 @@ public class M3MindexAtomPerf {
                 M3AtomPerf.named("M3CI.findText#1 PERF", M3MindexAtomPerf::findText),
                 M3AtomPerf.named("M3CI.lowerBound#1 PERF", M3MindexAtomPerf::lowerBound),
                 M3AtomPerf.named("M3CI.memberRow#1 PERF", M3MindexAtomPerf::memberRow)), args);
+    }
+
+    /** The jtreg entry: only a junit action gets JUnit, which the library uses, on its path. */
+    @Test
+    void run() throws Throwable {
+        main(new String[0]);
     }
 
     /** M3Bits.wordIndex#1 PERF; oracle: Math.floorDiv. */

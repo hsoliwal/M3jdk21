@@ -30,6 +30,75 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-elias-fano-terminal.tsv'
       - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/EliasFanoLongList.java'
       - 'test/jdk/jdk/m3/collections/packed/EliasFanoTerminalValueTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-concurrent-owners.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/BatchProcessor.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/CollectionSdkNames.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ExpiringMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FormatOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IntDoubleSparseVector.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongByteSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Ops.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/RateLimiter.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ThreadOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TransformedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Uuid128Vector.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/concurrent/ConcurrentMultiset.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/graph/LongPushRelabelMaxFlow.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/RecordArena.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/IntAvlForest.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedIntLongSparseArray.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongByteHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongBatchSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongCompactHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongMultiMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongQuadraticHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongRobinHoodHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongSwissHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPagedSortedSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPairs.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPowerSort.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongQuadraticHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongRobinHoodHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongSwissHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedRuleProgram.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IntRollbackDisjointSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/KeyedParallelismPlan.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongLinkedHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/MapOperatorViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveHashMultiMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveMpmcRingBuffer.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/SetOperatorViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/bits/RoaringIntSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/bits/RoaringLongSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ArrayBlockingLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentLongLinkedDeque.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentLongMultiset.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentSkipLongLongMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentSkipLongSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpmcLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpmcQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpscQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/PriorityBlockingLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ReferenceRing.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/SpscLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/SpscQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/IntLongAdjacencyGraph.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/IntLongShortestPaths.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/LongMinCostFlow.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/RunLengthLongList.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongLiChaoTree.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/PersistentLongSumTree.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/text/CharTrieSet.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDequeOwnerMembershipContract.java'
+      - 'test/jdk/jdk/m3/collections/IndexedListReservedSlotMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayHashBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/M3TreeListCursorJTReg.java'
+      - 'test/jdk/jdk/m3/collections/SetAssociativeCacheGrowthFailureTest.java'
   workflow_dispatch:
 
 permissions:
@@ -170,10 +239,10 @@ jobs:
           assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
           assert preview["status"] == "UNAPPROVED_DRY_RUN"
           assert current["status"] == "PASS"
-          assert current["expected"] == current["observed"] == 2229
-          assert current["declared_java"] == 2223
-          assert len(current["source_receipt_chain"]) == 28
-          assert current["source_receipt_chain"][-16:-4] == [
+          assert current["expected"] == current["observed"] == 2230
+          assert current["declared_java"] == 2224
+          assert len(current["source_receipt_chain"]) == 29
+          assert current["source_receipt_chain"][-17:-5] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
@@ -190,8 +259,8 @@ jobs:
           previous = packet["state_histogram_stride_source_successor_20261214"]
           successor_name = "bitmap_external_bits_source_successor_20261216"
           successor = packet[successor_name]
-          assert current["source_receipt_chain"][-4:] == ["include_" + successor_name, "include_factory_lookup_source_successor_20261216", "include_catalog_owner_packages_source_successor_20261216", "include_elias_fano_terminal_source_successor_20261216"]
-          assert current["source_set_successor_current"] == packet["source_set_successor_current"] == "elias_fano_terminal_source_successor_20261216"
+          assert current["source_receipt_chain"][-5:] == ["include_" + successor_name, "include_factory_lookup_source_successor_20261216", "include_catalog_owner_packages_source_successor_20261216", "include_elias_fano_terminal_source_successor_20261216", "include_concurrent_owner_source_successor_20261217"]
+          assert current["source_set_successor_current"] == packet["source_set_successor_current"] == "concurrent_owner_source_successor_20261217"
           assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
           assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
           assert packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
@@ -237,13 +306,19 @@ jobs:
           assert terminal["inherited_composed_manifest_sha256"] == owners["resulting_composed_manifest_sha256"]
           assert terminal["inherited_rows"] == owners["resulting_rows"]
           assert terminal["refined_rows"] == terminal["added_rows"] == 1 and terminal["removed_rows"] == 0
-          assert terminal["resulting_rows"] == current["expected"]
-          assert terminal["exact_java_source_membership"] == current["declared_java"]
-          assert current["composed_manifest_sha256"] == terminal["resulting_composed_manifest_sha256"] == "e8e10197d63798f6ea88e52f67435aa4e219465917e131caa2c17b44c2d1c96a"
+          assert terminal["resulting_composed_manifest_sha256"] == "e8e10197d63798f6ea88e52f67435aa4e219465917e131caa2c17b44c2d1c96a"
+          concurrent = packet["concurrent_owner_source_successor_20261217"]
+          assert concurrent["predecessor_successor"] == "elias_fano_terminal_source_successor_20261216"
+          assert concurrent["inherited_composed_manifest_sha256"] == terminal["resulting_composed_manifest_sha256"]
+          assert concurrent["inherited_rows"] == terminal["resulting_rows"]
+          assert concurrent["refined_rows"] == 67 and concurrent["added_rows"] == 1 and concurrent["removed_rows"] == 0
+          assert concurrent["resulting_rows"] == current["expected"]
+          assert concurrent["exact_java_source_membership"] == current["declared_java"]
+          assert current["composed_manifest_sha256"] == concurrent["resulting_composed_manifest_sha256"] == "d296c699a613a20b1a1511d691e9564cd370bce397c464ca5c8669749b81ff37"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
-                "predecessorRows=2228 currentSourceRows=2229 currentJavaSources=2223 installedAcceptance=HOLD")
+                "predecessorRows=2229 currentSourceRows=2230 currentJavaSources=2224 installedAcceptance=HOLD")
           PY
           sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal

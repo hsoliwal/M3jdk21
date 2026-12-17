@@ -72,7 +72,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromByteArray extends M3AbstractFl
     /**
      * Both exponents that {@link #parseDecFloatLiteral} passes on for a literal whose exponent number reached
      * {@code MAX_EXPONENT_NUMBER}. It lies outside the decimal range of every kernel (double [-325, 308], float
-     * [-45, 38]), so the kernel declines (NaN) and {@code valueOfFloatLiteral} calls
+     * [-64, 38]), so the kernel declines (NaN) and {@code valueOfFloatLiteral} calls
      * {@link FloatingDecimal#readJavaFormatString}.
      */
     private static final int DECLINED_EXPONENT = Integer.MIN_VALUE;

@@ -8,7 +8,7 @@
  * @test
  * @summary Per-atom JUnit tests of sun.swing.list.M3ListMeasure: one dynamic test per method and constructor atom of the
  *          census, written from the atom's contract and checked against a JDK oracle (MeasureScript).
- * @modules java.desktop/sun.swing.list:open
+ * @modules java.desktop/sun.swing.list:+open
  * @run junit/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true M3ListMeasureAtomsTest
  */
 

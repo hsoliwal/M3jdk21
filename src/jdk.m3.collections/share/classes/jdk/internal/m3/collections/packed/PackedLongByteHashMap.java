@@ -240,9 +240,13 @@ public final class PackedLongByteHashMap implements LongByteMap {
         long[] oldKeys = keys;
         byte[] oldValues = values;
         byte[] oldStates = states;
-        keys = new long[capacity];
-        values = new byte[capacity];
-        states = new byte[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        byte[] newValues = new byte[capacity];
+        byte[] newStates = new byte[capacity];
+        keys = newKeys;
+        values = newValues;
+        states = newStates;
         threshold = PackedHashAtoms.threshold(capacity);
         size = 0;
         used = 0;

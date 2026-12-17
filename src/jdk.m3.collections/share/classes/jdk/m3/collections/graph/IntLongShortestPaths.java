@@ -120,8 +120,9 @@ public final class IntLongShortestPaths {
         private void ensure(int required) {
             if (required <= vertices.length) return;
             int next = Math.max(required, vertices.length + (vertices.length >>> 1) + 1);
-            vertices = Arrays.copyOf(vertices, next);
             distances = Arrays.copyOf(distances, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            vertices = Arrays.copyOf(vertices, next);
         }
 
         private static boolean before(

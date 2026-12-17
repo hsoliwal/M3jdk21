@@ -82,7 +82,14 @@ public final class Ops {
     public static int parseInt(String s, int def) { if (isBlank(s)) return def; try { return Integer.parseInt(s.trim()); } catch (NumberFormatException e) { return def; } }
     public static long parseLong(String s, long def) { if (isBlank(s)) return def; try { return Long.parseLong(s.trim()); } catch (NumberFormatException e) { return def; } }
     public static double parseDouble(String s, double def) { if (isBlank(s)) return def; try { return Double.parseDouble(s.trim()); } catch (NumberFormatException e) { return def; } }
-    public static boolean parseBoolean(String s, boolean def) { if (isBlank(s)) return def; String l = s.trim().toLowerCase(Locale.ROOT); if ("true".equals(l)||"yes".equals(l)||"1".equals(l)||"on".equals(l)) return true; if ("false".equals(l)||"no".equals(l)||"0".equals(l)||"of".equals(l)) return false; return def; }
+    public static boolean parseBoolean(String s, boolean def) {
+        if (isBlank(s)) return def;
+        return switch (s.trim().toLowerCase(Locale.ROOT)) {
+            case "true", "yes", "1", "on" -> true;
+            case "false", "no", "0", "off" -> false;
+            default -> def;
+        };
+    }
 
     // --- CLI ---
     public static void main(String[] args) {

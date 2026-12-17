@@ -208,11 +208,12 @@ public final class LongMinCostFlow {
     private void ensure(int required) {
         if (required <= to.length) return;
         int nextCapacity = Math.max(required, to.length + (to.length >>> 1) + 2);
-        to = Arrays.copyOf(to, nextCapacity);
         next = Arrays.copyOf(next, nextCapacity);
         reverse = Arrays.copyOf(reverse, nextCapacity);
         capacity = Arrays.copyOf(capacity, nextCapacity);
         cost = Arrays.copyOf(cost, nextCapacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        to = Arrays.copyOf(to, nextCapacity);
     }
 
     private void checkVertex(int vertex) {
@@ -276,8 +277,9 @@ public final class LongMinCostFlow {
         private void ensure(int required) {
             if (required <= vertices.length) return;
             int next = Math.max(required, vertices.length + (vertices.length >>> 1) + 1);
-            vertices = Arrays.copyOf(vertices, next);
             distances = Arrays.copyOf(distances, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            vertices = Arrays.copyOf(vertices, next);
         }
 
         private static boolean before(

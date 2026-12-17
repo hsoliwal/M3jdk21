@@ -234,8 +234,10 @@ public final class AdaptiveLongToLongMap {
 
         private void rehash(){
             long[] oldKeys=Arrays.copyOf(keys,size);
-            lookup=new int[lookup.length*2];
-            lookupKeys=new long[lookup.length];
+            int[] newLookup=new int[lookup.length*2];
+            long[] newLookupKeys=new long[newLookup.length];
+            lookup=newLookup;
+            lookupKeys=newLookupKeys;
             for(int i=0;i<size;i++){
                 int slot=find(oldKeys[i]);
                 lookupKeys[slot]=oldKeys[i];

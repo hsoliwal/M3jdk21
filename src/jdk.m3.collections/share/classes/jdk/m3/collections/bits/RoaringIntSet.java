@@ -558,9 +558,10 @@ public final class RoaringIntSet {
         if (required <= highKeys.length) return;
         int next = highKeys.length + (highKeys.length >>> 1) + 1;
         if (next < required) next = required;
-        highKeys = Arrays.copyOf(highKeys, next);
         types = Arrays.copyOf(types, next);
         containers = Arrays.copyOf(containers, next);
         cardinalities = Arrays.copyOf(cardinalities, next);
+        // Last: the length of this lane is the capacity the others are checked against.
+        highKeys = Arrays.copyOf(highKeys, next);
     }
 }

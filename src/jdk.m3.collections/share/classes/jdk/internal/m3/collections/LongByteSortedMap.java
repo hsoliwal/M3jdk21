@@ -210,8 +210,9 @@ public final class LongByteSortedMap {
     private void ensure(int required) {
         if (required <= keys.length) return;
         int capacity = grownCapacity(required);
-        keys = Arrays.copyOf(keys, capacity);
         values = Arrays.copyOf(values, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        keys = Arrays.copyOf(keys, capacity);
     }
 
     private int grownCapacity(int required) {

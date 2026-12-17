@@ -394,7 +394,7 @@ public final class KeyedParallelismPlan<T, K> {
             if (joinOnFailure) joinCancelledWorkers(workers);
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted while executing keyed M3 stream", interrupted);
-        } catch (RuntimeException | Error failure) {
+        } catch (Throwable failure) {
             workers.shutdownNow();
             if (joinOnFailure) joinCancelledWorkers(workers);
             throw failure;
@@ -432,14 +432,18 @@ public final class KeyedParallelismPlan<T, K> {
                 Work<T> work = queue.take();
                 current = work;
                 if (work.end()) return;
+                R value = null;
+                Throwable failure = null;
                 try {
-                    R value = mapper.apply(work);
-                    completed.put(new Completion<>(work.ordinal(), value, null));
-                    current = null;
-                } catch (RuntimeException | Error failure) {
+                    value = mapper.apply(work);
+                } catch (Throwable thrown) {
+                    // Also a checked exception that a mapper throws unseen by the compiler.
+                    failure = thrown;
                     laneFailure.compareAndSet(null, failure);
-                    completed.put(new Completion<>(work.ordinal(), null, failure));
-                    current = null;
+                }
+                completed.put(new Completion<>(work.ordinal(), value, failure));
+                current = null;
+                if (failure != null) {
                     // The coordinator may be blocked admitting more work to this bounded lane.
                     // Keep freeing its slots until the posted failure reaches the coordinator.
                     // Global in-flight accounting makes that failure reachable before any

@@ -8,7 +8,7 @@
  * @test
  * @summary Per-atom JUnit tests of sun.swing.table.M3SorterLanes: one dynamic test per method and constructor atom of the
  *          census, written from the atom's contract and checked against a JDK oracle (SorterScript).
- * @modules java.desktop/sun.swing.table:open java.desktop/javax.swing:open
+ * @modules java.desktop/sun.swing.table:+open java.desktop/javax.swing:open
  * @run junit/othervm -Djava.awt.headless=true M3SorterLanesAtomsTest
  */
 

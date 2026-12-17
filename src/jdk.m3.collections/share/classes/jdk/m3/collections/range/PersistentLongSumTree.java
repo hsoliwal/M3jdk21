@@ -244,9 +244,10 @@ public final class PersistentLongSumTree {
     private void ensureNodeCapacity(int required) {
         if (required <= left.length) return;
         int next = Math.max(required, left.length + (left.length >>> 1) + 1);
-        left = Arrays.copyOf(left, next);
         right = Arrays.copyOf(right, next);
         sums = Arrays.copyOf(sums, next);
+        // Last: the length of this lane is the capacity the others are checked against.
+        left = Arrays.copyOf(left, next);
     }
 
     private void ensureRootCapacity(int required) {

@@ -27,6 +27,8 @@ import java.util.Random;
 
 public class M3StringIOTest {
     private static int checks;
+    /** StreamEncoder copies at most this many chars of a String at once. */
+    private static final int STRING_WINDOW = 8192;
 
     private record Result(byte[] bytes, String failure, int step) { }
 
@@ -114,21 +116,17 @@ public class M3StringIOTest {
 
     private static final class ProbeEncoder extends CharsetEncoder {
         int calls;
-        boolean sawArray;
-        boolean sawReadOnly;
+        int longestInput;
         int initialPosition = -1;
         int initialCapacity = -1;
         ProbeEncoder(Charset cs) { super(cs, 1, 1); }
         @Override public boolean isLegalReplacement(byte[] replacement) { return true; }
         @Override protected CoderResult encodeLoop(CharBuffer input, ByteBuffer output) {
             calls++;
-            if (input.hasRemaining()) {
-                sawArray |= input.hasArray();
-                sawReadOnly |= input.isReadOnly();
-                if (initialPosition == -1) {
-                    initialPosition = input.position();
-                    initialCapacity = input.capacity();
-                }
+            longestInput = Math.max(longestInput, input.remaining());
+            if (input.hasRemaining() && initialPosition == -1) {
+                initialPosition = input.position();
+                initialCapacity = input.capacity();
             }
             while (input.hasRemaining()) {
                 if (!output.hasRemaining()) return CoderResult.OVERFLOW;
@@ -141,17 +139,16 @@ public class M3StringIOTest {
         }
     }
 
-    private static void directInput(boolean expectDirect) throws Exception {
+    private static void boundedInput(boolean expectWindows) throws Exception {
         ProbeEncoder probe = new ProbeEncoder(new ProbeCharset());
         probe.onMalformedInput(CodingErrorAction.REPLACE);
         try (OutputStreamWriter writer = new OutputStreamWriter(new ByteArrayOutputStream(), probe)) {
             writer.write("!ABC?", 1, 3);
             check(probe.initialPosition == 0 && probe.initialCapacity == 3, "range confinement");
-            if (expectDirect) {
-                check(!probe.sawArray && probe.sawReadOnly, "no full String char[] input shadow");
-            } else {
-                check(probe.sawArray, "baseline really used a char[]");
-            }
+            String text = "x".repeat(20_000);
+            writer.write(text);
+            check(expectWindows ? probe.longestInput <= STRING_WINDOW
+                    : probe.longestInput == text.length(), "no full char[] copy of the String");
             writer.write("\ud800", 0, 1);
             int before = probe.calls;
             writer.write("abc", 1, 0);
@@ -187,7 +184,7 @@ public class M3StringIOTest {
     public static void main(String[] args) throws Exception {
         boolean expectDirect = args.length == 0 || !args[0].equals("baseline");
         validation();
-        directInput(expectDirect);
+        boundedInput(expectDirect);
         readerWriterCompatibility();
         String[] fixed = {"", "ascii", "\u0000\u00ff\u0100", "\ud800", "\udc00",
                 "x\ud83d\ude00y", "\ud800\ud800\udc00\udc00", "\r\n\u2028\u2029", "日本語"};
@@ -216,7 +213,7 @@ public class M3StringIOTest {
         parity(large, StandardCharsets.UTF_8, CodingErrorAction.REPLACE, large.length(), false);
         Throwable[] failure = new Throwable[1];
         Thread virtual = Thread.ofVirtual().start(() -> {
-            try { directInput(expectDirect); }
+            try { boundedInput(expectDirect); }
             catch (Throwable ex) { failure[0] = ex; }
         });
         virtual.join();

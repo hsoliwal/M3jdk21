@@ -271,13 +271,17 @@ public final class ExpiringMapView<K, V> implements Map<K, V> {
         if (other == this) return true;
         if (!(other instanceof Map<?, ?> map) || map.size() != size()) return false;
         int expected = epoch;
-        for (int i = 0; i < size; i++) {
-            Object key = keyLane[i];
-            Object value = valueLane[i];
-            Object found = map.get(key);
-            if (!Objects.equals(value, found)
-                    || (value == null && !map.containsKey(key))) return false;
-            if (expected != epoch) throw new ConcurrentModificationException();
+        try {
+            for (int i = 0; i < size; i++) {
+                Object key = keyLane[i];
+                Object value = valueLane[i];
+                Object found = map.get(key);
+                if (!Objects.equals(value, found)
+                        || (value == null && !map.containsKey(key))) return false;
+                if (expected != epoch) throw new ConcurrentModificationException();
+            }
+        } catch (ClassCastException | NullPointerException incompatible) {
+            return false;
         }
         return true;
     }

@@ -132,7 +132,8 @@ public final class PackedIntLongSparseArray implements IntLongSparseMap {
             return;
         }
         int capacity = PackedSupport.growArrayCapacity(indices.length, minimum);
-        indices = Arrays.copyOf(indices, capacity);
         values = Arrays.copyOf(values, capacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        indices = Arrays.copyOf(indices, capacity);
     }
 }

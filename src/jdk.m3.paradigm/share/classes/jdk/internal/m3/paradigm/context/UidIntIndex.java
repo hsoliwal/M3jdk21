@@ -116,8 +116,11 @@ public final class UidIntIndex {
         private void resize(int capacity) {
             long[] oldWords = words;
             int[] oldValues = values;
-            words = new long[capacity << 1];
-            values = new int[capacity];
+            // Allocate every lane first, so a failed allocation leaves the owner as it was.
+            long[] newWords = new long[capacity << 1];
+            int[] newValues = new int[capacity];
+            words = newWords;
+            values = newValues;
             Arrays.fill(values, EMPTY);
             int oldSize = size;
             size = 0;

@@ -25,7 +25,7 @@ for pkg in $pkgs; do
   dir="$wt/test/jdk/sun/swing/$pkg"
   cls="$out/tests/$pkg"; rm -rf "$cls"; mkdir -p "$cls"
   exports=""
-  for m in $(grep -ho '@modules .*' "$dir"/*AtomsTest.java | sed 's/@modules //' | tr ' ' '\n' | sort -u); do
+  for m in $(grep -ho '@modules .*' "$dir"/*AtomsTest.java | sed 's/@modules //; s/:+open/:open/g' | tr ' ' '\n' | sort -u); do
     exports="$exports --add-exports ${m%:open}=ALL-UNNAMED"
   done
   "$jdk/bin/javac" -J-Xmx512m -Xlint:all,-serial -Xmaxerrs 50 --patch-module java.desktop="$(win "$patch")" $exports \
@@ -36,7 +36,7 @@ for pkg in $pkgs; do
     classes=$(grep -l "@run junit/othervm $flags [A-Za-z0-9]*AtomsTest" "$dir"/*.java | xargs -n1 basename | sed 's/\.java$//')
     opens=""
     for f in $classes; do
-      for m in $(grep -ho '@modules .*' "$dir/$f.java" | sed 's/@modules //'); do
+      for m in $(grep -ho '@modules .*' "$dir/$f.java" | sed 's/@modules //; s/:+open/:open/g'); do
         case "$m" in *:open) opens="$opens --add-opens=${m%:open}=ALL-UNNAMED" ;; *) opens="$opens --add-exports=$m=ALL-UNNAMED" ;; esac
       done
     done

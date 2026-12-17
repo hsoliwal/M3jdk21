@@ -3,7 +3,9 @@
  * @test
  * @summary Direct java.base sorted-view and bitmap boundary contracts
  * @compile --patch-module java.base=${test.src} M3BitLane28Checks.java
- * @run main/othervm --patch-module java.base=${test.classes} jdk.internal.mindex.M3BitLane28Checks
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *      --add-exports java.base/jdk.internal.mindex=ALL-UNNAMED
+ *      jdk.internal.mindex.M3BitLane28Checks
  */
 package jdk.internal.mindex;
 

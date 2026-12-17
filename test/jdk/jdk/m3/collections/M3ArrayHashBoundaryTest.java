@@ -1,7 +1,7 @@
 /*
  * @test
  * @summary Exercise the real stable-scalar int[] index and collision-heavy keyed array offsets
- * @modules jdk.m3.collections/jdk.internal.m3.collections
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
  * @run main M3ArrayHashBoundaryTest
  */
 import java.lang.reflect.Field;

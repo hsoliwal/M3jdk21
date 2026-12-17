@@ -10,17 +10,24 @@ ${generated}
  * @summary ${summary}
  * @modules java.base/jdk.internal.mindex:+open jdk.management
  * @build M3AtomKit M3AtomPerf ${build}
- * @run main/othervm${runopts} ${cls}
+ * @run junit/othervm ${runopts} ${cls}
  */
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;
+import org.junit.jupiter.api.Test;
 ${imports}
 
 public class ${cls} {
 ${constants}    public static void main(String[] args) throws Throwable {
         M3AtomPerf.run(java.util.List.of(
 ${entries}), args);
+    }
+
+    /** The jtreg entry: only a junit action gets JUnit, which the library uses, on its path. */
+    @Test
+    void run() throws Throwable {
+        main(new String[0]);
     }
 
 ${methods}

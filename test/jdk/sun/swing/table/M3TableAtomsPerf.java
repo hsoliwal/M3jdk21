@@ -10,7 +10,7 @@
  *          lane sort, row heights by index and position): one static final MethodHandle per atom called with
  *          invokeExact, warm-up, interleaved rounds, machine load, the stock TableRowSorter and SizeSequence as JDK
  *          references; prints PERF lines. Run with -XX:+PrintCompilation to see the tier reached.
- * @modules java.desktop/sun.swing.table:open
+ * @modules java.desktop/sun.swing.table:+open
  * @run main/othervm -Djava.awt.headless=true -Dperf.rounds=1 -Dperf.warmup=1 M3TableAtomsPerf
  */
 

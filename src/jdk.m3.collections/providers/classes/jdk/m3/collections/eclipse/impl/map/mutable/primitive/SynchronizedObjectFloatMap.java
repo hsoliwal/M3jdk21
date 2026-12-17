@@ -288,7 +288,7 @@ public class SynchronizedObjectFloatMap<K>
     {
         synchronized (this.lock)
         {
-            return this.allSatisfyKeyValue(predicate);
+            return this.map.allSatisfyKeyValue(predicate);
         }
     }
 

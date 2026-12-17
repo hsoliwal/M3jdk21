@@ -29,6 +29,8 @@ import java.util.function.LongConsumer;
  * <p>Allocation/release are structural operations and must not race row-local
  * writes to the same handle. Callers quiesce a row before release. This avoids
  * retaining one lock/object per context while preserving direct primitive lanes.
+ * An allocation that grows the arena copies the lanes, so it must not race
+ * row-local writes to any handle.
  *
  * <p>Lineage: absorbed from Synexia {@code m3-cop/src/main/java/jdk/internal/m3/context/core/ContextIndexArena.java}
  * blob {@code c5f1790e3e3a59e6bbb1c70ba60c6da22a9c8ece} at com.synexia develop {@code 8ab80ea57d9f} by
@@ -424,10 +426,15 @@ public final class IndexArena<V> {
 
     private synchronized void ensureChildren() {
         if (firstChild.length != 0) return;
-        firstChild = new int[control.length];
-        nextSibling = new int[control.length];
-        previousSibling = new int[control.length];
-        childCounts = new int[control.length];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        int[] newFirstChild = new int[control.length];
+        int[] newNextSibling = new int[control.length];
+        int[] newPreviousSibling = new int[control.length];
+        int[] newChildCounts = new int[control.length];
+        firstChild = newFirstChild;
+        nextSibling = newNextSibling;
+        previousSibling = newPreviousSibling;
+        childCounts = newChildCounts;
     }
 
     private void detachFromParent(int slot) {
@@ -469,7 +476,6 @@ public final class IndexArena<V> {
         while (capacity < required) capacity = Math.multiplyExact(capacity, 2);
         uidHigh = Arrays.copyOf(uidHigh, capacity);
         uidLow = Arrays.copyOf(uidLow, capacity);
-        control = Arrays.copyOf(control, capacity);
         parent = Arrays.copyOf(parent, capacity);
         generation = Arrays.copyOf(generation, capacity);
         if (flags.length != 0) flags = Arrays.copyOf(flags, capacity);
@@ -483,6 +489,8 @@ public final class IndexArena<V> {
             previousSibling = Arrays.copyOf(previousSibling, capacity);
             childCounts = Arrays.copyOf(childCounts, capacity);
         }
+        // Last: the length of this lane is the capacity the others are checked against.
+        control = Arrays.copyOf(control, capacity);
     }
 
     private static long revisionOf(long control) {

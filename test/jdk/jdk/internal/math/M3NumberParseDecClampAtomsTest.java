@@ -63,7 +63,7 @@ public class M3NumberParseDecClampAtomsTest {
     private static final int KERNEL_MIN_POWER = -325;
     private static final int KERNEL_MAX_POWER = 308;
     /** The decimal range of the float kernel (M3FastFloatMath.FLOAT_MIN/MAX_EXPONENT_POWER_OF_TEN). */
-    private static final int FLOAT_KERNEL_MIN_POWER = -45;
+    private static final int FLOAT_KERNEL_MIN_POWER = -64;
     private static final int FLOAT_KERNEL_MAX_POWER = 38;
     private static final int LANDING_MARGIN = 15;
     private static final int LANDING_SPAN = KERNEL_MAX_POWER - KERNEL_MIN_POWER + 2 * LANDING_MARGIN;

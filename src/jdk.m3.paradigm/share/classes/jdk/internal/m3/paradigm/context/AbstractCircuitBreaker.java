@@ -28,16 +28,15 @@ import java.util.function.Supplier;
  * <p>This class provides a production-ready, thread-safe circuit breaker implementation
  * with machine-grade quality:
  * <ul>
- *   <li>Lock-free atomic operations for all state transitions</li>
+ *   <li>Calls that do not change the state take no lock</li>
  *   <li>Automatic timeout checking and state recovery</li>
  *   <li>Comprehensive metrics tracking</li>
  *   <li>Configurable thresholds and timeouts</li>
  * </ul>
  *
  * <p>Thread Safety: All methods are thread-safe using {@link AtomicReference} and
- * {@link AtomicInteger} for state management.
- *
- * <p>Performance: Lock-free design allows high-throughput operation under contention.
+ * {@link AtomicInteger} for state management. A change of state holds the monitor of this
+ * breaker, so that other threads see a new state together with its counters and opening time.
  *
  * @see ICircuitBreaker
  * @since 1.0
@@ -115,14 +114,14 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
 
         if (currentState == State.OPEN) {
             rejectedCalls.incrementAndGet();
-            log.warn("Circuit breaker is OPEN - rejecting call");
+            log.debug("Circuit breaker is OPEN - rejecting call");
             throw new CircuitBreakerOpenException("Circuit breaker is OPEN");
         }
 
         if (currentState == State.HALF_OPEN) {
             if (halfOpenCalls.incrementAndGet() > halfOpenPermits) {
                 rejectedCalls.incrementAndGet();
-                log.warn("Circuit breaker HALF_OPEN limit reached - rejecting call");
+                log.debug("Circuit breaker HALF_OPEN limit reached - rejecting call");
                 throw new CircuitBreakerOpenException("Circuit breaker HALF_OPEN limit reached");
             }
         }
@@ -131,7 +130,7 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
             T result = operation.get();
             recordSuccess();
             return result;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             recordFailure();
             throw e;
         }
@@ -144,9 +143,7 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
 
         if (currentState == State.HALF_OPEN) {
             // Recovery confirmed - close circuit
-            if (state.compareAndSet(State.HALF_OPEN, State.CLOSED)) {
-                failures.set(0);
-                halfOpenCalls.set(0);
+            if (move(State.HALF_OPEN, State.CLOSED)) {
                 log.info("Circuit breaker recovered - transitioning to CLOSED");
             }
         } else if (currentState == State.CLOSED) {
@@ -162,18 +159,13 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
 
         if (currentState == State.HALF_OPEN) {
             // Still failing - reopen circuit
-            if (state.compareAndSet(State.HALF_OPEN, State.OPEN)) {
-                openedAt = Instant.now();
-                halfOpenCalls.set(0);
+            if (move(State.HALF_OPEN, State.OPEN)) {
                 log.warn("Circuit breaker recovery failed - transitioning back to OPEN");
             }
         } else if (currentState == State.CLOSED) {
             int currentFailures = failures.incrementAndGet();
-            if (currentFailures >= failureThreshold) {
-                if (state.compareAndSet(State.CLOSED, State.OPEN)) {
-                    openedAt = Instant.now();
-                    log.error("Circuit breaker opened after {} failures", currentFailures);
-                }
+            if (currentFailures >= failureThreshold && move(State.CLOSED, State.OPEN)) {
+                log.error("Circuit breaker opened after {} failures", currentFailures);
             }
         }
     }
@@ -184,19 +176,29 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
             throw new IllegalArgumentException("State cannot be null");
         }
 
-        state.set(newState);
-
-        if (newState == State.CLOSED) {
-            failures.set(0);
-            halfOpenCalls.set(0);
-            openedAt = null;
-        } else if (newState == State.OPEN) {
-            openedAt = Instant.now();
-        } else if (newState == State.HALF_OPEN) {
-            halfOpenCalls.set(0);
-        }
-
+        enter(newState);
         log.info("Circuit breaker transitioned to {}", newState);
+    }
+
+    /** Enters a state if the breaker is still in the expected one. */
+    private synchronized boolean move(State expected, State next) {
+        if (state.get() != expected) {
+            return false;
+        }
+        enter(next);
+        return true;
+    }
+
+    /** Enters a state; its counters and opening time are ready before the state is visible. */
+    private synchronized void enter(State next) {
+        halfOpenCalls.set(0);
+        if (next == State.OPEN) {
+            openedAt = Instant.now();
+        } else if (next == State.CLOSED) {
+            failures.set(0);
+            openedAt = null;
+        }
+        state.set(next);
     }
 
     @Override
@@ -222,14 +224,20 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
      * timely state transitions.
      */
     protected void checkOpenTimeout() {
-        if (state.get() == State.OPEN && openedAt != null) {
-            if (Duration.between(openedAt, Instant.now()).compareTo(openDuration) > 0) {
-                if (state.compareAndSet(State.OPEN, State.HALF_OPEN)) {
-                    halfOpenCalls.set(0);
-                    log.info("Circuit breaker timeout elapsed - transitioning to HALF_OPEN");
-                }
-            }
+        if (openLongEnough() && tryHalfOpen()) {
+            log.info("Circuit breaker timeout elapsed - transitioning to HALF_OPEN");
         }
+    }
+
+    private boolean openLongEnough() {
+        Instant since = openedAt;
+        return state.get() == State.OPEN && since != null
+                && Duration.between(since, Instant.now()).compareTo(openDuration) > 0;
+    }
+
+    /** Checks again under the lock: the circuit may have been opened anew in the meantime. */
+    private synchronized boolean tryHalfOpen() {
+        return openLongEnough() && move(State.OPEN, State.HALF_OPEN);
     }
 
     /**
@@ -238,10 +246,7 @@ public abstract class AbstractCircuitBreaker implements ICircuitBreaker {
      * <p>This method is useful for testing or when reconfiguring the circuit breaker.
      */
     protected void reset() {
-        state.set(State.CLOSED);
-        failures.set(0);
-        halfOpenCalls.set(0);
-        openedAt = null;
+        enter(State.CLOSED);
         totalCalls.set(0);
         successfulCalls.set(0);
         failedCalls.set(0);

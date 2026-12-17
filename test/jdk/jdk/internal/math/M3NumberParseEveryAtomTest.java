@@ -848,7 +848,7 @@ public class M3NumberParseEveryAtomTest {
     private static void fastMathAtoms(boolean d) {
         String t = d ? "M3FastDoubleMath" : "M3FastFloatMath";
         String w = d ? "Double" : "Float";
-        int lo = d ? -325 : -45, hi = d ? 308 : 38;
+        int lo = d ? -325 : -64, hi = d ? 308 : 38;
         atom(t + ".<init>()", () -> assertEquals(type(t), create(t, NONE).getClass()));
         atom(t + ".tryDecFloatTo" + w + "Truncated(boolean,long,int,boolean,int)", () -> {
             Method m = method(t, "tryDecFloatTo" + w + "Truncated", boolean.class, long.class, int.class, boolean.class, int.class);
@@ -862,7 +862,9 @@ public class M3NumberParseEveryAtomTest {
                 boolean neg = r.nextBoolean();
                 double v = ((Number) call(m, null, neg, sig, p, false, 0)).doubleValue();
                 if (p < lo || p > hi) {
-                    assertTrue(Double.isNaN(v), sig + "e" + p);
+                    // The double kernel declines, the float kernel returns infinity or zero.
+                    assertEquals(d ? (Object) Double.NaN : (Object) decimalFloat(sig, p, neg),
+                            d ? (Object) v : (Object) (float) v, sig + "e" + p);
                 } else if (!Double.isNaN(v)) {
                     assertEquals(d ? decimal(sig, p, neg) : decimalFloat(sig, p, neg), d ? v : (float) v, sig + "e" + p);
                     decided++;
@@ -870,7 +872,7 @@ public class M3NumberParseEveryAtomTest {
                 long big = Long.remainderUnsigned(r.nextLong(), TEN_POW_19 - 1_000_000_000_000_000_000L) + 1_000_000_000_000_000_000L;
                 double t2 = ((Number) call(m, null, neg, big, 0, true, p)).doubleValue();
                 if (!Double.isNaN(t2)) {
-                    assertTrue(p >= lo && p <= hi);
+                    assertTrue(!d || p >= lo && p <= hi);
                     assertEquals(d ? decimal(big, p, neg) : decimalFloat(big, p, neg), d ? t2 : (float) t2);
                     assertEquals(d ? decimal(big + 1, p, neg) : decimalFloat(big + 1, p, neg), d ? t2 : (float) t2);
                     decidedTruncated++;
@@ -878,6 +880,21 @@ public class M3NumberParseEveryAtomTest {
             }
             assertTrue(decided > CASES / 2 && decidedTruncated > CASES / 2, decided + " " + decidedTruncated);
         });
+        if (!d) {
+            atom(t + ".valueOutOfRange(boolean,int)", () -> {
+                Method m = method(t, "valueOutOfRange", boolean.class, int.class);
+                for (int p : new int[] {hi + 1, 400, Integer.MAX_VALUE}) {
+                    assertEquals(Float.POSITIVE_INFINITY, call(m, null, false, p));
+                    assertEquals(Float.NEGATIVE_INFINITY, call(m, null, true, p));
+                }
+                for (int p : new int[] {lo - 1, -400, Integer.MIN_VALUE + 1}) {
+                    assertEquals(0.0f, call(m, null, false, p));
+                    assertEquals(-0.0f, call(m, null, true, p));
+                }
+                assertEquals(Float.NaN, call(m, null, false, Integer.MIN_VALUE));
+                assertEquals(Float.NaN, call(m, null, true, Integer.MIN_VALUE));
+            });
+        }
         atom(t + ".tryDecTo" + w + "WithFastAlgorithm(boolean,long,int)",
                 () -> fastDecimal(method(t, "tryDecTo" + w + "WithFastAlgorithm", boolean.class, long.class, int.class), d, lo, hi, false));
         atom(t + ".tryDecTo" + w + "WithEiselLemire(boolean,long,int)",

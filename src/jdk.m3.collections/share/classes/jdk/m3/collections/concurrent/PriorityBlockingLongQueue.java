@@ -4,79 +4,121 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 import jdk.m3.collections.LongPriorityQueue;
 
 /**
- * M3 five-library superset scaffold {@code PriorityBlockingLongQueue}: API group {@code PRIORITY_BLOCKING_LONG_QUEUE} over arrays and state masks.
+ * Blocking queue of {@code long} values that hands out the smallest value first: the primitive
+ * counterpart of {@link java.util.concurrent.PriorityBlockingQueue} in natural order.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JDK PriorityBlockingQueue: unbounded heap + lock [license GPLv2+CPE; SUPERSET_VIEW VIEW_OF:LongPriorityQueue; priority P2; matrix owner LongPriorityQueue+lock]</li>
- * </ul>
- *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] heapLane}; offset scheme binary heap parent/child arithmetic; state-mask bits LOCKED; stored nodes NONE; API entry objects NONE (transient facades over slots, never the stored representation); matrix note: heap lane + monitor / none.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>The values live in the array heap of one {@link LongPriorityQueue}, guarded by one lock. The
+ * queue grows as needed, so adding never waits; {@code take} and the timed {@code poll} wait for a
+ * value. An empty queue answers the other methods with the caller's default value, so every
+ * {@code long} can be stored.
  */
 public final class PriorityBlockingLongQueue {
-    /** State-mask bit {@code LOCKED} (per-slot state word, bit 0). */
-    static final long STATE_LOCKED = 1L << 0;
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition notEmpty = lock.newCondition();
+    private final LongPriorityQueue heap = LongPriorityQueue.of();
 
-    /** Storage lane {@code heapLane}: dynamic primitive/reference array lane. */
-    private long[] heapLane = new long[0];
-    /** Per-slot state words (LOCKED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty queue. */
     public PriorityBlockingLongQueue() {
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3PriorityBlockingLongQueue|PRIORITY_BLOCKING_LONG_QUEUE|LONG|LOCKED|long[] heapLane";
+        return "PriorityBlockingLongQueue|PRIORITY_BLOCKING_LONG_QUEUE|LONG|NONE|long[] heap";
     }
 
-    /** PriorityBlockingQueue.put (never blocks) (scaffold: not yet received). */
+    /** Adds a value. */
     public void put(long value) {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.put");
+        offer(value);
     }
 
-    /** PriorityBlockingQueue.offer (scaffold: not yet received). */
+    /** Adds a value; always returns true. */
     public boolean offer(long value) {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.offer");
+        lock.lock();
+        try {
+            heap.offer(value);
+            notEmpty.signal();
+            return true;
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.take (scaffold: not yet received). */
+    /** Removes the smallest value and waits while the queue is empty. */
     public long take() throws InterruptedException {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.take");
+        lock.lockInterruptibly();
+        try {
+            while (heap.isEmpty()) {
+                notEmpty.await();
+            }
+            return heap.poll();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.poll (scaffold: not yet received). */
+    /** Removes the smallest value; returns the default when the queue is empty. */
     public long pollOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.pollOrDefault");
+        lock.lock();
+        try {
+            return heap.isEmpty() ? defaultValue : heap.poll();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.poll(timeout) (scaffold: not yet received). */
-    public long poll(long timeout, java.util.concurrent.TimeUnit unit, long defaultValue) throws InterruptedException {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.poll");
+    /**
+     * Removes the smallest value and waits at most the given time for one; returns the default
+     * when the queue stayed empty.
+     */
+    public long poll(long timeout, TimeUnit unit, long defaultValue) throws InterruptedException {
+        long nanos = unit.toNanos(timeout);
+        lock.lockInterruptibly();
+        try {
+            while (heap.isEmpty()) {
+                if (nanos <= 0) {
+                    return defaultValue;
+                }
+                nanos = notEmpty.awaitNanos(nanos);
+            }
+            return heap.poll();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.peek (scaffold: not yet received). */
+    /** Returns the smallest value without removing it; the default when the queue is empty. */
     public long peekOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.peekOrDefault");
+        lock.lock();
+        try {
+            return heap.isEmpty() ? defaultValue : heap.peek();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.size (scaffold: not yet received). */
+    /** The number of values. */
     public int size() {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.size");
+        lock.lock();
+        try {
+            return heap.size();
+        } finally {
+            lock.unlock();
+        }
     }
 
-    /** PriorityBlockingQueue.clear (scaffold: not yet received). */
+    /** Removes every value. */
     public void clear() {
-        throw new NotYetReceived("M3PriorityBlockingLongQueue.clear");
+        lock.lock();
+        try {
+            heap.clear();
+        } finally {
+            lock.unlock();
+        }
     }
 }

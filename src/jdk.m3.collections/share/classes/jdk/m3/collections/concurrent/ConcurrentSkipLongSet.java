@@ -4,101 +4,158 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
-import jdk.m3.collections.LockedTreeMap;
-import jdk.m3.collections.LockedTreeSet;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.LongConsumer;
+import jdk.m3.collections.LongTreeSet;
 
 /**
- * M3 five-library superset scaffold {@code ConcurrentSkipLongSet}: API group {@code SKIP_LONG_SET} over arrays and state masks.
+ * Thread-safe ascending set of {@code long} values: the primitive counterpart of
+ * {@link java.util.concurrent.ConcurrentSkipListSet}.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JDK ConcurrentSkipListMap/Set: lock-free sorted; weakly consistent iter [license GPLv2+CPE; SUPERSET_VIEW VIEW_OF:LockedTreeMap (full lock-free = gap); priority P2; matrix owner LockedTreeMap/LockedTreeSet (interim)]</li>
- * </ul>
- *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] keyLane;int[] levelNextLane}; offset scheme slot + per-level next lanes (level*capacity+slot); state-mask bits OCCUPIED,DELETED,MARKED; stored nodes NONE; API entry objects TRANSIENT_FACADE (transient facades over slots, never the stored representation); matrix note: sorted lanes + monitor interim; skip-lane ladder PROPOSED / occupancy mask.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>Unlike its boxed counterpart it links no nodes: the values live in the sorted array pages of
+ * one {@link LongTreeSet}. Readers share its lock and writers take it alone, so every operation is
+ * atomic and {@link #size()} is exact. {@link #forEach} walks a copy and holds no lock while the
+ * action runs. A method that finds no value throws {@link NoSuchElementException}.
  */
 public final class ConcurrentSkipLongSet {
-    /** State-mask bit {@code OCCUPIED} (per-slot state word, bit 0). */
-    static final long STATE_OCCUPIED = 1L << 0;
-    /** State-mask bit {@code DELETED} (per-slot state word, bit 1). */
-    static final long STATE_DELETED = 1L << 1;
-    /** State-mask bit {@code MARKED} (per-slot state word, bit 2). */
-    static final long STATE_MARKED = 1L << 2;
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+    private final LongTreeSet values = new LongTreeSet();
 
-    /** Storage lane {@code keyLane}: dynamic primitive/reference array lane. */
-    private long[] keyLane = new long[0];
-    /** Storage lane {@code levelNextLane}: dynamic primitive/reference array lane. */
-    private int[] levelNextLane = new int[0];
-    /** Per-slot state words (OCCUPIED,DELETED,MARKED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty set. */
     public ConcurrentSkipLongSet() {
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3ConcurrentSkipLongSet|SKIP_LONG_SET|LONG|OCCUPIED,DELETED,MARKED|long[] keyLane;int[] levelNextLane";
+        return "ConcurrentSkipLongSet|SKIP_LONG_SET|LONG|NONE|long[] values;long[] pageMaxima";
     }
 
-    /** ConcurrentSkipListSet.add (scaffold: not yet received). */
+    /** Adds a value; returns whether it was absent. */
     public boolean add(long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.add");
+        lock.writeLock().lock();
+        try {
+            return values.add(value);
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListSet.remove (scaffold: not yet received). */
+    /** Removes a value; returns whether it was present. */
     public boolean remove(long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.remove");
+        lock.writeLock().lock();
+        try {
+            return values.remove(value);
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** ConcurrentSkipListSet.contains (scaffold: not yet received). */
+    /** Tells whether a value is present. */
     public boolean contains(long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.contains");
+        lock.readLock().lock();
+        try {
+            return values.contains(value);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableSet.first (scaffold: not yet received). */
+    /** The smallest value. */
     public long first() {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.first");
+        lock.readLock().lock();
+        try {
+            return values.first();
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableSet.last (scaffold: not yet received). */
+    /** The largest value. */
     public long last() {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.last");
+        lock.readLock().lock();
+        try {
+            return values.last();
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableSet.ceiling (scaffold: not yet received). */
+    /** The smallest value that is at least the given one. */
     public long ceiling(long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.ceiling");
+        lock.readLock().lock();
+        try {
+            return found(value, values.ceiling(value, value));
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableSet.floor (scaffold: not yet received). */
+    /** The largest value that is at most the given one. */
     public long floor(long value) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.floor");
+        lock.readLock().lock();
+        try {
+            return found(value, values.floor(value, value));
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** NavigableSet.pollFirst (scaffold: not yet received). */
+    /** Tells a match from the fallback: both equal the argument, only the match is present. */
+    private long found(long argument, long result) {
+        if (result == argument && !values.contains(argument)) {
+            throw new NoSuchElementException();
+        }
+        return result;
+    }
+
+    /** Removes and returns the smallest value. */
     public long pollFirst() {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.pollFirst");
+        lock.writeLock().lock();
+        try {
+            long first = values.first();
+            values.remove(first);
+            return first;
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
-    /** weakly consistent ascending traversal (scaffold: not yet received). */
-    public void forEach(java.util.function.LongConsumer action) {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.forEach");
+    /** Hands a copy of the values to the action in ascending order. */
+    public void forEach(LongConsumer action) {
+        Objects.requireNonNull(action);
+        for (long value : snapshot()) {
+            action.accept(value);
+        }
     }
 
-    /** Set.size (O(n) weakly consistent) (scaffold: not yet received). */
+    private long[] snapshot() {
+        lock.readLock().lock();
+        try {
+            return values.toArray();
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    /** The number of values. */
     public int size() {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.size");
+        lock.readLock().lock();
+        try {
+            return values.size();
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    /** Set.clear (scaffold: not yet received). */
+    /** Removes every value. */
     public void clear() {
-        throw new NotYetReceived("M3ConcurrentSkipLongSet.clear");
+        lock.writeLock().lock();
+        try {
+            values.clear();
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 }

@@ -94,8 +94,9 @@ final class AlgorithmSupport {
 
         private void ensure() {
             if (size < priorities.length) return;
+            values = Arrays.copyOf(values, priorities.length << 1);
+            // Last: the length of this lane is the capacity the others are checked against.
             priorities = Arrays.copyOf(priorities, priorities.length << 1);
-            values = Arrays.copyOf(values, values.length << 1);
         }
     }
 

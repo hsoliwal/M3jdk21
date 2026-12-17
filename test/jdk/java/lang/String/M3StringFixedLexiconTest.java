@@ -18,6 +18,7 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -36,11 +37,11 @@ public final class M3StringFixedLexiconTest {
 
     public static void main(String[] args) throws Exception {
         if (args.length != 0) { child(args); return; }
-        Path directory = Files.createTempDirectory("m3-fixed-lexicon-\u03bb-");
+        Path directory = Files.createTempDirectory(fileName("m3-fixed-lexicon-\u03bb-"));
         int cases = 0;
         try {
-            Path v1 = directory.resolve("words-v1-\u00e9.lex");
-            Path v2 = directory.resolve("words-v2-\u03bb.lex");
+            Path v1 = directory.resolve(fileName("words-v1-\u00e9.lex"));
+            Path v2 = directory.resolve(fileName("words-v2-\u03bb.lex"));
             Path shared = directory.resolve("shared.synarr");
             Files.write(v1, image(1)); Files.write(v2, image(2));
             Files.write(shared, sharedImage());
@@ -71,6 +72,12 @@ public final class M3StringFixedLexiconTest {
             }
             Files.delete(directory);
         }
+    }
+
+    /** The name, with plain letters where paths in this locale cannot hold the given ones. */
+    private static String fileName(String name) {
+        Charset paths = Charset.forName(System.getProperty("sun.jnu.encoding"));
+        return paths.newEncoder().canEncode(name) ? name : name.replaceAll("[^ -~]", "x");
     }
 
     private static int run(String mode, Path file, String address, String pin, boolean ordinary)

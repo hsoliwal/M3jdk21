@@ -79,7 +79,7 @@ public class M3NumberParseAtomsTest {
     /** Random significand and power pairs for the float fast path. */
     private static final int FLOAT_MATH_CASES = 100_000;
     /** Smallest decimal power the float kernel's callers pass. */
-    private static final int FLOAT_MIN_POWER = -45;
+    private static final int FLOAT_MIN_POWER = -64;
     /** Exclusive bound of the decimal powers the float kernel's callers pass (largest 38). */
     private static final int FLOAT_POWER_BOUND = 39;
     /** Smallest scale factor of the float fastScalb check. */
@@ -309,7 +309,7 @@ public class M3NumberParseAtomsTest {
         SplittableRandom r = new SplittableRandom(FLOAT_MATH_SEED);
         int decided = 0;
         for (int n = 0; n < FLOAT_MATH_CASES; n++) {
-            // contract of the callers: significand != 0, power in [-45, 38]
+            // contract of the callers: significand != 0, power in [-64, 38]
             long sig = Math.max(1L, r.nextLong() >>> r.nextInt(1, LONG_BITS));
             int p = r.nextInt(FLOAT_MIN_POWER, FLOAT_POWER_BOUND);
             boolean neg = r.nextBoolean();

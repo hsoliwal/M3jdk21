@@ -212,9 +212,10 @@ public final class LongPushRelabelMaxFlow {
         if (required <= to.length) return;
         int nextCapacity = Math.max(required, to.length + (to.length >>> 1) + 2);
         if ((nextCapacity & 1) != 0) nextCapacity++;
-        to = Arrays.copyOf(to, nextCapacity);
         next = Arrays.copyOf(next, nextCapacity);
         capacity = Arrays.copyOf(capacity, nextCapacity);
+        // Last: the length of this lane is the capacity the others are checked against.
+        to = Arrays.copyOf(to, nextCapacity);
     }
 
     private void checkVertex(int vertex) {

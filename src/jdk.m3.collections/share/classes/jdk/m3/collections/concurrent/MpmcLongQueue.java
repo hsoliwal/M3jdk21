@@ -4,70 +4,68 @@
  */
 package jdk.m3.collections.concurrent;
 
-import jdk.internal.m3.collections.NotYetReceived;
+import java.util.function.LongConsumer;
+import jdk.m3.collections.PrimitiveKind;
+import jdk.m3.collections.PrimitiveMpmcRingBuffer;
 
 /**
- * M3 five-library superset scaffold {@code MpmcLongQueue}: API group {@code MPMC_LONG_QUEUE} over arrays and state masks.
+ * Bounded first-in-first-out queue of {@code long} values for any number of producer and consumer
+ * threads, stored in the value and sequence arrays of {@link PrimitiveMpmcRingBuffer}.
  *
- * <p>Provider lineage (LIBRARY_API_MATRIX.tsv, run 20261017-m3-to-public/LIB-SUPERSET):
- * <ul>
- *   <li>JCTOOLS MpscArrayQueue/SpscArrayQueue/MpmcArrayQueue (MessagePassingQueue): primitive long lanes of the same queues [license Apache-2.0; NEW_OWNER (ring-2); priority P2; matrix owner PROPOSED:MpmcLongQueue (donor PackedLongMpmcQueue@07376712)]</li>
- * </ul>
+ * <p>An empty queue answers with the caller's default value, so every {@code long} can be stored.
+ * {@code size} is exact only while the queue is at rest.
  *
- * <p>DOOP mapping: lane kind LONG; lanes {@code long[] ringLane;long[] sequenceLane}; offset scheme ring + per-slot sequence (Vyukov); state-mask bits PUBLISHED; stored nodes NONE; API entry objects NONE (transient facades over slots, never the stored representation); matrix note: long ring lane + sequence lane / slot sequence bits.
- *
- * <p>Status: SCAFFOLD. Every public atom throws {@link NotYetReceived} until this owner is received through a hash-pinned Synexia recipe with its own
- * provider oracle (never inferred from another provider). Not a {@code java.util} replacement.
+ * <p>Provider comparison: JCTools {@code MpmcArrayQueue} (Apache-2.0), for primitive values.
  */
 public final class MpmcLongQueue {
-    /** State-mask bit {@code PUBLISHED} (per-slot state word, bit 0). */
-    static final long STATE_PUBLISHED = 1L << 0;
+    private final PrimitiveMpmcRingBuffer queue;
 
-    /** Storage lane {@code ringLane}: dynamic primitive/reference array lane. */
-    private long[] ringLane = new long[0];
-    /** Storage lane {@code sequenceLane}: dynamic primitive/reference array lane. */
-    private long[] sequenceLane = new long[0];
-    /** Per-slot state words (PUBLISHED); one bit set per slot and state. */
-    private long[] stateMaskWords = new long[0];
-    /** Live slot count. */
-    private int size;
-
-    /** Creates an empty scaffold owner; lanes grow by copy once received. */
+    /** Creates an empty queue that holds up to 1024 values. */
     public MpmcLongQueue() {
+        this(ReferenceRing.DEFAULT_CAPACITY);
     }
 
-    /** Reports the declared state-mask bits and lanes for ledgers; never allocates per element. */
+    /**
+     * Creates an empty queue.
+     *
+     * @param capacity the smallest acceptable capacity, rounded up to a power of two
+     */
+    public MpmcLongQueue(int capacity) {
+        queue = new PrimitiveMpmcRingBuffer(PrimitiveKind.LONG, ReferenceRing.slotCount(capacity));
+    }
+
+    /** Reports the storage lanes for ledgers. */
     public static String scaffoldDescriptor() {
-        return "M3MpmcLongQueue|MPMC_LONG_QUEUE|LONG|PUBLISHED|long[] ringLane;long[] sequenceLane";
+        return "MpmcLongQueue|MPMC_LONG_QUEUE|LONG|NONE|long[] elements;long[] sequences";
     }
 
-    /** MpmcArrayQueue.offer (long lane) (scaffold: not yet received). */
+    /** Adds a value; returns false when the queue is full. */
     public boolean offer(long value) {
-        throw new NotYetReceived("M3MpmcLongQueue.offer");
+        return queue.offerBits(value);
     }
 
-    /** MpmcArrayQueue.poll (scaffold: not yet received). */
+    /** Removes the oldest value; returns the default when the queue is empty. */
     public long pollOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3MpmcLongQueue.pollOrDefault");
+        return queue.pollOrDefaultBits(defaultValue);
     }
 
-    /** Queue.peek (scaffold: not yet received). */
+    /** Returns the oldest value without removing it; the default when the queue is empty. */
     public long peekOrDefault(long defaultValue) {
-        throw new NotYetReceived("M3MpmcLongQueue.peekOrDefault");
+        return queue.peekOrDefaultBits(defaultValue);
     }
 
-    /** MessagePassingQueue.drain (scaffold: not yet received). */
-    public int drain(java.util.function.LongConsumer consumer, int limit) {
-        throw new NotYetReceived("M3MpmcLongQueue.drain");
+    /** Removes up to {@code limit} values, hands each to the consumer and returns how many. */
+    public int drain(LongConsumer consumer, int limit) {
+        return queue.drainBits(consumer, limit);
     }
 
-    /** MessagePassingQueue.capacity (scaffold: not yet received). */
+    /** The number of values the queue can hold. */
     public int capacity() {
-        throw new NotYetReceived("M3MpmcLongQueue.capacity");
+        return queue.capacity();
     }
 
-    /** Queue.size (approximate) (scaffold: not yet received). */
+    /** The number of values; an estimate while other threads use the queue. */
     public int size() {
-        throw new NotYetReceived("M3MpmcLongQueue.size");
+        return queue.size();
     }
 }

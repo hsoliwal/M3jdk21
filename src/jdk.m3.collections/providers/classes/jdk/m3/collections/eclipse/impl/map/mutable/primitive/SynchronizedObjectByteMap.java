@@ -288,7 +288,7 @@ public class SynchronizedObjectByteMap<K>
     {
         synchronized (this.lock)
         {
-            return this.allSatisfyKeyValue(predicate);
+            return this.map.allSatisfyKeyValue(predicate);
         }
     }
 

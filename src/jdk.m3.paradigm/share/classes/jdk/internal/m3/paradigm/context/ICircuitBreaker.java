@@ -19,9 +19,6 @@ import jdk.internal.m3.paradigm.annotation.Model;
 import jdk.internal.m3.paradigm.annotation.Stability;
 
 import java.time.Duration;
-import java.time.Instant;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -196,134 +193,9 @@ public interface ICircuitBreaker {
     // --- IMPLEMENTATION ---
 
     /** Simple thread-safe implementation. */
-    class SimpleCircuitBreaker implements ICircuitBreaker {
-        private final int failureThreshold;
-        private final Duration openDuration;
-        private final int halfOpenPermits;
-
-        private final AtomicReference<State> state = new AtomicReference<>(State.CLOSED);
-        private final AtomicInteger failures = new AtomicInteger(0);
-        private final AtomicInteger halfOpenCalls = new AtomicInteger(0);
-        private volatile Instant openedAt = null;
-
-        // Metrics
-        private final AtomicInteger totalCalls = new AtomicInteger(0);
-        private final AtomicInteger successfulCalls = new AtomicInteger(0);
-        private final AtomicInteger failedCalls = new AtomicInteger(0);
-        private final AtomicInteger rejectedCalls = new AtomicInteger(0);
-
+    class SimpleCircuitBreaker extends AbstractCircuitBreaker {
         SimpleCircuitBreaker(int failureThreshold, Duration openDuration, int halfOpenPermits) {
-            this.failureThreshold = failureThreshold;
-            this.openDuration = openDuration;
-            this.halfOpenPermits = halfOpenPermits;
-        }
-
-        @Override
-        public State state() {
-            checkOpenTimeout();
-            return state.get();
-        }
-
-        @Override
-        public <T> T execute(Supplier<T> operation) {
-            totalCalls.incrementAndGet();
-            checkOpenTimeout();
-
-            State currentState = state.get();
-
-            if (currentState == State.OPEN) {
-                rejectedCalls.incrementAndGet();
-                throw new CircuitBreakerOpenException("Circuit breaker is OPEN");
-            }
-
-            if (currentState == State.HALF_OPEN) {
-                if (halfOpenCalls.incrementAndGet() > halfOpenPermits) {
-                    rejectedCalls.incrementAndGet();
-                    throw new CircuitBreakerOpenException("Circuit breaker HALF_OPEN limit reached");
-                }
-            }
-
-            try {
-                T result = operation.get();
-                recordSuccess();
-                return result;
-            } catch (Exception e) {
-                recordFailure();
-                throw e;
-            }
-        }
-
-        @Override
-        public void recordSuccess() {
-            successfulCalls.incrementAndGet();
-            State currentState = state.get();
-
-            if (currentState == State.HALF_OPEN) {
-                // Recovery confirmed - close circuit
-                state.set(State.CLOSED);
-                failures.set(0);
-                halfOpenCalls.set(0);
-            } else if (currentState == State.CLOSED) {
-                // Reset failure count on success
-                failures.set(0);
-            }
-        }
-
-        @Override
-        public void recordFailure() {
-            failedCalls.incrementAndGet();
-            State currentState = state.get();
-
-            if (currentState == State.HALF_OPEN) {
-                // Still failing - reopen circuit
-                state.set(State.OPEN);
-                openedAt = Instant.now();
-                halfOpenCalls.set(0);
-            } else if (currentState == State.CLOSED) {
-                int currentFailures = failures.incrementAndGet();
-                if (currentFailures >= failureThreshold) {
-                    state.set(State.OPEN);
-                    openedAt = Instant.now();
-                }
-            }
-        }
-
-        @Override
-        public void transitionTo(State newState) {
-            state.set(newState);
-            if (newState == State.CLOSED) {
-                failures.set(0);
-                halfOpenCalls.set(0);
-            } else if (newState == State.OPEN) {
-                openedAt = Instant.now();
-            } else if (newState == State.HALF_OPEN) {
-                halfOpenCalls.set(0);
-            }
-        }
-
-        @Override
-        public int failureCount() {
-            return failures.get();
-        }
-
-        @Override
-        public Metrics metrics() {
-            return new Metrics(
-                    totalCalls.get(),
-                    successfulCalls.get(),
-                    failedCalls.get(),
-                    rejectedCalls.get(),
-                    state.get()
-            );
-        }
-
-        private void checkOpenTimeout() {
-            if (state.get() == State.OPEN && openedAt != null) {
-                if (Duration.between(openedAt, Instant.now()).compareTo(openDuration) > 0) {
-                    state.compareAndSet(State.OPEN, State.HALF_OPEN);
-                    halfOpenCalls.set(0);
-                }
-            }
+            super(failureThreshold, openDuration, halfOpenPermits);
         }
     }
 }

@@ -25,14 +25,18 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableSet;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.Spliterator;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -57,6 +61,13 @@ import java.util.function.Predicate;
  * exact size; no predicate results are cached without validity evidence. Stream
  * traversal uses an unsized selection cursor rather than an eager counting pass.
  * The separate sortedSnapshot method intentionally creates independent storage.
+ *
+ * <p>Views over {@link IdentityHashMap} views compare members by reference, also when the
+ * owner is inside a checked, synchronized or unmodifiable wrapper of the JDK. Other owners
+ * with their own equivalence rules are not inferred.
+ *
+ * <p>The view classes are those of {@code java.util.CollectionViews}. This module also builds
+ * on a stock JDK, which lacks that class, so it keeps them here. Change both together.
  */
 public final class CollectionViews {
     private CollectionViews() {
@@ -247,10 +258,101 @@ public final class CollectionViews {
         }
     }
 
+    /* How an owner compares a probe with its members. */
+    private static final int BY_EQUALITY = 1;
+    private static final int BY_REFERENCE = 2;
+    private static final int BY_ENTRY_REFERENCES = 3;
+
+    /** The private cursor classes of the JDK owners that need care, found by example. */
+    private static final class OwnerCursors {
+        private static final Class<?> IDENTITY_KEYS;
+        private static final Class<?> IDENTITY_VALUES;
+        private static final Class<?> IDENTITY_ENTRIES;
+        private static final Class<?> COPY_ON_WRITE;
+        private static final Class<?> SNAPSHOTS;
+        static {
+            IdentityHashMap<Object, Object> map = new IdentityHashMap<>(1);
+            IDENTITY_KEYS = map.keySet().spliterator().getClass();
+            IDENTITY_VALUES = map.values().spliterator().getClass();
+            IDENTITY_ENTRIES = map.entrySet().spliterator().getClass();
+            COPY_ON_WRITE = new CopyOnWriteArrayList<>().spliterator().getClass();
+            SNAPSHOTS = new CopyOnWriteArrayList<>().iterator().getClass();
+        }
+    }
+
+    /**
+     * Returns the cursor of the owner behind {@code source}. The checked, synchronized and
+     * unmodifiable wrappers of the JDK pass it on, which shows the owner they hide. Owners
+     * outside the JDK are not asked; the result is then {@code null}.
+     */
+    private static Spliterator<?> ownerCursor(Collection<?> source) {
+        if (source.getClass().getModule() != Object.class.getModule()) return null;
+        Spliterator<?> cursor = source.spliterator();
+        while (cursor instanceof SelectionSpliterator<?> view) cursor = view.source;
+        return cursor;
+    }
+
+    /** Finds how the owner behind {@code source} compares members. */
+    private static int membershipKind(Collection<?> source) {
+        Spliterator<?> cursor = ownerCursor(source);
+        Class<?> owner = cursor == null ? null : cursor.getClass();
+        if (owner == OwnerCursors.IDENTITY_KEYS || owner == OwnerCursors.IDENTITY_VALUES) {
+            return BY_REFERENCE;
+        }
+        return owner == OwnerCursors.IDENTITY_ENTRIES ? BY_ENTRY_REFERENCES : BY_EQUALITY;
+    }
+
+    /** Compares a probe with a stored member the way an owner of that kind does. */
+    static boolean sameMember(int kind, Object candidate, Object stored) {
+        if (kind == BY_REFERENCE) return candidate == stored;
+        if (kind == BY_ENTRY_REFERENCES) {
+            return candidate instanceof Map.Entry<?, ?> probe
+                    && stored instanceof Map.Entry<?, ?> entry
+                    && probe.getKey() == entry.getKey()
+                    && probe.getValue() == entry.getValue();
+        }
+        return Objects.equals(candidate, stored);
+    }
+
+    /** Hashes a member consistently with {@link #sameMember}. */
+    private static int memberHash(int kind, Object member) {
+        if (kind == BY_REFERENCE) return System.identityHashCode(member);
+        if (kind == BY_ENTRY_REFERENCES) {
+            Map.Entry<?, ?> entry = (Map.Entry<?, ?>) member;
+            return System.identityHashCode(entry.getKey())
+                    ^ System.identityHashCode(entry.getValue());
+        }
+        return Objects.hashCode(member);
+    }
+
+    /** Tells equal entries of an identity map apart, also behind wrappers that hide the map. */
+    private static boolean sameMapping(Object candidate, Object stored) {
+        return sameMember(BY_ENTRY_REFERENCES, candidate, stored);
+    }
+
+    /** Snapshot cursors refuse removal, so their owner has to perform a bulk change itself. */
+    private static boolean usesCopyOnWriteStorage(Collection<?> owner) {
+        if (owner instanceof CopyOnWriteArrayList<?> || owner instanceof CopyOnWriteArraySet<?>) {
+            // A subclass with a writable iterator of its own is changed through that iterator.
+            return owner.iterator().getClass() == OwnerCursors.SNAPSHOTS;
+        }
+        Spliterator<?> cursor = ownerCursor(owner);
+        if (cursor == null || cursor.getClass() != OwnerCursors.COPY_ON_WRITE
+                || !cursor.hasCharacteristics(Spliterator.IMMUTABLE)) {
+            return false;
+        }
+        try {
+            return !owner.addAll(List.of());
+        } catch (UnsupportedOperationException refused) {
+            return false; // an unmodifiable wrapper refuses even an empty addition
+        }
+    }
+
     /** A live filter without per-element retained adapters. */
     private static class FilteredCollection<E> extends AbstractCollection<E> {
         protected final Collection<E> backing;
         protected final Predicate<? super E> predicate;
+        private int membership;
 
         @SuppressWarnings("unchecked")
         private FilteredCollection(Collection<E> source, Predicate<? super E> filter) {
@@ -259,12 +361,26 @@ public final class CollectionViews {
             if (source instanceof FilteredCollection<?> nested) {
                 FilteredCollection<E> previous = (FilteredCollection<E>) nested;
                 this.backing = previous.backing;
-                Predicate<? super E> existing = previous.predicate;
-                this.predicate = orderedAnd(existing, filter);
+                this.predicate = orderedAnd(previous.predicate, filter);
             } else {
                 this.backing = source;
                 this.predicate = filter;
             }
+        }
+
+        /** Found on first use; the class of the owner never changes. */
+        private int membership() {
+            int kind = membership;
+            if (kind == 0) membership = kind = membershipKind(backing);
+            return kind;
+        }
+
+        private boolean sameElement(Object candidate, E stored) {
+            return sameMember(membership(), candidate, stored);
+        }
+
+        protected final int elementHash(E element) {
+            return memberHash(membership(), element);
         }
 
         private boolean visible(E element) {
@@ -293,6 +409,7 @@ public final class CollectionViews {
         public int size() {
             int count = 0;
             for (E element : backing) {
+                // Saturation must not suppress later predicate calls or exceptions.
                 if (visible(element)) {
                     count = incrementSize(count);
                 }
@@ -302,25 +419,35 @@ public final class CollectionViews {
 
         @Override
         public boolean isEmpty() {
-            // The original selected(...).hasNext() scans this same owner cursor.
-            // Avoid materializing the temporary filtering iterator for one terminal query.
-            Iterator<E> cursor = backing.iterator();
-            while (cursor.hasNext()) {
-                if (visible(cursor.next())) return false;
+            for (E element : backing) {
+                if (visible(element)) return false;
             }
             return true;
         }
 
         @Override
-        @SuppressWarnings("unchecked")
         public boolean contains(Object candidate) {
-            // Collection membership is defined by the stored occurrence, not by a
-            // caller-provided equal probe. Equivalence does not imply that a
-            // predicate depending on other fields agrees for both instances.
-            for (E stored : backing) {
-                if (Objects.equals(candidate, stored) && visible(stored)) {
-                    return true;
+            // Probe equality alone does not establish visibility: predicates
+            // belong to stored occurrences, not caller-supplied equal aliases.
+            if (!backing.contains(candidate)) return false;
+            if (backing instanceof Set<?>) {
+                E equivalent = null;
+                boolean found = false;
+                for (E stored : backing) {
+                    // Identity-keyed sets require the same stored object. Entries are
+                    // made on demand, so there the key and the value identify it.
+                    if (stored == candidate || sameMapping(candidate, stored)) {
+                        return visible(stored);
+                    }
+                    if (!found && sameElement(candidate, stored)) {
+                        equivalent = stored;
+                        found = true;
+                    }
                 }
+                return found && visible(equivalent);
+            }
+            for (E stored : backing) {
+                if (sameElement(candidate, stored) && visible(stored)) return true;
             }
             return false;
         }
@@ -336,8 +463,8 @@ public final class CollectionViews {
         @Override
         public boolean addAll(Collection<? extends E> elements) {
             Objects.requireNonNull(elements, "elements");
-            // Hand the owner only the references admitted by this traversal.
-            // Reuse the existing snapshot atom; never read the caller twice.
+            // Validate and retain each supplied occurrence exactly once before writing.
+            // An arbitrary Collection need not be repeatable (or side-effect-free).
             return backing.addAll(selectedCopy(elements, element -> {
                 if (!visible(element)) {
                     throw new IllegalArgumentException("element rejected by view predicate");
@@ -349,42 +476,57 @@ public final class CollectionViews {
         @Override
         @SuppressWarnings("unchecked")
         public boolean remove(Object candidate) {
-            // A List can contain a hidden and visible occurrence that compare
-            // equal. Removing by probe would delete the wrong physical element.
-            // Indexed deletion also admits Lists whose iterators are read-only
-            // but whose indexed removal is writable (CopyOnWriteArrayList).
+            if (!backing.contains(candidate)) return false;
             if (backing instanceof List<?>) {
+                // Prefer the owner's iterator mutation for the visible physical
+                // occurrence. Snapshot iterators (e.g. CopyOnWriteArrayList)
+                // require indexed removal instead.
                 List<E> list = (List<E>) backing;
+                Iterator<E> iterator = list.iterator();
                 int physical = 0;
-                for (E stored : list) {
-                    if (Objects.equals(candidate, stored) && visible(stored)) {
-                        list.remove(physical);
+                while (iterator.hasNext()) {
+                    E stored = iterator.next();
+                    if (sameElement(candidate, stored) && visible(stored)) {
+                        try {
+                            iterator.remove();
+                        } catch (UnsupportedOperationException unsupported) {
+                            list.remove(physical);
+                        }
                         return true;
                     }
                     physical++;
                 }
                 return false;
             }
-            Iterator<E> cursor = backing.iterator();
-            boolean skippedEqual = false;
-            while (cursor.hasNext()) {
-                E stored = cursor.next();
-                if (Objects.equals(candidate, stored)) {
+            if (backing instanceof Set<?>) {
+                E equivalent = null;
+                boolean found = false;
+                for (E stored : backing) {
+                    if (stored == candidate || sameMapping(candidate, stored)) {
+                        return visible(stored) && backing.remove(stored);
+                    }
+                    if (!found && sameElement(candidate, stored)) {
+                        equivalent = stored;
+                        found = true;
+                    }
+                }
+                return found && visible(equivalent) && backing.remove(equivalent);
+            }
+            Iterator<E> iterator = backing.iterator();
+            boolean skippedHiddenEqual = false;
+            while (iterator.hasNext()) {
+                E stored = iterator.next();
+                if (sameElement(candidate, stored)) {
                     if (visible(stored)) {
                         try {
-                            cursor.remove();
+                            iterator.remove();
                             return true;
                         } catch (UnsupportedOperationException unsupported) {
-                            // A Set has at most one equal occurrence. For other
-                            // owners, direct removal is safe only if no earlier
-                            // hidden equal occurrence could be removed instead.
-                            if (backing instanceof Set<?> || !skippedEqual) {
-                                return backing.remove(stored);
-                            }
-                            throw unsupported;
+                            if (skippedHiddenEqual) throw unsupported;
+                            return backing.remove(stored);
                         }
                     }
-                    skippedEqual = true;
+                    skippedHiddenEqual = true;
                 }
             }
             return false;
@@ -414,19 +556,32 @@ public final class CollectionViews {
         }
 
         private boolean removeMatching(Predicate<? super E> condition) {
-            // These exact owners publish bulk changes without mutating snapshot iterators.
-            // Subclasses retain their existing iterator dispatch and override contracts.
-            if (backing.getClass() == java.util.concurrent.CopyOnWriteArrayList.class
-                    || backing.getClass() == java.util.concurrent.CopyOnWriteArraySet.class) {
+            // Snapshot iterators refuse removal. Ask the existing owner to perform its
+            // atomic bulk mutation.
+            if (usesCopyOnWriteStorage(backing)) {
                 return backing.removeIf(element -> visible(element) && condition.test(element));
             }
             boolean changed = false;
             Iterator<E> iterator = backing.iterator();
+            int physical = 0;
             while (iterator.hasNext()) {
                 E element = iterator.next();
                 if (visible(element) && condition.test(element)) {
-                    iterator.remove();
+                    try {
+                        iterator.remove();
+                    } catch (UnsupportedOperationException unsupported) {
+                        // Some Lists permit indexed removal but not iterator removal.
+                        // Rebind the cursor after physical mutation; do not skip
+                        // equal or hidden occurrences that moved into this slot.
+                        if (!(backing instanceof List<?>)) throw unsupported;
+                        @SuppressWarnings("unchecked")
+                        List<E> list = (List<E>) backing;
+                        list.remove(physical);
+                        iterator = list.listIterator(physical);
+                    }
                     changed = true;
+                } else {
+                    physical++;
                 }
             }
             return changed;
@@ -475,6 +630,7 @@ public final class CollectionViews {
 
         @Override
         public Spliterator<E> spliterator() {
+            // Set identity guarantees DISTINCT even when an owner's cursor omits it.
             return new SelectionSpliterator<>(backing.spliterator(), predicate,
                     Spliterator.DISTINCT, null);
         }
@@ -498,9 +654,7 @@ public final class CollectionViews {
         public int hashCode() {
             int hash = 0;
             for (E element : this) {
-                if (element != null) {
-                    hash += element.hashCode();
-                }
+                hash += elementHash(element);
             }
             return hash;
         }
@@ -551,8 +705,10 @@ public final class CollectionViews {
         /** Owner order is authoritative, including bounded and descending views. */
         @Override
         public Spliterator<E> spliterator() {
+            // A SortedSet's own contract guarantees ordering regardless of how
+            // its storage Spliterator chooses to advertise metadata.
             return new SelectionSpliterator<>(sorted.spliterator(), super.predicate,
-                    Spliterator.DISTINCT | Spliterator.SORTED | Spliterator.ORDERED,
+                    Spliterator.DISTINCT | Spliterator.ORDERED | Spliterator.SORTED,
                     sorted.comparator());
         }
 

@@ -264,9 +264,10 @@ final class PackedLongPowerSort {
                 return;
             }
             int next = starts.length << 1;
-            starts = Arrays.copyOf(starts, next);
             lengths = Arrays.copyOf(lengths, next);
             powers = Arrays.copyOf(powers, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            starts = Arrays.copyOf(starts, next);
         }
 
         private void ensureScratch(int required) {

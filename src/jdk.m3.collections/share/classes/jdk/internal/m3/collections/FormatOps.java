@@ -55,7 +55,7 @@ public final class FormatOps {
 
     public static String formatDecimal(double n, int decimals) {
         DecimalFormat df = (DecimalFormat) NumberFormat.getNumberInstance(Locale.ROOT);
-        df.applyPattern("#." + "#".repeat(decimals));
+        df.applyPattern(decimals == 0 ? "0" : "#." + "#".repeat(decimals));
         return df.format(n);
     }
 
@@ -148,11 +148,13 @@ public final class FormatOps {
     }
 
     public static String truncate(String s, int max) {
-        return s == null || s.length() <= max ? s : s.substring(0, max - 3) + "...";
+        if (s == null || s.length() <= max) return s;
+        return max < 3 ? s.substring(0, max) : s.substring(0, max - 3) + "...";
     }
 
     public static String truncateMiddle(String s, int max) {
         if (s == null || s.length() <= max) return s;
+        if (max < 3) return s.substring(0, max);
         int half = (max - 3) / 2;
         return s.substring(0, half) + "..." + s.substring(s.length() - half);
     }

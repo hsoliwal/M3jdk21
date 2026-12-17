@@ -214,8 +214,11 @@ public final class PackedLongSwissHashSet implements PackedMutableLongSet {
         long[] oldKeys = keys;
         byte[] oldControls = controls;
 
-        keys = new long[capacity];
-        controls = new byte[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        byte[] newControls = new byte[capacity];
+        keys = newKeys;
+        controls = newControls;
         Arrays.fill(controls, EMPTY);
         threshold = PackedSwissProbeAtoms.threshold(capacity, loadFactor);
         int oldSize = size;

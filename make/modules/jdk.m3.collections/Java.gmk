@@ -11,3 +11,6 @@ DISABLED_WARNINGS_java += module
 
 # Doclint as java.base runs it, without the "missing" group (the moved Javadoc is the donors').
 DOCLINT += -Xdoclint:all/protected,-missing
+
+# The family catalogue that CollectionSdkNames reads.
+COPY += .tsv

@@ -323,7 +323,8 @@ public final class PrimitiveHashMultiMap {
         if (next < required) next = required;
         keys = keyKind.copyOf(keys, next);
         values = valueKind.copyOf(values, next);
-        links = Arrays.copyOf(links, next);
         occupied = Arrays.copyOf(occupied, next);
+        // Last: the length of this lane is the capacity the others are checked against.
+        links = Arrays.copyOf(links, next);
     }
 }

@@ -339,8 +339,11 @@ public final class PackedLongLongCompactHashMap implements PackedLongLongMap {
     private void rehash(int capacity) {
         long[] oldKeys = keys;
         long[] oldValues = values;
-        keys = new long[capacity];
-        values = new long[capacity];
+        // Allocate every lane first, so a failed allocation leaves the owner as it was.
+        long[] newKeys = new long[capacity];
+        long[] newValues = new long[capacity];
+        keys = newKeys;
+        values = newValues;
         threshold = threshold(capacity);
 
         int mask = capacity - 1;
