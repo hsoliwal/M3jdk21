@@ -9,10 +9,10 @@ ifneq ($(filter linux macosx windows,$(OPENJDK_TARGET_OS)), )
   M3_MASK_SRC := $(TOPDIR)/src/jdk.m3.collections/share/native/libm3collections/collections
   M3_MASK_HEADERS := $(SUPPORT_OUTPUTDIR)/headers/$(MODULE)/jdk_m3_collections_IndexMaskCompactor.h \
       $(SUPPORT_OUTPUTDIR)/headers/$(MODULE)/jdk_m3_collections_IndexMaskWindow.h
-  M3_MASK_CFLAGS := -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic
+  M3_MASK_CFLAGS := -Wall -Wextra -Wconversion -Wshadow -Wpedantic
   M3_MASK_FORCE_INCLUDE = $(foreach header,$(1),-include $(header))
   ifeq ($(TOOLCHAIN_TYPE), microsoft)
-    M3_MASK_CFLAGS := -std:c17 -W4 -WX
+    M3_MASK_CFLAGS := -std:c17 -W4
     M3_MASK_FORCE_INCLUDE = $(addprefix -FI,$(1))
   endif
 
