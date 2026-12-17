@@ -16,6 +16,19 @@ package jdk.internal.math;
  */
 abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3AbstractFloatValueParser {
     //FLLDCIM: M3 - LITERAL_CONSTANTS v1: this class's magic literals, named by role (user rule: no magic numbers, no floating strings)
+    /**
+     * Thrown for text that is not a literal. {@link FloatingDecimal} is the only caller: it catches
+     * this and its original converter builds the exception that the application sees. One shared
+     * object without a stack trace is enough, so bad text is not paid for twice.
+     */
+    private static final NumberFormatException REJECTED = new NumberFormatException(SYNTAX_ERROR) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Throwable fillInStackTrace() {
+            return this;
+        }
+    };
     /** Chars at or below the space character are white space. */
     private static final char MAX_WHITESPACE = ' ';
     /** First decimal digit; ch - DIGIT_ZERO is the digit value. */
@@ -279,7 +292,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3Abstrac
         // ------------------------
         if (illegal || tail < 0 || index < endIndex
                 || !hasLeadingZero && digitCount == 0) {
-            throw new NumberFormatException(SYNTAX_ERROR);
+            throw REJECTED;
         }
 
         //FLLDCIM: M3 - DEC_EXPONENT_CLAMP v1: decline, so results stay exactly the JDK's (PR #2215 contract). The
@@ -373,7 +386,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3Abstrac
         // -------------------
         int index = skipWhitespace(str, offset, endIndex);
         if (index == endIndex) {
-            throw new NumberFormatException(SYNTAX_ERROR);
+            throw REJECTED;
         }
         char ch = str.charAt(index);
 
@@ -383,7 +396,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3Abstrac
         if (isNegative || ch == PLUS_SIGN) {
             ch = charAt(str, ++index, endIndex);
             if (ch == 0) {
-                throw new NumberFormatException(SYNTAX_ERROR);
+                throw REJECTED;
             }
         }
 
@@ -487,7 +500,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3Abstrac
         if (illegal || tail < 0 || index < endIndex
                 || digitCount == 0
                 || !hasExponent) {
-            throw new NumberFormatException(SYNTAX_ERROR);
+            throw REJECTED;
         }
 
         // Re-parse significand in case of a potential overflow
@@ -574,7 +587,7 @@ abstract class M3AbstractJavaFloatingPointBitsFromCharSequence extends M3Abstrac
                 }
             }
         }
-        throw new NumberFormatException(SYNTAX_ERROR);
+        throw REJECTED;
     }
 
     /**
