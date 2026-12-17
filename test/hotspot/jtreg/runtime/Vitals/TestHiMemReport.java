@@ -259,7 +259,7 @@ public class TestHiMemReport {
     static void testDumpWithExecToStderr() throws Exception {
         ProcessBuilder pb = ProcessTools.createTestJavaProcessBuilder(
                 "-XX:+HiMemReport", "-XX:HiMemReportMax=64m",
-                "-XX:HiMemReportExec=VM.flags -all;VM.metaspace show-loaders",
+                "-XX:HiMemReportExec=VM.flags -all;VM.metaspace show-loaders;GC.heap_dump",
                 "-Xlog:vitals=trace,vitals+os=trace", "-XX:+PrintVitalsAtExit", "-XX:VitalsSampleInterval=1",
                 "-XX:NativeMemoryTracking=summary",
                 "-Xmx128m", "-Xms128m", "-XX:+AlwaysPreTouch",
@@ -295,6 +295,14 @@ public class TestHiMemReport {
                 "MaxMetaspaceSize.*",
                 "HiMemReport: Successfully executed \"VM.metaspace show-loaders\" \\(\\d+ ms\\)"
         });
+
+        // ... as well as a heap dump in the current directory
+        line = VitalsUtils.matchPatterns(lines, line + 1, new String [] {
+                "HiMemReport: Successfully executed \"GC.heap_dump GC.heap_dump"
+                        + patterFileSuffix + ".dump\" \\(\\d+ ms\\)"
+        });
+        VitalsUtils.findFirstMatchingFileInDirectory(new File("."),
+                "GC.heap_dump" + patterFileSuffix + ".dump");
 
     } // end: testDumpWithExecToReportDir
 

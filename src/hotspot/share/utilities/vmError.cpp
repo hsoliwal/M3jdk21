@@ -1337,7 +1337,7 @@ void VMError::report(outputStream* st, bool _verbose) {
      }
 
 #ifdef LINUX
-  STEP("Vitals HiMemReport")
+  STEP_IF("Vitals HiMemReport", _verbose)
     st->cr();
     sapmachine_vitals::print_himemreport_state(st);
     st->cr();

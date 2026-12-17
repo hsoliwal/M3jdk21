@@ -82,6 +82,10 @@ public:
 
   bool read(const char* filename) {
 
+    if (_buf == NULL) {
+      return false;
+    }
+
     FILE* f = ::fopen(filename, "r");
     if (f == NULL) {
       log_debug(vitals)("Failed to fopen %s (%d)", filename, errno);
@@ -355,7 +359,7 @@ public:
     // Cgroup limits defaults to PAGE_COUNTER_MAX in the kernel; so a very large number means "no limit"
     // Note that on 64-bit, the default is LONG_MAX aligned down to pagesize; but I am not sure this is
     // always true, so I just assume a very high value.
-    const size_t practically_infinite = LP64_ONLY(128 * K * G) NOT_LP64(4 * G);
+    const value_t practically_infinite = LP64_ONLY(128 * K * G) NOT_LP64((value_t)4 * G);
     if (v->lim > practically_infinite)    v->lim = INVALID_VALUE;
     if (v->slim > practically_infinite)   v->slim = INVALID_VALUE;
     if (v->limsw > practically_infinite)  v->limsw = INVALID_VALUE;

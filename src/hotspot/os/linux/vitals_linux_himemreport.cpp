@@ -200,7 +200,7 @@ static AlertState* g_alert_state = NULL;
 enum class compare_type {
   compare_rss_vs_phys = 0,          // We compare rss+swap vs total physical memory
   compare_rss_vs_cgroup_limit = 1,  // We compare rss+swap vs the cgroup limit
-  compare_rss_vs_manual_limit = 2,  // HiMemReportMaximum is set, we compare rss+swap with that limit
+  compare_rss_vs_manual_limit = 2,  // HiMemReportMax is set, we compare rss+swap with that limit
   compare_none
 };
 
@@ -211,7 +211,7 @@ static const char* describe_maximum_by_compare_type(compare_type t) {
   switch (g_compare_what) {
   case compare_type::compare_rss_vs_cgroup_limit: s = "cgroup memory limit"; break;
   case compare_type::compare_rss_vs_phys: s = "the half of total physical memory"; break;
-  case compare_type::compare_rss_vs_manual_limit: s = "HiMemReportMaximum"; break;
+  case compare_type::compare_rss_vs_manual_limit: s = "HiMemReportMax"; break;
   default: ShouldNotReachHere();
   }
   return s;
@@ -440,12 +440,14 @@ static void print_high_memory_report(outputStream* st) {
 // Create a file name into the report directory: <reportdir or cwd>/<name>.<pid>_<spike>_<percentage>.<suffix>
 // (leave dir NULL to just get a file name)
 static void print_file_name(stringStream* ss, const char* name, int pid, time_t timestamp, const char* suffix) {
-  assert(g_report_dir != NULL, "must be");
-  const char* dir = g_report_dir->path();
-  // Should already have been made absolute, and should end with / (see ReportDir::initialize()).
-  assert(dir[0] == '/' && dir[::strlen(dir) - 1] == '/',
-         "bad value for report dir? %s", dir);
-  ss->print("%s", dir);
+  // Without a report dir the name stays relative to the current directory.
+  if (g_report_dir != NULL) {
+    const char* dir = g_report_dir->path();
+    // Should already have been made absolute, and should end with / (see ReportDir::initialize()).
+    assert(dir[0] == '/' && dir[::strlen(dir) - 1] == '/',
+           "bad value for report dir? %s", dir);
+    ss->print("%s", dir);
+  }
   ss->print("%s_pid%d_", name, pid);
   print_date_and_time_underscored(ss, timestamp);
   ss->print("%s", suffix);
@@ -674,7 +676,8 @@ static void call_single_jcmd(const ParsedCommand* cmd, int pid, time_t t) {
     }
     stderr_stream.cr();
   } else {
-    stderr_stream.print("HiMemReport: Failed to execute \"%s\" (%s)", jcmd_command.base(), err_msg.base());
+    stderr_stream.print_cr("HiMemReport: Failed to execute \"%s\" (%s)",
+                           jcmd_command.base(), err_msg.base());
   }
 }
 
@@ -919,6 +922,9 @@ extern void initialize_himem_report_facility() {
     limit = HiMemReportMax;
     log_info(vitals)("Vitals HiMemReport: Setting limit to HiMemReportMax (" SIZE_FORMAT " K).", limit / K);
   } else {
+    if (!EnableVitals) {
+      OSWrapper::initialize(); // finds the cgroup files; Vitals has done it when enabled
+    }
     OSWrapper::update_if_needed();
     if (OSWrapper::syst_cgro_lim() != INVALID_VALUE) {
       // limit against cgroup limit
