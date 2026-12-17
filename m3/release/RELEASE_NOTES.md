@@ -149,17 +149,21 @@ These owner decisions are open. Each one changes these notes.
 **Expected from the Java language rules, not compiled** (unverified by a
 compiler run):
 
-8. A simple name imported by two on-demand imports is a compile error. New
-   public types share simple names with existing ones:
+8. Fixed in `javac`, and tested: a simple name that two on-demand imports
+   provide is a compile error. New public types share simple names with existing
+   ones:
    - `java.util.concurrent.ProgressMonitor` and `javax.swing.ProgressMonitor`;
    - `java.io.IOUtils` and `org.apache.commons.io.IOUtils`;
    - `java.util.Strings` and `com.google.common.base.Strings`;
    - `java.util.stream.Streams` and `com.google.common.collect.Streams`;
    - `java.lang.reflect.Reflection` and `com.google.common.reflect.Reflection`.
 
-   For example, `import java.util.concurrent.*; import javax.swing.*;` followed
-   by a use of `ProgressMonitor` would no longer compile. Single-type imports
-   are not affected.
+   `javac` now ignores a type that this JDK adds to a package of Java 21 if
+   another on-demand import provides the name. After
+   `import java.util.concurrent.*; import javax.swing.*;`, `ProgressMonitor`
+   means `javax.swing.ProgressMonitor`, as on JDK 21. An added type is still
+   found if no other import provides its name, or by a single-type import.
+   Other compilers do not have this rule.
 9. `Object.toAdapter(Class)` and `Object.toAdpater(Class)` are public members of
    every class:
    - an interface that declares a default method with either signature no
@@ -278,9 +282,16 @@ stock JDK 21.
 
 ## Launcher
 
-- `java Prog.java` uses the multi-file source launcher of JEP 458 (JDK 22). It
-  compiles the other source files that the program refers to, not only the file
-  named on the command line.
+- `java Prog.java` compiles the file alone first, as JDK 21 does: classes of the
+  JDK and of the class path come before neighbouring files.
+- If the file does not compile alone, the launcher uses the multi-file mode of
+  JEP 458 (JDK 22). It compiles the neighbouring files that the program refers
+  to, and they come before the class path.
+- A class or resource that a running program asks for by name is also looked up
+  in neighbouring files.
+- A file in a package below a `module-info.java` runs in that module, as in
+  JDK 22; JDK 21 ignores the module. If the module does not compile, the file
+  runs alone.
 - **Known defect** (#3494), fixed on `master` by #3543 on 2026-12-04:
   - The launcher does not apply Java 21's main-method rules. It runs
     `public void main(String...)` without `--enable-preview`, and runs
