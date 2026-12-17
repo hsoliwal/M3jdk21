@@ -59,6 +59,14 @@
  *      -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage StringConstCharsJniTest
  */
 
+/*
+ * @test id=FullHeap
+ * @requires vm.gc.G1
+ * @modules java.base/java.lang:open
+ * @run main/othervm/native -XX:+UseG1GC -Xmx64m -XX:+ExitOnOutOfMemoryError
+ *      StringConstCharsJniTest fullHeap
+ */
+
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -98,6 +106,10 @@ public class StringConstCharsJniTest {
 
     public static void main(String[] args) {
         System.loadLibrary("StringConstCharsJniTest");
+        if (args.length > 0) {
+            fullHeap();
+            return;
+        }
         char[] latin1 = text(false, 300);
         char[] utf16 = text(true, 300);
         fresh("Latin-1", latin1);
@@ -185,6 +197,18 @@ public class StringConstCharsJniTest {
         int mask = unconstructed(raw);
         check(mask == 0b1111, "unconstructed: chars null, critical copy, length 0, mask " + mask);
         check(chValue(raw) == null, "unconstructed: GetStringCritical does not fill chValue");
+    }
+
+    /** No room for the const chars: a copy is returned and no OutOfMemoryError action runs. */
+    private static void fullHeap() {
+        char[] expected = new char[16 << 20];
+        Arrays.fill(expected, 'a');
+        String value = "a".repeat(expected.length);
+        long[] out = new long[4];
+        int mask = criticalTwice(value, expected, out);
+        if ((mask & 3) != 3 || out[2] != 1 || out[3] != 1 || chValue(value) != null) {
+            throw new AssertionError("full heap: mask " + mask + ", isCopy " + out[2] + out[3]);
+        }
     }
 
     private static char[] text(boolean wide, int length) {
