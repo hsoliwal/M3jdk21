@@ -1,5 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A native library that cannot be loaded leaves the Java code in use
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          NativePrecomputeLoadingTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.NativePrecomputeLoadingTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -150,13 +164,17 @@ final class NativePrecomputeLoadingTest {
     for (Map.Entry<String, String> entry : new TreeMap<>(properties).entrySet()) {
       command.add("-D" + entry.getKey() + "=" + entry.getValue());
     }
+    String patch = System.getProperty("test.classes");
+    // Under jtreg this class is a patch of the module, not on the class path.
+    if (patch != null) command.add("--patch-module=java.base=" + patch);
     command.add(Probe.class.getName());
     command.add(expected);
     command.add(adjustment);
     command.add(expectedNcm);
     Path log = Files.createTempFile(temporary, "loader-probe-", ".log");
     Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-    boolean completed = process.waitFor(30, TimeUnit.SECONDS);
+    float factor = Float.parseFloat(System.getProperty("test.timeout.factor", "1"));
+    boolean completed = process.waitFor((long) (30 * factor), TimeUnit.SECONDS);
     if (!completed) {
       process.destroyForcibly();
       process.waitFor(5, TimeUnit.SECONDS);

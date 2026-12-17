@@ -1,5 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
+
+/*
+ * @test
+ * @summary Regular expression derivatives match as java.util.regex does
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          RegexDerivativeTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.RegexDerivativeTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
