@@ -77,6 +77,7 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
             check(renderer.calls >= ITEMS, "an editable combo measures its items again, got " + renderer.calls);
             checkSelectedItemRenderer();
             checkShortSelectedItem();
+            checkRemovedEditor();
         });
         System.out.println("PASSED");
     }
@@ -143,6 +144,21 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
                     && size.height == (item.equals("high") ? 20 : 60),
                     "size for " + item + ": " + size);
         }
+    }
+
+    /* the size that was measured with an editor does not outlive the next selection */
+    static void checkRemovedEditor() {
+        String[] items = {"high", "wide item", "c", "d"};
+        JComboBox<String> combo = new JComboBox<>(items);
+        combo.setEditable(true);
+        combo.getBaseline(100, 50);
+        combo.setEditable(false);
+        combo.setSelectedIndex(2);
+        JComboBox<String> fresh = new JComboBox<>(items);
+        fresh.setSelectedIndex(2);
+        Dimension size = combo.getPreferredSize();
+        check(size.equals(fresh.getPreferredSize()),
+                "size without editor: " + size + ", expected " + fresh.getPreferredSize());
     }
 
     static final class DisplaySize extends BasicComboBoxUI {

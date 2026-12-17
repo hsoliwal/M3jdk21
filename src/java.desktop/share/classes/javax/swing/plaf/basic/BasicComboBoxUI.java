@@ -1513,6 +1513,8 @@ public class BasicComboBoxUI extends ComboBoxUI {
             Dimension d = editor.getPreferredSize();
             result.width = Math.max(result.width,d.width);
             result.height = Math.max(result.height,d.height);
+            // The size of the items alone is not known: the next selection measures them all.
+            selectedItemSize = null;
         }
 
         // calculate in the padding
