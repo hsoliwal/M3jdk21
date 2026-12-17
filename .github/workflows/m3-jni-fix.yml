@@ -54,7 +54,7 @@ jobs:
       - name: Build the actual JDK with warnings as errors
         run: |
           set -euo pipefail
-          bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=release --with-jvm-variants=server --enable-warnings-as-errors 2>&1 | tee m3/build/jni-fix/configure.log
+          bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none --with-debug-level=release --with-jvm-variants=server --enable-warnings-as-errors 2>&1 | tee m3/build/jni-fix/configure.log
           make JOBS=2 images 2>&1 | tee m3/build/jni-fix/build.log
       - name: Run existing real String JNI semantics on the built VM
         run: |

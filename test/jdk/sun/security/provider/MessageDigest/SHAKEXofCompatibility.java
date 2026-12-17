@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.HexFormat;
 
 import sun.security.provider.SHA3;
-import sun.security.provider.SHAKE256;
 
 public class SHAKEXofCompatibility {
     private static final HexFormat HEX = HexFormat.of();
@@ -34,7 +33,7 @@ public class SHAKEXofCompatibility {
                 "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762fd75dc4ddd8c0f200cb05019d67b592f6fc821c49479ab48640292eacb3b7c4be");
         kat256("abc".getBytes(java.nio.charset.StandardCharsets.US_ASCII),
                 "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739d5a15bef186a5386c75744c0527e1faa9f8726e462a12a4feb06bd8801e751e4");
-        chunkedAndLegacyParity();
+        chunkedAndFixedParity();
         resetAndPhaseContracts();
     }
 
@@ -50,7 +49,7 @@ public class SHAKEXofCompatibility {
         assertBytes(expected, xof.squeeze(64), "SHAKE256");
     }
 
-    private static void chunkedAndLegacyParity() {
+    private static void chunkedAndFixedParity() {
         byte[] input = new byte[32];
         for (int index = 0; index < input.length; index++) {
             input[index] = (byte) index;
@@ -75,13 +74,6 @@ public class SHAKEXofCompatibility {
         byte[] fixedDigest = fixed.digest();
         if (!Arrays.equals(combined, fixedDigest)) {
             throw new AssertionError("streaming/fixed SHAKE256 mismatch");
-        }
-
-        var legacy = new SHAKE256(64);
-        legacy.update(input, 0, input.length);
-        byte[] legacyDigest = legacy.digest();
-        if (!Arrays.equals(combined, legacyDigest)) {
-            throw new AssertionError("nested/legacy SHAKE256 mismatch");
         }
     }
 

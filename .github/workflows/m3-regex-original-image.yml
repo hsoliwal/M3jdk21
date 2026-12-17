@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           df -h .
-          bash configure --with-boot-jdk="$JAVA_HOME" \
+          bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none \
             --with-debug-level=release --with-jvm-variants=server \
             --enable-headless-only --disable-warnings-as-errors \
             --with-freetype=bundled --with-jobs=2

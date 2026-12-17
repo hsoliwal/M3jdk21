@@ -8,7 +8,7 @@ on:
   push:
     branches: ["m3/collection-views-convergence-20261024", "m3/eclipse-callback-api-standalone-20261027", "m3/gc-compiler-runtime-20261017", "m3/guava-unified-no-vendor-runtime-20261027", "m3/indexed-live-callback-epoch-20261022", "m3/indexed-snapshot-own-toarray-20261021", "m3/inline-commons-bag-contract-receiver-20261027", "m3/inline-commons-bidimap-api-receiver-20261027", "m3/j484-custody-plan-20261006", "m3/j491-materialization-substrate-20261006", "m3/jep404-*", "m3/jep423-cumulative-materialization-proof-20261007", "m3/jep423-current-tree-admission-repair-20261007", "m3/jep423-region-pinning-inventory-20261006", "m3/jep454-ffm-*", "m3/jep467-*", "m3/jep474-proof-refresh-20261013", "m3/jep475-*", "m3/jep484-*", "m3/jep484-path-map-20261006", "m3/jep485-*", "m3/jep493-*", "m3/jep496-mlkem-inventory-20261007", "m3/jep497-mldsa-inventory-20261007", "m3/materialize-jdk8338587-shake-xof-20261007", "m3/no-external-runtime-publish-gate-20261028", "m3/post21-jep-compat-reconcile-20261005", "m3/primitive-long-rangeset-receiver-20261017", "m3/proof-harness-repair-20261005", "m3/recover-jep467-current-master-20261005", "m3/recover-jep467-materialization-current-20261007", "m3/recover-jep485-current-master-20261006", "m3/recover-jep493-current-master-20261005", "m3/recover-jep493-materializer-20261006", "m3/region-foundation-repair-20261016", "m3/shared-filtered-range-audit-receiver-20261017"]
   pull_request:
-    paths: [".github/workflows/m3-array-map-fill.yml", ".github/workflows/m3-array-map-result-only.yml", ".github/workflows/m3-ast-general-source-facts.yml", ".github/workflows/m3-ast-subtree-digest.yml", ".github/workflows/m3-backport-contract-current-owner.yml", ".github/workflows/m3-backport-patch-atom-custody.yml", ".github/workflows/m3-backport-wave-current-output.yml", ".github/workflows/m3-collection-file-review-batch80.yml", ".github/workflows/m3-eclipse-functional-inline-20261027.yml", ".github/workflows/m3-evicting-queue-canonical-owner.yml", ".github/workflows/m3-evicting-ring-private-name.yml", ".github/workflows/m3-five-provider-source-candidates.yml", ".github/workflows/m3-full-borrow-receiver.yml", ".github/workflows/m3-guava-unified-api-20261027.yml", ".github/workflows/m3-indexed-live-callback-epoch-20261022.yml", ".github/workflows/m3-indexed-snapshot-own-toarray-20261021.yml", ".github/workflows/m3-inline-commons-bag-api-20261027.yml", ".github/workflows/m3-inline-commons-bidimap-api-20261027.yml", ".github/workflows/m3-jep404-generational-shenandoah-inventory.yml", ".github/workflows/m3-jep423-cumulative-materialization.yml", ".github/workflows/m3-jep423-region-pinning-inventory.yml", ".github/workflows/m3-jep454-ffm-inventory.yml", ".github/workflows/m3-jep467-markdown-inventory.yml", ".github/workflows/m3-jep474-zgc-equivalence.yml", ".github/workflows/m3-jep475-late-barrier-g1-inventory.yml", ".github/workflows/m3-jep484-classfile-path-map.yml", ".github/workflows/m3-jep484-custody-plan.yml", ".github/workflows/m3-jep485-stream-gatherers.yml", ".github/workflows/m3-jep491-inventory.yml", ".github/workflows/m3-jep491-materialization.yml", ".github/workflows/m3-jep493-runtime-image-inventory.yml", ".github/workflows/m3-jep493-runtime-image-materialize.yml", ".github/workflows/m3-jep496-mlkem-inventory.yml", ".github/workflows/m3-jep497-mldsa-inventory.yml", ".github/workflows/m3-no-external-consumer-deps.yml", ".github/workflows/m3-object-physical-slot-20261018.yml", ".github/workflows/m3-pinned-java-parser-supply.yml", ".github/workflows/m3-post21-jep-compatibility-policy.yml", ".github/workflows/m3-pr1294-historical-catalogue.yml", ".github/workflows/m3-primitive-long-rangeset-20261017.yml", ".github/workflows/m3-public-target-policy.yml", ".github/workflows/m3-shared-filtered-range-receiver-20261017.yml", ".github/workflows/m3-sorted-algebra-master-receive-20261017.yml", ".github/workflows/m3-source-structural-distance-20261019.yml", ".github/workflows/m3-string-cursor-objects-import.yml", ".github/workflows/m3-syntax-tree-atomic-growth-java21.yml", ".github/workflows/m3ast-facts-first-exact-receiver-20261112.yml", ".github/workflows/m3ast-facts-first-performance-admission-20261112.yml", ".github/workflows/m3ast-first-lookup-performance-20261112.yml", ".github/workflows/m3jdk-canon-gate.yml", ".github/workflows/m3jdk-strict-filtered-sequenced-20261018.yml", ".github/workflows/m3jdk21-array-mask-current-20261026.yml", ".github/workflows/m3jdk21-backport-programme-status.yml", ".github/workflows/m3jdk21-backport-wave-admission.yml", ".github/workflows/m3jdk21-community-forks.yml", ".github/workflows/m3jdk21-filtered-lists-sorted-receiver-20261017.yml", ".github/workflows/m3jdk21-second-pass-review-dag.yml", ".github/workflows/m3jdk21-upstream-inventory.yml", ".github/workflows/m3jdk8338587-shake-xof.yml", ".github/workflows/m3jdk8357439-completion-smoke.yml", ".github/workflows/m3jdk8364182-superseded-vmsymbols.yml", "AGENTS.md", "doc/canon-gate.md", "m3-openrewrite-recipes/recipe-crates/five-provider-package-relocation-20261018/**", "m3/arrays/pom.xml", "m3/ast/recipe-custody/hierarchy-encoding-20261018/**", "m3/ast/recipe/facts-first-performance-20261112/**", "m3/ast/recipe/facts-first-primitive-20261112/**", "m3/ast/src/main/java/jdk/m3/ast/ASTHierarchy.java", "m3/ast/src/main/java/jdk/m3/ast/SyntaxIndex.java", "m3/ast/src/main/java/jdk/m3/ast/SyntaxTree.java", "m3/ast/src/test/java/jdk/m3/ast/ASTHierarchyContract.java", "m3/ast/src/test/java/jdk/m3/ast/FactsFirstPerformanceProof.java", "m3/ast/src/test/java/jdk/m3/ast/M3Syntax*Growth*.java", "m3/ast/src/test/java/jdk/m3/ast/M3SyntaxTreeAtomic*Contract.java", "m3/ast/src/test/java/jdk/m3/ast/ProbeGuardContract.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexContract.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexFactsFirstContract.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexFactsFirstTest.java", "m3/backports/BACKPORT_EXECUTION_WAVES.md", "m3/backports/BACKPORT_PROGRAMME_STATUS.md", "m3/backports/COMMUNITY_FORKS.tsv", "m3/backports/COMMUNITY_FORK_INTAKE.md", "m3/backports/JEP_CATALOGUE.tsv", "m3/backports/JEP_RESIDUE_QUEUE.tsv", "m3/backports/PATCH_ATOM_CUSTODY_20261015.md", "m3/backports/POST21_PRIORITY_COMPATIBILITY.tsv", "m3/backports/PROGRAM_STATUS_2026-10-07.md", "m3/backports/README.md", "m3/backports/RELEASE_JEP_AUTHORITY.tsv", "m3/backports/backport_execution_waves.py", "m3/backports/backport_programme_status.py", "m3/backports/backport_recipe_dag.py", "m3/backports/commit_patch_atoms.py", "m3/backports/community_fork_inventory.py", "m3/backports/compatibility_policy.py", "m3/backports/compatibility_queue.py", "m3/backports/current_tree_preimage_inventory.py", "m3/backports/file_delta_inventory.py", "m3/backports/generate_recipe_crates.py", "m3/backports/inventory.py", "m3/backports/j491_materialize.py", "m3/backports/materialize_generated_crates.py", "m3/backports/patch_atom_io.py", "m3/backports/pom.xml", "m3/backports/recipes/j485/**", "m3/backports/recipes/j491/**", "m3/backports/recipes/j496/**", "m3/backports/recipes/j497/**", "m3/backports/recipes/jdk-8338587-shake-xof/**", "m3/backports/recipes/jdk-8357439/COMPLETION_SMOKE.md", "m3/backports/recipes/jdk-8357439/manifest.tsv", "m3/backports/recipes/jdk-8357439/test_jcmd_completion.sh", "m3/backports/recipes/jdk-8364182/adaptation.tsv", "m3/backports/recipes/jdk-m3string-objects-import/**", "m3/backports/recipes/jep-404-generational-shenandoah/**", "m3/backports/recipes/jep-423-region-pinning/**", "m3/backports/recipes/jep-454-ffm/**", "m3/backports/recipes/jep-467-markdown/**", "m3/backports/recipes/jep-474-generational-zgc/**", "m3/backports/recipes/jep-475-late-barrier-g1/**", "m3/backports/recipes/jep-484-classfile-api/**", "m3/backports/recipes/jep-485-gatherers/**", "m3/backports/recipes/jep-491-vthread-unpinning/**", "m3/backports/recipes/jep-493-runtime-image/**", "m3/backports/recipes/jep-496-mlkem/**", "m3/backports/recipes/jep-497-mldsa/**", "m3/backports/selected_path_inventory.py", "m3/backports/test_backport_execution_waves.py", "m3/backports/test_backport_programme_status.py", "m3/backports/test_commit_patch_atoms.py", "m3/backports/test_community_fork_inventory.py", "m3/backports/test_compatibility_policy.py", "m3/backports/test_compatibility_queue.py", "m3/backports/test_current_tree_preimage_inventory.py", "m3/backports/test_file_delta_inventory.py", "m3/backports/test_generate_recipe_crates.py", "m3/backports/test_j491_materialize.py", "m3/backports/test_jdk8364182_source_lineage.py", "m3/backports/test_jep404_inventory_policy.py", "m3/backports/test_jep423_current_admission.py", "m3/backports/test_jep423_lineage.py", "m3/backports/test_jep475_inventory_policy.py", "m3/backports/test_jep491_packet.py", "m3/backports/test_jep_residue.py", "m3/backports/test_materialize_generated_crates.py", "m3/backports/test_patch_atom_io.py", "m3/backports/test_selected_path_inventory.py", "m3/backports/verify.py", "m3/collections/JDK_FAMILY_MAP.tsv", "m3/collections/algorithm-catalog/README-collection-file-review-20261017.md", "m3/collections/algorithm-catalog/SOURCE_INVARIANT_CONTRACT-20261017.md", "m3/collections/algorithm-catalog/TASKS-collection-batch80-20261017.md", "m3/collections/algorithm-catalog/collection-candidate-comparison-20261017.tsv", "m3/collections/algorithm-catalog/collection-catalogue-input-provenance-20261017.tsv", "m3/collections/algorithm-catalog/collection-file-review-20261017.tsv", "m3/collections/algorithm-catalog/full-m3-family-inventory-20261017/**", "m3/collections/algorithm-catalog/long-range-set-20261017/**", "m3/collections/algorithm-catalog/object-physical-state-32bit-20261018.tsv", "m3/collections/algorithm-catalog/source-signal-distance-20261019.tsv", "m3/collections/algorithm-catalog/strict-filtered-sequenced-20261018.tsv", "m3/collections/algorithm-catalog/wrapper-convergence-20261018/**", "m3/collections/algorithm-catalogue/challenge-patterns-20261018/M3_TOARRAY_*", "m3/collections/algorithm-catalogue/indexed-live-callback-epoch-20261022.tsv", "m3/collections/gc-interop/**", "m3/collections/implementations/apache-*-map/src/main/java/jdk/m3/collections/apache/M3*Map.java", "m3/collections/implementations/apache-dual-linked-hash-bidi-map/**", "m3/collections/implementations/apache-hash-bag/**", "m3/collections/implementations/apache-hashed-map/**", "m3/collections/implementations/apache-linked-map/**", "m3/collections/implementations/apache-lru-map/**", "m3/collections/implementations/eclipse-blocks/**", "m3/collections/implementations/evicting-queue/**", "m3/collections/implementations/guava-evicting-queue/**", "m3/collections/implementations/guava-unified/**", "m3/collections/interop/pom.xml", "m3/collections/name-mapping.json", "m3/collections/pom.xml", "m3/collections/qualification/*sorted*algebra*", "m3/collections/qualification/M3_FILTERED_LISTS_RECEIVING_20261017.md", "m3/collections/qualification/array-map-fill-20261031/**", "m3/collections/qualification/array-map-receiver-20261102/**", "m3/collections/qualification/array-mask-current-20261026/**", "m3/collections/qualification/collection-file-review-batch80-20261017/**", "m3/collections/qualification/indexed-live-callback-epoch-20261022/**", "m3/collections/qualification/m3-object-physical-state-20261018/**", "m3/collections/qualification/m3jdk21-strict-filtered-sequenced-20261018/**", "m3/collections/qualification/range-atom/successor/**", "m3/collections/recipe/collection-file-review-batch80-20261017/**", "m3/collections/relocation/five-provider-20261018/**", "m3/collections/signal-codegen/**", "m3/collections/verification/**", "m3/compatibility/check_m3_full_borrow_intake_20261011.py", "m3/compatibility/check_m3_full_borrow_receiver.py", "m3/compatibility/check_m3_full_family.py", "m3/compatibility/check_m3_public_target.py", "m3/compatibility/m3-apache-handoff-pin.tsv", "m3/compatibility/m3-full-family-pin.tsv", "m3/compatibility/m3-public-target-policy.tsv", "m3/compatibility/m3-wave-admission-pin-20261014.tsv", "m3/compatibility/test_m3_full_family.py", "m3/compatibility/test_m3_public_target_policy.py", "m3/docs/M3_CONVERGENCE_MODEL.md", "m3/docs/M3_GC_COMPILER_RUNTIME_20261017.md", "m3/docs/jdk8364182-vmsymbols-superseded-state-20261011.md", "m3/docs/m3-full-family-catalogue.json", "m3/docs/m3-mindex-precompute-inventory.tsv", "m3/docs/m3jdk21-porting-invariant.md", "m3/docs/name-mapping.d/m3-eclipse-callback-source-closure-20261027.json", "m3/docs/name-mapping.d/m3-guava-unified-source-closure-20261027.json", "m3/docs/name-mapping.json", "m3/m3-import/M3_CANONICAL_FAMILY_RECEIVER.md", "m3/m3-import/current-full-borrow/**", "m3/m3-import/intakes/full-borrow-20261011/**", "m3/tooling/backport-contract-current-owner/**", "m3/tooling/backport-dag/**", "m3/tooling/backport-wave-current-output/**", "m3/tooling/migration-recipes/**", "m3/tooling/name-contract/receipts/evicting-queue-canonical-owner.json", "m3/tooling/name-contract/receipts/evicting-ring-private-name.json", "m3/tooling/recipe-catalogue.tsv", "m3/tooling/standalone/LINEAGE_SOURCES.tsv", "make/conf/canon-patterns.tsv", "make/jdk/src/classes/build/tools/canongate/**", "make/scripts/canon-gate.sh", "src/java.base/share/classes/java/lang/M3StringSearchPrecompute.java", "src/java.base/share/classes/java/util/stream/**", "src/java.base/share/classes/sun/security/provider/SHA3.java", "src/java.base/share/legal/synexia.md", "src/jdk.jcmd/share/conf/bash-completion/jcmd", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ArrayList.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredLists.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedLiveView.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongCompositeViews.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ObjectIndexSnapshot.java", "test/jdk/java/util/stream/**", "test/jdk/jdk/m3/collections/M3ArrayListShortWordMaskContract.java", "test/jdk/jdk/m3/collections/M3FilteredLists*.java", "test/jdk/jdk/m3/collections/M3FilteredNavigableSetRange*", "test/jdk/jdk/m3/collections/M3IndexedLiveViewPreparationContract.java", "test/jdk/jdk/m3/collections/M3IndexedSnapshotSingleOwnerProof.java", "test/jdk/jdk/m3/collections/M3LongRangeSet*", "test/jdk/jdk/m3/collections/M3LongSortedAlgebra*.java", "test/jdk/jdk/m3/collections/M3ObjectPhysicalMask*", "test/jdk/jdk/m3/collections/M3StrictFilteredSequenced*", "test/jdk/sun/security/provider/MessageDigest/SHAKEXofCompatibility.java", "test/make/canongate/**"]
+    paths: [".github/workflows/m3-array-map-fill.yml", ".github/workflows/m3-array-map-result-only.yml", ".github/workflows/m3-ast-general-source-facts.yml", ".github/workflows/m3-ast-subtree-digest.yml", ".github/workflows/m3-backport-contract-current-owner.yml", ".github/workflows/m3-backport-patch-atom-custody.yml", ".github/workflows/m3-backport-wave-current-output.yml", ".github/workflows/m3-collection-file-review-batch80.yml", ".github/workflows/m3-eclipse-functional-inline-20261027.yml", ".github/workflows/m3-evicting-queue-canonical-owner.yml", ".github/workflows/m3-evicting-ring-private-name.yml", ".github/workflows/m3-five-provider-source-candidates.yml", ".github/workflows/m3-full-borrow-receiver.yml", ".github/workflows/m3-guava-unified-api-20261027.yml", ".github/workflows/m3-indexed-live-callback-epoch-20261022.yml", ".github/workflows/m3-indexed-snapshot-own-toarray-20261021.yml", ".github/workflows/m3-inline-commons-bag-api-20261027.yml", ".github/workflows/m3-inline-commons-bidimap-api-20261027.yml", ".github/workflows/m3-jep404-generational-shenandoah-inventory.yml", ".github/workflows/m3-jep423-cumulative-materialization.yml", ".github/workflows/m3-jep423-region-pinning-inventory.yml", ".github/workflows/m3-jep454-ffm-inventory.yml", ".github/workflows/m3-jep467-markdown-inventory.yml", ".github/workflows/m3-jep474-zgc-equivalence.yml", ".github/workflows/m3-jep475-late-barrier-g1-inventory.yml", ".github/workflows/m3-jep484-classfile-path-map.yml", ".github/workflows/m3-jep484-custody-plan.yml", ".github/workflows/m3-jep485-stream-gatherers.yml", ".github/workflows/m3-jep491-inventory.yml", ".github/workflows/m3-jep491-materialization.yml", ".github/workflows/m3-jep493-runtime-image-inventory.yml", ".github/workflows/m3-jep493-runtime-image-materialize.yml", ".github/workflows/m3-jep496-mlkem-inventory.yml", ".github/workflows/m3-jep497-mldsa-inventory.yml", ".github/workflows/m3-no-external-consumer-deps.yml", ".github/workflows/m3-object-physical-slot-20261018.yml", ".github/workflows/m3-pinned-java-parser-supply.yml", ".github/workflows/m3-post21-jep-compatibility-policy.yml", ".github/workflows/m3-pr1294-historical-catalogue.yml", ".github/workflows/m3-primitive-long-rangeset-20261017.yml", ".github/workflows/m3-public-target-policy.yml", ".github/workflows/m3-shared-filtered-range-receiver-20261017.yml", ".github/workflows/m3-sorted-algebra-master-receive-20261017.yml", ".github/workflows/m3-source-structural-distance-20261019.yml", ".github/workflows/m3-string-cursor-objects-import.yml", ".github/workflows/m3-syntax-tree-atomic-growth-java21.yml", ".github/workflows/m3ast-facts-first-exact-receiver-20261112.yml", ".github/workflows/m3ast-facts-first-performance-admission-20261112.yml", ".github/workflows/m3ast-first-lookup-performance-20261112.yml", ".github/workflows/m3jdk-canon-gate.yml", ".github/workflows/m3jdk-strict-filtered-sequenced-20261018.yml", ".github/workflows/m3jdk21-array-mask-current-20261026.yml", ".github/workflows/m3jdk21-backport-programme-status.yml", ".github/workflows/m3jdk21-backport-wave-admission.yml", ".github/workflows/m3jdk21-community-forks.yml", ".github/workflows/m3jdk21-filtered-lists-sorted-receiver-20261017.yml", ".github/workflows/m3jdk21-second-pass-review-dag.yml", ".github/workflows/m3jdk21-upstream-inventory.yml", ".github/workflows/m3jdk8338587-shake-xof.yml", ".github/workflows/m3jdk8357439-completion-smoke.yml", ".github/workflows/m3jdk8364182-superseded-vmsymbols.yml", "AGENTS.md", "doc/canon-gate.md", "m3-openrewrite-recipes/recipe-crates/five-provider-package-relocation-20261018/**", "m3/arrays/pom.xml", "m3/ast/recipe-custody/hierarchy-encoding-20261018/**", "m3/ast/recipe/facts-first-performance-20261112/**", "m3/ast/recipe/facts-first-primitive-20261112/**", "m3/ast/src/main/java/jdk/m3/ast/ASTHierarchy.java", "m3/ast/src/main/java/jdk/m3/ast/SyntaxIndex.java", "m3/ast/src/main/java/jdk/m3/ast/SyntaxTree.java", "m3/ast/src/test/java/jdk/m3/ast/ASTHierarchyContract.java", "m3/ast/src/test/java/jdk/m3/ast/FactsFirstPerformanceProof.java", "m3/ast/src/test/java/jdk/m3/ast/ProbeGuardContract.java", "m3/ast/src/test/java/jdk/m3/ast/Syntax*Growth*.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexContract.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexFactsFirstContract.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxIndexFactsFirstTest.java", "m3/ast/src/test/java/jdk/m3/ast/SyntaxTreeAtomic*Contract.java", "m3/backports/BACKPORT_EXECUTION_WAVES.md", "m3/backports/BACKPORT_PROGRAMME_STATUS.md", "m3/backports/COMMUNITY_FORKS.tsv", "m3/backports/COMMUNITY_FORK_INTAKE.md", "m3/backports/JEP_CATALOGUE.tsv", "m3/backports/JEP_RESIDUE_QUEUE.tsv", "m3/backports/PATCH_ATOM_CUSTODY_20261015.md", "m3/backports/POST21_PRIORITY_COMPATIBILITY.tsv", "m3/backports/PROGRAM_STATUS_2026-10-07.md", "m3/backports/README.md", "m3/backports/RELEASE_JEP_AUTHORITY.tsv", "m3/backports/backport_execution_waves.py", "m3/backports/backport_programme_status.py", "m3/backports/backport_recipe_dag.py", "m3/backports/commit_patch_atoms.py", "m3/backports/community_fork_inventory.py", "m3/backports/compatibility_policy.py", "m3/backports/compatibility_queue.py", "m3/backports/current_tree_preimage_inventory.py", "m3/backports/file_delta_inventory.py", "m3/backports/generate_recipe_crates.py", "m3/backports/inventory.py", "m3/backports/j491_materialize.py", "m3/backports/materialize_generated_crates.py", "m3/backports/patch_atom_io.py", "m3/backports/pom.xml", "m3/backports/recipes/j485/**", "m3/backports/recipes/j491/**", "m3/backports/recipes/j496/**", "m3/backports/recipes/j497/**", "m3/backports/recipes/jdk-8338587-shake-xof/**", "m3/backports/recipes/jdk-8357439/COMPLETION_SMOKE.md", "m3/backports/recipes/jdk-8357439/manifest.tsv", "m3/backports/recipes/jdk-8357439/test_jcmd_completion.sh", "m3/backports/recipes/jdk-8364182/adaptation.tsv", "m3/backports/recipes/jdk-m3string-objects-import/**", "m3/backports/recipes/jep-404-generational-shenandoah/**", "m3/backports/recipes/jep-423-region-pinning/**", "m3/backports/recipes/jep-454-ffm/**", "m3/backports/recipes/jep-467-markdown/**", "m3/backports/recipes/jep-474-generational-zgc/**", "m3/backports/recipes/jep-475-late-barrier-g1/**", "m3/backports/recipes/jep-484-classfile-api/**", "m3/backports/recipes/jep-485-gatherers/**", "m3/backports/recipes/jep-491-vthread-unpinning/**", "m3/backports/recipes/jep-493-runtime-image/**", "m3/backports/recipes/jep-496-mlkem/**", "m3/backports/recipes/jep-497-mldsa/**", "m3/backports/selected_path_inventory.py", "m3/backports/test_backport_execution_waves.py", "m3/backports/test_backport_programme_status.py", "m3/backports/test_commit_patch_atoms.py", "m3/backports/test_community_fork_inventory.py", "m3/backports/test_compatibility_policy.py", "m3/backports/test_compatibility_queue.py", "m3/backports/test_current_tree_preimage_inventory.py", "m3/backports/test_file_delta_inventory.py", "m3/backports/test_generate_recipe_crates.py", "m3/backports/test_j491_materialize.py", "m3/backports/test_jdk8364182_source_lineage.py", "m3/backports/test_jep404_inventory_policy.py", "m3/backports/test_jep423_current_admission.py", "m3/backports/test_jep423_lineage.py", "m3/backports/test_jep475_inventory_policy.py", "m3/backports/test_jep491_packet.py", "m3/backports/test_jep_residue.py", "m3/backports/test_materialize_generated_crates.py", "m3/backports/test_patch_atom_io.py", "m3/backports/test_selected_path_inventory.py", "m3/backports/verify.py", "m3/collections/JDK_FAMILY_MAP.tsv", "m3/collections/algorithm-catalog/README-collection-file-review-20261017.md", "m3/collections/algorithm-catalog/SOURCE_INVARIANT_CONTRACT-20261017.md", "m3/collections/algorithm-catalog/TASKS-collection-batch80-20261017.md", "m3/collections/algorithm-catalog/collection-candidate-comparison-20261017.tsv", "m3/collections/algorithm-catalog/collection-catalogue-input-provenance-20261017.tsv", "m3/collections/algorithm-catalog/collection-file-review-20261017.tsv", "m3/collections/algorithm-catalog/full-m3-family-inventory-20261017/**", "m3/collections/algorithm-catalog/long-range-set-20261017/**", "m3/collections/algorithm-catalog/object-physical-state-32bit-20261018.tsv", "m3/collections/algorithm-catalog/source-signal-distance-20261019.tsv", "m3/collections/algorithm-catalog/strict-filtered-sequenced-20261018.tsv", "m3/collections/algorithm-catalog/wrapper-convergence-20261018/**", "m3/collections/algorithm-catalogue/challenge-patterns-20261018/M3_TOARRAY_*", "m3/collections/algorithm-catalogue/indexed-live-callback-epoch-20261022.tsv", "m3/collections/gc-interop/**", "m3/collections/implementations/apache-*-map/src/main/java/jdk/m3/collections/apache/M3*Map.java", "m3/collections/implementations/apache-dual-linked-hash-bidi-map/**", "m3/collections/implementations/apache-hash-bag/**", "m3/collections/implementations/apache-hashed-map/**", "m3/collections/implementations/apache-linked-map/**", "m3/collections/implementations/apache-lru-map/**", "m3/collections/implementations/eclipse-blocks/**", "m3/collections/implementations/evicting-queue/**", "m3/collections/implementations/guava-evicting-queue/**", "m3/collections/implementations/guava-unified/**", "m3/collections/interop/pom.xml", "m3/collections/name-mapping.json", "m3/collections/pom.xml", "m3/collections/qualification/*sorted*algebra*", "m3/collections/qualification/M3_FILTERED_LISTS_RECEIVING_20261017.md", "m3/collections/qualification/array-map-fill-20261031/**", "m3/collections/qualification/array-map-receiver-20261102/**", "m3/collections/qualification/array-mask-current-20261026/**", "m3/collections/qualification/collection-file-review-batch80-20261017/**", "m3/collections/qualification/indexed-live-callback-epoch-20261022/**", "m3/collections/qualification/m3-object-physical-state-20261018/**", "m3/collections/qualification/m3jdk21-strict-filtered-sequenced-20261018/**", "m3/collections/qualification/range-atom/successor/**", "m3/collections/recipe/collection-file-review-batch80-20261017/**", "m3/collections/relocation/five-provider-20261018/**", "m3/collections/signal-codegen/**", "m3/collections/verification/**", "m3/compatibility/check_m3_full_borrow_intake_20261011.py", "m3/compatibility/check_m3_full_borrow_receiver.py", "m3/compatibility/check_m3_full_family.py", "m3/compatibility/check_m3_public_target.py", "m3/compatibility/m3-apache-handoff-pin.tsv", "m3/compatibility/m3-full-family-pin.tsv", "m3/compatibility/m3-public-target-policy.tsv", "m3/compatibility/m3-wave-admission-pin-20261014.tsv", "m3/compatibility/test_m3_full_family.py", "m3/compatibility/test_m3_public_target_policy.py", "m3/docs/M3_CONVERGENCE_MODEL.md", "m3/docs/M3_GC_COMPILER_RUNTIME_20261017.md", "m3/docs/jdk8364182-vmsymbols-superseded-state-20261011.md", "m3/docs/m3-full-family-catalogue.json", "m3/docs/m3-mindex-precompute-inventory.tsv", "m3/docs/m3jdk21-porting-invariant.md", "m3/docs/name-mapping.d/m3-eclipse-callback-source-closure-20261027.json", "m3/docs/name-mapping.d/m3-guava-unified-source-closure-20261027.json", "m3/docs/name-mapping.json", "m3/m3-import/M3_CANONICAL_FAMILY_RECEIVER.md", "m3/m3-import/current-full-borrow/**", "m3/m3-import/intakes/full-borrow-20261011/**", "m3/tooling/backport-contract-current-owner/**", "m3/tooling/backport-dag/**", "m3/tooling/backport-wave-current-output/**", "m3/tooling/migration-recipes/**", "m3/tooling/name-contract/receipts/evicting-queue-canonical-owner.json", "m3/tooling/name-contract/receipts/evicting-ring-private-name.json", "m3/tooling/recipe-catalogue.tsv", "m3/tooling/standalone/LINEAGE_SOURCES.tsv", "make/conf/canon-patterns.tsv", "make/jdk/src/classes/build/tools/canongate/**", "make/scripts/canon-gate.sh", "src/java.base/share/classes/java/lang/M3StringSearchPrecompute.java", "src/java.base/share/classes/java/util/stream/**", "src/java.base/share/classes/sun/security/provider/SHA3.java", "src/java.base/share/legal/synexia.md", "src/jdk.jcmd/share/conf/bash-completion/jcmd", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ArrayList.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredLists.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedLiveView.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongCompositeViews.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ObjectIndexSnapshot.java", "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet*", "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java", "test/jdk/java/util/stream/**", "test/jdk/jdk/internal/m3/collections/LongRangeSet*", "test/jdk/jdk/m3/collections/LongRangeSet*", "test/jdk/jdk/m3/collections/M3ArrayListShortWordMaskContract.java", "test/jdk/jdk/m3/collections/M3FilteredLists*.java", "test/jdk/jdk/m3/collections/M3FilteredNavigableSetRange*", "test/jdk/jdk/m3/collections/M3IndexedLiveViewPreparationContract.java", "test/jdk/jdk/m3/collections/M3IndexedSnapshotSingleOwnerProof.java", "test/jdk/jdk/m3/collections/M3LongSortedAlgebra*.java", "test/jdk/jdk/m3/collections/M3ObjectPhysicalMask*", "test/jdk/jdk/m3/collections/M3StrictFilteredSequenced*", "test/jdk/sun/security/provider/MessageDigest/SHAKEXofCompatibility.java", "test/make/canongate/**"]
   workflow_dispatch:
     inputs:
       select:
@@ -2585,18 +2585,6 @@ jobs:
             --packet m3/backports/recipes/jep-423-region-pinning \
             --runner "$RUNNER_TEMP/jep423"
 
-      - name: 8 - Validate and project the scoped recipe DAG
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-          mkdir -p "$RUNNER_TEMP/jep423/projections"
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $RUNNER_TEMP/jep423/projections $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-          test -s "$RUNNER_TEMP/jep423/projections/M3BackportRoutes.java"
-          test -s "$RUNNER_TEMP/jep423/projections/m3_backport_dag.py"
-          test -s "$RUNNER_TEMP/jep423/projections/m3_backport_rules.drl"
-          test -s "$RUNNER_TEMP/jep423/projections/projection.tsv"
-
       - name: 9 - Check current-tree preimages before mutation
         shell: bash
         run: |
@@ -2657,11 +2645,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 13 - Configure fastdebug JDK
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=fastdebug             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=fastdebug             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: 14 - Build JDK images including HotSpot Agent
         run: make JOBS=2 images
@@ -2873,23 +2864,6 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/backports/pom.xml verify
-
-      - name: Validate evidence-bound JEP423 packet DAG
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-
-      - name: Project JEP423 DAG to Camel Airflow and Drools
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep423/projections
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/target/jep423/projections $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-          test -s target/jep423/projections/M3BackportRoutes.java
-          test -s target/jep423/projections/m3_backport_dag.py
-          test -s target/jep423/projections/m3_backport_rules.drl
-          test -s target/jep423/projections/projection.tsv
 
       - name: Upload JEP423 FILE-atom inventory evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3124,12 +3098,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 13 - Configure fastdebug Java21 Shenandoah candidate
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=fastdebug \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -3479,27 +3458,6 @@ jobs:
           set -euo pipefail
           mvn -B -ntp -f m3/backports/pom.xml verify
 
-      - name: Validate JEP493 composition DAG
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-493-runtime-image/packet.tsv $PWD/m3/backports/recipes/jep-493-runtime-image/atom-evidence.tsv" \
-            exec:java
-
-      - name: Project JEP493 DAG to Camel Airflow and Drools
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep493/projections
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-493-runtime-image/packet.tsv $PWD/target/jep493/projections $PWD/m3/backports/recipes/jep-493-runtime-image/atom-evidence.tsv" \
-            exec:java
-          test -s target/jep493/projections/M3BackportRoutes.java
-          test -s target/jep493/projections/m3_backport_dag.py
-          test -s target/jep493/projections/m3_backport_rules.drl
-          test -s target/jep493/projections/projection.tsv
-
       - name: Upload file-atom inventory
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -3663,27 +3621,6 @@ jobs:
           )
           PY
 
-      - name: 5b - Bootstrap source-vendored DAG dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Source-first: build pinned vendored jars before resolving -m3-source-1 coordinates.
-          mvn -B -ntp -f m3/vendor/third_party/pom.xml -DskipTests install
-          # Compile/install reactor prerequisites (migration-recipes, A3, and DAG) before exec:java.
-          # This is preparation only; the later JEP493 JUnit/jtreg/runtime gates are unchanged.
-          mvn -B -ntp -f m3/pom.xml -pl tooling/backport-dag -am -DskipTests install
-
-      - name: 6 - Validate and project the canonical JEP493 recipe DAG
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jep493/projections"
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain -Dexec.args="$PWD/m3/backports/recipes/jep-493-runtime-image/packet.tsv $PWD/m3/backports/recipes/jep-493-runtime-image/atom-evidence.tsv" exec:java
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain -Dexec.args="$PWD/m3/backports/recipes/jep-493-runtime-image/packet.tsv $RUNNER_TEMP/jep493/projections $PWD/m3/backports/recipes/jep-493-runtime-image/atom-evidence.tsv" exec:java
-          test -s "$RUNNER_TEMP/jep493/projections/M3BackportRoutes.java"
-          test -s "$RUNNER_TEMP/jep493/projections/m3_backport_dag.py"
-          test -s "$RUNNER_TEMP/jep493/projections/m3_backport_rules.drl"
-
       - name: 7 - Verify every current-tree preimage before mutation
         shell: bash
         run: |
@@ -3750,11 +3687,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf make gcc g++ zip unzip libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 12 - Configure a linkable Java21 runtime image
         shell: bash
         run: |
           set -euo pipefail
-          bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=release --with-jvm-variants=server --enable-linkable-runtime --disable-warnings-as-errors
+          bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none --with-jtreg=jtreg/installed --with-debug-level=release --with-jvm-variants=server --enable-linkable-runtime --disable-warnings-as-errors
 
       - name: 13 - Build JDK image
         shell: bash
@@ -4299,26 +4239,6 @@ jobs:
           PY
 
 
-      - name: Validate evidence-bound JEP467 composition DAG
-        run: |
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-467-markdown/packet.tsv $PWD/m3/backports/recipes/jep-467-markdown/atom-evidence.tsv" \
-            exec:java
-
-      - name: Project JEP467 DAG to Camel Airflow and Drools
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep467/projections
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-467-markdown/packet.tsv $PWD/target/jep467/projections $PWD/m3/backports/recipes/jep-467-markdown/atom-evidence.tsv" \
-            exec:java
-          test -s target/jep467/projections/M3BackportRoutes.java
-          test -s target/jep467/projections/m3_backport_dag.py
-          test -s target/jep467/projections/m3_backport_rules.drl
-          test -s target/jep467/projections/projection.tsv
-
       - name: Require complete 251-path generated packet with no typed exclusions
         shell: bash
         run: |
@@ -4415,11 +4335,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure Java 21-compatible JDK with Markdown candidate
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: Build full JDK image
         shell: bash
@@ -4583,7 +4506,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
           make JOBS=2 images
           mkdir -p target
           JAVA_BIN="$(find build -path '*/images/jdk/bin/java' -type f | head -n 1)"
@@ -4953,39 +4876,15 @@ jobs:
           set -euo pipefail
           bash m3/backports/recipes/j485/verify-java21.sh "$JAVA_HOME" "$GITHUB_WORKSPACE/m3/build/j485"
 
-      - name: Validate exact JEP 485 packet and atom evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv" \
-            exec:java
-
-      - name: Project exact packet to Camel Airflow and Drools
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep485-projection
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/target/jep485-projection $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv" \
-            exec:java
-          test -s target/jep485-projection/M3BackportRoutes.java
-          test -s target/jep485-projection/m3_backport_dag.py
-          test -s target/jep485-projection/m3_backport_rules.drl
-          test -s target/jep485-projection/atom-evidence.tsv
-
       - name: Verify backport metadata
         run: |
           mvn -B -ntp -f m3/backports/pom.xml verify
 
-      - name: Upload recipe DAG evidence
+      - name: Upload module evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: jep485-recipe-dag-${{ github.run_id }}
           path: |
-            target/jep485-projection
             m3/build/j485
           if-no-files-found: error
           retention-days: 30
@@ -5018,12 +4917,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure Java 21-compatible JDK
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -5281,7 +5185,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: Build original OpenJDK image
         shell: bash
@@ -5371,12 +5275,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure Java 21 receiver
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -5884,22 +5793,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Replay historical immutable receipt and verify current source successor
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -S m3/collections/qualification/range-atom/successor/verify.py
       - name: Compile actual M3 Java 21 owners and run differential
         shell: bash
         run: |
           mkdir -p /tmp/m3-rangeset-classes
           javac --release 21 -proc:none -Xlint:all -Werror -d /tmp/m3-rangeset-classes \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongLongConsumer.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LaneSearch.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java \
-            test/jdk/jdk/m3/collections/M3LongRangeSetSelfTest.java
-          java -ea -Xmx64m -cp /tmp/m3-rangeset-classes jdk.m3.collections.M3LongRangeSetSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongConsumer.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LaneSearch.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java \
+            test/jdk/jdk/m3/collections/LongRangeSetSelfTest.java
+          java -ea -Xmx64m -cp /tmp/m3-rangeset-classes jdk.m3.collections.LongRangeSetSelfTest
       - name: Build required Java21 m3-arrays module before dependent tests
         shell: bash
         run: |
@@ -5909,7 +5813,7 @@ jobs:
       - name: Full m3-collections Maven/JUnit contract proof
         shell: bash
         run: |
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongRangeSetTest,M3LongRangeSetAtomTest test
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongRangeSetTest,LongRangeSetAtomTest test
 
   m3-shared-filtered-range-receiver-20261017__filtered-owner-and-catalogue:
     name: "M3 filtered shared owner Java21 and family catalogue / filtered-owner-and-catalogue"

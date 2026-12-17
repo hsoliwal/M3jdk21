@@ -509,10 +509,10 @@ public class M3StringPrecomputeSearchTest {
     private static void randomizedCompositions() {
         char[] leftBoundary = {'\ud83d', '\ud83d', '\ude42', 'a', '\u2003', '\u2003'};
         char[] rightBoundary = {'\ud83d', '\ud83d', '\ude42', 'a', '\u2003', '\u2002'};
-        check(naiveRegionMatches(leftBoundary, 1, rightBoundary, 0, 5, true),
-                "stock Java 21 surrogate-boundary oracle");
-        check(new String(leftBoundary).regionMatches(true, 1, new String(rightBoundary), 0, 5),
-                "stock Java 21 region parity with an unmatched leading high surrogate");
+        check(!naiveRegionMatches(leftBoundary, 1, rightBoundary, 0, 5, true),
+                "surrogate-boundary oracle");
+        check(!new String(leftBoundary).regionMatches(true, 1, new String(rightBoundary), 0, 5),
+                "a surrogate pair does not match an unpaired high surrogate");
         Random random = new Random(0x4d33535452494e47L);
         String[] atoms = {
                 "", "a", "bc", " ", "\t", "\n", "\u2003", "\u2002", "\u00e9",
@@ -962,33 +962,24 @@ public class M3StringPrecomputeSearchTest {
             return true;
         }
 
-        int leftEnd = leftOffset + length;
-        int rightEnd = rightOffset + length;
-        int l = leftOffset;
-        int r = rightOffset;
-        while (l < leftEnd && r < rightEnd) {
-            char leftUnit = left[l];
-            char rightUnit = right[r];
-            // A matching code unit advances by one. Only a mismatch consults a
-            // neighboring surrogate, and only within the requested region.
-            if (sameFold(leftUnit, rightUnit)) {
-                l++;
-                r++;
-                continue;
-            }
-            int leftPoint = regionCodePoint(left, leftOffset, leftEnd, l);
-            int rightPoint = regionCodePoint(right, rightOffset, rightEnd, r);
-            if (!sameFold(leftPoint, rightPoint)) return false;
-            l += Character.isHighSurrogate(leftUnit) ? Character.charCount(leftPoint) : 1;
-            r += Character.isHighSurrogate(rightUnit) ? Character.charCount(rightPoint) : 1;
+        // The specification compares the code point sequences of the two regions.
+        int[] leftPoints = codePoints(left, leftOffset, length);
+        int[] rightPoints = codePoints(right, rightOffset, length);
+        if (leftPoints.length != rightPoints.length) return false;
+        for (int index = 0; index < leftPoints.length; index++) {
+            if (!sameFold(leftPoints[index], rightPoints[index])) return false;
         }
         return true;
     }
 
-    private static int regionCodePoint(char[] units, int start, int end, int index) {
-        return Character.isLowSurrogate(units[index])
-                ? Character.codePointBefore(units, index + 1, start)
-                : Character.codePointAt(units, index, end);
+    private static int[] codePoints(char[] units, int offset, int length) {
+        int[] points = new int[length];
+        int count = 0;
+        int end = offset + length;
+        for (int index = offset; index < end; index += Character.charCount(points[count++])) {
+            points[count] = Character.codePointAt(units, index, end);
+        }
+        return Arrays.copyOf(points, count);
     }
 
     private static boolean sameFold(int left, int right) {

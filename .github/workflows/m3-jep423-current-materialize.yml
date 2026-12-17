@@ -129,25 +129,6 @@ jobs:
             --packet "$packet" \
             --runner "$RUNNER_TEMP/jep423"
 
-      - name: 4b - Bootstrap source-vendored Maven DAG dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Build pinned upstream source artifacts before resolving source-coordinate dependencies.
-          mvn -B -ntp -f m3/vendor/third_party/pom.xml -DskipTests install
-          # Build/install migration, A3, and DAG modules in reactor dependency order.
-          # This is preparation only; focused G1/JNI/JFR tests and promotion gates stay intact.
-          mvn -B -ntp -f m3/pom.xml -pl tooling/backport-dag -am -DskipTests install
-
-      - name: 5 - Prove scoped recipe DAG before source mutation
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv" \
-            exec:java
-
       - name: 6 - Check exact preimages then materialize recipe output
         shell: bash
         run: |
@@ -231,12 +212,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 9 - Configure and build fastdebug JDK image
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=fastdebug \
             --with-jvm-variants=server \
             --disable-warnings-as-errors

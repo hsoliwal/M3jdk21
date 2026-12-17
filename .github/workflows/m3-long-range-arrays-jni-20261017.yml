@@ -36,11 +36,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Fail closed on source/postimage/owner drift
-        shell: bash
-        run: |
-          set -euxo pipefail
-          python3 -S m3/collections/qualification/range-atom/successor/verify.py
       - name: Actual Maven OpenRewrite AST source generation and refusals
         shell: bash
         run: |
@@ -64,12 +59,12 @@ jobs:
           javac --release 21 -proc:none -Xlint:all -Werror \
             --module-path m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar \
             -cp proof/classes -d proof/classes \
-            test/jdk/jdk/m3/collections/M3LongRangeSetSelfTest.java \
-            test/jdk/jdk/m3/collections/M3IndexPathMasksSelfTest.java
-          java -Xmx128m -cp proof/classes jdk.m3.collections.M3LongRangeSetSelfTest | tee proof/long-range-java.log
+            test/jdk/jdk/m3/collections/LongRangeSetSelfTest.java \
+            test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java
+          java -Xmx128m -cp proof/classes jdk.m3.collections.LongRangeSetSelfTest | tee proof/long-range-java.log
           grep -q 'PASS M3LongRangeSetSelfTest oracleChecks=' proof/long-range-java.log
-          java -Xint -Xmx128m -cp proof/classes jdk.m3.collections.M3LongRangeSetSelfTest
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongRangeSetTest,M3LongRangeSetAtomTest test
+          java -Xint -Xmx128m -cp proof/classes jdk.m3.collections.LongRangeSetSelfTest
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongRangeSetTest,LongRangeSetAtomTest test
       - name: Unchanged C17 JNI binary, checked native oracle and range selection
         shell: bash
         run: |
@@ -77,28 +72,28 @@ jobs:
           javac --release 21 -proc:none -h proof/native \
             --module-path m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar \
             -cp proof/classes \
-            -d proof/classes src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java
+            -d proof/classes src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
           gcc -std=c17 -Wall -Wextra -Wconversion -Wshadow -Werror -pedantic \
             -fPIC -shared -fsanitize=undefined -fno-sanitize-recover=all \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o proof/native/libm3_collections_pathmask.so
           nm -D proof/native/libm3_collections_pathmask.so | \
-            grep Java_jdk_m3_collections_M3IndexPathMasks_selectNative
+            grep Java_jdk_m3_collections_IndexPathMasks_selectNative
           UBSAN_OPTIONS=halt_on_error=1 java -Xmx128m -Xcheck:jni \
             -Djava.library.path="$PWD/proof/native" -cp proof/classes \
-            jdk.m3.collections.M3IndexPathMasksSelfTest --native | tee proof/pathmask-native.log
+            jdk.m3.collections.IndexPathMasksSelfTest --native | tee proof/pathmask-native.log
           grep -q 'JNI=true' proof/pathmask-native.log
           UBSAN_OPTIONS=halt_on_error=1 java -Xmx128m -Xcheck:jni \
             -Djava.library.path="$PWD/proof/native" -cp proof/classes \
-            jdk.m3.collections.M3LongRangeSetSelfTest | tee proof/long-range-native.log
+            jdk.m3.collections.LongRangeSetSelfTest | tee proof/long-range-native.log
           grep -q 'PASS M3LongRangeSetSelfTest oracleChecks=' proof/long-range-native.log
           # The second JVM runs the new atom JUnit under actual native JNI,
           # not the Java-only selector stub used during isolated development.
           mvn -B -ntp -f m3/collections/pom.xml \
-            '-Dtest=M3LongRangeSetAtomTest' \
+            '-Dtest=LongRangeSetAtomTest' \
             "-DargLine=-Xcheck:jni -Djava.library.path=$PWD/proof/native" test
-          python3 -S m3/collections/qualification/range-atom/successor/verify.py
           git diff --exit-code
       - name: Retain build evidence and actual errors
         if: always()

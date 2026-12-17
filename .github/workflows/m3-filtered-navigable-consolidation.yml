@@ -38,13 +38,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Verify source receipt and selected contracts
-        shell: bash
+      - name: Build the arrays module the collections build needs
+        run: mvn -B -ntp -f m3/arrays/pom.xml -Dmaven.test.skip=true install
+      - name: Run the filtered view contracts
+        run: >-
+          mvn -B -ntp -f m3/collections/pom.xml
+          -Dtest=FilteredNavigableSetTest,FilteredNavigableSetRangeTest,FilteredNavigableComparatorTest,FilteredSortedIteratorPlanTest,FilteredMasterTreePlanTest,FilteredMasterPredicatePlanLifecycleTest,FilteredViewsTest,ReadOnlyMapDefaultsTest
+          test
+      - name: Run the two filtered view programs
         run: |
-          if [[ "$(git hash-object src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java)" == "45ad6df3a51e83c67dc70de7c7acd82bec2305d3" ]]; then
-            bash m3/collections/qualification/filtered-plan-current-master-20261027/verify.sh
-          else
-            bash m3/collections/qualification/filtered-navigable-consolidation-20261017/verify.sh
-          fi
+          set -euo pipefail
+          arrays=$(ls m3/arrays/target/*.jar | head -n 1)
+          for program in FilteredNavigableFacadeSelfTest FilteredSortedIteratorPlanSelfTest; do
+            java -ea -cp "m3/collections/target/classes:m3/collections/target/test-classes:$arrays" \
+              "jdk.m3.collections.$program"
+          done
       - name: Explicit hold
         run: echo 'Selected collections receiver proof only; full Maven/JDK/phase promotion remains separate.'

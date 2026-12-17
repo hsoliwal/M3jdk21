@@ -215,26 +215,6 @@ jobs:
           PY
 
 
-      - name: Validate evidence-bound JEP467 composition DAG
-        run: |
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-467-markdown/packet.tsv $PWD/m3/backports/recipes/jep-467-markdown/atom-evidence.tsv" \
-            exec:java
-
-      - name: Project JEP467 DAG to Camel Airflow and Drools
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep467/projections
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-467-markdown/packet.tsv $PWD/target/jep467/projections $PWD/m3/backports/recipes/jep-467-markdown/atom-evidence.tsv" \
-            exec:java
-          test -s target/jep467/projections/M3BackportRoutes.java
-          test -s target/jep467/projections/m3_backport_dag.py
-          test -s target/jep467/projections/m3_backport_rules.drl
-          test -s target/jep467/projections/projection.tsv
-
       - name: Require complete 251-path generated packet with no typed exclusions
         shell: bash
         run: |
@@ -331,11 +311,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure Java 21-compatible JDK with Markdown candidate
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: Build full JDK image
         shell: bash

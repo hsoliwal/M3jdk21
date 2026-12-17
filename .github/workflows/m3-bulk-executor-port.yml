@@ -67,11 +67,9 @@ jobs:
         uses: ./.github/actions/get-bootjdk
         with:
           platform: linux-x64
-      - name: Build repository JTReg for this run
-        uses: ./.github/actions/build-jtreg
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -79,7 +77,7 @@ jobs:
           sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 100             --slave /usr/bin/g++ g++ /usr/bin/g++-12
       - name: Configure
         run: |
-          bash configure             --with-conf-name=linux-x64-bulk             --with-debug-level=release             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}'             --with-jtreg='${{ steps.jtreg.outputs.path }}'             --with-zlib=system
+          bash configure             --with-conf-name=linux-x64-bulk             --with-debug-level=release             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}'             --with-skia=none             --with-jtreg='${{ steps.jtreg.outputs.path }}'             --with-zlib=system
       - name: Build release image
         run: make CONF=linux-x64-bulk images
       - name: Run focused jtreg
