@@ -31,10 +31,12 @@ public final class FrozenLongTupleIndex implements LongTupleIndexView {
     this.keys = keys;
     this.values = values;
     this.slots = slots;
-    this.rootHash = PrecomputeHashes.sha256(
-        "M3_FROZEN_LONG_TUPLE_V1:" + capability.id() + ":" + arity,
-        keys,
-        values);
+    this.rootHash = PrecomputeHashes.sha256(rootDomain(capability, arity), keys, values);
+  }
+
+  /** The text in front of the keys and values in the root hash. */
+  static String rootDomain(IndexPrecomputeCapability capability, int arity) {
+    return "M3_FROZEN_LONG_TUPLE_V1:" + capability.id() + ":" + arity;
   }
 
   public static FrozenLongTupleIndex freeze(
