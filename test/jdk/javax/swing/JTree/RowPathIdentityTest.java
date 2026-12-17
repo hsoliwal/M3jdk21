@@ -35,12 +35,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
 import javax.accessibility.Accessible;
 import javax.accessibility.AccessibleComponent;
+import javax.accessibility.AccessibleState;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.basic.BasicTreeUI;
@@ -157,8 +159,16 @@ public class RowPathIdentityTest {
             AccessibleComponent component = tree.getAccessibleContext().getAccessibleComponent();
             Point middle = new Point(bounds.x + 2, bounds.y + bounds.height / 2);
             Accessible row = component.getAccessibleAt(middle);
-            return row == null ? "nothing" : new TreeSet<>(List.of(row.getAccessibleContext()
-                    .getAccessibleStateSet().toString().split(","))).toString();
+            if (row == null) {
+                return "nothing";
+            }
+            // English names, as the check of the lead row looks for "active"
+            TreeSet<String> states = new TreeSet<>();
+            for (AccessibleState state
+                    : row.getAccessibleContext().getAccessibleStateSet().toArray()) {
+                states.add(state.toDisplayString(Locale.ENGLISH));
+            }
+            return states.toString();
         }
     }
 
