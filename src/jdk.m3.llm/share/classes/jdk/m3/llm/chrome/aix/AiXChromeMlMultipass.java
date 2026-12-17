@@ -51,6 +51,8 @@ public final class AiXChromeMlMultipass {
         public Result { candidates = List.copyOf(candidates); }
     }
 
+    private static final int MAX_PROMPT_CHARS = 16_384;
+
     private AiXChromeMlMultipass() {}
 
     public static Result run(AiXMechanicalPlan.Plan plan, ChromeMlRunner runner) throws Exception {
@@ -75,8 +77,9 @@ public final class AiXChromeMlMultipass {
         int depth = 1;
         while (level.size() > 1) {
             List<Candidate> next = new ArrayList<>();
-            for (int offset = 0; offset < level.size(); offset += config.fanout()) {
-                List<Candidate> children = List.copyOf(level.subList(offset, Math.min(level.size(), offset + config.fanout())));
+            for (int offset = 0; offset < level.size();) {
+                List<Candidate> children = nextChildren(level, offset, config.fanout());
+                offset += children.size();
                 int start = children.getFirst().byteStart();
                 int end = children.getLast().byteEnd();
                 String inputRoot = AiXMechanicalPlan.hashCanonical(children.stream().map(c ->
@@ -100,6 +103,18 @@ public final class AiXChromeMlMultipass {
                 candidateRoot, false);
     }
 
+    /** At most fanout neighbours, fewer when their texts would not fit into one prompt. */
+    private static List<Candidate> nextChildren(List<Candidate> level, int offset, int fanout) {
+        int end = offset;
+        int chars = 1_024; // more than the fixed text of a reduction prompt
+        while (end < level.size() && end - offset < fanout) {
+            chars += level.get(end).text().length() + 128; // and of one child heading
+            if (end - offset >= 2 && chars > MAX_PROMPT_CHARS) { break; }
+            end++;
+        }
+        return List.copyOf(level.subList(offset, end));
+    }
+
     private static Candidate invoke(
             ChromeMlRunner runner,
             Config config,
@@ -111,7 +126,9 @@ public final class AiXChromeMlMultipass {
             String inputRoot,
             List<String> childIds,
             String prompt) throws Exception {
-        if (prompt.length() > 16_384) { throw new IllegalArgumentException("SUMMARY_PROMPT_LIMIT"); }
+        if (prompt.length() > MAX_PROMPT_CHARS) {
+            throw new IllegalArgumentException("SUMMARY_PROMPT_LIMIT");
+        }
         ChromeMlRunnerRequest request = new ChromeMlRunnerRequest(
                 prompt, List.of(), null, 16_000, config.maxOutputTokens(), null, null, null,
                 false, false, false);
