@@ -128,6 +128,8 @@ public class M3ObjectNativeLibraryPathTest {
                 "-Djava.library.path=" + commandLineText(paths),
                 "java.lang." + fixture, "disabled");
         process.directory(directory.toFile());
+        // On macOS dlopen searches this variable, which jtreg sets, before the path it is given.
+        process.environment().remove("DYLD_LIBRARY_PATH");
         return ProcessTools.executeProcess(process);
     }
 
