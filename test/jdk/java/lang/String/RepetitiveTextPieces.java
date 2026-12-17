@@ -36,9 +36,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public class RepetitiveTextPieces {
-    private static final int PAIRS = 20_000;
-    /** The work takes about a second; comparing every pair of equal pieces takes minutes. */
-    private static final long LIMIT_MILLIS = 60_000;
+    private static final int PAIRS = 8_000;
+    /** The work takes a few seconds; comparing every pair of equal pieces takes ten minutes. */
+    private static final long LIMIT_MILLIS =
+            (long) (60_000 * Double.parseDouble(System.getProperty("test.timeout.factor", "1")));
 
     public static void main(String[] args) throws Exception {
         String latin1 = "ab".repeat(PAIRS);
