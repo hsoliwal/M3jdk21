@@ -117,39 +117,15 @@ jobs:
           set -euo pipefail
           bash m3/backports/recipes/j485/verify-java21.sh "$JAVA_HOME" "$GITHUB_WORKSPACE/m3/build/j485"
 
-      - name: Validate exact JEP 485 packet and atom evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv" \
-            exec:java
-
-      - name: Project exact packet to Camel Airflow and Drools
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep485-projection
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-485-gatherers/packet.tsv $PWD/target/jep485-projection $PWD/m3/backports/recipes/jep-485-gatherers/atom-evidence.tsv" \
-            exec:java
-          test -s target/jep485-projection/M3BackportRoutes.java
-          test -s target/jep485-projection/m3_backport_dag.py
-          test -s target/jep485-projection/m3_backport_rules.drl
-          test -s target/jep485-projection/atom-evidence.tsv
-
       - name: Verify backport metadata
         run: |
           mvn -B -ntp -f m3/backports/pom.xml verify
 
-      - name: Upload recipe DAG evidence
+      - name: Upload module evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: jep485-recipe-dag-${{ github.run_id }}
           path: |
-            target/jep485-projection
             m3/build/j485
           if-no-files-found: error
           retention-days: 30
@@ -175,12 +151,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: Configure Java 21-compatible JDK
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors

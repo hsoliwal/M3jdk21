@@ -71,7 +71,7 @@ jobs:
           platform: linux-x64
       - name: Get JTReg
         id: jtreg
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -83,6 +83,7 @@ jobs:
           bash configure --with-conf-name=linux-x64-bulk-isolation \
             --with-debug-level=release \
             --with-boot-jdk='${{ steps.bootjdk.outputs.path }}' \
+            --with-skia=none \
             --with-jtreg='${{ steps.jtreg.outputs.path }}' \
             --with-zlib=system
       - name: Build release image

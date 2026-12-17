@@ -153,7 +153,7 @@ class NlpInputPreflightTest(unittest.TestCase):
     def test_workflow_runs_regression_before_build_and_keeps_failure_artifacts(self):
         workflow = (ROOT / ".github/workflows/m3sdk-jmod-receiver.yml").read_text()
         start = workflow.index("  full-tool-images:")
-        end = workflow.index("  jackson-source-jmods:", start)
+        end = workflow.index("  jackson-vendored-sources:", start)
         job = workflow[start:end]
         self.assertLess(job.index("NlpInputPreflightTest.py"), job.index("nlp-search/build.py"))
         self.assertIn("if: always()", job)

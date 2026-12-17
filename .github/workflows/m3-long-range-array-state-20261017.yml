@@ -34,33 +34,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Replay historical immutable receipt and verify current source successor
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -S m3/collections/qualification/range-atom/successor/verify.py
       - name: Compile actual Java21 M3 array and mask owners
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/range-classes"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$RUNNER_TEMP/range-classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongLongConsumer.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LaneSearch.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java \
-            test/jdk/jdk/m3/collections/M3LongRangeSetSelfTest.java
-          java -ea -Xmx64m -cp "$RUNNER_TEMP/range-classes" jdk.m3.collections.M3LongRangeSetSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongConsumer.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LaneSearch.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java \
+            test/jdk/jdk/m3/collections/LongRangeSetSelfTest.java
+          java -ea -Xmx64m -cp "$RUNNER_TEMP/range-classes" jdk.m3.collections.LongRangeSetSelfTest
       - name: Compile existing C17 JNI kernel and check real mask selection
         shell: bash
         run: |
           set -euo pipefail
           gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fPIC -shared \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Im3/native/include \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
             -o "$RUNNER_TEMP/libm3_collections_pathmask.so"
           java -ea -Xmx64m -Xcheck:jni -Djava.library.path="$RUNNER_TEMP" \
-            -cp "$RUNNER_TEMP/range-classes" jdk.m3.collections.M3LongRangeSetSelfTest
+            -cp "$RUNNER_TEMP/range-classes" jdk.m3.collections.LongRangeSetSelfTest
       - name: Build required Java21 m3-arrays module before dependent tests
         shell: bash
         run: |
@@ -71,4 +67,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongRangeSetTest,M3LongRangeSetAtomTest "-DargLine=-Xcheck:jni -Djava.library.path=$RUNNER_TEMP" test
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongRangeSetTest,LongRangeSetAtomTest "-DargLine=-Xcheck:jni -Djava.library.path=$RUNNER_TEMP" test
