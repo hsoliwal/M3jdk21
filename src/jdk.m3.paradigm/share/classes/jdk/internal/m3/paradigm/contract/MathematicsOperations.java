@@ -93,7 +93,10 @@ public final class MathematicsOperations {
      *            items to choose
      * @return binomial coefficient
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns zero for k outside [0,n] and one for k equal to zero or n; otherwise scans min(k,n-k) indices and repeatedly evaluates result*(n-i)/(i+1) with unchecked long multiplication followed by integer division.
+     * @m3.algorithm Returns zero for k outside [0,n] and one for k equal to zero or n;
+     *     otherwise scans min(k,n-k) indices and repeatedly evaluates result*(n-i)/(i+1),
+     *     dividing by the common factor first so that only a result above Long.MAX_VALUE
+     *     overflows.
      * @m3.dataStructures Two int inputs, one final int range bound, a single-element long array, an IntStream and a long result.
      */
     public static long binomial(int n, int k) {
@@ -101,7 +104,10 @@ public final class MathematicsOperations {
         if (k == 0 || k == n) return 1;
         final int kFinal = k > n - k ? n - k : k;
         long[] result = {1};
-        java.util.stream.IntStream.range(0, kFinal).forEach(i -> result[0] = result[0] * (n - i) / (i + 1));
+        java.util.stream.IntStream.range(0, kFinal).forEach(i -> {
+            long common = gcd(result[0], i + 1);
+            result[0] = result[0] / common * ((n - i) / ((i + 1) / common));
+        });
         return result[0];
     }
 
@@ -178,11 +184,12 @@ public final class MathematicsOperations {
      *            second number
      * @return LCM(a, b)
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns zero if either input is zero; otherwise evaluates Math.abs(a*b)/gcd(a,b), retaining unchecked product overflow, the Long.MIN_VALUE absolute-value result and integer division.
-     * @m3.dataStructures Two long inputs, an intermediate long product, a gcd result and a long quotient.
+     * @m3.algorithm Returns zero if either input is zero; otherwise evaluates
+     *     Math.abs(a/gcd(a,b)*b), so that only a result above Long.MAX_VALUE overflows.
+     * @m3.dataStructures Two long inputs, a gcd result, a long quotient and a long product.
      */
     public static long lcm(long a, long b) {
         if (a == 0 || b == 0) return 0;
-        return Math.abs(a * b) / gcd(a, b);
+        return Math.abs(a / gcd(a, b) * b);
     }
 }
