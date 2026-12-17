@@ -13,6 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/*
+ * @test
+ * @summary Courses are classified by their number and by their text
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.contract:+open
+ * @compile --patch-module jdk.m3.paradigm=${test.src} --add-reads jdk.m3.paradigm=ALL-UNNAMED
+ *          CourseClassifierTest.java
+ * @run junit/othervm --patch-module jdk.m3.paradigm=${test.classes}
+ *          --add-reads jdk.m3.paradigm=ALL-UNNAMED
+ *          jdk.internal.m3.paradigm.contract.CourseClassifierTest
+ */
+
 package jdk.internal.m3.paradigm.contract;
 
 import static org.junit.jupiter.api.Assertions.*;
