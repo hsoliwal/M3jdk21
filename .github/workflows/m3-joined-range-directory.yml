@@ -431,10 +431,11 @@ jobs:
                   external+=sorted((sdk/"target/surefire-reports").glob("TEST-*.xml"))
                   external+=sorted((sdk/"target/surefire-reports").glob("*.txt"))
                   external+=[sdk/"target/authoring-sdk-receipt.json",sdk/"target/authoring-recipe-test-counters.json",qualifier.parent/"source-binding.json"]
-                  external+=[sdk/"target/emitted/forward/m3/core/src/com/m3/text/JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/com/m3/text/JoinedM3StringPiece.java"]
+                  emitted={sdk/"target/emitted"/side:sorted((sdk/"target/emitted"/side/"m3/core/src").glob("*/m3/text/JoinedM3StringPiece.java")) for side in ("forward","inverse")}
+                  external+=[p for paths in emitted.values() for p in paths]
                   runtime=root/"joined-range-runtime"
                   external+=sorted(runtime.glob("*.log"))+sorted(runtime.glob("*.json"))+sorted(runtime.glob("*.jsonl"))
-                  aliases={sdk/"target/emitted/forward/m3/core/src/com/m3/text/JoinedM3StringPiece.java":"emitted-forward-JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/com/m3/text/JoinedM3StringPiece.java":"emitted-inverse-JoinedM3StringPiece.java"}
+                  aliases={p:"emitted-%s-JoinedM3StringPiece.java"%side.name for side,paths in emitted.items() for p in paths}
                   selected=present+[p for p in external if p.is_file()]
                   if any(not p.is_file() or any(q.is_symlink() for q in [p,*p.parents]) for p in selected):raise RuntimeError("closed artifact source fence")
                   by_name={}
