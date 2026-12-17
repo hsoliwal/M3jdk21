@@ -498,6 +498,10 @@ public class JavacTrees extends DocTrees {
                 return null;
             }
 
+            if (tsym.type.isPrimitive()) {
+                return null;
+            }
+
             return resolveMember(tsym.type, memberName, ref, env);
         } catch (Abort e) { // may be thrown by Check.completionError in case of bad class file
             return null;
