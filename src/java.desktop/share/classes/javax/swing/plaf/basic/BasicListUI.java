@@ -203,6 +203,9 @@ public class BasicListUI extends ListUI
     private int selectedItemCell = -1;
     private Dimension selectedItemSize;
 
+    /** The first of the widest cells at the last layout. */
+    private int widestCell;
+
     private static final int DROP_LINE_THICKNESS = 2;
 
     /**
@@ -1448,7 +1451,9 @@ public class BasicListUI extends ListUI
         }
         Dimension size = measureCell(renderer, model, selectedItemCell);
         selectedItemSize = size;
-        return (list.getFixedCellWidth() == -1 && size.width > cellWidth)
+        boolean isWidthKept = selectedItemCell == widestCell
+                ? size.width == cellWidth : size.width <= cellWidth;
+        return (list.getFixedCellWidth() == -1 && !isWidthKept)
                 || (cellHeights != null && cellHeights[selectedItemCell] != size.height);
     }
 
@@ -1529,8 +1534,9 @@ public class BasicListUI extends ListUI
                     if (index == selectedItemCell) {
                         selectedItemSize = new Dimension(cellSize);
                     }
-                    if (fixedCellWidth == -1) {
-                        cellWidth = Math.max(cellSize.width, cellWidth);
+                    if (fixedCellWidth == -1 && cellSize.width > cellWidth) {
+                        cellWidth = cellSize.width;
+                        widestCell = index;
                     }
                     if (fixedCellHeight == -1) {
                         cellHeights[index] = cellSize.height;
@@ -1552,6 +1558,7 @@ public class BasicListUI extends ListUI
 
         columnCount = 1;
         if (layoutOrientation != JList.VERTICAL) {
+            selectedItemSize = null; // each cell can change the height of all rows
             updateHorizontalLayoutState(fixedCellWidth, fixedCellHeight);
         }
     }

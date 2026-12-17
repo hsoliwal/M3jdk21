@@ -22,6 +22,7 @@ import javax.swing.JComboBox;
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicComboBoxUI;
 
 public class M3ComboSelectionKeepsDisplaySizeTest {
 
@@ -75,6 +76,7 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
             combo.getBaseline(combo.getWidth(), combo.getHeight());
             check(renderer.calls >= ITEMS, "an editable combo measures its items again, got " + renderer.calls);
             checkSelectedItemRenderer();
+            checkShortSelectedItem();
         });
         System.out.println("PASSED");
     }
@@ -112,6 +114,41 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
                     "baseline for " + item + ": " + baseline + ", expected " + expected);
             check(combo.getBaselineResizeBehavior() == fresh.getBaselineResizeBehavior(),
                     "baseline resize behavior for " + item);
+        }
+    }
+
+    /* the largest item is shown small while it is selected; the others stay as they are */
+    static void checkShortSelectedItem() {
+        DefaultComboBoxModel<String> model =
+                new DefaultComboBoxModel<>(new String[] {"a", "wide", "b", "high"});
+        JComboBox<String> combo = new JComboBox<>(model);
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean selected, boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                boolean marked = value.equals(model.getSelectedItem());
+                setVerticalAlignment(TOP); // one baseline for all
+                setPreferredSize(new Dimension(value.equals("wide") && !marked ? 200 : 50,
+                        value.equals("high") && !marked ? 60 : 20));
+                return this;
+            }
+        });
+        DisplaySize ui = new DisplaySize();
+        combo.setUI(ui);
+        for (String item : new String[] {"a", "wide", "b", "high", "a", "high", "wide"}) {
+            model.setSelectedItem(item);
+            Dimension size = ui.getDisplaySize();
+            check(size.width == (item.equals("wide") ? 50 : 200)
+                    && size.height == (item.equals("high") ? 20 : 60),
+                    "size for " + item + ": " + size);
+        }
+    }
+
+    static final class DisplaySize extends BasicComboBoxUI {
+        @Override
+        protected Dimension getDisplaySize() {
+            return super.getDisplaySize();
         }
     }
 

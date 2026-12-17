@@ -68,6 +68,7 @@ public class M3ComboPopupListSelectionTest {
             list.getCellBounds(0, 0);
             check(renderer.calls >= ITEMS, "an inserted item still measures the list, got " + renderer.calls);
             checkSelectedItemRenderer();
+            checkShortSelectedItem();
         });
         System.out.println("PASSED");
     }
@@ -116,6 +117,39 @@ public class M3ComboPopupListSelectionTest {
                 check(expected.height == actual.height && expected.y == actual.y,
                         "cell " + i + " for " + item + ": " + actual + ", expected " + expected);
             }
+        }
+    }
+
+    /* the widest item is shown short while it is selected; the others stay as they are. One item
+     * is shown higher: that changes all rows of a list with several columns. */
+    static void checkShortSelectedItem() {
+        DefaultComboBoxModel<String> model =
+                new DefaultComboBoxModel<>(new String[] {"a", "long", "b", "medium"});
+        DefaultListCellRenderer renderer = new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean selected, boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                boolean isMarked = value.equals(model.getSelectedItem());
+                boolean isLong = value.equals("long") && !isMarked;
+                setPreferredSize(new Dimension(
+                        isLong ? 200 : value.equals("medium") ? 100 : 50,
+                        value.equals("b") && isMarked ? 60 : 20));
+                return this;
+            }
+        };
+        JList<String> list = new JList<>(model);
+        list.setCellRenderer(renderer);
+        for (String item : new String[] {"a", "long", "b", "medium", "long", "medium"}) {
+            model.setSelectedItem(item);
+            int width = list.getPreferredSize().width;
+            check(width == (item.equals("long") ? 100 : 200), "width for " + item + ": " + width);
+        }
+        list.setLayoutOrientation(JList.HORIZONTAL_WRAP);
+        for (String item : new String[] {"a", "b", "medium", "b"}) {
+            model.setSelectedItem(item);
+            int height = list.getCellBounds(0, 0).height;
+            check(height == (item.equals("b") ? 60 : 20), "height for " + item + ": " + height);
         }
     }
 

@@ -224,6 +224,10 @@ public class BasicComboBoxUI extends ComboBoxUI {
     private int selectedItemIndex = -1;
     private Dimension selectedItemSize;
 
+    /** The first widest and the first highest item when the display size was calculated. */
+    private int widestItemIndex;
+    private int highestItemIndex;
+
     /**
      * Indicates whether or not the combo box button should be square.
      * If square, then the width and height are equal, and are both set to
@@ -1487,8 +1491,14 @@ public class BasicComboBoxUI extends ComboBoxUI {
                             sameBaseline = false;
                         }
                     }
-                    result.width = Math.max(result.width,d.width);
-                    result.height = Math.max(result.height,d.height);
+                    if (d.width > result.width) {
+                        result.width = d.width;
+                        widestItemIndex = i;
+                    }
+                    if (d.height > result.height) {
+                        result.height = d.height;
+                        highestItemIndex = i;
+                    }
                 }
                 cellBaseline = baseline;
             } else {
@@ -1526,7 +1536,8 @@ public class BasicComboBoxUI extends ComboBoxUI {
     private boolean isSelectedItemResized() {
         ComboBoxModel<Object> model = comboBox.getModel();
         if (selectedItemSize == null || !sameBaseline || selectedItemIndex >= model.getSize()
-                || !isItemOfSize(model.getElementAt(selectedItemIndex), selectedItemSize, true)) {
+                || !isItemOfSize(model.getElementAt(selectedItemIndex), selectedItemSize,
+                        true, true)) {
             return true;
         }
         selectedItemIndex = indexOfSelectedItem(model);
@@ -1539,18 +1550,26 @@ public class BasicComboBoxUI extends ComboBoxUI {
             largest.width -= padding.left + padding.right;
             largest.height -= padding.top + padding.bottom;
         }
-        return !isItemOfSize(model.getElementAt(selectedItemIndex), largest, false);
+        return !isItemOfSize(model.getElementAt(selectedItemIndex), largest,
+                selectedItemIndex == widestItemIndex, selectedItemIndex == highestItemIndex);
     }
 
-    /** Measures an item: it has the size, or fits in it, and the baseline of the cells. */
-    private boolean isItemOfSize(Object value, Dimension size, boolean isExact) {
+    /**
+     * Measures an item: it has the width and the height, or not more if it is not the widest or
+     * the highest one, and the baseline of the cells.
+     */
+    private boolean isItemOfSize(Object value, Dimension size, boolean isWidest,
+            boolean isHighest) {
         ListCellRenderer<Object> renderer = comboBox.getRenderer();
         if (renderer == null) {
             return false;
         }
         Component c = renderer.getListCellRendererComponent(listBox, value, -1, false, false);
         Dimension d = getSizeForComponent(c);
-        if (isExact ? !d.equals(size) : d.width > size.width || d.height > size.height) {
+        if (isWidest ? d.width != size.width : d.width > size.width) {
+            return false;
+        }
+        if (isHighest ? d.height != size.height : d.height > size.height) {
             return false;
         }
         selectedItemSize = new Dimension(d);
