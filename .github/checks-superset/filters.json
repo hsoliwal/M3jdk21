@@ -6588,6 +6588,7 @@
     "paths": [
      "m3/tooling/standalone/**",
      "m3/ports/collections/verify_collection_port_wave1.py",
+     "m3/vendor/third_party/**",
      ".github/workflows/**"
     ]
    },

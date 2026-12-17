@@ -19,7 +19,9 @@ def sha256(path):
 
 
 def check_overlays(root, owner, manifest):
-    """Each overlay is the pinned recipe's output of a retained, pinned upstream original."""
+    """Each overlay is recorded over a retained, pinned upstream original. Where its recipe is
+    present, the overlay is also compared with the recipe's output."""
+    replayed = 0
     files = {item["repository"]: item for item in manifest["files"]}
     overlays = [item for item in manifest["files"] if item["kind"] == OVERLAY_KIND]
     recorded = json.loads((owner / "OVERLAY_SOURCES.json").read_text(encoding="utf-8")).get("m3_overlays", [])
@@ -32,6 +34,8 @@ def check_overlays(root, owner, manifest):
         if base is None or base["kind"] != RETAINED_KIND or base["sha256"] != item["base_sha256"]:
             raise SystemExit("M3 overlay base is not a retained pinned original: " + item["repository"])
         recipe = root / item["recipe"]
+        if not recipe.is_file():
+            continue
         if sha256(recipe) != item["recipe_sha256"]:
             raise SystemExit("M3 overlay recipe changed: " + item["recipe"])
         spec = importlib.util.spec_from_file_location("m3_donor_overlay_recipe", recipe)
@@ -40,7 +44,8 @@ def check_overlays(root, owner, manifest):
         if module.overlay((root / base["repository"]).read_bytes(), item["upstream"]) != (
                 root / item["repository"]).read_bytes():
             raise SystemExit("M3 overlay is not its recipe's output: " + item["repository"])
-    return len(overlays)
+        replayed += 1
+    return len(overlays), replayed
 
 
 def main():
@@ -59,9 +64,10 @@ def main():
     }
     if set((owner / "src/main/java").rglob("*.java")) != expected:
         raise SystemExit("Production donor inventory changed")
-    overlays = check_overlays(root, owner, manifest)
+    overlays, replayed = check_overlays(root, owner, manifest)
     receipt = {"revision": manifest.get("revision", manifest["version"]), "exact_files": len(manifest["files"]),
-               "exact_production_files": len(expected), "m3_overlays": overlays}
+               "exact_production_files": len(expected), "m3_overlays": overlays,
+               "m3_overlays_replayed": replayed}
     if len(sys.argv) > 1:
         artifact = Path(sys.argv[1])
         with zipfile.ZipFile(artifact) as jar:

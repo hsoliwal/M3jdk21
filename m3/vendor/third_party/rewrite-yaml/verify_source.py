@@ -10,7 +10,7 @@ import zipfile
 
 def main():
     owner = Path(__file__).resolve().parent
-    root = owner.parent.parent
+    root = owner.parents[3]  # repository root: the pins are m3/vendor/third_party/<donor>/...
     manifest = json.loads((owner / "PROVENANCE.json").read_text(encoding="utf-8"))
     for item in manifest["files"]:
         source = root / item["repository"]
@@ -22,9 +22,13 @@ def main():
         for item in manifest["files"]
         if item["kind"] == "unmodified-production"
     }
-    if set((owner / "src/main/java").rglob("*.java")) != expected:
+    # Generated, delomboked and filtered sources are recorded under kinds of their own.
+    sources = owner / "src/main/java"
+    recorded = {root / item["repository"] for item in manifest["files"]}
+    if set(sources.rglob("*.java")) != {
+            path for path in recorded if path.suffix == ".java" and path.is_relative_to(sources)}:
         raise SystemExit("Production donor inventory changed")
-    receipt = {"revision": manifest["revision"], "exact_files": len(manifest["files"]),
+    receipt = {"revision": manifest["version"], "exact_files": len(manifest["files"]),
                "exact_production_files": len(expected)}
     if len(sys.argv) > 1:
         artifact = Path(sys.argv[1])
