@@ -64,6 +64,12 @@ import java.util.Objects;
 @SuppressWarnings("serial") // Same-version serialization only
 public abstract class AbstractTableModel implements TableModel, Serializable
 {
+    /**
+     * The value that was computed by default for this class in JDK 21, so
+     * that objects written by one JDK can be read by the other.
+     */
+    private static final long serialVersionUID = -8746064863428703333L;
+
 //
 // Instance Variables
 //

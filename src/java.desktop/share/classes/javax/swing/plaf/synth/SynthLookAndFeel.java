@@ -98,6 +98,12 @@ import sun.swing.plaf.synth.SynthFileChooserUI;
 @SuppressWarnings("serial") // Per above comment, not actually serializable
 public class SynthLookAndFeel extends BasicLookAndFeel {
     /**
+     * The value that was computed by default for this class in JDK 21, so
+     * that objects written by one JDK can be read by the other.
+     */
+    private static final long serialVersionUID = -7745434970393330172L;
+
+    /**
      * Used in a handful of places where we need an empty Insets.
      */
     static final Insets EMPTY_UIRESOURCE_INSETS = new InsetsUIResource(

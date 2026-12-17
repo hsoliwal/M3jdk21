@@ -231,6 +231,12 @@ public abstract class JComponent extends Container implements Serializable,
                                               TransferHandler.HasGetTransferHandler
 {
     /**
+     * The value that was computed by default for this class in JDK 21, so
+     * that objects written by one JDK can be read by the other.
+     */
+    private static final long serialVersionUID = 4588530037560142483L;
+
+    /**
      * @see #getUIClassID
      * @see #writeObject
      */

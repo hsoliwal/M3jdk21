@@ -1898,6 +1898,9 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class StringValue extends CssValue {
+        // This and the value classes below keep the default values of JDK 21, so
+        // that documents written by one JDK can be read by the other.
+        private static final long serialVersionUID = 2072354445377763055L;
 
         /**
          * Convert a CSS value string to the internal format
@@ -2067,6 +2070,7 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     class FontSize extends CssValue {
+        private static final long serialVersionUID = -2683850789564552706L;
 
         /**
          * Returns the size in points.  This is ultimately
@@ -2252,6 +2256,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class FontFamily extends CssValue {
+        private static final long serialVersionUID = -1116482308471530210L;
 
         /**
          * Returns the font family to use.
@@ -2361,6 +2366,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class FontWeight extends CssValue {
+        private static final long serialVersionUID = -4444108258275689107L;
 
         int getValue() {
             return weight;
@@ -2435,6 +2441,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class ColorValue extends CssValue {
+        private static final long serialVersionUID = 899267750496224222L;
 
         /**
          * Returns the color to use.
@@ -2505,6 +2512,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class BorderStyle extends CssValue {
+        private static final long serialVersionUID = -1683767148692224917L;
 
         CSS.Value getValue() {
             return style;
@@ -2570,6 +2578,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class LengthValue extends CssValue {
+        private static final long serialVersionUID = -639515692499824695L;
 
         /**
          * if this length value may be negative.
@@ -2788,6 +2797,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class BackgroundPosition extends CssValue {
+        private static final long serialVersionUID = 8424167753978913978L;
+
         float horizontalPosition;
         float verticalPosition;
         // bitmask: bit 0, horizontal relative, bit 1 horizontal relative to
@@ -2949,6 +2960,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class BackgroundImage extends CssValue {
+        private static final long serialVersionUID = -4149553373251535825L;
+
         private boolean    loadedImage;
         private ImageIcon  image;
 
@@ -3000,6 +3013,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class LengthUnit implements Serializable {
+        private static final long serialVersionUID = -1231324745024917039L;
+
         static Hashtable<String, Float> lengthMapping = new Hashtable<String, Float>(6);
         static Hashtable<String, Float> w3cLengthMapping = new Hashtable<String, Float>(6);
         static {
