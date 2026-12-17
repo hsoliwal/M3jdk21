@@ -9,7 +9,8 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Deterministic JSON codec for M3 receipts; maps are emitted in UTF-8 lexical key order. */
+/** Deterministic JSON codec for M3 receipts; maps are emitted in UTF-16 key order, the order of
+ * {@link String#compareTo(String)} and of the JavaScript side. */
 public final class CanonicalJson {
     private static final int MAX_DEPTH = 1_000;
     private static final Pattern NUMBER =
