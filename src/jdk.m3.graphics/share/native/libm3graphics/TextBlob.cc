@@ -47,7 +47,10 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3TextBlob__1nMakeFromPo
     jfloat* xpos = env->GetFloatArrayElements(xposArr, nullptr);
     SkFont* font = reinterpret_cast<SkFont*>(static_cast<uintptr_t>(fontPtr));
 
-    SkTextBlob* instance = SkTextBlob::MakeFromPosTextH(glyphs, len * sizeof(jshort), SkSpan(xpos, len), ypos, *font, SkTextEncoding::kGlyphID).release();
+    size_t posCount = env->GetArrayLength(xposArr);
+    SkTextBlob* instance = SkTextBlob::MakeFromPosTextH(
+        glyphs, len * sizeof(jshort), SkSpan(xpos, posCount), ypos, *font,
+        SkTextEncoding::kGlyphID).release();
 
     env->ReleaseShortArrayElements(glyphsArr, glyphs, 0);
     env->ReleaseFloatArrayElements(xposArr, xpos, 0);
@@ -62,7 +65,10 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3TextBlob__1nMakeFromPo
     jfloat* pos = env->GetFloatArrayElements(posArr, nullptr);
     SkFont* font = reinterpret_cast<SkFont*>(static_cast<uintptr_t>(fontPtr));
 
-    SkTextBlob* instance = SkTextBlob::MakeFromPosText(glyphs, len * sizeof(jshort), SkSpan(reinterpret_cast<SkPoint*>(pos), len), *font, SkTextEncoding::kGlyphID).release();
+    size_t posCount = env->GetArrayLength(posArr) / 2;
+    SkTextBlob* instance = SkTextBlob::MakeFromPosText(
+        glyphs, len * sizeof(jshort), SkSpan(reinterpret_cast<SkPoint*>(pos), posCount),
+        *font, SkTextEncoding::kGlyphID).release();
 
     env->ReleaseShortArrayElements(glyphsArr, glyphs, 0);
     env->ReleaseFloatArrayElements(posArr, pos, 0);
@@ -77,7 +83,10 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3TextBlob__1nMakeFromRS
     jfloat* xform = env->GetFloatArrayElements(xformArr, nullptr);
     SkFont* font = reinterpret_cast<SkFont*>(static_cast<uintptr_t>(fontPtr));
 
-    SkTextBlob* instance = SkTextBlob::MakeFromRSXform(glyphs, len * sizeof(jshort), SkSpan(reinterpret_cast<SkRSXform*>(xform), len), *font, SkTextEncoding::kGlyphID).release();
+    size_t xformCount = env->GetArrayLength(xformArr) / 4;
+    SkTextBlob* instance = SkTextBlob::MakeFromRSXform(
+        glyphs, len * sizeof(jshort), SkSpan(reinterpret_cast<SkRSXform*>(xform), xformCount),
+        *font, SkTextEncoding::kGlyphID).release();
 
     env->ReleaseShortArrayElements(glyphsArr, glyphs, 0);
     env->ReleaseFloatArrayElements(xformArr, xform, 0);

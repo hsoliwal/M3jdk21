@@ -6,7 +6,7 @@
 
 class OutputWStream: public SkWStream {
 public:
-    OutputWStream(JNIEnv* env, jobject out): fEnv(env) {
+    OutputWStream(JNIEnv* env, jobject out) {
         fOut = env->NewGlobalRef(out);
     }
 
@@ -20,11 +20,14 @@ public:
     }
 
     bool write(const void* buffer, size_t size) override  {
-        jbyteArray arr = fEnv->NewByteArray((jsize) size);
-        fEnv->SetByteArrayRegion(arr, 0, (jsize) size, static_cast<const jbyte *>(buffer));
-        fEnv->CallVoidMethod(fOut, java::io::OutputStream::write, arr, 0, (jint) size);
-        fEnv->DeleteLocalRef(arr);
-        if (java::lang::Throwable::exceptionThrown(fEnv)) {
+        JNIScope scope;
+        JNIEnv* env = scope.env;
+        if (!env) return false;
+        jbyteArray arr = env->NewByteArray((jsize) size);
+        env->SetByteArrayRegion(arr, 0, (jsize) size, static_cast<const jbyte *>(buffer));
+        env->CallVoidMethod(fOut, java::io::OutputStream::write, arr, 0, (jint) size);
+        env->DeleteLocalRef(arr);
+        if (java::lang::Throwable::exceptionThrown(env)) {
             return false;
         } else {
             fBytesWritten += size;
@@ -33,11 +36,11 @@ public:
     }
 
     void flush() override  {
-        fEnv->CallVoidMethod(fOut, java::io::OutputStream::flush);
+        JNIScope scope;
+        if (scope.env) scope.env->CallVoidMethod(fOut, java::io::OutputStream::flush);
     }
 
 private:
-    JNIEnv* fEnv;
     jobject fOut;
     size_t fBytesWritten = 0;
 };

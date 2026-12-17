@@ -106,7 +106,8 @@ extern "C" JNIEXPORT jstring JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphS
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphStyle__1nSetEllipsis
   (JNIEnv* env, jclass jclass, jlong ptr, jstring ellipsis) {
     ParagraphStyle* instance = reinterpret_cast<ParagraphStyle*>(static_cast<uintptr_t>(ptr));
-    instance->setEllipsis(*skString(env, ellipsis));
+    std::optional<SkString> text = requireSkString(env, ellipsis);
+    if (text) instance->setEllipsis(*text);
 }
 
 extern "C" JNIEXPORT jfloat JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphStyle__1nGetHeight

@@ -16,12 +16,14 @@ public:
     }
 
     void init(JNIEnv* e, jobject o) {
-        fEnv = e;
-        fObject = fEnv->NewWeakGlobalRef(o);
+        fObject = e->NewWeakGlobalRef(o);
     }
 
 public:
     void log(Level level, const char message[], const char* json = nullptr) override {
+        JNIScope scope;
+        JNIEnv* env = scope.env;
+        if (!env) return;
         jobject levelObj;
         switch (level) {
             case Logger::Level::kWarning:
@@ -31,11 +33,11 @@ public:
                 levelObj = skija::skottie::LogLevel::ERROR;
         }
 
-        fEnv->CallVoidMethod(fObject, skija::skottie::Logger::log, levelObj, javaString(fEnv, message), javaString(fEnv, json));
+        env->CallVoidMethod(fObject, skija::skottie::Logger::log, levelObj,
+                            javaString(env, message), javaString(env, json));
     }
 
 private:
-    JNIEnv* fEnv = nullptr;
     jobject fObject = nullptr;
 };
 

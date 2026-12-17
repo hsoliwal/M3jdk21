@@ -44,12 +44,16 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Document__1nMakePDF
   (JNIEnv* env, jclass jclass, jlong streamPtr, jstring title, jstring author, jstring subject, jstring keywords, jstring creator, jstring producer, jlong creationDate, jlong modifiedDate) {
     SkWStream* stream = reinterpret_cast<SkWStream*>(static_cast<uintptr_t>(streamPtr));
     SkPDF::Metadata metadata;
-    if (title) metadata.fTitle = *skString(env, title);
-    if (author) metadata.fAuthor = *skString(env, author);
-    if (subject) metadata.fSubject = *skString(env, subject);
-    if (keywords) metadata.fKeywords = *skString(env, keywords);
-    if (creator) metadata.fCreator = *skString(env, creator);
-    if (producer) metadata.fProducer = *skString(env, producer);
+    const std::pair<jstring, SkString*> fields[] = {
+        {title, &metadata.fTitle}, {author, &metadata.fAuthor}, {subject, &metadata.fSubject},
+        {keywords, &metadata.fKeywords}, {creator, &metadata.fCreator},
+        {producer, &metadata.fProducer}};
+    for (auto [string, field] : fields) {
+        if (!string) continue;
+        std::optional<SkString> value = skString(env, string);
+        if (!value) return 0;
+        *field = *value;
+    }
     
     metadata.jpegEncoder = encode_jpeg;
     metadata.jpegDecoder = decode_jpeg;

@@ -69,6 +69,7 @@ extern "C" JNIEXPORT jlongArray JNICALL Java_jdk_m3_graphics_paragraph_M3FontCol
   (JNIEnv* env, jclass jclass, jlong ptr, jobjectArray familyNamesArray, jint fontStyle) {
     FontCollection* instance = reinterpret_cast<FontCollection*>(static_cast<uintptr_t>(ptr));
     vector<SkString> familyNames = skStringVector(env, familyNamesArray);
+    if (env->ExceptionCheck()) return nullptr;
     vector<sk_sp<SkTypeface>> found = instance->findTypefaces(familyNames, skija::FontStyle::fromJava(fontStyle));
     vector<jlong> res(found.size());
     for (int i = 0; i < found.size(); ++i)
@@ -82,14 +83,18 @@ extern "C" JNIEXPORT jlongArray JNICALL Java_jdk_m3_graphics_paragraph_M3FontCol
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_paragraph_M3FontCollection__1nDefaultFallbackChar
   (JNIEnv* env, jclass jclass, jlong ptr, jint unicode, jint fontStyle, jstring locale, jobject fontArgumentsObj) {
     FontCollection* instance = reinterpret_cast<FontCollection*>(static_cast<uintptr_t>(ptr));
+    optional<SkString> localeString = requireSkString(env, locale);
+    if (!localeString) return 0;
 
     optional<SkFontArguments> fontArgs;
     if (fontArgumentsObj == nullptr) {
-      return reinterpret_cast<jlong>(instance->defaultFallback(unicode, skija::FontStyle::fromJava(fontStyle), *skString(env, locale), fontArgs).release());
+      return reinterpret_cast<jlong>(instance->defaultFallback(unicode,
+          skija::FontStyle::fromJava(fontStyle), *localeString, fontArgs).release());
     }
 
     fontArgs = skija::FontArguments::toSkFontArguments(env, fontArgumentsObj);
-    jlong result = reinterpret_cast<jlong>(instance->defaultFallback(unicode, skija::FontStyle::fromJava(fontStyle), *skString(env, locale), fontArgs).release());
+    jlong result = reinterpret_cast<jlong>(instance->defaultFallback(unicode,
+        skija::FontStyle::fromJava(fontStyle), *localeString, fontArgs).release());
     skija::FontArguments::freeSkFontArguments(fontArgs.value());
     return result;
 }

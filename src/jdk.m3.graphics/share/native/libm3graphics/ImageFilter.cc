@@ -161,6 +161,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ImageFilter__1nMakeMag
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ImageFilter__1nMakeMatrixConvolution
   (JNIEnv* env, jclass jclass, jint kernelW, jint kernelH, jfloatArray kernelArray, jfloat gain, jfloat bias, jint offsetX, jint offsetY, jint tileModeInt, jboolean convolveAlpha, jlong inputPtr, jobject cropObj) {
+    // Skia refuses sizes below 1 before it reads the kernel.
+    size_t kernelSize = kernelW > 0 && kernelH > 0 ? static_cast<size_t>(kernelW) * kernelH : 0;
+    if (!checkArrayLength(env, kernelArray, kernelSize)) return 0;
     jfloat* kernel = env->GetFloatArrayElements(kernelArray, 0);
     SkTileMode tileMode = static_cast<SkTileMode>(tileModeInt);
     SkImageFilter* input = reinterpret_cast<SkImageFilter*>(static_cast<uintptr_t>(inputPtr));
@@ -219,12 +222,14 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ImageFilter__1nMakeRun
   (JNIEnv* env, jclass jclass, jlong builderPtr, jfloat maxSampleRadius, jobjectArray childShaderNamesArr, jlongArray inputsArr) {
     SkRuntimeEffectBuilder* builder = jlongToPtr<SkRuntimeEffectBuilder*>(builderPtr);
     jsize count = env->GetArrayLength(childShaderNamesArr);
+    if (!checkArrayLength(env, inputsArr, count)) return 0;
 
     std::vector<std::string> nameStrings;
     for (jsize i = 0; i < count; i++) {
         jstring jname = (jstring) env->GetObjectArrayElement(childShaderNamesArr, i);
-        SkString skName = *skString(env, jname);
-        std::string s = std::string(skName.c_str());
+        std::optional<SkString> skName = requireSkString(env, jname);
+        if (!skName) return 0;
+        std::string s = std::string(skName->c_str());
         nameStrings.push_back(s);
         env->DeleteLocalRef(jname);
     }

@@ -620,7 +620,7 @@ public class M3Bitmap extends M3Managed implements M3IHasImageInfo {
         try {
             M3Stats.onNativeCall();
             long res = _nGetPixelRefOrigin(_ptr);
-            return new M3IPoint((int) (res & 0xFFFFFFFF), (int) (res >>> 32));
+            return new M3IPoint((int) (res >>> 32), (int) res);
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
         }

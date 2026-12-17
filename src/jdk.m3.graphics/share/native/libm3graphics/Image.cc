@@ -77,6 +77,8 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Image__1nMakeRasterFro
                                               static_cast<SkColorType>(colorType),
                                               static_cast<SkAlphaType>(alphaType),
                                               sk_ref_sp<SkColorSpace>(colorSpace));
+    if (imageInfo.computeByteSize(rowBytes) > static_cast<size_t>(env->GetArrayLength(bytesArr)))
+        return 0;
     void* bytes = env->GetPrimitiveArrayCritical(bytesArr, 0);
     sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(SkPixmap(imageInfo, bytes, rowBytes));
     env->ReleasePrimitiveArrayCritical(bytesArr, bytes, 0);

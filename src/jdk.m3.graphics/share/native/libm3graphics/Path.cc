@@ -96,8 +96,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Path__1nMakeLine
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Path__1nMakeFromSVGString
   (JNIEnv* env, jclass jclass, jstring d) {
-    SkString s = *skString(env, d);
-    std::optional<SkPath> path = SkParsePath::FromSVGString(s.c_str());
+    std::optional<SkString> s = requireSkString(env, d);
+    if (!s) return 0;
+    std::optional<SkPath> path = SkParsePath::FromSVGString(s->c_str());
     if (path)
         return reinterpret_cast<jlong>(new SkPath(*path));
     else {

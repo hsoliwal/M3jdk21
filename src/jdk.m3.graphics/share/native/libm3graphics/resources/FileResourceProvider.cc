@@ -5,8 +5,9 @@
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_resources_M3FileResourceProvider__1nMake
   (JNIEnv* env, jclass jclass, jstring basePathStr, jboolean predecode) {
-    SkString basePath = *skString(env, basePathStr);
+    std::optional<SkString> basePath = requireSkString(env, basePathStr);
+    if (!basePath) return 0;
     auto strategy = predecode ? skresources::ImageDecodeStrategy::kPreDecode : skresources::ImageDecodeStrategy::kLazyDecode;
-    auto instance = skresources::FileResourceProvider::Make(basePath, strategy);
+    auto instance = skresources::FileResourceProvider::Make(*basePath, strategy);
     return ptrToJlong(instance.release());
 }

@@ -14,7 +14,10 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import jdk.m3.graphics.*;
@@ -44,6 +47,14 @@ public class NativeGraphics {
         crossThreadCleanup();
         typefaceFactories();
         unavailableBackends();
+        gradientPositions();
+        arrayLengths();
+        bitmapArrays();
+        glyphsAndStrings();
+        iteratorOutlivesPath();
+        jpegSampling();
+        regionsAndBreaks();
+        callbacksOnOtherThreads();
         System.out.println("PASS: " + checks + " native graphics checks");
     }
 
@@ -292,19 +303,23 @@ public class NativeGraphics {
     }
 
     private static void closeOnAnotherThread(M3Managed resource) throws Exception {
-        AtomicReference<Throwable> failure = new AtomicReference<>();
         // Explicit close invokes the same CleanerThunk used by automatic cleanup.
-        Thread cleanup = new Thread(() -> {
+        onAnotherThread(resource::close);
+        check(resource.isClosed(), "native reference cleanup uses the current thread");
+    }
+
+    private static void onAnotherThread(Runnable action) throws Exception {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
             try {
-                resource.close();
+                action.run();
             } catch (Throwable problem) {
                 failure.set(problem);
             }
         }, "native-graphics-cleanup");
-        cleanup.start();
-        cleanup.join();
-        if (failure.get() != null) throw new AssertionError("native cleanup", failure.get());
-        check(resource.isClosed(), "native reference cleanup uses the current thread");
+        thread.start();
+        thread.join();
+        if (failure.get() != null) throw new AssertionError("other thread", failure.get());
     }
 
     private static void unavailableBackends() {
@@ -318,6 +333,198 @@ public class NativeGraphics {
             unsupported(() -> M3DirectContext._nMakeDirect3D(0, 0, 0), "Direct3D");
             unsupported(() -> M3BackendRenderTarget._nMakeDirect3D(1, 1, 0, 0, 1, 1), "Direct3D target");
         }
+    }
+
+    private static int centrePixel(M3Surface surface) {
+        try (M3Image image = surface.makeImageSnapshot();
+             M3Bitmap pixels = M3Bitmap.makeFromImage(image)) {
+            return pixels.getColor(8, 8);
+        }
+    }
+
+    // Positions that are absent, or whose count differs from the colours, are ignored.
+    private static void gradientPositions() {
+        float[] red = {1, 0, 0, 1, 1, 0, 0, 1};
+        for (float[] at : new float[][] {null, {0}, {0, 1}, {0, 0.5f, 1}}) {
+            paintsRed(M3Shader._nMakeLinearGradientCS(0, 0, 16, 0, red, 0, at, 0, 0, null));
+            paintsRed(M3Shader._nMakeRadialGradientCS(8, 8, 8, red, 0, at, 0, 0, null));
+            paintsRed(M3Shader._nMakeSweepGradientCS(8, 8, 0, 360, red, 0, at, 0, 0, null));
+            paintsRed(M3Shader._nMakeTwoPointConicalGradientCS(
+                    8, 8, 0, 8, 8, 8, red, 0, at, 0, 0, null));
+        }
+        int[] colors = {0xffff0000, 0xffff0000};
+        paintsRed(M3Shader._nMakeLinearGradient(0, 0, 16, 0, colors, new float[1], 0, 0, null));
+    }
+
+    private static void paintsRed(long pointer) {
+        try (M3Shader shader = new M3Shader(pointer);
+             M3Paint paint = new M3Paint().setShader(shader);
+             M3Surface surface = M3Surface.makeRasterN32Premul(16, 16)) {
+            surface.getCanvas().drawRect(M3Rect.makeWH(16, 16), paint);
+            check(centrePixel(surface) == 0xffff0000, "gradient of one colour");
+        }
+    }
+
+    private static void arrayLengths() {
+        var type = IllegalArgumentException.class;
+        refused(type, () -> M3MaskFilter._nMakeTable(new byte[255]), "short mask table");
+        refused(type, () -> M3ColorFilter._nMakeTable(new byte[255]), "short colour table");
+        refused(type, () -> M3ColorFilter._nMakeTableARGB(null, new byte[255], null, null),
+                "short channel table");
+        refused(type, () -> M3ImageFilter._nMakeMatrixConvolution(
+                3, 3, new float[8], 1, 0, 1, 1, 0, true, 0, null), "short kernel");
+        try (M3Surface surface = M3Surface.makeRasterN32Premul(16, 16);
+             M3Paint paint = new M3Paint().setColor(0xffff0000).setStrokeWidth(4)) {
+            M3Canvas canvas = surface.getCanvas();
+            refused(type, () -> M3Canvas._nDrawPatch(
+                    canvas._ptr, new float[23], new int[4], null, 0, paint._ptr), "short patch");
+            refused(type, () -> M3Canvas._nDrawVertices(
+                    canvas._ptr, 0, new float[6], new int[2], null, null, 0, paint._ptr),
+                    "short vertex colours");
+            canvas.clear(0xffffffff);
+            canvas.drawPoints(new float[] {8, 8}, paint);
+            check(centrePixel(surface) == 0xffff0000, "points read from a Java array");
+        }
+        try (M3Data data = M3Data.makeFromBytes(new byte[] {1, 2, 3, 4})) {
+            check(Arrays.equals(data.getBytes(1, 2), new byte[] {2, 3}), "data range");
+            refused(IndexOutOfBoundsException.class, () -> data.getBytes(3, 2), "data range end");
+        }
+    }
+
+    private static void bitmapArrays() {
+        M3ImageInfo info = M3ImageInfo.makeN32Premul(4, 4);
+        refused(RuntimeException.class, () -> M3Image.makeRasterFromBytes(info, new byte[63], 16),
+                "short image pixels");
+        M3Image.makeRasterFromBytes(info, new byte[64], 16).close();
+        try (M3Bitmap bitmap = new M3Bitmap(); M3Bitmap subset = new M3Bitmap()) {
+            check(!bitmap.installPixels(info, new byte[63], 16), "short bitmap pixels");
+            check(bitmap.installPixels(info, new byte[64], 16), "complete bitmap pixels");
+            check(bitmap.readPixels(info, 16, 0, 0).length == 64, "all rows read");
+            check(bitmap.readPixels(info, 16, 0, 4) == null, "no row at the bitmap height");
+            check(bitmap.readPixels(info, 16, 0, 5) == null, "no row below the bitmap");
+            check(bitmap.extractSubset(subset, M3IRect.makeXYWH(1, 2, 2, 2)), "subset");
+            M3IPoint origin = subset.getPixelRefOrigin();
+            check(origin.getX() == 1 && origin.getY() == 2, "subset origin order");
+        }
+    }
+
+    private static void glyphsAndStrings() {
+        String unpaired = "a\ud83d";
+        var type = IllegalArgumentException.class;
+        refused(type, () -> M3ManagedString._nMake(unpaired), "unpaired surrogate in a string");
+        refused(NullPointerException.class, () -> M3ManagedString._nMake(null), "null string");
+        try (M3Typeface face = defaultTypeface(M3FontMgr.getDefault());
+             M3Font font = new M3Font(face, 24);
+             M3Shaper shaper = M3Shaper.make();
+             M3Paint paint = new M3Paint();
+             M3Surface surface = M3Surface.makeRasterN32Premul(16, 16)) {
+            refused(type, () -> shaper.shape(unpaired, font), "unpaired surrogate in a shaped run");
+            refused(type, () -> surface.getCanvas().drawString(unpaired, 0, 8, font, paint),
+                    "unpaired surrogate in drawn text");
+            short[] glyphs = font.getStringGlyphs("a b");
+            check(M3TextBlob._nMakeFromPosH(glyphs, new float[1], 0, font._ptr) == 0,
+                    "fewer positions than glyphs");
+            M3Path[] paths = font.getPaths(glyphs);
+            check(paths.length == glyphs.length, "one outline per glyph");
+            for (int i = 0; i < glyphs.length; i++) {
+                try (M3Path single = font.getPath(glyphs[i]); M3Path listed = paths[i]) {
+                    check((single == null) == (listed == null), "outline at its glyph's index");
+                }
+            }
+        }
+    }
+
+    private static void iteratorOutlivesPath() {
+        List<M3PathSegment> expected = new ArrayList<>();
+        List<M3PathSegment> actual = new ArrayList<>();
+        M3PathSegmentIterator remaining;
+        try (M3Path path = M3Path.makeRect(M3Rect.makeWH(4, 4));
+             M3PathSegmentIterator segments = path.iterator()) {
+            segments.forEachRemaining(expected::add);
+            remaining = path.iterator();
+        }
+        try (remaining) {
+            remaining.forEachRemaining(actual::add);
+        }
+        check(expected.size() > 4 && expected.equals(actual), "segments of a closed path");
+    }
+
+    private static void jpegSampling() {
+        try (M3Surface surface = M3Surface.makeRasterN32Premul(16, 16)) {
+            surface.getCanvas().clear(0xffff0000);
+            var full = new M3EncodeJPEGOptions(100, M3EncodeJPEGDownsampleMode.DS_444,
+                    M3EncodeJPEGAlphaMode.IGNORE);
+            try (M3Image image = surface.makeImageSnapshot();
+                 M3Data reduced = M3EncoderJPEG.encode(image);
+                 M3Data complete = M3EncoderJPEG.encode(image, full)) {
+                check(lumaSampling(reduced.getBytes()) == 0x22, "JPEG 4:2:0 sampling");
+                check(lumaSampling(complete.getBytes()) == 0x11, "JPEG 4:4:4 sampling");
+            }
+        }
+    }
+
+    // The horizontal and vertical sampling factors of the first component in the frame header.
+    private static int lumaSampling(byte[] jpeg) {
+        int at = 2;
+        while ((jpeg[at + 1] & 0xfc) != 0xc0) {
+            at += 2 + ((jpeg[at + 2] & 0xff) << 8 | jpeg[at + 3] & 0xff);
+        }
+        return jpeg[at + 11] & 0xff;
+    }
+
+    private static void regionsAndBreaks() {
+        try (M3Region region = new M3Region(); M3Region distant = new M3Region()) {
+            region.setRect(M3IRect.makeXYWH(0, 0, 10, 10));
+            distant.setRect(M3IRect.makeXYWH(20, 20, 10, 10));
+            check(region.quickReject(M3IRect.makeXYWH(20, 20, 2, 2)), "region rejects a rectangle");
+            check(!region.quickReject(M3IRect.makeXYWH(2, 2, 2, 2)), "region keeps a rectangle");
+            check(region.quickReject(distant), "region rejects a region");
+            check(!region.quickReject(region), "region keeps a region");
+        }
+        try (M3BreakIterator words = M3BreakIterator.makeWordInstance("en")) {
+            words.setText("word");
+            words.first();
+            words.next();
+            int[] statuses = words.getRuleStatuses();
+            check(statuses.length > 0 && statuses[statuses.length - 1] == words.getRuleStatus(),
+                    "break rule statuses");
+        }
+    }
+
+    private static void callbacksOnOtherThreads() throws Exception {
+        AtomicInteger drawn = new AtomicInteger();
+        try (M3Drawable drawable = new M3Drawable() {
+                 @Override public void onDraw(M3Canvas canvas) {
+                     drawn.incrementAndGet();
+                 }
+                 @Override public M3Rect onGetBounds() {
+                     return null;
+                 }
+             }) {
+            drawable.makePictureSnapshot().close();
+            onAnotherThread(() -> drawable.makePictureSnapshot().close());
+            check(drawn.get() == 2, "drawable without bounds drawn on two threads");
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (M3OutputWStream stream = new M3OutputWStream(output);
+             M3Document document = M3Document.makePDF(stream)) {
+            document.beginPage(16, 16).clear(0xff000000);
+            document.endPage();
+            closeOnAnotherThread(document);
+        }
+        check(output.toString(StandardCharsets.US_ASCII).startsWith("%PDF"),
+                "PDF written on another thread");
+    }
+
+    private static void refused(Class<? extends Throwable> type, Runnable action, String name) {
+        try {
+            action.run();
+        } catch (Throwable problem) {
+            if (problem.getClass() != type) throw new AssertionError(name, problem);
+            checks++;
+            return;
+        }
+        throw new AssertionError(name + " unexpectedly succeeded");
     }
 
     private static void unsupported(Runnable action, String name) {

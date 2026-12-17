@@ -1,5 +1,6 @@
 package jdk.m3.graphics;
 
+import java.util.Objects;
 import jdk.m3.graphics.impl.*;
 
 public class M3StreamAsset extends M3Managed {
@@ -29,6 +30,7 @@ public class M3StreamAsset extends M3Managed {
      * @return actual number of bytes read
      */
     public int read(byte[] buffer, int size) {
+        Objects.checkFromIndexSize(0, size, buffer.length);
         try {
             M3Stats.onNativeCall();
             return _nRead(_ptr, buffer, size);
@@ -44,6 +46,7 @@ public class M3StreamAsset extends M3Managed {
      * @return actual number of bytes peeked
      */
     public int peek(byte[] buffer, int size) {
+        Objects.checkFromIndexSize(0, size, buffer.length);
         try {
             M3Stats.onNativeCall();
             return _nPeek(_ptr, buffer, size);

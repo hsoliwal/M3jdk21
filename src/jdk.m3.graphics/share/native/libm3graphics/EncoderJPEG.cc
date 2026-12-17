@@ -5,7 +5,8 @@
 #include "SkJpegEncoder.h"
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3EncoderJPEG__1nEncode
-  (JNIEnv* env, jclass jclass, jlong ctxPtr, jlong imagePtr, jint quality, jint alphaMode, jint downsampleMode) {
+  (JNIEnv* env, jclass jclass, jlong ctxPtr, jlong imagePtr, jint quality, jint downsampleMode,
+   jint alphaMode) {
     GrDirectContext* ctx = reinterpret_cast<GrDirectContext*>(static_cast<uintptr_t>(ctxPtr));
     SkImage* image = reinterpret_cast<SkImage*>(static_cast<uintptr_t>(imagePtr));
     SkJpegEncoder::Options opts {quality, (SkJpegEncoder::Downsample) downsampleMode, (SkJpegEncoder::AlphaOption) alphaMode};

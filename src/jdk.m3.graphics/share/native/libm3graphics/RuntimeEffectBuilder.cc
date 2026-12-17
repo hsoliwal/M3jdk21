@@ -67,12 +67,13 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__1nSetUniformFloats
   (JNIEnv* env, jclass jclass, jlong ptr, jstring jname, jfloatArray jvalues) {
     SkRuntimeEffectBuilder* builder = jlongToPtr<SkRuntimeEffectBuilder*>(ptr);
-    SkString name = *skString(env, jname);
+    std::optional<SkString> name = requireSkString(env, jname);
+    if (!name) return;
 
     jsize count = env->GetArrayLength(jvalues);
     jfloat* values = env->GetFloatArrayElements(jvalues, nullptr);
 
-    builder->uniform(name.c_str()).set(values, count);
+    builder->uniform(name->c_str()).set(values, count);
 
     env->ReleaseFloatArrayElements(jvalues, values, JNI_ABORT);
 }
@@ -80,12 +81,13 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__1
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__1nSetUniformInts
   (JNIEnv* env, jclass jclass, jlong ptr, jstring jname, jintArray jvalues) {
     SkRuntimeEffectBuilder* builder = jlongToPtr<SkRuntimeEffectBuilder*>(ptr);
-    SkString name = *skString(env, jname);
+    std::optional<SkString> name = requireSkString(env, jname);
+    if (!name) return;
 
     jsize count = env->GetArrayLength(jvalues);
     jint* values = env->GetIntArrayElements(jvalues, nullptr);
 
-    builder->uniform(name.c_str()).set(values, count);
+    builder->uniform(name->c_str()).set(values, count);
 
     env->ReleaseIntArrayElements(jvalues, values, JNI_ABORT);
 }
@@ -93,12 +95,13 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__1
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3RuntimeEffectBuilder__1nSetChild
   (JNIEnv* env, jclass jclass, jlong ptr, jstring jname, jlong childPtr) {
     SkRuntimeEffectBuilder* builder = jlongToPtr<SkRuntimeEffectBuilder*>(ptr);
-    SkString name = *skString(env, jname);
+    std::optional<SkString> name = requireSkString(env, jname);
+    if (!name) return;
     SkFlattenable* child = jlongToPtr<SkFlattenable*>(childPtr);
 
     if (child == nullptr) {
-        builder->child(name.c_str()) = nullptr;
+        builder->child(name->c_str()) = nullptr;
     } else {
-        builder->child(name.c_str()) = sk_sp<SkFlattenable>(sk_ref_sp(child));
+        builder->child(name->c_str()) = sk_sp<SkFlattenable>(sk_ref_sp(child));
     }
 }

@@ -16,24 +16,30 @@ public:
     }
 
     void init(JNIEnv* e, jobject o) {
-        fEnv = e;
-        fObject = fEnv->NewWeakGlobalRef(o);
+        fObject = e->NewWeakGlobalRef(o);
     }
 
 protected:
     void onDraw(SkCanvas* canvas) override {
-        fEnv->CallVoidMethod(fObject, skija::Drawable::onDraw, reinterpret_cast<jlong>(canvas));
-        java::lang::Throwable::exceptionThrown(fEnv);
+        JNIScope scope;
+        JNIEnv* env = scope.env;
+        if (!env) return;
+        env->CallVoidMethod(fObject, skija::Drawable::onDraw, reinterpret_cast<jlong>(canvas));
+        java::lang::Throwable::exceptionThrown(env);
     }
 
     SkRect onGetBounds() override {
-        skija::AutoLocal<jobject> rect(fEnv, fEnv->CallObjectMethod(fObject, skija::Drawable::onGetBounds));
-        java::lang::Throwable::exceptionThrown(fEnv);
-        return *(types::Rect::toSkRect(fEnv, rect.get()));
+        JNIScope scope;
+        JNIEnv* env = scope.env;
+        if (!env) return SkRect::MakeEmpty();
+        skija::AutoLocal<jobject> rect(
+            env, env->CallObjectMethod(fObject, skija::Drawable::onGetBounds));
+        java::lang::Throwable::exceptionThrown(env);
+        std::unique_ptr<SkRect> bounds = types::Rect::toSkRect(env, rect.get());
+        return bounds ? *bounds : SkRect::MakeEmpty();
     }
 
 private:
-    JNIEnv* fEnv;
     jobject fObject;
 };
 

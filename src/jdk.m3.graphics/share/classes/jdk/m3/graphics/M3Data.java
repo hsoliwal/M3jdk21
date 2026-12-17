@@ -1,6 +1,7 @@
 package jdk.m3.graphics;
 
 import java.nio.ByteBuffer;
+import java.util.Objects;
 import jdk.m3.graphics.impl.*;
 
 /**
@@ -23,9 +24,10 @@ public class M3Data extends M3Managed {
     }
 
     public byte[] getBytes(long offset, long length) {
+        Objects.checkFromIndexSize(offset, length, getSize());
         try {
             M3Stats.onNativeCall();
-            return _nBytes(_ptr, offset, length);
+            return _nBytes(_ptr, offset, Math.toIntExact(length));
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
         }

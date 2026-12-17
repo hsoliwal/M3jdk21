@@ -18,15 +18,17 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_skottie_M3Animation__1nG
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_skottie_M3Animation__1nMakeFromString
   (JNIEnv* env, jclass jclass, jstring dataStr) {
-    SkString data = *skString(env, dataStr);
-    sk_sp<Animation> instance = Animation::Make(data.c_str(), data.size());
+    std::optional<SkString> data = requireSkString(env, dataStr);
+    if (!data) return 0;
+    sk_sp<Animation> instance = Animation::Make(data->c_str(), data->size());
     return reinterpret_cast<jlong>(instance.release());
 }
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_skottie_M3Animation__1nMakeFromFile
   (JNIEnv* env, jclass jclass, jstring pathStr) {
-    SkString path = *skString(env, pathStr);
-    sk_sp<Animation> instance = Animation::MakeFromFile(path.c_str());
+    std::optional<SkString> path = requireSkString(env, pathStr);
+    if (!path) return 0;
+    sk_sp<Animation> instance = Animation::MakeFromFile(path->c_str());
     return reinterpret_cast<jlong>(instance.release());
 }
 

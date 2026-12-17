@@ -42,8 +42,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Typeface__1nMakeFromFi
   (JNIEnv* env, jclass jclass, jstring pathStr, jint index) {
     sk_sp<SkFontMgr> manager = skija::FontMgr_impl::RefDefault();
     if (!manager || !pathStr) return 0;
-    SkString path = *skString(env, pathStr);
-    return reinterpret_cast<jlong>(manager->makeFromFile(path.c_str(), index).release());
+    std::optional<SkString> path = skString(env, pathStr);
+    if (!path) return 0;
+    return reinterpret_cast<jlong>(manager->makeFromFile(path->c_str(), index).release());
 }
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Typeface__1nMakeFromData
