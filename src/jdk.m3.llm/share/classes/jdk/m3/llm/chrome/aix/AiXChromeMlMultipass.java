@@ -78,7 +78,8 @@ public final class AiXChromeMlMultipass {
         while (level.size() > 1) {
             List<Candidate> next = new ArrayList<>();
             for (int offset = 0; offset < level.size();) {
-                List<Candidate> children = nextChildren(plan, level, offset, depth, config.fanout());
+                List<Candidate> children =
+                        nextChildren(plan, level, offset, depth, config.fanout());
                 offset += children.size();
                 int start = children.getFirst().byteStart();
                 int end = children.getLast().byteEnd();
