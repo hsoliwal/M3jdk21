@@ -84,6 +84,8 @@ public final class CursorRegex {
             return new CursorRegex(regex, stock, RegexSubsetParser.parse(regex, flags), null, maxDfaStates);
         } catch (RegexRefusal refusal) {
             return new CursorRegex(regex, stock, null, refusal.getMessage(), maxDfaStates);
+        } catch (StackOverflowError tooDeep) {
+            return new CursorRegex(regex, stock, null, "nesting", maxDfaStates);
         }
     }
 

@@ -43,12 +43,15 @@ public final class TokenPattern {
     /** As {@link #compile(String, Map)} with an explicit lazy DFA state budget. */
     public static TokenPattern compile(String notation, Map<String, int[]> classes, int maxDfaStates) {
         Objects.requireNonNull(notation, "notation");
-        RegexAst ast = TokenPatternParser.parse(notation, Objects.requireNonNull(classes, "classes"));
+        Objects.requireNonNull(classes, "classes");
         try {
+            RegexAst ast = TokenPatternParser.parse(notation, classes);
             return new TokenPattern(new CursorRegex(notation, null, ast, null, maxDfaStates));
         } catch (RegexRefusal tooLarge) {
             // There is no stock engine for token ids, so the limit is an error of the notation.
             throw new IllegalArgumentException("token pattern: " + tooLarge.getMessage(), tooLarge);
+        } catch (StackOverflowError tooDeep) {
+            throw new IllegalArgumentException("token pattern: nested too deeply");
         }
     }
 

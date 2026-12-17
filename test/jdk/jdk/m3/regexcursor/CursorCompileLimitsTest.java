@@ -4,14 +4,15 @@
  */
 /*
  * @test
- * @summary Cursor patterns agree with java.util.regex on nested classes and long patterns,
- *          and token patterns report their size limit as IllegalArgumentException
+ * @summary Cursor patterns agree with java.util.regex on nested classes, long patterns and deep
+ *          nesting, and token patterns report their limits as IllegalArgumentException
  * @modules java.base/jdk.m3.regexcursor
  * @run main CursorCompileLimitsTest
  */
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import jdk.m3.regexcursor.CharSequenceCursor;
@@ -38,16 +39,40 @@ public final class CursorCompileLimitsTest {
                 .collect(Collectors.joining("|"));
         same(words, "w7;-w19999;w20000;");
 
-        try {
-            TokenPattern.compile("<1>{100000}");
-            throw new AssertionError("pattern above the state limit was accepted");
-        } catch (IllegalArgumentException expected) {
-            // The only exception type which the method documents.
-        }
+        // The only exception type which the method documents.
+        refused("<1>{100000}");
+        refused("(".repeat(LONG) + "<1>" + ")".repeat(LONG));
+        refused("(?:".repeat(LONG) + "<1>" + ")".repeat(LONG));
+        refused("<" + "!".repeat(LONG) + "1>");
         CursorMatcher tokens = TokenPattern.compile("<1>{3}")
                 .matcher(TokenCursor.of(new int[] {2, 1, 1, 1}));
         if (!tokens.find() || tokens.start() != 1 || tokens.end() != 4) {
             throw new AssertionError("token match");
+        }
+
+        for (String open : new String[] {"(", "(?:", "(?:b", "(?:b|"}) {
+            for (int depth = 100; depth <= 4_000; depth += 130) nested(open, depth);
+        }
+    }
+
+    private static void refused(String notation) {
+        try {
+            TokenPattern.compile(notation);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("accepted " + notation.substring(0, 12) + "...");
+    }
+
+    /** Deep groups compile as long as java.util.regex compiles them. */
+    private static void nested(String open, int depth) {
+        String regex = open.repeat(depth) + "a" + ")".repeat(depth);
+        try {
+            CursorRegex.compile(regex);
+        } catch (PatternSyntaxException tooDeep) {
+            // The stock parser ran out of stack: the same exception as of Pattern.compile.
+        } catch (StackOverflowError wrong) {
+            throw new AssertionError(open + " nested " + depth + " times");
         }
     }
 
