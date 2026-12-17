@@ -7,10 +7,13 @@
  *          geometry, hash, case-hash, prefix/suffix, trim and strip fields; exercised on atoms and
  *          atom ranges that straddle the window boundaries
  * @modules java.base/java.lang:+open
+ *          java.management
  * @run main M3StringFactsScanWindowTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringFactsScanWindowTest
  */
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -29,6 +32,7 @@ public class M3StringFactsScanWindowTest {
     private static Method internChars;
     private static Method slice;
     private static Method facts;
+    private static Method scan;
     private static Method compose;
     private static List<Field> fields;
     private static Object emptyFacts;
@@ -37,6 +41,7 @@ public class M3StringFactsScanWindowTest {
         bind();
         deterministic();
         randomized();
+        sameWork();
         System.out.println("M3StringFactsScanWindowTest checks=" + checks);
     }
 
@@ -47,6 +52,7 @@ public class M3StringFactsScanWindowTest {
         internChars = accessible(pool.getDeclaredMethod("internChars", char[].class, int.class, int.class));
         slice = accessible(m3.getDeclaredMethod("slice", int.class, int.class));
         facts = accessible(m3.getDeclaredMethod("facts"));
+        scan = accessible(factsClass.getDeclaredMethod("scan", m3));
         compose = accessible(factsClass.getDeclaredMethod("compose", factsClass, factsClass));
         fields = new ArrayList<>();
         for (Field field : factsClass.getDeclaredFields()) {
@@ -97,35 +103,64 @@ public class M3StringFactsScanWindowTest {
         }
         verify(repeat("🙂", 1500), "pairs-only-3000");
         verify(repeat("\ud83d", 2100), "lone-high-only-2100");
-        String ascii = everyAsciiUnit();
-        verify(ascii, "every-ascii-unit");
-        verify(new StringBuilder(ascii).reverse().toString(), "every-ascii-unit-reversed");
-        verify(repeat(ascii + "\r\n\r\r\n ", 2100), "ascii-2100");
+        for (int bound : new int[] {0x80, 0x100}) {
+            String units = everyUnitBelow(bound);
+            verify(units, "every-unit-" + bound);
+            verify(new StringBuilder(units).reverse().toString(), "every-unit-reversed-" + bound);
+            verify(repeat(units + "\r\n\r\r\n ", 2100), "units-2100-" + bound);
+        }
         verify(repeat(" ", 2100) + "z", "whitespace-head-2101");
     }
 
-    private static String everyAsciiUnit() {
+    private static String everyUnitBelow(int bound) {
         StringBuilder units = new StringBuilder();
-        for (char unit = 0; unit < 0x80; unit++) units.append(unit);
+        for (char unit = 0; unit < bound; unit++) units.append(unit);
         return units.toString();
     }
 
-    /** ASCII texts only, half of their units blanks or line terminators. */
-    private static void asciiOnly(Random random) throws Exception {
-        String blanks = " \t\r\n\f\u000b\u001c\u0000";
+    /** ASCII and Latin-1 texts only, half of their units blanks or line terminators. */
+    private static void latin1Only(Random random) throws Exception {
+        String blanks = " \t\r\n\f\u000b\u001c\u0000\u0085\u00a0";
         for (int trial = 0; trial < 1_000; trial++) {
             StringBuilder text = new StringBuilder();
-            for (int length = 1 + trial % 9; length > 0; length--) {
-                text.append(random.nextBoolean() ? blanks.charAt(random.nextInt(blanks.length()))
-                        : (char) random.nextInt(0x80));
+            int bound = trial % 2 == 0 ? 0x80 : 0x100;
+            for (int length = 1 + trial % 21; length > 0; length--) {
+                char blank = blanks.charAt(random.nextInt(blanks.length()));
+                text.append(random.nextBoolean() && blank < bound ? blank
+                        : (char) random.nextInt(bound));
             }
-            verify(text.toString(), "ascii " + trial);
+            verify(text.toString(), "latin1 " + trial);
         }
+    }
+
+    /** One unit above U+007F in a window must not make the facts of the text much dearer. */
+    private static void sameWork() throws Exception {
+        for (int unit = 0x10000; unit <= Character.MAX_CODE_POINT; unit++) {
+            check(!Character.isWhitespace(unit), "scan takes pairs for text, not for blanks");
+        }
+        String letters = "abcdefghijklmnopqrstuvwxyz";
+        Object ascii = atom(repeat(letters, 4_096));
+        Object latin1 = atom(repeat(letters + letters.substring(1) + "é", 4_096));
+        long asciiTime = Long.MAX_VALUE;
+        long latin1Time = Long.MAX_VALUE;
+        for (int round = 0; round < 15; round++) {
+            asciiTime = Math.min(asciiTime, scanTime(ascii));
+            latin1Time = Math.min(latin1Time, scanTime(latin1));
+        }
+        check(latin1Time < asciiTime * 7 / 4,
+                "ASCII " + asciiTime + " ns, with other units " + latin1Time + " ns");
+    }
+
+    private static long scanTime(Object text) throws Exception {
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        long start = threads.getCurrentThreadCpuTime();
+        scan.invoke(null, text);
+        return threads.getCurrentThreadCpuTime() - start;
     }
 
     private static void randomized() throws Exception {
         Random random = new Random(0x4d33464143545353L);
-        asciiOnly(new Random(4));
+        latin1Only(new Random(4));
         for (int trial = 0; trial < 4_000; trial++) {
             String spelling = spell(random, 1 + random.nextInt(6));
             if (trial % 40 == 0) {

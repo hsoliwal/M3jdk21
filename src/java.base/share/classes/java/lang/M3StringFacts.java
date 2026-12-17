@@ -154,266 +154,126 @@ final class M3StringFacts implements java.util.function.LongPredicate {
      * Units above U+00FF are mixed on demand. Pure cache of {@link #addSignal}; no output changes.
      */
     private static final long[] LATIN1_UNIT_SIGNAL = latin1UnitSignals();
-    // One shared bounded table; the per-string facts retain only two primitive words.
+    // One shared bounded table with the classes of each Latin-1 unit; the per-string facts retain
+    // only two primitive words.
     private static final int[] ASCII_REGEX_CLASSES = asciiRegexClasses();
 
     /**
-     * Folds every fact in one streaming pass over bulk-read windows. The code-point lane keeps a
-     * one-unit delay so a high surrogate is resolved by its successor (or at the end), which keeps
-     * the pass exact across window boundaries. Donor shape: Synexia
-     * {@code MIndexTextPrecomputedFacts.compile} (single loop), extended with the code-point,
-     * strip and trim lanes that are M3JDK-only.
+     * Folds every fact over bulk-read windows, which {@link #compose} joins. The VM interprets
+     * this code, so one loop does the work of a unit without a method call for each of them.
      */
     static M3StringFacts scan(M3String value) {
-        M3StringFacts asciiOnly = scanAscii(value);
-        if (asciiOnly != null) return asciiOnly;
-        int length = value.length();
-        int hash = 0;
-        long utf8 = 0L;
-        // JNI modified UTF-8 length can exceed jint for an otherwise valid large String.
-        // A negative fact means "not cacheable"; VM walks the actual units on demand.
-        long modifiedUtf8 = 0L;
-        int codePoints = 0;
-        int unpaired = 0;
-        long signal = 0L;
-        boolean ascii = true;
-        boolean latin1 = true;
-        int regexAll = REGEX_CLASSES;
-        int regexAny = 0;
-        long prefix = 0L;
-        long suffix = 0L;
-        long bigrams = 0L;
-        long trigrams = 0L;
-        int upperHash = 0;
-        int lowerHash = 0;
-        int titleHash = 0;
-        char first = 0;
-        char last = 0;
-        char previous2 = 0;
-        char previous1 = 0;
-        boolean pendingHigh = false;
-        int stripStart = 0;
-        int stripEnd = 0;
-        boolean leadingStrip = true;
-        int trimStart = 0;
-        int trimEnd = 0;
-        boolean leadingTrim = true;
-        int lineTerminators = 0;
-
-        char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        for (int base = 0, end; base < length; base = end) {
-            end = scanWindowEnd(base, length);
-            int count = end - base;
-            value.getChars(base, end, window, 0);
-            for (int offset = 0; offset < count; offset++) {
-                int index = base + offset;
-                char unit = window[offset];
-                // Modified UTF-8 is encoded by JNI per UTF-16 *unit*, not per code point.
-                // Unlike standard UTF-8 this never folds a surrogate pair into four bytes.
-                modifiedUtf8 += (unit > 0 && unit <= 0x7f) ? 1
-                        : (unit <= 0x07ff ? 2 : 3);
-                if (index == 0) first = unit;
-                last = unit;
-                hash = 31 * hash + unit;
-                signal |= unitSignal(unit);
-                ascii &= unit <= 0x7f;
-                latin1 &= unit <= 0xff;
-                int regexClasses = regexClasses(unit);
-                regexAll &= regexClasses;
-                regexAny |= regexClasses;
-                if ((regexClasses & REGEX_VERTICAL) != 0) {
-                    lineTerminators += lineTerminatorStep(previous1, unit);
-                }
-                upperHash = 31 * upperHash + asciiUpper(unit);
-                lowerHash = 31 * lowerHash + asciiLower(unit);
-                titleHash = 31 * titleHash + (index == 0 ? asciiUpper(unit) : asciiLower(unit));
-                if (index < 4) prefix |= (long) unit << (48 - (index << 4));
-                suffix = (suffix << 16) | unit;
-                if (index >= 1) bigrams = addBigramSignal(bigrams, previous1, unit);
-                if (index >= 2) trigrams = addTrigramSignal(trigrams, previous2, previous1, unit);
-
-                if (leadingTrim) {
-                    if (unit <= ' ') trimStart = index + 1;
-                    else leadingTrim = false;
-                }
-                if (unit > ' ') trimEnd = index + 1;
-
-                boolean whitespace;
-                if (pendingHigh) {
-                    pendingHigh = false;
-                    if (Character.isLowSurrogate(unit)) {
-                        utf8 += 4;
-                        codePoints++;
-                        whitespace = Character.isWhitespace(Character.toCodePoint(previous1, unit));
-                        if (leadingStrip) {
-                            if (whitespace) stripStart = index + 1;
-                            else leadingStrip = false;
-                        }
-                        if (!whitespace) stripEnd = index + 1;
-                        previous2 = previous1;
-                        previous1 = unit;
-                        continue;
-                    }
-                    // The previous high surrogate stays unpaired: a lone surrogate is never whitespace.
-                    unpaired++;
-                    utf8 += UTF8_REPLACEMENT_BYTES;
-                    codePoints++;
-                    leadingStrip = false;
-                    stripEnd = index;
-                }
-                if (Character.isHighSurrogate(unit)) {
-                    pendingHigh = true;
-                } else {
-                    if (Character.isLowSurrogate(unit)) {
-                        unpaired++;
-                        utf8 += UTF8_REPLACEMENT_BYTES;
-                    } else {
-                        utf8 += utf8Bytes(unit);
-                    }
-                    codePoints++;
-                    whitespace = Character.isWhitespace(unit);
-                    if (leadingStrip) {
-                        if (whitespace) stripStart = index + 1;
-                        else leadingStrip = false;
-                    }
-                    if (!whitespace) stripEnd = index + 1;
-                }
-                previous2 = previous1;
-                previous1 = unit;
-            }
-        }
-        if (pendingHigh) {
-            unpaired++;
-            utf8 += UTF8_REPLACEMENT_BYTES;
-            codePoints++;
-            leadingStrip = false;
-            stripEnd = length;
-        }
-
-        if (length == 0) {
-            stripStart = stripEnd = trimStart = trimEnd = 0;
-        } else {
-            if (leadingStrip) stripEnd = 0;
-            if (leadingTrim) trimEnd = 0;
-        }
-
-        return new M3StringFacts(
-                length,
-                utf8 > Integer.MAX_VALUE ? -1 : (int) utf8,
-                modifiedUtf8 > Integer.MAX_VALUE ? -1 : (int) modifiedUtf8,
-                codePoints,
-                unpaired,
-                hash,
-                pow31(length),
-                first,
-                last,
-                signal,
-                ascii,
-                latin1,
-                upperHash,
-                lowerHash,
-                titleHash,
-                prefix,
-                suffix,
-                bigrams,
-                trigrams,
-                trimStart,
-                trimEnd,
-                stripStart,
-                stripEnd,
-                regexAll,
-                regexAny,
-                lineTerminators);
-    }
-
-    /**
-     * The same facts for a text of ASCII units, composed window by window and without a method
-     * call for each unit; {@code null} for an empty text or one with other units.
-     */
-    private static M3StringFacts scanAscii(M3String value) {
         int length = value.length();
         char[] window = new char[Math.min(length, SCAN_WINDOW)];
-        M3StringFacts facts = null;
+        M3StringFacts facts = windowFacts(window, 0, 0L, 0L);
         for (int base = 0, end; base < length; base = end) {
             end = scanWindowEnd(base, length);
             value.getChars(base, end, window, 0);
-            if (!isAscii(window, end - base)) return null;
-            M3StringFacts next = asciiFacts(window, end - base);
-            facts = facts == null ? next : compose(facts, next);
+            facts = compose(facts, windowFacts(
+                    window, end - base, facts.bigramSignal64, facts.trigramSignal64));
         }
         return facts;
     }
 
-    private static boolean isAscii(char[] units, int count) {
-        int union = 0;
-        for (int index = 0; index < count; index++) union |= units[index];
-        return union <= 0x7f;
-    }
-
-    private static M3StringFacts asciiFacts(char[] units, int count) {
+    /** Facts of a window that also has the n-gram signals of the units before it. */
+    private static M3StringFacts windowFacts(char[] units, int count, long bigrams, long trigrams) {
         long[] signals = LATIN1_UNIT_SIGNAL;
-        int[] classes = ASCII_REGEX_CLASSES;
+        int[] classTable = ASCII_REGEX_CLASSES;
         long signal = 0L;
         int all = REGEX_CLASSES;
         int any = 0;
         int nuls = 0;
+        int extra = 0; // UTF-8 bytes beyond one for each unit; three in all for a surrogate
+        int surrogates = 0;
+        int hash = 0;
+        int lowerUnits = 0; // 31-polynomials of one class bit: the letters that change case
+        int upperUnits = 0;
         for (int index = 0; index < count; index++) {
             char unit = units[index];
-            signal |= signals[unit];
-            all &= classes[unit];
-            any |= classes[unit];
+            int classes;
+            if (unit <= 0xff) {
+                signal |= signals[unit];
+                classes = classTable[unit];
+            } else {
+                signal = addSignal(signal, unit);
+                classes = unit > '\u3000' ? REGEX_DOT : wideRegexClasses(unit);
+                extra += unit <= 0x7ff ? 1 : 2;
+                if ((unit & 0xf800) == Character.MIN_SURROGATE) surrogates++;
+            }
             if (unit == 0) nuls++;
+            all &= classes;
+            any |= classes;
+            hash = 31 * hash + unit;
+            lowerUnits = 31 * lowerUnits + (classes & REGEX_LOWER);
+            upperUnits = 31 * upperUnits + (classes & REGEX_UPPER);
         }
-        int upperHash = asciiHash(units, count, 'a');
-        int lowerHash = asciiHash(units, count, 'A');
-        int trimEnd = asciiEnd(units, count, true);
-        int stripEnd = asciiEnd(units, count, false);
+        boolean ascii = (all & REGEX_ASCII) != 0;
+        boolean latin1 = extra == 0;
+        if (!ascii) extra += highLatin1Units(units, count);
+        int pairs = surrogates < 2 ? 0 : surrogatePairs(units, count);
+        int unpaired = surrogates - 2 * pairs;
+        char first = count == 0 ? 0 : units[0];
+        int lowerHash = hash + ('a' - 'A') / REGEX_UPPER * upperUnits;
+        int trimEnd = blankEnd(units, count, true);
+        int stripEnd = blankEnd(units, count, false);
         return new M3StringFacts(
                 count,
-                count,
-                count + nuls,
-                count,
-                0,
-                asciiHash(units, count, 0x80),
+                count + extra - 2 * pairs - (3 - UTF8_REPLACEMENT_BYTES) * unpaired,
+                count + extra + nuls,
+                count - pairs,
+                unpaired,
+                hash,
                 pow31(count),
-                units[0],
-                units[count - 1],
+                first,
+                count == 0 ? 0 : units[count - 1],
                 signal,
-                true,
-                true,
-                upperHash,
+                ascii,
+                latin1,
+                hash - ('a' - 'A') / REGEX_LOWER * lowerUnits,
                 lowerHash,
-                lowerHash + (asciiUpper(units[0]) - asciiLower(units[0])) * pow31(count - 1),
+                lowerHash + (asciiUpper(first) - asciiLower(first)) * pow31(count - 1),
                 packed(units, 0, Math.min(count, 4)) << 16 * Math.max(4 - count, 0),
                 packed(units, Math.max(count - 4, 0), count),
-                ngramSignals(units, count, 1),
-                ngramSignals(units, count, 2),
-                trimEnd == 0 ? count : asciiStart(units, true),
+                ngramSignals(units, count, 1, bigrams),
+                ngramSignals(units, count, 2, trigrams),
+                trimEnd == 0 ? count : blankStart(units, true),
                 trimEnd,
-                stripEnd == 0 ? count : asciiStart(units, false),
+                stripEnd == 0 ? count : blankStart(units, false),
                 stripEnd,
                 all,
                 any,
                 (any & REGEX_VERTICAL) == 0 ? 0 : lineTerminators(units, count));
     }
 
-    /** The 31-polynomial; the 26 units from {@code letters} on count in the other case. */
-    private static int asciiHash(char[] units, int count, int letters) {
-        int hash = 0;
+    /** The number of units from U+0080 to U+00FF. */
+    private static int highLatin1Units(char[] units, int count) {
+        int high = 0;
         for (int index = 0; index < count; index++) {
-            int unit = units[index];
-            if (unit >= letters && unit < letters + 26) unit ^= 0x20;
-            hash = 31 * hash + unit;
+            if (units[index] > 0x7f && units[index] <= 0xff) high++;
         }
-        return hash;
+        return high;
     }
 
-    /** {@link #addBigramSignal} (one round of mixing) or {@link #addTrigramSignal} (two). */
-    private static long ngramSignals(char[] units, int count, int rounds) {
-        long signal = 0L;
+    private static int surrogatePairs(char[] units, int count) {
+        int pairs = 0;
+        for (int index = 1; index < count; index++) {
+            // A low surrogate belongs to no other pair, so no unit is counted twice.
+            if ((units[index] & 0xfc00) == Character.MIN_LOW_SURROGATE
+                    && (units[index - 1] & 0xfc00) == Character.MIN_HIGH_SURROGATE) {
+                pairs++;
+            }
+        }
+        return pairs;
+    }
+
+    /**
+     * Adds {@link #addBigramSignal} (one round of mixing) or {@link #addTrigramSignal} (two) of
+     * the units to {@code signal}, until each bit is set: that is soon so in most texts.
+     */
+    private static long ngramSignals(char[] units, int count, int rounds, long signal) {
         long mask = (1L << 16 * (rounds + 1)) - 1;
         long packed = packed(units, 0, Math.min(count, rounds));
-        for (int index = rounds; index < count; index++) {
+        for (int index = rounds; index < count && signal != -1L; index++) {
             packed = (packed << 16 | units[index]) & mask;
             long mixed = packed;
             for (int round = 0; round < rounds; round++) {
@@ -434,21 +294,22 @@ final class M3StringFacts implements java.util.function.LongPredicate {
     }
 
     /** The end without trailing blanks of {@code trim()} or of {@code strip()}. */
-    private static int asciiEnd(char[] units, int count, boolean trim) {
+    private static int blankEnd(char[] units, int count, boolean trim) {
         int end = count;
-        while (end > 0 && asciiBlank(units[end - 1], trim)) end--;
+        while (end > 0 && isBlank(units[end - 1], trim)) end--;
         return end;
     }
 
     /** The start without leading blanks; the caller knows that another unit follows. */
-    private static int asciiStart(char[] units, boolean trim) {
+    private static int blankStart(char[] units, boolean trim) {
         int start = 0;
-        while (asciiBlank(units[start], trim)) start++;
+        while (isBlank(units[start], trim)) start++;
         return start;
     }
 
-    private static boolean asciiBlank(char unit, boolean trim) {
-        return unit <= ' ' && (trim || Character.isWhitespace(unit));
+    /** No supplementary code point is whitespace, so a unit is enough. */
+    private static boolean isBlank(char unit, boolean trim) {
+        return trim ? unit <= ' ' : Character.isWhitespace(unit);
     }
 
     private static int lineTerminators(char[] units, int count) {
@@ -483,8 +344,7 @@ final class M3StringFacts implements java.util.function.LongPredicate {
      * code point the same membership as both of its surrogate units. This makes the
      * masks seam-independent; repetition cardinality still uses codePointCount.
      */
-    private static int regexClasses(char unit) {
-        if (unit < ASCII_REGEX_CLASSES.length) return ASCII_REGEX_CLASSES[unit];
+    private static int wideRegexClasses(char unit) {
         boolean vertical = unit == '\u0085' || unit == '\u2028' || unit == '\u2029';
         int classes = vertical ? REGEX_VERTICAL : REGEX_DOT;
         if (unit == '\u00a0' || unit == '\u1680' || unit == '\u180e'
@@ -496,8 +356,11 @@ final class M3StringFacts implements java.util.function.LongPredicate {
     }
 
     private static int[] asciiRegexClasses() {
-        int[] table = new int[128];
-        for (int unit = 0; unit < table.length; unit++) {
+        int[] table = new int[0x100];
+        for (int unit = 0x80; unit < table.length; unit++) {
+            table[unit] = wideRegexClasses((char) unit);
+        }
+        for (int unit = 0; unit < 0x80; unit++) {
             int classes = REGEX_ASCII;
             if (unit >= '0' && unit <= '9') {
                 classes |= REGEX_DIGIT | REGEX_WORD | REGEX_ALNUM | REGEX_HEX
@@ -726,12 +589,6 @@ final class M3StringFacts implements java.util.function.LongPredicate {
             table[unit] = addSignal(0L, (char) unit);
         }
         return table;
-    }
-
-    private static int utf8Bytes(char value) {
-        if (value <= 0x7f) return 1;
-        if (value <= 0x7ff) return 2;
-        return 3;
     }
 
     private static int pow31(int length) {
