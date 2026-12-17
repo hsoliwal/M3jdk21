@@ -64,7 +64,7 @@ public final class M3TreeCombo extends M3PopupSelector<JTree> {
         if (observedModel == current) return;
         if (observedModel != null) observedModel.removeTreeModelListener(modelListener);
         observedModel = current;
-        current.addTreeModelListener(modelListener);
+        if (current != null) current.addTreeModelListener(modelListener);
     }
 
     public JTree getTree() { return tree; }
@@ -84,7 +84,13 @@ public final class M3TreeCombo extends M3PopupSelector<JTree> {
     public void refreshText() {
         requireEdt();
         TreePath selected = tree.getSelectionPath();
-        display(selected == null ? "" : String.valueOf(selected.getLastPathComponent()));
+        if (selected == null || observedModel == null) {
+            display("");
+            return;
+        }
+        Object node = selected.getLastPathComponent(); // its text is the one in the tree
+        display(tree.convertValueToText(node, true, tree.isExpanded(selected),
+                observedModel.isLeaf(node), tree.getRowForPath(selected), false));
     }
     @Override protected int rowCount() { return tree.getRowCount(); }
     @Override protected int rowHeight() { return tree.getRowHeight(); }

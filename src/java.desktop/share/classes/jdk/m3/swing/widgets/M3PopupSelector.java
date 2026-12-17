@@ -20,7 +20,9 @@ import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.event.EventListenerList;
 
 /**
@@ -43,6 +45,7 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
     private JPopupMenu popup;
     private int visibleRowCount = 7;
     private boolean closeOnSelection = true;
+    private transient LookAndFeel popupLook;
 
     protected M3PopupSelector(V view) {
         super(new BorderLayout(0, 0));
@@ -123,9 +126,15 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
             popup = new JPopupMenu();
             popup.setLayout(new BorderLayout());
             popup.add(new JScrollPane(view), BorderLayout.CENTER);
+        } else if (popupLook != UIManager.getLookAndFeel()) {
+            SwingUtilities.updateComponentTreeUI(popup); // no window has it while it is closed
         }
+        popupLook = UIManager.getLookAndFeel();
+        popup.getComponent(0).setComponentOrientation(getComponentOrientation());
         updatePopupPreferredSize();
-        popup.show(this, 0, getHeight());
+        popup.invalidate();
+        popup.show(this, getComponentOrientation().isLeftToRight() ? 0
+                : getWidth() - popup.getPreferredSize().width, getHeight());
         view.requestFocusInWindow();
     }
 

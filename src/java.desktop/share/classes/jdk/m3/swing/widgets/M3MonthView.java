@@ -69,9 +69,14 @@ public final class M3MonthView extends JPanel {
         next.getAccessibleContext().setAccessibleName("Next month");
         previous.addActionListener(e -> shiftMonth(-1));
         next.addActionListener(e -> shiftMonth(1));
-        toolbar.add(previous, BorderLayout.WEST);
+        previous.addPropertyChangeListener("componentOrientation", e -> {
+            boolean leftToRight = previous.getComponentOrientation().isLeftToRight();
+            previous.setText(leftToRight ? "‹" : "›");
+            next.setText(leftToRight ? "›" : "‹");
+        });
+        toolbar.add(previous, BorderLayout.LINE_START);
         toolbar.add(heading, BorderLayout.CENTER);
-        toolbar.add(next, BorderLayout.EAST);
+        toolbar.add(next, BorderLayout.LINE_END);
         add(toolbar, BorderLayout.NORTH);
         table.setCellSelectionEnabled(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

@@ -21,7 +21,7 @@ public final class M3PasswordRevealer extends JPanel {
 
     private final JPasswordField field = new JPasswordField();
     private final JButton eye = new JButton("\u25C9");
-    private final char maskedEcho;
+    private char maskedEcho;
     private Mode mode;
     private boolean revealed;
 
@@ -30,11 +30,10 @@ public final class M3PasswordRevealer extends JPanel {
     public M3PasswordRevealer(Mode mode) {
         super(new BorderLayout(0, 0));
         this.mode = java.util.Objects.requireNonNull(mode, "mode");
-        maskedEcho = field.getEchoChar();
         eye.setFocusable(true);
         eye.getAccessibleContext().setAccessibleName("Reveal password");
         add(field, BorderLayout.CENTER);
-        add(eye, BorderLayout.EAST);
+        add(eye, BorderLayout.LINE_END);
         // A ButtonModel supports mouse and keyboard without global event hooks.
         eye.getModel().addChangeListener(e -> {
             if (this.mode == Mode.HOLD) {
@@ -67,6 +66,9 @@ public final class M3PasswordRevealer extends JPanel {
         boolean actual = show && isEnabled();
         if (revealed != actual) {
             revealed = actual;
+            if (actual) {
+                maskedEcho = field.getEchoChar(); // the application or the look may have changed it
+            }
             field.setEchoChar(actual ? '\0' : maskedEcho);
             eye.getAccessibleContext().setAccessibleDescription(actual ? "Password visible" : "Password hidden");
         }
