@@ -7,7 +7,7 @@
  * @test
  * @summary Per-atom contracts of jdk.internal.m3.IndexedArray private atoms against an ArrayList model (generated, template views)
  * @modules java.base/jdk.internal.m3:+open
- * @run junit/othervm M3IndexedArrayAtomsTest
+ * @run junit/othervm IndexedArrayAtomsTest
  */
 
 import java.lang.invoke.MethodHandle;
@@ -239,7 +239,7 @@ class IndexedArrayAtomsTest {
     }
     record Item(int rank, int id) { }
 
-    /** The seven view factories of M3IndexedArray: predicate, comparator and state-mask selection. */
+    /** The seven view factories of IndexedArray: predicate, comparator and state-mask selection. */
     enum Kind {
         FILTERED(true, false, false), SORTED(false, true, false), FILTERED_SORTED(true, true, false),
         MASKED(false, false, true), MASKED_SORTED(false, true, true), FILTERED_MASKED(true, false, true),

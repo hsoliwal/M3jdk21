@@ -7,7 +7,7 @@
  * @test
  * @summary Per-atom contracts of jdk.internal.m3.io.M3IO (generated, template internal)
  * @modules java.base/jdk.internal.m3.io:open
- * @run junit/othervm M3IOAtomsTest
+ * @run junit/othervm IOAtomsTest
  */
 
 import java.lang.invoke.MethodHandle;

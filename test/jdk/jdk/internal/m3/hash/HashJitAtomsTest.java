@@ -8,24 +8,26 @@
  * @summary One JUnit test per atom of the JIT leaf of the zero-allocation-hashing absorption. XXH3_SPLIT v1
  *          (jdk.internal.m3.hash.XXH3): the twelve input-length class atoms (XXH3_len_0to16, 9to16, 4to8, 1to3,
  *          17to128, 129to240, 64 and 128 bit), the shared XXH3_hashLong, XXH3_mergeAccs and the two length-class
- *          dispatchers. UNSAFE_TO_BYTE_ARRAY v2: the unchecked read atom (M3ByteArrayAccess i64, u32, i32, u16, i16)
+ *          dispatchers. UNSAFE_TO_BYTE_ARRAY v2: the unchecked read atom (ByteArrayAccess i64, u32,
+ *          i32, u16, i16)
  *          against the bounds-checked getters and a little-endian ByteBuffer. FACADE_ENTRY_CHECK v1: both private
  *          byte[] entries throw IndexOutOfBoundsException for every range outside the array and equal the public
  *          methods inside it. The bounds proof: every algorithm kernel, through a byte[] access whose every read is a
  *          bounds-checked array access, over exact-length arrays: no exception and the facade's result for every
  *          length, one byte less throws. Each private static XXH3 atom is called directly and
- *          compared with the vendored library compiled unchanged (M3HashOracle): every length of its class (hashLong:
+ *          compared with the vendored library compiled unchanged (HashOracle): every length of its
+ *          class (hashLong:
  *          241..1100 and strided to 4224, every block edge), fixed and random seeds (the seeded hashLong with the
  *          seed's custom secret), slices at non-zero offsets, through the byte[], ByteBuffer (both orders) and
  *          CharSequence accesses; the 128-bit atoms with and without a result array. XXH3_hashLong is one owner for
  *          two donor computations, so its test proves that the vendored XXH3_hashLong_64b equals the low half of the
  *          vendored XXH3_hashLong_128b for every tested input. XXH3_mergeAccs is compared with a fold written over
  *          Math.unsignedMultiplyHigh.
- * @modules java.base/jdk.internal.m3.hash:open
+ * @modules java.base/jdk.internal.m3.hash:+open
  *          java.base/sun.nio.ch
  *          jdk.compiler
  *          jdk.unsupported
- * @run junit M3HashJitAtomsTest
+ * @run junit HashJitAtomsTest
  */
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -65,14 +67,17 @@ public class HashJitAtomsTest {
     private static final int BLOCK = 1024;
     private static final int EDGE_REACH = 1;
     //FLLDCIM: M3 - LITERAL_CONSTANTS (tests): the input-length classes of the xxHash reference, one bound per name
-    //FLLDCIM: M3 - LITERAL_CONSTANTS (tests): a bound M3XXH3 names keeps M3XXH3's name (finding g of #2248)
+    //FLLDCIM: M3 - LITERAL_CONSTANTS (tests): a bound XXH3 names keeps XXH3's name (finding g of
+    // #2248)
     /**
      * First and last input length of each XXH3 length-class atom (XXH3_len_0to16 .. XXH3_len_129to240). SHORT_INPUT_MAX,
-     * LEN_4TO8_MIN, LEN_4TO8_MAX, LEN_17TO128_MAX and MIDSIZE_MAX are the names M3XXH3 gives these bounds; the values
-     * are restated here, never read from M3XXH3, so a slipped production bound still fails these tests.
+     * LEN_4TO8_MIN, LEN_4TO8_MAX, LEN_17TO128_MAX and MIDSIZE_MAX are the names XXH3 gives these
+     * bounds; the values
+     * are restated here, never read from XXH3, so a slipped production bound still fails these
+     * tests.
      */
     private static final int LEN_0TO16_MIN = 0;
-    /** M3XXH3.SHORT_INPUT_MAX: the last length of XXH3_len_0to16 and of its 9..16 class. */
+    /** XXH3.SHORT_INPUT_MAX: the last length of XXH3_len_0to16 and of its 9..16 class. */
     private static final int SHORT_INPUT_MAX = 16;
     private static final int LEN_1TO3_MIN = 1;
     private static final int LEN_1TO3_MAX = 3;
@@ -83,11 +88,11 @@ public class HashJitAtomsTest {
     private static final int LEN_17TO128_MAX = 128;
     /** The first length of XXH3_len_129to240, the midsize class. */
     private static final int MIDSIZE_MIN = 129;
-    /** M3XXH3.MIDSIZE_MAX (the reference's XXH3_MIDSIZE_MAX): the last length of XXH3_len_129to240. */
+    /** XXH3.MIDSIZE_MAX (XXH3_MIDSIZE_MAX): the last length of XXH3_len_129to240. */
     private static final int MIDSIZE_MAX = 240;
     /** The first input length XXH3_hashLong serves (XXH3_MIDSIZE_MAX + 1). */
     private static final int LONG_LEN_MIN = MIDSIZE_MAX + 1;
-    /** M3XXH3.SECRET_SIZE (XXH3_SECRET_DEFAULT_SIZE): bytes of the default secret. */
+    /** XXH3.SECRET_SIZE (XXH3_SECRET_DEFAULT_SIZE): bytes of the default secret. */
     private static final int SECRET_SIZE = 192;
     private static final int MERGE_SAMPLES = 100_000;
     private static final int LANES = 8;
@@ -96,7 +101,7 @@ public class HashJitAtomsTest {
     private static final int MERGE_SPAN = SECRET_SIZE - STRIPE_LEN;
     /** XXH3_mergeAccs folds the lanes in pairs. */
     private static final int LANES_PER_PAIR = 2;
-    /** M3XXH3.MIX_BYTES: secret bytes per lane pair of XXH3_mergeAccs. */
+    /** XXH3.MIX_BYTES: secret bytes per lane pair of XXH3_mergeAccs. */
     private static final int MIX_BYTES = 16;
     /** The merge alternates the default secret (even rounds) and a seed's custom secret (odd rounds). */
     private static final int SECRET_KINDS = 2;
@@ -108,8 +113,10 @@ public class HashJitAtomsTest {
     /** The seeds of the seeded functions of the bounds proof (the two-seed functions take both). */
     private static final long PROOF_SEED = 1L;
     private static final long PROOF_SEED_2 = 2L;
-    /** M3XXH3.SECRET_MERGEACCS_START (XXH_SECRET_MERGEACCS_START): the low merge's secret offset; the high
-     *  merge's is MERGE_SPAN less it. */
+    /**
+     * XXH3.SECRET_MERGEACCS_START (XXH_SECRET_MERGEACCS_START): the low merge's secret offset;
+     * the high merge's is MERGE_SPAN less it.
+     */
     private static final long SECRET_MERGEACCS_START = 11L;
     private static final long[] MERGE_OFFSETS = {SECRET_MERGEACCS_START, MERGE_SPAN - SECRET_MERGEACCS_START};
     /** The first rounds of the merge test take the fixed offsets, MERGE_OFFSETS in turn. */
@@ -117,7 +124,7 @@ public class HashJitAtomsTest {
     /** The low byte of an int: the byte view of a char. */
     private static final int BYTE_MASK = 0xFF;
     private static final Class<?>[] ONE_LONG = {long.class};
-    private static final Class<?> XXH3 = type("M3XXH3");
+    private static final Class<?> XXH3 = type("XXH3");
     private static final MethodHandles.Lookup L = lookup(XXH3);
     private static final MethodType SHORT64 =
             MethodType.methodType(long.class, long.class, Object.class, Access.class, long.class, long.class);
@@ -136,7 +143,8 @@ public class HashJitAtomsTest {
             find("XXH3_initCustomSecret", MethodType.methodType(void.class, byte[].class, long.class));
     private static final byte[] K_SECRET = kSecret();
     @SuppressWarnings("unchecked")
-    private static final Access<byte[]> BYTE_ACCESS = (Access<byte[]>) staticField(type("M3ByteArrayAccess"), "INSTANCE");
+    private static final Access<byte[]> BYTE_ACCESS =
+            (Access<byte[]>) staticField(type("ByteArrayAccess"), "INSTANCE");
     /** A little-endian byte[] access whose every read is a bounds-checked array access: the bounds proof. */
     private static final Access<byte[]> CHECKED = checked(ByteOrder.LITTLE_ENDIAN);
     private static final Access<ByteBuffer> BUFFER_ACCESS = Access.toByteBuffer();
@@ -346,7 +354,7 @@ public class HashJitAtomsTest {
                 () -> BYTE_ACCESS.getLong(b, b.length - Long.BYTES + 1));
         assertThrowsCounted(ArrayIndexOutOfBoundsException.class, () -> BYTE_ACCESS.getInt(b, -1));
         assertThrowsCounted(ArrayIndexOutOfBoundsException.class, () -> BYTE_ACCESS.getShort(b, b.length - 1));
-        report("M3ByteArrayAccess read atom");
+        report("ByteArrayAccess read atom");
     }
 
     // ---- FACADE_ENTRY_CHECK v1 ----------------------------------------------------------------------------------------

@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary One performance row per atom of the zero-allocation-hashing absorption (jdk.internal.m3.hash.M3*): the
- *          absorbed function and the vendored one (M3HashOracle, sun.misc.Unsafe reads) hash the same deterministic
+ *          absorbed function and the vendored one (HashOracle, sun.misc.Unsafe reads) hash the same
+ *          deterministic
  *          corpus through static final MethodHandles bound to the function (invokeExact, inlined by the JIT like
  *          direct calls). Warm-up rounds first, then interleaved A/B rounds (absorbed then vendored, the order
  *          swapped every round); each row reports the median and the best ns/op of both sides, the number of
@@ -18,13 +19,13 @@
  *          the rows to a file as well, -Dm3.hash.perf.run=<name> names the run. Timing is host-dependent, so the
  *          rows are evidence; -DM3_PERF_SLACK=<factor> turns on a guard that fails when byte[] hashing of an
  *          algorithm atom (median) is slower than the vendored library by more than that factor.
- * @modules java.base/jdk.internal.m3.hash:open
+ * @modules java.base/jdk.internal.m3.hash:+open
  *          java.base/sun.nio.ch
  *          java.management
  *          jdk.compiler
  *          jdk.management
  *          jdk.unsupported
- * @run main/othervm -Xmx512m M3HashAtomsPerf
+ * @run main/othervm -Xmx512m HashAtomsPerf
  */
 
 import java.io.IOException;
@@ -74,11 +75,11 @@ public class HashAtomsPerf {
     private static final int LEN_4TO8_MIN = 4;
     private static final int LEN_4TO8_MAX = 8;
     private static final int LEN_9TO16_MIN = 9;
-    /** M3XXH3.SHORT_INPUT_MAX: the last length of XXH3_len_0to16 and of its 9..16 class. */
+    /** XXH3.SHORT_INPUT_MAX: the last length of XXH3_len_0to16 and of its 9..16 class. */
     private static final int SHORT_INPUT_MAX = 16;
     private static final int LEN_17TO128_MIN = 17;
     private static final int LEN_17TO128_MAX = 128;
-    /** The midsize class XXH3_len_129to240; M3XXH3.MIDSIZE_MAX is its last length. */
+    /** The midsize class XXH3_len_129to240; XXH3.MIDSIZE_MAX is its last length. */
     private static final int MIDSIZE_MIN = 129;
     private static final int MIDSIZE_MAX = 240;
     /** The first input length XXH3_hashLong serves (XXH3_MIDSIZE_MAX + 1). */
@@ -153,13 +154,15 @@ public class HashAtomsPerf {
     private static final MethodHandle M_READ_CHARS = m3Read(Access.toNativeCharSequence());
     private static final MethodHandle O_READ_CHARS =
             oracleRead(HashOracle.call("Access", "toNativeCharSequence", NO_PARAMS));
-    private static final MethodHandle M_FOLD = m3Static("M3Maths", "unsignedLongMulXorFold", BINARY_TYPE);
+    private static final MethodHandle M_FOLD = m3Static("Maths", "unsignedLongMulXorFold",
+            BINARY_TYPE);
     private static final MethodHandle O_FOLD = oracleStatic("Maths", "unsignedLongMulXorFold", BINARY_TYPE);
-    private static final MethodHandle M_HIGH = m3Static("M3Maths", "unsignedLongMulHigh", BINARY_TYPE);
+    private static final MethodHandle M_HIGH = m3Static("Maths", "unsignedLongMulHigh",
+            BINARY_TYPE);
     private static final MethodHandle O_HIGH = oracleStatic("Maths", "unsignedLongMulHigh", BINARY_TYPE);
-    private static final MethodHandle M_WIDEN = m3Static("M3Primitives", "unsignedInt", WIDEN_TYPE);
+    private static final MethodHandle M_WIDEN = m3Static("Primitives", "unsignedInt", WIDEN_TYPE);
     private static final MethodHandle O_WIDEN = oracleStatic("Primitives", "unsignedInt", WIDEN_TYPE);
-    private static final MethodHandle M_CHECK = m3Static("M3Util", "checkArrayOffs", CHECK_TYPE);
+    private static final MethodHandle M_CHECK = m3Static("Util", "checkArrayOffs", CHECK_TYPE);
     private static final MethodHandle O_CHECK = oracleStatic("Util", "checkArrayOffs", CHECK_TYPE);
 
     private static final com.sun.management.OperatingSystemMXBean OS =
@@ -193,7 +196,7 @@ public class HashAtomsPerf {
 
     private static Object m3ByteArrayAccess() {
         try {
-            Class<?> c = Class.forName(M3 + "M3ByteArrayAccess");
+            Class<?> c = Class.forName(M3 + "ByteArrayAccess");
             return MethodHandles.privateLookupIn(c, MethodHandles.lookup())
                     .findStaticGetter(c, "INSTANCE", c).invoke();
         } catch (Throwable e) {
@@ -354,37 +357,37 @@ public class HashAtomsPerf {
         int p = passes(bytes(b));
         int ops = CORPUS * p;
         String n = "0.." + MAX_LENGTH;
-        row(BYTES_GROUP, "M3XxHash", "xx() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "XxHash", "xx() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_XX.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_XX.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3XXH3", "xx3() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "XXH3", "xx3() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_XX3.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_XX3.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3XXH3", "xx128low() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "XXH3", "xx128low() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_XX128LOW.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_XX128LOW.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3XXH3", "xx128() hashBytes(byte[]) -> long[2]", n, ops,
+        row(BYTES_GROUP, "XXH3", "xx128() hashBytes(byte[]) -> long[2]", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) M_XX128.invokeExact(x))[0]; return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) O_XX128.invokeExact(x))[0]; return s; }, true);
-        row(BYTES_GROUP, "M3WyHash", "wy_3() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "WyHash", "wy_3() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_WY.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_WY.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3MurmurHash_3", "murmur_3() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "MurmurHash_3", "murmur_3() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_MURMUR.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_MURMUR.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3MurmurHash_3", "murmur_3() tuple hashBytes(byte[]) -> long[2]", n, ops,
+        row(BYTES_GROUP, "MurmurHash_3", "murmur_3() tuple hashBytes(byte[]) -> long[2]", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) M_MURMUR128.invokeExact(x))[0]; return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) O_MURMUR128.invokeExact(x))[0]; return s; }, true);
-        row(BYTES_GROUP, "M3CityAndFarmHash_1_1", "city_1_1() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "CityAndFarmHash_1_1", "city_1_1() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_CITY.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_CITY.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3CityAndFarmHash_1_1", "farmNa() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "CityAndFarmHash_1_1", "farmNa() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_FARM_NA.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_FARM_NA.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3CityAndFarmHash_1_1", "farmUo() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "CityAndFarmHash_1_1", "farmUo() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_FARM_UO.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_FARM_UO.invokeExact(x); return s; }, true);
-        row(BYTES_GROUP, "M3MetroHash", "metro() hashBytes(byte[])", n, ops,
+        row(BYTES_GROUP, "MetroHash", "metro() hashBytes(byte[])", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_METRO.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_METRO.invokeExact(x); return s; }, true);
     }
@@ -412,11 +415,13 @@ public class HashAtomsPerf {
             int p = passes(bytes(b));
             String lengths = lo + ".." + hi;
             if (wide) {
-                row(group, "M3XXH3." + XXH3_ATOMS_128[c], "xx128() hashBytes(byte[]) -> long[2]", lengths, CORPUS * p,
+                row(group, "XXH3." + XXH3_ATOMS_128[c], "xx128() hashBytes(byte[]) -> long[2]",
+                        lengths, CORPUS * p,
                         () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) M_XX128.invokeExact(x))[1]; return s; },
                         () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += ((long[]) O_XX128.invokeExact(x))[1]; return s; }, false);
             } else {
-                row(group, "M3XXH3." + XXH3_ATOMS_64[c], "xx3() hashBytes(byte[])", lengths, CORPUS * p,
+                row(group, "XXH3." + XXH3_ATOMS_64[c], "xx3() hashBytes(byte[])", lengths,
+                        CORPUS * p,
                         () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) M_XX3.invokeExact(x); return s; },
                         () -> { long s = 0; for (int k = 0; k < p; k++) for (byte[] x : b) s += (long) O_XX3.invokeExact(x); return s; }, false);
             }
@@ -446,13 +451,15 @@ public class HashAtomsPerf {
         int p = passes(Character.BYTES * chars);
         int ops = CORPUS * p;
         String n = "0.." + MAX_LENGTH / Character.BYTES + " chars";
-        row(STRING_GROUP, "M3CharSequenceAccess", "xx3() hashChars(Latin-1 String)", n, ops,
+        row(STRING_GROUP, "CharSequenceAccess", "xx3() hashChars(Latin-1 String)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (String x : latin1) s += (long) M_XX3_STRING.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (String x : latin1) s += (long) O_XX3_STRING.invokeExact(x); return s; }, false);
-        row(STRING_GROUP, "M3CharSequenceAccess", "xx3() hashChars(UTF-16 String)", n, ops,
+        row(STRING_GROUP, "CharSequenceAccess", "xx3() hashChars(UTF-16 String)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (String x : utf16) s += (long) M_XX3_STRING.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (String x : utf16) s += (long) O_XX3_STRING.invokeExact(x); return s; }, false);
-        row(STRING_GROUP, "M3CharSequenceAccess", "xx3() hashChars(StringBuilder) [control: CharSequence access on both sides]", n, ops,
+        row(STRING_GROUP, "CharSequenceAccess",
+                "xx3() hashChars(StringBuilder) [control: CharSequence access on both sides]", n,
+                ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (StringBuilder x : builders) s += (long) M_XX3_BUILDER.invokeExact(x); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (StringBuilder x : builders) s += (long) O_XX3_BUILDER.invokeExact(x); return s; }, false);
     }
@@ -477,13 +484,17 @@ public class HashAtomsPerf {
         int p = passes(total);
         int ops = CORPUS * p;
         String n = "0.." + MAX_LENGTH;
-        row(BUFFER_GROUP, "M3ByteBufferAccess", "xx3() hashBytes(direct ByteBuffer BIG_ENDIAN, off, len)", n, ops,
+        row(BUFFER_GROUP, "ByteBufferAccess",
+                "xx3() hashBytes(direct ByteBuffer BIG_ENDIAN, off, len)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) M_XX3_BUFFER.invokeExact(direct, at[i], len[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) O_XX3_BUFFER.invokeExact(direct, at[i], len[i]); return s; }, false);
-        row(BUFFER_GROUP, "M3ByteBufferAccess", "xx3() hashBytes(direct ByteBuffer LITTLE_ENDIAN, off, len)", n, ops,
+        row(BUFFER_GROUP, "ByteBufferAccess",
+                "xx3() hashBytes(direct ByteBuffer LITTLE_ENDIAN, off, len)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) M_XX3_BUFFER.invokeExact(directLe, at[i], len[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) O_XX3_BUFFER.invokeExact(directLe, at[i], len[i]); return s; }, false);
-        row(BUFFER_GROUP, "M3ByteBufferAccess", "xx3() hashBytes(read-only heap ByteBuffer, off, len) [control: ByteBuffer access on both sides]", n, ops,
+        row(BUFFER_GROUP, "ByteBufferAccess",
+                "xx3() hashBytes(read-only heap ByteBuffer, off, len) [control: ByteBuffer access "
+                + "on both sides]", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) M_XX3_BUFFER.invokeExact(readOnly, at[i], len[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < CORPUS; i++) s += (long) O_XX3_BUFFER.invokeExact(readOnly, at[i], len[i]); return s; }, false);
     }
@@ -503,13 +514,13 @@ public class HashAtomsPerf {
         int p = Math.max(MIN_PASSES, MICRO_OPS_PER_ROUND / ACCESS_BYTES);
         int ops = ACCESS_BYTES * p;
         String n = "offsets 0.." + (ACCESS_BYTES - 1);
-        row(ACCESS_GROUP, "M3ByteArrayAccess", "getLong(byte[], off)", n, ops,
+        row(ACCESS_GROUP, "ByteArrayAccess", "getLong(byte[], off)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) M_READ_BYTES.invokeExact((Object) b, (long) i); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) O_READ_BYTES.invokeExact((Object) b, base + i); return s; }, false);
-        row(ACCESS_GROUP, "M3ByteBufferAccess", "getLong(direct ByteBuffer, off)", n, ops,
+        row(ACCESS_GROUP, "ByteBufferAccess", "getLong(direct ByteBuffer, off)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) M_READ_BUFFER.invokeExact((Object) direct, (long) i); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) O_READ_BUFFER.invokeExact((Object) direct, (long) i); return s; }, false);
-        row(ACCESS_GROUP, "M3CharSequenceAccess", "getLong(UTF-16 String, off) native order", n, ops,
+        row(ACCESS_GROUP, "CharSequenceAccess", "getLong(UTF-16 String, off) native order", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) M_READ_CHARS.invokeExact((Object) s16, (long) i); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < ACCESS_BYTES; i++) s += (long) O_READ_CHARS.invokeExact((Object) s16, (long) i); return s; }, false);
     }
@@ -527,16 +538,16 @@ public class HashAtomsPerf {
         int p = Math.max(MIN_PASSES, MICRO_OPS_PER_ROUND / KERNEL_VALUES);
         int ops = KERNEL_VALUES * p;
         String n = KERNEL_VALUES + " random pairs";
-        row(KERNEL_GROUP, "M3Maths", "unsignedLongMulXorFold(long, long)", n, ops,
+        row(KERNEL_GROUP, "Maths", "unsignedLongMulXorFold(long, long)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) M_FOLD.invokeExact(x[i], y[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) O_FOLD.invokeExact(x[i], y[i]); return s; }, false);
-        row(KERNEL_GROUP, "M3Maths", "unsignedLongMulHigh(long, long)", n, ops,
+        row(KERNEL_GROUP, "Maths", "unsignedLongMulHigh(long, long)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) M_HIGH.invokeExact(x[i], y[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) O_HIGH.invokeExact(x[i], y[i]); return s; }, false);
-        row(KERNEL_GROUP, "M3Primitives", "unsignedInt(int)", n, ops,
+        row(KERNEL_GROUP, "Primitives", "unsignedInt(int)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) M_WIDEN.invokeExact((int) x[i]); return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) s += (long) O_WIDEN.invokeExact((int) x[i]); return s; }, false);
-        row(KERNEL_GROUP, "M3Util", "checkArrayOffs(int, int, int)", n, ops,
+        row(KERNEL_GROUP, "Util", "checkArrayOffs(int, int, int)", n, ops,
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) { M_CHECK.invokeExact(KERNEL_VALUES, i, KERNEL_VALUES - i); s += i; } return s; },
                 () -> { long s = 0; for (int k = 0; k < p; k++) for (int i = 0; i < KERNEL_VALUES; i++) { O_CHECK.invokeExact(KERNEL_VALUES, i, KERNEL_VALUES - i); s += i; } return s; }, false);
     }

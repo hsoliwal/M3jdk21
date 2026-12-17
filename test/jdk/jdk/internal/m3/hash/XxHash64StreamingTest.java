@@ -9,9 +9,9 @@
  *          recipe m3/qualification/hash-xxhash64-streaming-20261106): the donor contract (the known empty-input
  *          vector, 25 lengths x 4 seeds x 8 chunk widths of read-only big-endian heap slices, direct sliced buffers,
  *          reset and reuse, repeatable and intermediate getValue, files across the 256 KiB read boundary) against the
- *          one-shot of the owner, M3LongHashFunction.xx(seed).hashBytes(byte[]).
- * @modules java.base/jdk.internal.m3.hash:open
- * @run junit M3XxHash64StreamingTest
+ *          one-shot of the owner, LongHashFunction.xx(seed).hashBytes(byte[]).
+ * @modules java.base/jdk.internal.m3.hash:+open
+ * @run junit XxHash64StreamingTest
  */
 
 import jdk.internal.m3.hash.LongHashFunction;
@@ -109,7 +109,8 @@ final class XxHash64StreamingTest {
         assertEquals(oneShot(bytes, 0L), hash.getValue());
     }
 
-    //FLLDCIM: RELOCATE - the donor's one-shot hash(byte[], seed) is the owner's existing API, M3LongHashFunction.xx(seed).hashBytes (no second kernel, no second facade)
+    //FLLDCIM: RELOCATE - the donor's one-shot hash(byte[], seed) is the owner's existing API,
+    // LongHashFunction.xx(seed).hashBytes (no second kernel, no second facade)
     private static long oneShot(byte[] data, long seed) {
         return LongHashFunction.xx(seed).hashBytes(data);
     }

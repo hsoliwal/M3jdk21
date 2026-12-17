@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Checks only this JDK test directory. Does not guess tests in other modules,
+ * Checks this JDK test directory and its subdirectories. Does not guess tests in other modules,
  * evaluate Java semantics, or replace jtreg's compile/runtime verification.
  */
 public final class JtregEntryPointBindingTest {
@@ -30,6 +30,9 @@ public final class JtregEntryPointBindingTest {
             "(?m)^\\s*package\\s+([\\w.]+)\\s*;");
     private static final Pattern TAG = Pattern.compile(
             "(?m)^\\s*\\*\\s*@(run|build|compile)\\s+([^\\r\\n]+)");
+    /** jtreg continues a tag on the next comment line unless that line starts a new tag. */
+    private static final Pattern CONTINUATION = Pattern.compile(
+            "\\R[ \\t]*\\*(?!/)[ \\t]*(?![@\\s])");
     private static final String[] VALUE_OPTIONS = {
             "--patch-module", "--module-path", "--class-path", "--add-modules",
             "--add-exports", "--add-opens", "--limit-modules", "-cp", "-classpath"
@@ -59,17 +62,17 @@ public final class JtregEntryPointBindingTest {
             throw new IllegalArgumentException("missing source directory: " + directory);
         }
         List<Path> javaFiles;
-        try (Stream<Path> children = Files.list(directory)) {
+        try (Stream<Path> children = Files.walk(directory)) {
             javaFiles = children.filter(p -> Files.isRegularFile(p)
                     && p.getFileName().toString().endsWith(".java"))
-                    .sorted(Comparator.comparing(p -> p.getFileName().toString()))
+                    .sorted()
                     .toList();
         }
         int checked = 0;
         for (Path file : javaFiles) {
             String text = Files.readString(file, StandardCharsets.UTF_8);
             if (!TEST.matcher(text).find()) continue;
-            validateFile(file, directory, text);
+            validateFile(file, file.getParent(), text);
             checked++;
         }
         if (checked == 0) {
@@ -82,16 +85,20 @@ public final class JtregEntryPointBindingTest {
         String filename = file.getFileName().toString();
         String name = filename.substring(0, filename.length() - ".java".length());
         Matcher classMatch = CLASS.matcher(source);
-        require(classMatch.find(), file, "missing public main source class");
-        require(name.equals(classMatch.group(1)), file, "public class != source filename");
+        boolean publicClass = classMatch.find();
+        require(!publicClass || name.equals(classMatch.group(1)), file,
+                "public class != source filename");
         Matcher pkg = PACKAGE.matcher(source);
         String fqcn = (pkg.find() ? pkg.group(1) + "." : "") + name;
-        Matcher tag = TAG.matcher(source);
+        Matcher tag = TAG.matcher(CONTINUATION.matcher(source).replaceAll(" "));
         while (tag.find()) {
             String kind = tag.group(1);
             String[] tokens = tag.group(2).trim().split("\\s+");
             if ("run".equals(kind)) {
-                if (!tokens[0].matches("(?:main|driver)(?:/[^\\s]+)?")) continue;
+                if (!tokens[0].matches("(?:main|driver|junit|testng)(?:/[^\\s]+)?")) continue;
+                // JUnit runs package-private test classes; the other actions need a public one.
+                require(publicClass || tokens[0].startsWith("junit"), file,
+                        "missing public main source class");
                 String target = mainTarget(tokens);
                 require(fqcn.equals(target), file, "@run " + tokens[0]
                         + " target=" + target + " expected=" + fqcn);
@@ -158,9 +165,25 @@ public final class JtregEntryPointBindingTest {
             write(valid, "Example.java", "@run main/othervm --patch-module java.base=classes -Xint jdk.internal.m3.Example",
                     "@compile Example.java", "Example", "jdk.internal.m3");
             check(validateDirectory(valid) == 1, "patch-module and package binding");
+            write(valid, "Example.java", "@run main/othervm -Xint\n *      Example", "", "Example");
+            check(validateDirectory(valid) == 1, "tag continued on the next line");
+            write(valid, "Example.java", "@run junit M3Example", "", "Example");
+            reject(valid, "stale prefixed JUnit class");
+            write(valid, "Example.java", "@run junit Example", "", "Example");
+            check(validateDirectory(valid) == 1, "JUnit class");
+            Files.writeString(valid.resolve("Example.java"),
+                    "/*\n * @test\n * @run main Example\n */\nclass Example { }\n");
+            reject(valid, "main class that is not public");
+            Files.writeString(valid.resolve("Example.java"),
+                    "/*\n * @test\n * @run junit Example\n */\nclass Example { }\n");
+            check(validateDirectory(valid) == 1, "package-private JUnit class");
+            Path nested = Files.createDirectory(valid.resolve("nested"));
+            write(nested, "Inner.java", "@run main M3Inner", "", "Inner");
+            reject(valid, "stale class in a subdirectory");
+            Files.delete(nested.resolve("Inner.java"));
             Files.delete(valid.resolve("Example.java"));
             reject(valid, "empty directory must fail closed");
-            System.out.println("PASS M3JDK21 local entrypoint verifier fixtures=9");
+            System.out.println("PASS M3JDK21 local entrypoint verifier fixtures=15");
         } finally {
             try (Stream<Path> files = Files.walk(root)) {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {

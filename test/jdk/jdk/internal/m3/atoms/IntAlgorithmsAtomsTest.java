@@ -7,7 +7,7 @@
  * @test
  * @summary Per-atom contracts of jdk.internal.m3.IntAlgorithms private atoms against HashMap/HashSet/BitSet oracles (generated, template internal)
  * @modules java.base/jdk.internal.m3:open
- * @run junit/othervm M3IntAlgorithmsAtomsTest
+ * @run junit/othervm IntAlgorithmsAtomsTest
  */
 
 import java.lang.invoke.MethodHandle;
@@ -54,13 +54,14 @@ class IntAlgorithmsAtomsTest {
     private static final int[] NEIGHBOUR_RUN = {5, 5, 7, 9, 10};
     /** tableCapacity lengths: empty, tiny, around a power of two (the test adds half the cap). */
     private static final int[] TABLE_LENGTHS = {0, 1, 2, 3, 5, 64, 65};
-    /** M3IntAlgorithms(): the only constructor is private and refuses instantiation with an AssertionError. */
+    /** IntAlgorithms(): the only constructor is private and throws an AssertionError. */
     @Test
-    void M3IntAlgorithms() throws Throwable {
+    void IntAlgorithms() throws Throwable {
         Constructor<?>[] declared = OWNER.constructors();
         assertEquals(1, declared.length);
         assertTrue(Modifier.isPrivate(declared[0].getModifiers()));
-        assertEquals("no instances", assertThrows(AssertionError.class, () -> OWNER.constructor("M3IntAlgorithms").invoke()).getMessage());
+        assertEquals("no instances", assertThrows(AssertionError.class,
+                () -> OWNER.constructor("IntAlgorithms").invoke()).getMessage());
     }
     /** lonelyDense(values, offset, length, minimum, width) returns the lonely numbers of the range in input order. */
     @Test

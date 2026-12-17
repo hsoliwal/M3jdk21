@@ -7,7 +7,7 @@
  * @test
  * @summary Per-atom contracts of jdk.internal.m3.IndexedView (generated, template perf)
  * @modules java.base/jdk.internal.m3:+open
- * @run junit/othervm M3IndexedViewAtomsPerf
+ * @run junit/othervm IndexedViewAtomsPerf
  */
 
 import java.lang.invoke.MethodHandle;
