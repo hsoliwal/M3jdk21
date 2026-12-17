@@ -42,7 +42,27 @@ public final class CanonicalJson {
         if (v instanceof Iterable<?> it) { out.append('['); boolean first=true; for(Object x:it){ if(!first)out.append(','); first=false; write(x,out);} out.append(']'); return; }
         throw new M3ContractException("unsupported canonical JSON type: "+v.getClass());
     }
-    private static void quote(String s,StringBuilder out){ out.append('"'); for(char c:s.toCharArray()){ switch(c){case '"'->out.append("\\\"");case '\\'->out.append("\\\\");case '\b'->out.append("\\b");case '\f'->out.append("\\f");case '\n'->out.append("\\n");case '\r'->out.append("\\r");case '\t'->out.append("\\t");default->{if(c<0x20)out.append(String.format("\\u%04x",(int)c));else out.append(c);}}} out.append('"'); }
+    private static void quote(String s,StringBuilder out){
+        out.append('"');
+        for(int c:s.codePoints().toArray()){
+            switch(c){
+                case '"'->out.append("\\\"");
+                case '\\'->out.append("\\\\");
+                case '\b'->out.append("\\b");
+                case '\f'->out.append("\\f");
+                case '\n'->out.append("\\n");
+                case '\r'->out.append("\\r");
+                case '\t'->out.append("\\t");
+                default->{
+                    // UTF-8 cannot hold an unpaired surrogate; JSON.stringify escapes it as well.
+                    if(c<0x20||c>=Character.MIN_SURROGATE&&c<=Character.MAX_SURROGATE)
+                        out.append(String.format("\\u%04x",c));
+                    else out.appendCodePoint(c);
+                }
+            }
+        }
+        out.append('"');
+    }
     private static final class Parser {
         private final String s; private int i; private int depth;
         Parser(String s){this.s=Objects.requireNonNull(s);}

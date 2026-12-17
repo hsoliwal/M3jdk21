@@ -6,7 +6,7 @@
 /*
  * @test
  * @summary The canonical JSON reader refuses what is not JSON with its own exception, and the
- *          writer keeps the values of keys that are not strings
+ *          writer keeps the values of keys that are not strings and unpaired surrogates
  * @modules jdk.m3.llm/jdk.m3.llm.internal
  * @run main CanonicalJsonTest
  */
@@ -48,6 +48,19 @@ public class CanonicalJsonTest {
                 Map.of("b", java.util.Arrays.asList(null, "x"), "a", 1)));
         refused(() -> CanonicalJson.string(values(1, "one", "1", "other")), "two keys \"1\"");
         refused(() -> CanonicalJson.string(Double.NaN), "NaN");
+
+        // UTF-8 cannot hold an unpaired surrogate: written as JSON.stringify of JavaScript does.
+        equal("\"a\\ud800b\\udc00\ud83d\ude00\"",
+                CanonicalJson.string("a\ud800b\udc00\ud83d\ude00"));
+        for (String text : new String[] {"\ud800", "\udc00", "\udc00\ud800", "\ud83d\ude00",
+            "\uffff", "\u007f\u0080\u2028", "\u0000\u001f\\\""}) {
+            String json = CanonicalJson.string(text);
+            byte[] utf8 = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            json = new String(utf8, java.nio.charset.StandardCharsets.UTF_8);
+            equal(text, CanonicalJson.parse(json));
+        }
+        equal("\"\\u0000\\u001f\u007f\u0080\u2028\\\\\"",
+                CanonicalJson.string("\0\u001f\u007f\u0080\u2028\\"));
     }
 
     private static Map<Object, Object> values(Object k1, Object v1, Object k2, Object v2) {
