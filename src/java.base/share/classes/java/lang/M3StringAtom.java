@@ -488,7 +488,7 @@ final class M3StringAtom extends M3StringOwner {
             if (storageWidth == 1 && destinationCoder == String.LATIN1) {
                 long source = address + start;
                 if (count >= BULK_COPY_THRESHOLD) {
-                    long target = (long) Unsafe.ARRAY_BYTE_BASE_OFFSET + destinationStart;
+                    long target = Unsafe.ARRAY_BYTE_BASE_OFFSET + destinationStart;
                     UNSAFE.copyMemory(null, source, destination, target, count);
                     return;
                 }
