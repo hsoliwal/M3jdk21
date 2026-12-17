@@ -4,7 +4,6 @@ import jdk.m3.graphics.impl.*;
 import jdk.m3.graphics.*;
 
 public class M3Canvas extends M3Managed {
-    static { M3Library.staticLoad(); }
 
     public final Object _owner;
     public M3Canvas(long ptr, boolean managed, Object owner) {

@@ -5,7 +5,6 @@ import jdk.m3.graphics.impl.*;
 import jdk.m3.graphics.*;
 
 public class M3Image extends M3RefCnt implements M3IHasImageInfo {
-    static { M3Library.staticLoad(); }
 
     public M3ImageInfo _imageInfo = null;
 
@@ -34,6 +33,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
      */
     public static M3Image adoptTextureFrom(M3DirectContext directContext, M3BackendTexture backendTexture, M3SurfaceOrigin surfaceOrigin, M3ColorType colorType) {
         try {
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nAdoptTextureFrom(M3Native.getPtr(directContext),
                                           M3Native.getPtr(backendTexture),
@@ -64,6 +64,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
      */
     public static M3Image borrowTextureFrom(M3DirectContext directContext, M3BackendTexture backendTexture, M3SurfaceOrigin surfaceOrigin, M3ColorType colorType, M3ColorAlphaType colorAlphaType, M3ColorSpace colorSpace, Runnable releaseProc) {
         try {
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nBorrowTextureFrom(M3Native.getPtr(directContext),
                                            M3Native.getPtr(backendTexture),
@@ -102,6 +103,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
      */
     public static M3Image makeRasterFromBytes(M3ImageInfo imageInfo, byte[] bytes, long rowBytes) {
         try {
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nMakeRasterFromBytes(imageInfo._width,
                                              imageInfo._height,
@@ -145,6 +147,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
      */
     public static M3Image makeRasterFromData(M3ImageInfo imageInfo, M3Data data, long rowBytes) {
         try {
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nMakeRasterFromData(imageInfo._width,
                                             imageInfo._height,
@@ -192,6 +195,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
     public static M3Image makeRasterFromBitmap(M3Bitmap bitmap) {
         try {
             assert bitmap != null : "Can’t makeFromBitmap with bitmap == null";
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nMakeRasterFromBitmap(M3Native.getPtr(bitmap));
             if (ptr == 0)
@@ -213,6 +217,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
     public static M3Image makeRasterFromPixmap(M3Pixmap pixmap) {
         try {
             assert pixmap != null : "Can’t makeFromPixmap with pixmap == null";
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             long ptr = _nMakeRasterFromPixmap(M3Native.getPtr(pixmap));
             if (ptr == 0)
@@ -232,6 +237,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
     }
 
     public static M3Image makeDeferredFromEncodedBytes(byte[] bytes) {
+        M3Library.staticLoad();
         M3Stats.onNativeCall();
         long ptr = _nMakeDeferredFromEncodedBytes(bytes);
         if (ptr == 0)
@@ -513,6 +519,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
             assert src != null : "Can't makeWithFilter with src == null";
             assert subset != null : "Can't makeWithFilter with subset == null";
             assert clipBounds != null : "Can't makeWithFilter with clipBounds == null";
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             return _nMakeWithFilter(M3Native.getPtr(src),
                                     M3Native.getPtr(filter),
@@ -558,6 +565,7 @@ public class M3Image extends M3RefCnt implements M3IHasImageInfo {
             assert src != null : "Can't makeWithFilter with src == null";
             assert subset != null : "Can't makeWithFilter with subset == null";
             assert clipBounds != null : "Can't makeWithFilter with clipBounds == null";
+            M3Library.staticLoad();
             M3Stats.onNativeCall();
             return _nMakeWithFilterContext(M3Native.getPtr(context),
                                            M3Native.getPtr(src),

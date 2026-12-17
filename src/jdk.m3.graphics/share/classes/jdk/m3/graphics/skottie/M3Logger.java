@@ -8,13 +8,17 @@ import jdk.m3.graphics.impl.*;
  * {@link jdk.m3.graphics.skottie.M3AnimationBuilder} parsing errors and warnings.</p>
  */
 public abstract class M3Logger extends M3RefCnt {
-    static { M3Library.staticLoad(); }
 
     public M3Logger() {
-        super(_nMake());
+        super(make());
         M3Stats.onNativeCall();
         M3Stats.onNativeCall();
         _nInit(_ptr);
+    }
+
+    private static long make() {
+        M3Library.staticLoad();
+        return _nMake();
     }
 
     public abstract void log(M3LogLevel level, String message, String json);

@@ -4,7 +4,6 @@ import jdk.m3.graphics.*;
 import jdk.m3.graphics.impl.*;
 
 public class M3HbIcuScriptRunIterator extends M3ManagedRunIterator<M3ScriptRun> {
-    static { M3Library.staticLoad(); }
 
     public M3HbIcuScriptRunIterator(M3ManagedString text, boolean manageText) {
         super(_nMake(M3Native.getPtr(text)), text, manageText);

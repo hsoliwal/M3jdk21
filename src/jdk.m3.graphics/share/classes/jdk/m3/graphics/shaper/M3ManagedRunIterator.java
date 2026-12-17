@@ -5,7 +5,6 @@ import jdk.m3.graphics.*;
 import jdk.m3.graphics.impl.*;
 
 public abstract class M3ManagedRunIterator<T> extends M3Managed implements Iterator<T> {
-    static { M3Library.staticLoad(); }
 
     public final M3ManagedString _text;
 

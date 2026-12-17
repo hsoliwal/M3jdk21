@@ -12,6 +12,12 @@ public class M3Library {
     private static final String NATIVE_LIBRARY_NAME = "m3graphics";
     private static boolean loading;
 
+    /**
+     * Loads the native library from a static initializer or before a native call. The classes
+     * that {@link #_nAfterLoad} looks up must not call this from their static initializer, nor
+     * may their superclasses: another thread could hold the initialization of such a class and
+     * wait here, while the loading thread waits for that class.
+     */
     public static void staticLoad() {
         if (!_loaded && !"false".equals(property("staticLoad"))) load();
     }
@@ -98,17 +104,12 @@ public class M3Library {
     private static synchronized void loadNative(Runnable loader) {
         if (_loaded || loading) return;
         loading = true;
-        boolean initialized = false;
         try {
             loader.run();
-            // JNI resolves graphics classes whose initializers call staticLoad().
-            // Publish the loaded library as before, then roll back on init failure.
-            // Waiting here in another class initializer can deadlock FindClass.
-            _loaded = true;
+            // Other threads wait for the end of this call: the library is not usable before.
             _nAfterLoad();
-            initialized = true;
+            _loaded = true;
         } finally {
-            if (!initialized) _loaded = false;
             loading = false;
         }
     }

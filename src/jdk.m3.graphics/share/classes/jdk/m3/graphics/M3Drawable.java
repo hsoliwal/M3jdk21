@@ -12,14 +12,18 @@ import jdk.m3.graphics.*;
  * change its generation id whenever its internal state changes such that it will draw differently.</p>
  */
 public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
-    static { M3Library.staticLoad(); }
     public M3Rect _bounds = null;
 
     public M3Drawable() {
-        super(_nMake());
+        super(make());
         M3Stats.onNativeCall();
         M3Stats.onNativeCall();
         _nInit(_ptr);
+    }
+
+    private static long make() {
+        M3Library.staticLoad();
+        return _nMake();
     }
 
     /**

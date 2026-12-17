@@ -4,7 +4,6 @@ import jdk.m3.graphics.impl.*;
 import java.util.*;
 
 public class M3FontMgr extends M3RefCnt {
-    static { M3Library.staticLoad(); }
     public int getFamiliesCount() {
         try {
             M3Stats.onNativeCall();
@@ -179,12 +178,16 @@ public class M3FontMgr extends M3RefCnt {
      * @see <a href="https://github.com/HumbleUI/Skija/pull/107">https://github.com/HumbleUI/Skija/pull/107</a>
      */
     public static void useSystemRenderingParams(boolean value) {
+        M3Library.staticLoad();
         M3Stats.onNativeCall();
         _nUseSystemRenderingParams(value ? 1 : 0);
     }
 
     public static class _DefaultHolder {
-        static { M3Stats.onNativeCall(); }
+        static {
+            M3Library.staticLoad();
+            M3Stats.onNativeCall();
+        }
         public static final M3FontMgr INSTANCE = new M3FontMgr(_nDefault(), false);
     }
 

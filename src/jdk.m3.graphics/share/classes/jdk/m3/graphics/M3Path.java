@@ -24,7 +24,6 @@ import jdk.m3.graphics.*;
  */
 /* M3-ATOM kind=TYPE id=d5a2cb83290e3ad29d1bfad33f89e7b60a3d0c59134254dae74e4140a707ad61 contract=PUBLIC_API patterns=INHERITANCE,INTERFACE_IMPLEMENTATION */
 public class M3Path extends M3Managed implements Iterable<M3PathSegment> {
-    static { M3Library.staticLoad(); }
 
     /* M3-ATOM kind=TYPE id=8b4372ed3427a71d4d889b66ce1c0720647705ea80d3c29ff54aacd86e84e3cd contract=PUBLIC_API patterns=PLAIN_TYPE */
     public static class _FinalizerHolder {
@@ -41,6 +40,7 @@ public class M3Path extends M3Managed implements Iterable<M3PathSegment> {
 
     /* M3-ATOM kind=METHOD id=009947c1566927d0d977b5396e21547ee649335d1829fe1abf5ff1e6cb973caf contract=PUBLIC_API patterns=ITERATION */
     public static M3Path makeRaw(M3Point[] points, M3PathVerb[] verbs, float[] conicWeights, M3PathFillMode fillMode, boolean isVolatile) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=792d1b163db18eea8d487865354fdf8f72db8f326c4e8e586062c464220e431c contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=8ac551d9792c69da76198103b6c7886bb933988055792e058f144d0e376e4070 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -93,6 +93,7 @@ _nMakeRaw(coords, verbOrdinals, conicWeights, /* M3-LEAF kind=INVOCATION id=bd4a
 
     /* M3-ATOM kind=METHOD id=f874b2113138ccbfe217ec759f572c02bd3f8dbe9d8d81e1640ebf363a113936 contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Path makeRect(M3Rect rect, M3PathDirection dir, int startIndex) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=9d6b9e7f1e5e127d0d32dceaccdc7b864cbe6a3a90a46b4a2b6739a913330e44 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=8c3f7338984d5357f418c29af219e09c752c6163f4ed546776f6d2645476d657 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -118,6 +119,7 @@ rect._left, /* M3-LEAF kind=FIELDACCESS id=abfb9090d9b54d700ab6c959b3a7c06b18abd
 
     /* M3-ATOM kind=METHOD id=50e91d130c0f88970ea419214b5cbb87e431cedf259ca635a16eba83911918dc contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Path makeOval(M3Rect oval, M3PathDirection dir) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=b6699ec7a1e324383791a7b9c23979bd500214b34890be379db06e726093cdbd contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=77eb300c27112886726302a02ca9eb4c8fa6deb3fbd23cb91ef4491e2d2f67a1 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -143,6 +145,7 @@ oval._left, /* M3-LEAF kind=FIELDACCESS id=e0da6a83257aa73e0e06e7fa3c8160ae8273c
 
     /* M3-ATOM kind=METHOD id=4f7b143b653d8025380e9b8ba78557d9ae664160560c61e569b3323a6a1095aa contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Path makeCircle(float x, float y, float radius, M3PathDirection dir) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=c753b68677b51ab4efb1ec3bd38a46071070d309bef03af62374447153e3d336 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=4a0b6221a441433c1bef075c0b0e449299c1a46db19aa1bc85abed24b48214c0 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -173,6 +176,7 @@ _nMakeCircle(x, y, radius, /* M3-LEAF kind=INVOCATION id=c73bfa373f0435d77fef70d
     public static M3Path makeRRect(M3RRect rrect, M3PathDirection dir, int startIndex) {
         /* M3-LEAF kind=TRY id=f75bebfded1baa77255b64347f2d870f5d8e072bd1e06bfa9c5eeade4b4082e6 contract=INTERNAL_OR_PACKAGE patterns=EXCEPTION_BOUNDARY */
         try {
+            M3Library.staticLoad();
             /* M3-LEAF kind=INVOCATION id=d5a2ad8c0153baa5eae4039c68b859a977cc15509afe73693929bdc511b84119 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=610ca3af6ac64c38fedb83ab91d581fd8792cf02880249121f2497fa12fe6ba0 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -211,6 +215,7 @@ rrect._left, /* M3-LEAF kind=FIELDACCESS id=51cf0bb0e716baa404dff74a3a656199d377
 
     /* M3-ATOM kind=METHOD id=12346217f7dd6b23486109f8a19ebb9a1f57232094d6bf6a4cca3a277b131eb8 contract=PUBLIC_API patterns=ITERATION */
     public static M3Path makePolygon(M3Point[] pts, boolean isClosed, M3PathFillMode fillMode, boolean isVolatile) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=f7e0e70f15a5c4c199b3c0b96ec8209b46aa55880581be216b46ba914889de4e contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=eb35c2c2591782674437e3b31c1a5bb276185ffd0ef436c9860e6a85a8f6c9a7 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -248,6 +253,7 @@ a._x, /* M3-LEAF kind=FIELDACCESS id=b198b8b438ad7b4d6496add74c16faec5fe01abd768
 
     /* M3-ATOM kind=METHOD id=7f0782b9533c3e2e514cb9bf43e35ec5147b2e24113380dc98e1acb89a357e19 contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Path makeLine(float x0, float y0, float x1, float y1) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=8f52b08a761aeaae3b1cdb73bedebbad4369502f03148a101fd403f42266040c contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=bd6719e64648a1646f5591d1b1dc43f0d2a680ead41dc61e7baf7141298fbaa4 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -261,6 +267,7 @@ _nMakeLine(x0, y0, x1, y1));
     public static M3Path makeFromSVGString(String svg) {
         /* M3-LEAF kind=ASSERTION id=deac07015771bf8885252d4fabcc2cd9d1ad2a32a0d690183d12d5a7e8662de2 contract=INTERNAL_OR_PACKAGE patterns=ASSERTION */
         assert svg != null : "Can't makeFromSVGString with svg == null";
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=6fd63609c0099bb914d0e6492c28b8e487492af3671338360b289d7ded6a8fcd contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=c324a0acf24affd477ead2b4690e2c59f4d8af90471b609aec799135d0a02aa2 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -293,6 +300,7 @@ _nMakeLine(x0, y0, x1, y1));
     public static M3Path makeCombining(M3Path one, M3Path two, M3PathOp op) {
         /* M3-LEAF kind=TRY id=4eb0d9e8b4972f6d0a5daa9ae744853c0fb0e25f2c9007408af1dc73093d0b46 contract=INTERNAL_OR_PACKAGE patterns=EXCEPTION_BOUNDARY */
         try {
+            M3Library.staticLoad();
             /* M3-LEAF kind=INVOCATION id=43a0528aad58643d0c57c0c0ee9cbd04f5546134c244aa8993bec901f123916e contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=73b013d9df9a3b69774599aaf7d6438d7fbaee8bfde69bd75351db822e75dd32 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -325,7 +333,7 @@ M3Native.getPtr(one), /* M3-LEAF kind=INVOCATION id=9513d423c251d11a8e5b354c5b4c
     public M3Path() {
         /* M3-LEAF kind=INVOCATION id=88d1564dc5932775abfb1f6503978397c9053d1f032b10e37124fb006210324d contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         this(/* M3-LEAF kind=INVOCATION id=de3d78c90956a2dcaa2bc13fe62599e8d23ca97281115294ccc0c7a2d9ecdd5e contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
-_nMake(/* M3-LEAF kind=INVOCATION id=fdbfea27fb613b5750cc98687d97b6d9bf53be9381f79765390b3ccab3cad4c2 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
+make(
 /* M3-LEAF kind=FIELDACCESS id=e582a0c9847fa2c70e6d3c5189a5cd02bc79e27a09162cc6c492a05e530f808a contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 M3PathFillMode.WINDING.ordinal(/* M3-LEAF kind=EMPTY id=a8968271838cac8c86c4949c1f73ff899f424c7d164f2f9654cdc87b1f873ee3 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 )));
@@ -342,12 +350,17 @@ M3PathFillMode.WINDING.ordinal(/* M3-LEAF kind=EMPTY id=a8968271838cac8c86c4949c
     public M3Path(M3PathFillMode fillMode) {
         /* M3-LEAF kind=INVOCATION id=fcaf7d34fa84e9d396af51137f97e9f21e1bec53a47319ddfc8b6e03f4b0ab8a contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         this(/* M3-LEAF kind=INVOCATION id=8fd8fa96a19bacb8aa0390d0ba2d1f8407f4977af02861687b838998912da5f8 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
-_nMake(/* M3-LEAF kind=INVOCATION id=474084a74a0aa99f66c3a0847b9b3c0e8f505313347e9f7ce91c21cf0d3991c2 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
+make(
 fillMode.ordinal(/* M3-LEAF kind=EMPTY id=bc434c2b52b91355abce31f5d38fb3a4c5c83b7b97c8628a75a243b7424cf659 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 )));
         /* M3-LEAF kind=INVOCATION id=9823967ab82cce11043cb962de36888509f97bb0a300e26357f27fda3f1a528b contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=0d1272365dd354d3156cedb044b92fc4a1b441f1ff76f5acbe526d1a921d6da5 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
+    }
+
+    private static long make(int fillMode) {
+        M3Library.staticLoad();
+        return _nMake(fillMode);
     }
 
     /**
@@ -795,6 +808,7 @@ _nMakeWithVolatile(_ptr, isVolatile));
      */
     /* M3-ATOM kind=METHOD id=5bbaa3c35337b32feec06a2a483b92d177d4a1a74143b0098b2957e2d419818a contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static boolean isLineDegenerate(M3Point p1, M3Point p2, boolean exact) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=820a41ed439ddf81e8822e10a9840224d64614ee7eff741cbc90e9908d7d2b73 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=36d987c1a594bfc60caf2c218309875c9c7344b4bbb465abe7de09396c1bddf8 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -822,6 +836,7 @@ p1._x, /* M3-LEAF kind=FIELDACCESS id=c9ef69bd55a842f675a2b5946501db63d9b2428700
      */
     /* M3-ATOM kind=METHOD id=448595e17c72305c5534c57a30f604f9f8b1e210283245f3f2e673815bbf822d contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static boolean isQuadDegenerate(M3Point p1, M3Point p2, M3Point p3, boolean exact) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=267bc28cfeaaec662e4d9c9ec7351d4f1c747fd65d3910f5d6adafc292ae3d98 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=78e22445f15ed6a6131d9b300e0fe092e9d7bdbfaeafabd6916b1c655a3e597c contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -852,6 +867,7 @@ p1._x, /* M3-LEAF kind=FIELDACCESS id=cb60590e7ec616f0966dbf7601cdc5dfaabcb4ae7c
      */
     /* M3-ATOM kind=METHOD id=4c7f1b9171fb166ee04bccc5905e206cf218fb284faa3848df45735300609cc4 contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static boolean isCubicDegenerate(M3Point p1, M3Point p2, M3Point p3, M3Point p4, boolean exact) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=69e3baee57f7f5c40af215af61a001cd4a0c0b296032dc8b7ae17f8a79ca2399 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=8693b5acb1aa9448e2f7eee0d4a009e1310ee4edb2d528453cfb358b7fb60e04 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -1208,6 +1224,7 @@ verbOrdinals.length];
      */
     /* M3-ATOM kind=METHOD id=9621a25390fbf528f1205323295dc426d5ea78f4d87bbafaf026e040131a7e41 contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Point[] convertConicToQuads(M3Point p0, M3Point p1, M3Point p2, float w, int pow2) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=4d33a36334b5106d62d9644f0f39cd50cac89492e87e591e02cd2a2deeb7fa3c contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=bda3342a25a1ca90384640cd629a3548a1f7fee28578fc0341c502bcf6c4fe52 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
@@ -1647,6 +1664,7 @@ p._x, /* M3-LEAF kind=FIELDACCESS id=1270c0bf4aae47877a26c5175b0dbc34c0976f20c5c
      */
     /* M3-ATOM kind=METHOD id=ac6fe75055c453515e5b7d850a6ab96caceb70e9312951474a49a8485687a995 contract=PUBLIC_API patterns=STRAIGHT_LINE */
     public static M3Path makeFromBytes(byte[] data) {
+        M3Library.staticLoad();
         /* M3-LEAF kind=INVOCATION id=c77a07124515172c1937b8b7da38d5bde746a2d2351fe270581c193f21c2dcc7 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         M3Stats.onNativeCall(/* M3-LEAF kind=EMPTY id=70f8a9b3d604189487f148fb65fc852868821bc164f2216cc44337d7b391e2c6 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 );
