@@ -35,6 +35,9 @@ public class RemovedNodesTest {
             oldModelIsFree(fixed);
             changesKeepRows(fixed);
         }
+        if (Boolean.getBoolean("m3.swing.viewport")) {
+            droppedPathsAreFree();
+        }
         SwingUtilities.invokeAndWait(RemovedNodesTest::rendererMayAskBack);
     }
 
@@ -101,6 +104,19 @@ public class RemovedNodesTest {
         if (!fixed || Boolean.getBoolean("m3.swing.viewport")) {
             same(0, live(old), "root of the old model kept, fixed row height " + fixed);
         }
+    }
+
+    /** A path is found again while a caller holds it, but that must not keep all paths alive. */
+    private static void droppedPathsAreFree() throws Exception {
+        List<WeakReference<Object>> paths = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            create(false, 5000);
+            for (int row = 0; row < tree.getRowCount(); row++) {
+                paths.add(new WeakReference<>(tree.getPathForRow(row)));
+            }
+        });
+        int kept = live(paths);
+        same(true, kept < paths.size() / 2, kept + " of " + paths.size() + " paths kept");
     }
 
     private static void readAllRows() {

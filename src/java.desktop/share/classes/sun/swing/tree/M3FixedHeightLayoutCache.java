@@ -707,11 +707,12 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
                 }
             }
             int start = startOffset(n, m);
+            int k = childNode(n, m);
             if (row == start) {
-                return path[n].pathByAddingChild(childValue(n, m));
+                return k != 0 ? path[k] : path[n].pathByAddingChild(childValue(n, m));
             }
             // row > start: only an expanded child with state has rows below its own (startOffset)
-            n = childNode(n, m);
+            n = k;
             row = row - start - 1;
         }
     }
