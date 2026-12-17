@@ -15,11 +15,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.UUID;
 
 /** Canonical bounded snapshot codec. Digest validation precedes object publication. */
 public final class SnapshotCodec {
@@ -68,15 +70,21 @@ public final class SnapshotCodec {
         }
         byte[] data = payload(snapshot);
         byte[] trailer = HexFormat.of().parseHex(snapshot.root());
-        try (FileChannel channel = FileChannel.open(target, StandardOpenOption.CREATE_NEW,
-                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-            for (byte[] bytes : new byte[][] {data, trailer}) {
-                ByteBuffer buffer = ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) channel.write(buffer);
+        // The final name appears only once the whole file is there.
+        Path part = root.resolve(snapshot.root() + "." + UUID.randomUUID() + ".part");
+        try {
+            try (FileChannel channel = FileChannel.open(part, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                for (byte[] bytes : new byte[][] {data, trailer}) {
+                    ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                    while (buffer.hasRemaining()) channel.write(buffer);
+                }
+                channel.force(true);
             }
-            channel.force(true);
+            return Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(part);
         }
-        return target;
     }
 
     public static InventorySnapshot read(Path path) throws IOException {
