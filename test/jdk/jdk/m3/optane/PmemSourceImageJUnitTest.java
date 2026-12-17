@@ -210,6 +210,28 @@ public final class PmemSourceImageJUnitTest {
         }
     }
 
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    @Test void refusesWindowsJunctions() throws Exception {
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            return;
+        }
+        Path repo = repository(), src = Files.createDirectory(repo.resolve("src"));
+        Files.writeString(src.resolve("a"), "abc");
+        Path junction = repo.resolve("joined");
+        Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J",
+                junction.toString(), src.toString()).redirectErrorStream(true).start();
+        String output = new String(mklink.getInputStream().readAllBytes());
+        assertEquals(0, mklink.waitFor(), output);
+        try {
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of("joined/a"), temp.resolve("joined-path"), LIMITS));
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    junction, List.of("a"), temp.resolve("joined-root"), LIMITS));
+        } finally {
+            Files.delete(junction);
+        }
+    }
+
     @Test void rejectsForgedChecksummedGeometryAndMalformedUtf8() throws Exception {
         Path repo = repository(); Files.writeString(repo.resolve("a"), "abc");
         Path image = temp.resolve("forged"); PmemSourceImage.pack(repo, List.of("a"), image, LIMITS);

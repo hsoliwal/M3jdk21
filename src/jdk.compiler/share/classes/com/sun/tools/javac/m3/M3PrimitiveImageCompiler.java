@@ -25,8 +25,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -335,13 +337,24 @@ public final class M3PrimitiveImageCompiler {
     private static Path checkedOutput(Path path) throws IOException {
         Path target = Objects.requireNonNull(path).toAbsolutePath().normalize();
         for (Path at = target; at != null; at = at.getParent()) {
-            if (Files.isSymbolicLink(at)) throw new IOException("refusing output symlink: " + at);
+            if (isLinkOrJunction(at)) throw new IOException("refusing output symlink: " + at);
             if (Files.exists(at) && (at.equals(target)
                     ? !Files.isRegularFile(at) : !Files.isDirectory(at))) {
                 throw new IOException("invalid output path: " + at);
             }
         }
         return target;
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
 
     private static void write(Path path, byte[] bytes) throws IOException {

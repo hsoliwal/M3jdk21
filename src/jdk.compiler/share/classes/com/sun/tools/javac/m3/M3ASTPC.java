@@ -1610,13 +1610,25 @@ public final class M3ASTPC implements Plugin {
         private static Path checkedOutput(Path path) throws IOException {
             Path target = path.toAbsolutePath().normalize();
             for (Path at = target; at != null; at = at.getParent()) {
-                if (Files.isSymbolicLink(at))
+                if (isLinkOrJunction(at))
                     throw new IOException("refusing M3AST relationship output symlink: " + at);
                 if (Files.exists(at) && (at.equals(target)
                         ? !Files.isRegularFile(at) : !Files.isDirectory(at)))
                     throw new IOException("invalid M3AST relationship output: " + at);
             }
             return target;
+        }
+
+        /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+        private static boolean isLinkOrJunction(Path path) {
+            try {
+                var attributes = Files.readAttributes(path,
+                        java.nio.file.attribute.BasicFileAttributes.class,
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                return attributes.isSymbolicLink() || attributes.isOther();
+            } catch (IOException absent) {
+                return false;
+            }
         }
 
         @Override public void parsed(M3AST.Unit unit) throws IOException {

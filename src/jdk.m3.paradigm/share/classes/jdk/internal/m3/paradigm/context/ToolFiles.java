@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -54,10 +55,21 @@ public final class ToolFiles {
         Path path = base;
         for (Path component : relative(name)) {
             path = path.resolve(component);
-            if (Files.isSymbolicLink(path)) throw new IOException("Symbolic link rejected");
+            if (isLinkOrJunction(path)) throw new IOException("Symbolic link rejected");
         }
         if (!path.startsWith(base)) throw new IOException("Path outside checkout");
         return path;
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
 
     public static byte[] read(Path path, int maximumBytes) throws IOException {
