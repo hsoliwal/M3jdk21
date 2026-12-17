@@ -31,7 +31,6 @@ import com.sun.tools.javac.resources.LauncherProperties.Errors;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.module.InvalidModuleDescriptorException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -121,22 +120,14 @@ public record ProgramDescriptor(ProgramFileObject fileObject, Optional<String> p
 
     /**
      * Maps the relative path of an entry in an exploded module to a package
-     * name.
-     *
-     * @throws InvalidModuleDescriptorException if the name is a class file in
-     *         the top-level directory (and it's not module-info.class)
+     * name. A file in the top-level directory has none, also when it is a class
+     * file: classes of a source program are never loaded from its source root.
      */
     private static Optional<String> toPackageName(Path file, String separator) {
         assert file.getRoot() == null;
 
         Path parent = file.getParent();
         if (parent == null) {
-            String name = file.toString();
-            if (name.endsWith(".class") && !name.equals("module-info.class")) {
-                String msg = name + " found in top-level directory"
-                        + " (unnamed package not allowed in module)";
-                throw new InvalidModuleDescriptorException(msg);
-            }
             return Optional.empty();
         }
 

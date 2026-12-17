@@ -39,10 +39,10 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.CodeSigner;
 import java.security.CodeSource;
 import java.security.ProtectionDomain;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
@@ -59,6 +59,10 @@ import jdk.internal.module.Resources;
  * <p>The classloader inverts the standard parent-delegation model, giving preference
  * to classes defined in the source file before classes known to the parent (such
  * as any like-named classes that might be found on the application class path.)
+ *
+ * <p>Other files in the source tree of the program come before the parent, too, if the
+ * program was compiled with them. They come after it if the source file compiles alone:
+ * JDK 21 does not look at them.
  *
  * <p><strong>This is NOT part of any supported API.
  * If you write code that depends on this, you do so at your own
@@ -87,11 +91,15 @@ final class MemoryClassLoader extends ClassLoader {
     private final ProgramDescriptor programDescriptor;
     private final Function<String, byte[]> compileSourceFile;
 
+    /** Whether the parent comes before other files in the source tree of the program. */
+    private final boolean parentFirst;
+
     MemoryClassLoader(Map<String, byte[]> sourceFileClasses,
                       ClassLoader parentClassLoader,
                       ModuleDescriptor moduleDescriptor,
                       ProgramDescriptor programDescriptor,
-                      Function<String, byte[]> compileSourceFile) {
+                      Function<String, byte[]> compileSourceFile,
+                      boolean parentFirst) {
         super(parentClassLoader);
         this.parentClassLoader = parentClassLoader;
         this.sourceFileClasses = sourceFileClasses;
@@ -105,6 +113,7 @@ final class MemoryClassLoader extends ClassLoader {
         this.moduleDescriptor = moduleDescriptor;
         this.programDescriptor = programDescriptor;
         this.compileSourceFile = compileSourceFile;
+        this.parentFirst = parentFirst;
     }
 
     /**
@@ -124,7 +133,16 @@ final class MemoryClassLoader extends ClassLoader {
         synchronized (getClassLoadingLock(name)) {
             Class<?> c = findLoadedClass(name);
             if (c == null) {
-                c = findOrCompileClass(name);
+                if (parentFirst && !sourceFileClasses.containsKey(name)) {
+                    try {
+                        c = parentClassLoader.loadClass(name);
+                    } catch (ClassNotFoundException e) {
+                        // look for another source file
+                    }
+                }
+                if (c == null) {
+                    c = findOrCompileClass(name);
+                }
                 if (c == null) {
                     c = parentClassLoader.loadClass(name);
                 }
@@ -153,6 +171,10 @@ final class MemoryClassLoader extends ClassLoader {
         if (sourceFileClasses.containsKey(toBinaryName(name))) {
             return findResource(name);
         }
+        if (parentFirst) {
+            URL resource = parentClassLoader.getResource(name);
+            return resource != null ? resource : toResourceInRootPath(name);
+        }
         URL resource = toResourceInRootPath(name);
         if (resource != null) {
             return resource;
@@ -163,7 +185,8 @@ final class MemoryClassLoader extends ClassLoader {
     /**
      * Override getResources to check for resources (i.e. class files) defined in the
      * source file before checking resources in the parent class loader,
-     * including those on the class path.
+     * including those on the class path. The order is that of {@link #getResource}.
+     * A file is listed once, also if its directory is on the class path.
      *
      * @param name the name of the resource
      * @return an enumeration of the resources in this loader and in the application class loader
@@ -174,13 +197,25 @@ final class MemoryClassLoader extends ClassLoader {
         Enumeration<URL> e = parentClassLoader.getResources(name);
         if (u == null) {
             return e;
-        } else {
-            List<URL> list = new ArrayList<>();
+        }
+        List<URL> list = Collections.list(e);
+        if (!parentFirst || sourceFileClasses.containsKey(toBinaryName(name))) {
+            list.removeIf(other -> isSameFile(u, other));
+            list.add(0, u);
+        } else if (list.stream().noneMatch(other -> isSameFile(u, other))) {
             list.add(u);
-            while (e.hasMoreElements()) {
-                list.add(e.nextElement());
-            }
-            return Collections.enumeration(list);
+        }
+        return Collections.enumeration(list);
+    }
+
+    private static boolean isSameFile(URL u, URL other) {
+        if (!u.getProtocol().equals("file") || !other.getProtocol().equals("file")) {
+            return false;
+        }
+        try {
+            return Files.isSameFile(Path.of(u.toURI()), Path.of(other.toURI()));
+        } catch (URISyntaxException | IllegalArgumentException | IOException e) {
+            return false;
         }
     }
 
