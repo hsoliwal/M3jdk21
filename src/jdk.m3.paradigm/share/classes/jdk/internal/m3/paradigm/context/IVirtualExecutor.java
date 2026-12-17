@@ -287,7 +287,8 @@ public interface IVirtualExecutor {
          * @throws TimeoutException if timeout exceeded
          */
         public <T> List<T> parallel(Collection<Callable<T>> tasks) throws TimeoutException {
-            try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+            try {
                 List<Future<T>> futures =
                         executor.invokeAll(tasks, timeout.toMillis(), TimeUnit.MILLISECONDS);
                 if (futures.stream().anyMatch(Future::isCancelled)) {
@@ -297,6 +298,10 @@ public interface IVirtualExecutor {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new RuntimeException("Parallel execution interrupted", e);
+            } finally {
+                // Each task has ended or is cancelled. A close would wait for a cancelled
+                // task that ignores its interrupt.
+                executor.shutdown();
             }
         }
     }
