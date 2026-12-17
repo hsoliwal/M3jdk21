@@ -71,3 +71,18 @@ This is attribution and source-identity evidence, not behavioral proof. The
 existing fail-closed check, historical reversal, unknown/missing-owner and
 symlink tests are unchanged; the lineage assertion checks ordered commit/blob
 pairs and the active seal. All runtime and full JDK gates remain required.
+
+## Subsequent owner receipt — 2026-12-17
+
+The replacement source is now
+`410f1b2d147b6d1986c9e9b53fc2a826945dbabd` from commit `26187110b17f343702e06445956356d3318ca3ed`.
+The manifest keeps every earlier receipt and appends this one. In `M3String.java`
+the commit changes only `CharsSpliterator.forEachRemaining`: it stores the end
+index before it calls the action, so the same chars are not delivered again after
+an action threw an exception. The `M3String.getChars(int, int, char[], int)`
+forwarding body is byte-identical to the one in
+`d0420ab1eac42f22351c411aa9b6f1c69bffdb52`. `M3StringOwner.java` keeps blob
+`20765665af34cb50d962da5a15df746653c5730a` and the invariant test owner keeps
+`a39f876f0d3065d0754f8381e57aa097b6051e35`.
+
+This is source-identity evidence. The full JDK gate is pending.
