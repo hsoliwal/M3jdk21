@@ -8,7 +8,8 @@
  * @key headful
  * @summary An indeterminate JProgressBar paints no animation frame while it
  *          cannot be seen (an ancestor hidden, or its frame iconified) and
- *          animates again when it is shown (every-widget H). A bar that is
+ *          animates again when it is shown, also in a frame that was given the
+ *          iconified state before it was shown (every-widget H). A bar that is
  *          removed from an iconified frame leaves no listener on the frame.
  * @run main M3IndeterminateHiddenTest
  */
@@ -17,6 +18,7 @@ import java.awt.Frame;
 import java.awt.Toolkit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javax.swing.CellRendererPane;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
@@ -86,6 +88,19 @@ public class M3IndeterminateHiddenTest {
                     System.out.println("iconify: the frame did not iconify, not checked");
                 }
             }
+            SwingUtilities.invokeAndWait(() -> {
+                frame.dispose();
+                frame.setExtendedState(Frame.ICONIFIED);
+                frame.setVisible(true);
+            });
+            Thread.sleep(500);
+            SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
+            frames.set(0);
+            for (int i = 0; i < 100 && frames.get() < 3; i++) {
+                Thread.sleep(50);
+            }
+            check(frames.get() >= 3, "the bar animates in a frame that was shown iconified");
+            checkRenderer();
             System.out.println("PASSED");
         } finally {
             SwingUtilities.invokeAndWait(() -> {
@@ -94,6 +109,20 @@ public class M3IndeterminateHiddenTest {
                 }
             });
         }
+    }
+
+    /* a bar in a renderer pane never shows, but whoever paints it expects the next frames */
+    static void checkRenderer() throws Exception {
+        CellRendererPane pane = new CellRendererPane();
+        SwingUtilities.invokeAndWait(() -> {
+            panel.add(pane);
+            pane.add(bar);
+        });
+        frames.set(0);
+        for (int i = 0; i < 100 && frames.get() < 3; i++) {
+            Thread.sleep(50);
+        }
+        check(frames.get() >= 3, "the bar of a cell renderer animates");
     }
 
     static void check(boolean condition, String message) {

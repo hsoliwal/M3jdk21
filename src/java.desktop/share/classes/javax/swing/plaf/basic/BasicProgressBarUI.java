@@ -1216,6 +1216,11 @@ public class BasicProgressBarUI extends ProgressBarUI {
      */
     private boolean parkAnimation() {
         Window window = SwingUtilities.getWindowAncestor(progressBar);
+        if (window == null || SwingUtilities.getAncestorOfClass(
+                CellRendererPane.class, progressBar) != null) {
+            // A cell renderer is never showing, also while its table paints it again and again.
+            return false;
+        }
         boolean iconified = isIconified(window);
         if (progressBar.isShowing() && !iconified) {
             return false;
@@ -1253,12 +1258,15 @@ public class BasicProgressBarUI extends ProgressBarUI {
 
     /*
      * A frame keeps the state it was given when no window manager acts on it.
-     * No event reports the end of such a state, so only the peer is trusted.
+     * No event reports the end of such a state. The peer tells whether a window
+     * manager refused it. If there is none, the peer of a frame that was given
+     * the state before it was shown does not know; then nothing can maximize.
      */
     private static boolean isIconified(Window window) {
         return hasIconifiedState(window)
                 && AWTAccessor.getComponentAccessor().getPeer(window) instanceof FramePeer peer
-                && (peer.getState() & Frame.ICONIFIED) != 0;
+                && (peer.getState() & Frame.ICONIFIED) != 0
+                && window.getToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH);
     }
 
     private void unparkAnimation() {
