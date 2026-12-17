@@ -154,8 +154,8 @@ These owner decisions are open. Each one changes these notes.
    `java.util.function.ext`; the largest stock package, `javax.swing`, needs
    564 MB.
 
-**Expected from the Java language rules, not compiled** (unverified by a
-compiler run):
+**Names that this JDK adds to the packages and types of Java 21**, compiled with
+both JDKs:
 
 8. Fixed in `javac`, and tested: a simple name that two on-demand imports
    provide is a compile error. New public types share simple names with existing
@@ -178,29 +178,37 @@ compiler run):
    `stripToNull(text)` means the method of `lib.Util` if that accepts the
    argument, also if the method of `String` has a more specific parameter type.
 
-   Other compilers do not have these rules.
 9. `<T> T toAdapter(Class<T>)` and `<T> T toAdpater(Class<T>)` are public methods
-   of `Object`, so every type has them. The following was compiled with both
-   JDKs. A type that declares one of these names with one `Class` parameter
-   compiles on JDK 21 and fails here when the method is
-   - a default method of an interface;
-   - a static method of a class;
-   - an instance method that is not public, that declares a checked exception, or
-     that returns another type, such as `<T> Object toAdapter(Class<T>)`;
-   - a method with the parameter type `Class<?>`.
+   of `Object`, so every type has them. A default method of an interface with the
+   parameter `Class` that returns `Object` or a type variable, such as
+   `default <T> T toAdapter(Class<T> type)`, therefore fails to compile here. If
+   a JDK 21 compiled it, the interface loads, but a call runs the method of
+   `Object`, which can return `null`, unless the class of the object or one of
+   its superclasses declares the method too. A public instance method of a class
+   with this signature overrides the method of `Object`.
+10. The methods in item 9, the new default methods on `Collection`, `List`, `Map`,
+    `Iterable`, `Iterator`, `PrimitiveIterator`, `Spliterator`, `Stream`,
+    `Executor`, `ExecutorService`, `ScheduledExecutorService`, `Runnable`,
+    `Callable`, `Function`, `Supplier` and `Consumer`, and the new methods on
+    `InputStream`, `OutputStream`, `Reader`, `Writer`, `AbstractTableModel`,
+    `SynthLookAndFeel`, `KeyStore` and `KeyStoreSpi` can have the name of a method
+    in Java 21 code. `javac` then compiles that code as JDK 21 does:
+    - A method with the same name and parameters that does not override the added
+      method is not an error. It can be static or private, return another type,
+      or come from another interface. With `@Override` it must be a valid
+      override.
+    - A call or a method reference means the method that it means on JDK 21, if
+      there is one. In a `Runnable` inside a class that has its own method
+      `progressMonitor()`, the call `progressMonitor()` means the method of that
+      class; `this.progressMonitor()` means the added one.
+    - An interface whose only abstract method is `<T> T toAdapter(Class<T>)` is a
+      functional interface.
 
-   An interface whose only abstract method is `<T> T toAdapter(Class<T>)` still
-   compiles, but it is no longer a functional interface: a method reference or
-   `@FunctionalInterface` fails. A public instance method with the same signature
-   compiles and now overrides `Object`'s method.
-10. The new default methods on `Collection`, `List`, `Map`, `Iterable`,
-    `Iterator`, `PrimitiveIterator`, `Spliterator`, `Executor`,
-    `ExecutorService`, `ScheduledExecutorService`, `Runnable`, `Callable`,
-    `Function`, `Supplier` and `Consumer` can clash with methods of implementing
-    classes. The new public methods on `InputStream`, `OutputStream`, `Reader`,
-    `Writer` and `AbstractTableModel` can clash with subclass methods in the
-    same way. A clash means the same name and parameter types with an
-    incompatible return type, or a static method.
+    Other compilers do not have the rules of items 8 and 10. Class files that
+    were compiled for JDK 21 do not need them.
+
+    An MBean interface that extends one of these types, such as `Runnable`, does
+    not get the added methods as operations.
 
 **Behaviour:**
 
