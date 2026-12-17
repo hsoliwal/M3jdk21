@@ -2551,6 +2551,52 @@ public final class System {
                         ? null : M3StringPrecomputeBridge.trigramFactsIfPrepared(source);
             }
 
+            public jdk.internal.mindex.M3TQ.Facts m3TrigramFacts(String text) {
+                return text == null ? null : M3StringSearchPrecompute.trigramFacts(text);
+            }
+
+            public JavaLangAccess.M3StringFactsSnapshot stringM3Facts(String text) {
+                M3String storage = Objects.requireNonNull(text, "text").m3();
+                return storage == null ? null : m3FactsSnapshot(storage);
+            }
+
+            public JavaLangAccess.M3StringFactsSnapshot stringM3Facts(
+                    String text, int beginIndex, int endIndex) {
+                Objects.checkFromToIndex(beginIndex, endIndex,
+                        Objects.requireNonNull(text, "text").length());
+                M3String storage = text.m3();
+                return storage == null
+                        ? null : m3FactsSnapshot(storage.slice(beginIndex, endIndex));
+            }
+
+            private JavaLangAccess.M3StringFactsSnapshot m3FactsSnapshot(M3String storage) {
+                M3StringFacts facts = storage.facts();
+                return new JavaLangAccess.M3StringFactsSnapshot(
+                        facts.utf16Length,
+                        facts.utf8Length,
+                        facts.modifiedUtf8Length,
+                        facts.codePointCount,
+                        facts.unpairedSurrogateCount,
+                        facts.javaHash,
+                        facts.hash31Power,
+                        facts.bitSignal64,
+                        facts.ascii,
+                        facts.latin1,
+                        facts.asciiUpperHash,
+                        facts.asciiLowerHash,
+                        facts.asciiTitleHash,
+                        facts.prefix4,
+                        facts.suffix4,
+                        facts.bigramSignal64,
+                        facts.trigramSignal64,
+                        facts.trimStart,
+                        facts.trimEnd,
+                        facts.stripStart,
+                        facts.stripEnd,
+                        storage.structuralHash64(),
+                        storage.coordinate());
+            }
+
             public JavaLangAccess.M3StringTokenSnapshot m3StringAsciiTokens(
                     String value, int maxSequence, int maxVocabulary,
                     int maxTokenLength, int maxPackedBytes) {
