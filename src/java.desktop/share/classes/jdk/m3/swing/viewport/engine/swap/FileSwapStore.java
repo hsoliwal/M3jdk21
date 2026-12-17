@@ -12,6 +12,7 @@ import java.io.*;
 import java.nio.*;
 import java.nio.channels.*;
 import java.nio.file.*;
+import java.nio.file.attribute.*;
 import java.util.*;
 
 import jdk.m3.swing.viewport.engine.PackedHeapGrowth;
@@ -46,8 +47,14 @@ public final class FileSwapStore implements SwapStore {
 
 	public FileSwapStore (Path file, SwapPageBinaryOps ops) throws IOException {
 		this.ops = Objects.requireNonNull (ops, "ops");
-		channel = FileChannel.open (file, StandardOpenOption.CREATE_NEW, StandardOpenOption.READ,
-				StandardOpenOption.WRITE, StandardOpenOption.DELETE_ON_CLOSE);
+		// The records are application data, and the directory is usually shared by all users.
+		FileAttribute<?> [] ownerOnly = {};
+		if (file.getFileSystem ().supportedFileAttributeViews ().contains ("posix")) {
+			ownerOnly = new FileAttribute<?> [] {PosixFilePermissions.asFileAttribute (
+					PosixFilePermissions.fromString ("rw-------"))};
+		}
+		channel = FileChannel.open (file, Set.of (StandardOpenOption.CREATE_NEW, StandardOpenOption.READ,
+				StandardOpenOption.WRITE, StandardOpenOption.DELETE_ON_CLOSE), ownerOnly);
         // The store is shared: an interrupt of one reader must not close it for the others.
         if (channel instanceof FileChannelImpl impl) impl.setUninterruptible ();
 	}
