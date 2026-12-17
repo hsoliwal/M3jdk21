@@ -117,16 +117,24 @@ public class TimedWaitTest {
         check(virtual.getCause().getClass(), TimeoutException.class, "virtual threads");
     }
 
-    /** The outcome of a wait that times out; its task must have been interrupted. */
+    /**
+     * The outcome of a wait that times out; its task must have been interrupted. A task that was
+     * given up before it started never runs, so the wait is repeated with a longer timeout.
+     */
     private static Object timedOut(Wait wait) throws Exception {
-        Stuck task = new Stuck();
+        Stuck task;
         Object outcome;
-        try {
-            outcome = wait.run(task, SHORT);
-        } catch (Exception thrown) {
-            outcome = thrown;
-        }
-        check(Thread.interrupted(), false, "no interrupt after a timeout");
+        Duration timeout = SHORT;
+        do {
+            task = new Stuck();
+            try {
+                outcome = wait.run(task, timeout);
+            } catch (Exception thrown) {
+                outcome = thrown;
+            }
+            check(Thread.interrupted(), false, "no interrupt after a timeout");
+            timeout = timeout.multipliedBy(2);
+        } while (task.started.getCount() > 0);
         task.mustHaveBeenInterrupted();
         return outcome;
     }
