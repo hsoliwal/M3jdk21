@@ -30,6 +30,7 @@
  */
 
 import java.awt.Dimension;
+import java.awt.Point;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.util.Arrays;
@@ -51,6 +52,8 @@ public class DragSelectionAboveTable {
             // with row heights of their own the first row is selected from everywhere above
             check(true, -1, toTop);
             check(true, -100, toTop);
+            checkEqualHeights();
+            checkOwnRows();
             JTable empty = table(0);
             mouse(empty, MouseEvent.MOUSE_PRESSED, 5);
             mouse(empty, MouseEvent.MOUSE_DRAGGED, -5);
@@ -75,6 +78,39 @@ public class DragSelectionAboveTable {
             throw new RuntimeException("drag to " + y + (isVariable ? ", variable heights" : "")
                     + ": rows " + Arrays.toString(rows) + " instead of "
                     + Arrays.toString(expected));
+        }
+    }
+
+    /* the heights that were set for single rows may be those of the others */
+    private static void checkEqualHeights() {
+        JTable table = table(8);
+        table.setRowHeight(7, HEIGHT);
+        mouse(table, MouseEvent.MOUSE_PRESSED, 2 * HEIGHT + 3);
+        mouse(table, MouseEvent.MOUSE_DRAGGED, -100);
+        if (!Arrays.equals(table.getSelectedRows(), new int[] {0, 1, 2})) {
+            throw new RuntimeException("equal heights: rows "
+                    + Arrays.toString(table.getSelectedRows()));
+        }
+        if (table.rowAtPoint(new Point(20, -1)) != -1) {
+            throw new RuntimeException("a row above the table");
+        }
+    }
+
+    /* a table that finds no row above itself keeps its selection */
+    private static void checkOwnRows() {
+        JTable table = new JTable(8, 2) {
+            @Override
+            public int rowAtPoint(Point p) {
+                return p.y < 0 ? -1 : super.rowAtPoint(p);
+            }
+        };
+        table.setSize(200, 8 * table.getRowHeight());
+        table.doLayout();
+        mouse(table, MouseEvent.MOUSE_PRESSED, 2 * table.getRowHeight() + 3);
+        mouse(table, MouseEvent.MOUSE_DRAGGED, -3);
+        if (!Arrays.equals(table.getSelectedRows(), new int[] {2})) {
+            throw new RuntimeException("own rowAtPoint: rows "
+                    + Arrays.toString(table.getSelectedRows()));
         }
     }
 

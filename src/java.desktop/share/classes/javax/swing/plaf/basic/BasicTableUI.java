@@ -1297,23 +1297,6 @@ public class BasicTableUI extends TableUI
             pressedEvent = null;
         }
 
-        /**
-         * Returns the row that a drag selects at {@code p}. A drag that leaves
-         * the table at its top, as to the header, reaches the first row:
-         * within one row height, or anywhere if rows have heights of their own.
-         * {@code JTable.rowAtPoint} finds no row there.
-         */
-        private int getDraggedRow(Point p) {
-            int row = table.rowAtPoint(p);
-            int rows = table.getRowCount();
-            if (row != -1 || p.y >= 0 || rows == 0) {
-                return row;
-            }
-            int height = table.getRowHeight();
-            Rectangle last = table.getCellRect(rows - 1, -1, true);
-            return p.y > -height || last.y + last.height != rows * height ? 0 : -1;
-        }
-
         public void mouseDragged(MouseEvent e) {
             if (SwingUtilities2.shouldIgnore(e, table)) {
                 return;
@@ -1335,7 +1318,7 @@ public class BasicTableUI extends TableUI
             }
 
             Point p = e.getPoint();
-            int row = getDraggedRow(p);
+            int row = SwingUtilities2.getDraggedRow(table, p);
             int column = table.columnAtPoint(p);
             // The autoscroller can generate drag events outside the
             // table's range.
