@@ -1531,9 +1531,16 @@ public class Resolve {
                     continue;
                 // invariant: sym.kind == Symbol.Kind.VAR
                 if (!bestSoFar.kind.isResolutionError() &&
-                    currentSymbol.owner != bestSoFar.owner)
-                    return new AmbiguityError(bestSoFar, currentSymbol);
-                else if (!bestSoFar.kind.betterThan(VAR)) {
+                    currentSymbol.owner != bestSoFar.owner) {
+                    // a field that this JDK adds does not make the name ambiguous
+                    boolean onDemand = sc == env.toplevel.starImportScope;
+                    if (onDemand && isMemberAddedToJava21(currentSymbol))
+                        continue;
+                    if (!onDemand || !isMemberAddedToJava21(bestSoFar))
+                        return new AmbiguityError(bestSoFar, currentSymbol);
+                    bestSoFar = varNotFound;
+                }
+                if (!bestSoFar.kind.betterThan(VAR)) {
                     origin = sc.getOrigin(currentSymbol).owner;
                     bestSoFar = isAccessible(env, origin.type, currentSymbol)
                         ? currentSymbol : new AccessError(env, origin.type, currentSymbol);
@@ -1990,10 +1997,11 @@ public class Resolve {
      *  @param typeargtypes  The method's type arguments.
      *  @param allowBoxing Allow boxing conversions of arguments.
      *  @param useVarargs Box trailing arguments into an array for varargs.
+     *  @param skipAdded Skip methods imported on demand that this JDK adds to Java 21.
      */
     Symbol findFun(Env<AttrContext> env, Name name,
                    List<Type> argtypes, List<Type> typeargtypes,
-                   boolean allowBoxing, boolean useVarargs) {
+                   boolean allowBoxing, boolean useVarargs, boolean skipAdded) {
         Symbol bestSoFar = methodNotFound;
         Env<AttrContext> env1 = env;
         boolean staticOnly = false;
@@ -2045,6 +2053,8 @@ public class Resolve {
         for (Symbol currentSym : env.toplevel.starImportScope.getSymbolsByName(name)) {
             Symbol origin = env.toplevel.starImportScope.getOrigin(currentSym).owner;
             if (currentSym.kind == MTH) {
+                if (skipAdded && isMemberAddedToJava21(currentSym))
+                    continue;
                 if (currentSym.owner.type != origin.type)
                     currentSym = currentSym.clone(origin);
                 if (!isAccessible(env, origin.type, currentSym))
@@ -2383,6 +2393,42 @@ public class Resolve {
         };
     }
 
+    /** Does this JDK add the static method or field, or one of several ambiguous ones, to a
+     *  class of Java 21? The same test fails if a member is missing.
+     */
+    private static boolean isMemberAddedToJava21(Symbol sym) {
+        if (sym.kind == AMBIGUOUS) {
+            for (Symbol s : ((AmbiguityError)sym.baseSymbol()).ambiguousSyms) {
+                if (isMemberAddedToJava21(s))
+                    return true;
+            }
+            return false;
+        }
+        if (sym.kind.isResolutionError() || !sym.isStatic())
+            return false;
+        String name = sym.name.toString();
+        return switch (sym.baseSymbol().owner.flatName().toString()) {
+            case "java.lang.String" -> switch (name) {
+                case "compare", "compareIgnoreCase", "defaultIfBlank", "defaultIfEmpty",
+                     "defaultString", "firstNonBlank", "firstNonEmpty", "getCommonPrefix",
+                     "getIfBlank", "getIfEmpty", "isAllBlank", "isAllEmpty", "isAnyBlank",
+                     "isAnyEmpty", "isEqual", "isNoneBlank", "isNoneEmpty", "isNullOrEmpty",
+                     "stripAll", "stripToEmpty", "stripToNull", "trimToEmpty",
+                     "trimToNull" -> true;
+                default -> false;
+            };
+            case "java.util.Collections" -> switch (name) {
+                case "filteredCollection", "filteredDeque", "filteredList", "filteredMap",
+                     "filteredNavigableMap", "filteredNavigableSet", "filteredSet",
+                     "filteredSnapshot", "filteredSortedMap", "filteredSortedSet",
+                     "filteredSortedSnapshot", "sortedList", "sortedSnapshot" -> true;
+                default -> false;
+            };
+            case "java.security.spec.NamedParameterSpec" -> name.startsWith("ML_");
+            default -> false;
+        };
+    }
+
     Symbol findTypeVar(Env<AttrContext> env, Name name, boolean staticOnly) {
         for (Symbol sym : env.info.scope.getSymbolsByName(name)) {
             if (sym.kind == TYP) {
@@ -2485,7 +2531,13 @@ public class Resolve {
 
         if (kind.contains(KindSelector.VAL)) {
             sym = findVar(env, name);
-            if (sym.exists()) return sym;
+            if (sym.exists()) {
+                if (kind.contains(KindSelector.TYP) && isMemberAddedToJava21(sym)) {
+                    Symbol type = findType(env, name);
+                    if (type.exists()) return type;
+                }
+                return sym;
+            }
             else bestSoFar = bestOf(bestSoFar, sym);
         }
 
@@ -2786,11 +2838,32 @@ public class Resolve {
                          List<Type> typeargtypes) {
         return lookupMethod(env, pos, env.enclClass.sym, resolveMethodCheck,
                 new BasicLookupHelper(name, env.enclClass.sym.type, argtypes, typeargtypes) {
+                    boolean skipAdded;
+
                     @Override
                     Symbol doLookup(Env<AttrContext> env, MethodResolutionPhase phase) {
                         return findFun(env, name, argtypes, typeargtypes,
                                 phase.isBoxingRequired(),
-                                phase.isVarargsRequired());
+                                phase.isVarargsRequired(), skipAdded);
+                    }
+
+                    @Override
+                    Symbol access(Env<AttrContext> env, DiagnosticPosition pos,
+                                  Symbol location, Symbol sym) {
+                        if (skipAdded)
+                            return sym;
+                        if (isMemberAddedToJava21(sym)) {
+                            // use the method that the name means in Java 21, if there is one
+                            MethodResolutionPhase phase = env.info.pendingResolutionPhase;
+                            skipAdded = true;
+                            Symbol other = lookupMethod(env, pos, location,
+                                                        resolveMethodCheck, this);
+                            if (!other.kind.isResolutionError() || other.kind == AMBIGUOUS)
+                                sym = other;
+                            else
+                                env.info.pendingResolutionPhase = phase;
+                        }
+                        return super.access(env, pos, location, sym);
                     }});
     }
 
