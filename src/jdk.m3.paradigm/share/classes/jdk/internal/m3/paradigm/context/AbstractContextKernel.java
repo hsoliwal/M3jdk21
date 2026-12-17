@@ -19,8 +19,10 @@ import jdk.internal.m3.collections.PlaceholderLogger;
 import jdk.internal.m3.paradigm.context.IContextMemento.ContextId;
 
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -118,11 +120,10 @@ public abstract class AbstractContextKernel implements IContextKernel {
 
         // Walk up parent chain from parentId
         UUID current = parentId;
-        int maxDepth = 1000; // Prevent infinite loops in corrupted data
-        int depth = 0;
+        Set<UUID> seen = new HashSet<>(); // Ends the walk in corrupted data that already loops
 
-        // NFL: parent chain traversal with depth bound — loop preserved per M3 §3
-        while (current != null && depth < maxDepth) {
+        // NFL: parent chain traversal, each context once — loop preserved per M3 §3
+        while (current != null && seen.add(current)) {
             Optional<IContextNode> node = load(current);
             if (node.isEmpty()) {
                 break; // Reached non-existent node
@@ -136,7 +137,6 @@ public abstract class AbstractContextKernel implements IContextKernel {
             }
 
             current = nodeParent;
-            depth++;
         }
 
         return false;
