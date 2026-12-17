@@ -16,6 +16,7 @@
 package jdk.m3.swing.web.adapter;
 
 import java.awt.Component;
+import java.awt.Point;
 import java.awt.Rectangle;
 
 import javax.swing.JComboBox;
@@ -44,18 +45,28 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 		@Override public int count(Object w, JComponent h) { return ((JTable) h).getRowCount(); }
 		@Override public int extent(Object w, JComponent h) { return Math.max(1, ((JTable) h).getRowHeight()); }
 		@Override public int first(Object w, JComponent h) { return Math.max(0, ((JTable) h).rowAtPoint(h.getVisibleRect().getLocation())); }
+		@Override int rowAt(JComponent h, Point p) { return ((JTable) h).rowAtPoint(p); }
+		@Override Rectangle row(JComponent h, int i) {
+			return ((JTable) h).getCellRect(i, 0, true);
+		}
 	},
 	/** JTree rows (expanded view rows). */
 	TREE(false) {
 		@Override public int count(Object w, JComponent h) { return ((JTree) h).getRowCount(); }
 		@Override public int extent(Object w, JComponent h) { Rectangle r = ((JTree) h).getRowBounds(0); return Math.max(1, r == null ? ((JTree) h).getRowHeight() : r.height); }
 		@Override public int first(Object w, JComponent h) { return Math.max(0, ((JTree) h).getClosestRowForLocation(0, h.getVisibleRect().y)); }
+		@Override int rowAt(JComponent h, Point p) {
+			return ((JTree) h).getClosestRowForLocation(0, p.y);
+		}
+		@Override Rectangle row(JComponent h, int i) { return ((JTree) h).getRowBounds(i); }
 	},
 	/** JList rows (also a JList over an M3VirtualListModel). */
 	LIST(false) {
 		@Override public int count(Object w, JComponent h) { return ((JList<?>) h).getModel().getSize(); }
 		@Override public int extent(Object w, JComponent h) { Rectangle r = ((JList<?>) h).getCellBounds(0, 0); return Math.max(1, r == null ? 1 : r.height); }
 		@Override public int first(Object w, JComponent h) { return Math.max(0, ((JList<?>) h).locationToIndex(h.getVisibleRect().getLocation())); }
+		@Override int rowAt(JComponent h, Point p) { return ((JList<?>) h).locationToIndex(p); }
+		@Override Rectangle row(JComponent h, int i) { return ((JList<?>) h).getCellBounds(i, i); }
 	},
 	/** Text lines of a JTextComponent. */
 	TEXT(false) {
@@ -79,9 +90,15 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 	},
 	/** Value positions of JSlider, JProgressBar and a number JSpinner; an item redraw damages the surface. */
 	RANGE(false) {
-		@Override public int count(Object w, JComponent h) { int[] r = range(h); return r[1] - r[0] + 1; }
+		@Override public int count(Object w, JComponent h) {
+			int[] r = range(h);
+			return clamp((long) r[1] - r[0] + 1);
+		}
 		@Override public int extent(Object w, JComponent h) { return Math.max(1, h.getWidth() / Math.max(1, count(w, h))); }
-		@Override public int first(Object w, JComponent h) { int[] r = range(h); return r[2] - r[0]; }
+		@Override public int first(Object w, JComponent h) {
+			int[] r = range(h);
+			return clamp((long) r[2] - r[0]);
+		}
 		@Override public int visible(Object w, JComponent h) { return Math.min(1, count(w, h)); }
 		@Override public int viewport(Object w, JComponent h) { return h.getWidth(); }
 		@Override public void rect(Object w, JComponent h, int item, int[] out) { SURFACE.rect(w, h, item >= 0 && item < count(w, h) ? 0 : 1, out); }
@@ -146,6 +163,13 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 			}
 			return v;
 		}
+		if (rows()) {
+			Rectangle vr = h.getVisibleRect();
+			int rows = vr.isEmpty() ? 0 : count(w, h);
+			// the first row may begin above the viewport and rows may differ in height
+			int last = rows == 0 ? -1 : rowAt(h, new Point(vr.x, vr.y + vr.height - 1));
+			return rows == 0 ? 0 : Math.max(0, (last < 0 ? rows - 1 : last) - first(w, h) + 1);
+		}
 		int e = extent(w, h), n = count(w, h) - first(w, h);
 		return Math.max(0, Math.min(n, (viewport(w, h) + e - 1) / e));
 	}
@@ -166,7 +190,27 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 		}
 		int f = first(w, h), e = extent(w, h);
 		boolean shown = item >= f && item < f + visible(w, h);
+		Rectangle r = shown && rows() ? row(h, item) : null;
+		if (r != null) {
+			box(out, 0, r.y, h.getWidth(), r.height);
+			return;
+		}
 		box(out, 0, shown ? vr.y + (item - f) * e : 0, shown ? h.getWidth() : 0, shown ? e : 0);
+	}
+
+	/** The kinds whose component answers the place of each row itself. */
+	boolean rows() {
+		return this == TABLE || this == TREE || this == LIST;
+	}
+
+	/** The row at a host point, or -1 below the last row. */
+	int rowAt(JComponent h, Point p) {
+		throw new UnsupportedOperationException(name());
+	}
+
+	/** Bounds of a row of the component. */
+	Rectangle row(JComponent h, int i) {
+		throw new UnsupportedOperationException(name());
 	}
 
 	/** Item bounds of the bounded kinds. */
@@ -199,15 +243,22 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 		return h instanceof JScrollPane s ? s.getVerticalScrollBar() : null;
 	}
 
-	/** {minimum, maximum, value} of the value components. */
+	private static int clamp(long value) {
+		return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
+	}
+
+	/** {minimum, maximum, value} of the value components; an open end of a spinner is its value. */
 	static int[] range(JComponent h) {
 		if (h instanceof JSlider s) {
 			return new int[] { s.getMinimum(), s.getMaximum(), s.getValue() };
 		} else if (h instanceof JProgressBar p) {
 			return new int[] { p.getMinimum(), p.getMaximum(), p.getValue() };
 		}
-		SpinnerNumberModel m = (SpinnerNumberModel) ((JSpinner) h).getModel();
-		int lo = ((Number) m.getMinimum()).intValue();
-		return new int[] { lo, ((Number) m.getMaximum()).intValue(), m.getNumber().intValue() };
+		if (!(((JSpinner) h).getModel() instanceof SpinnerNumberModel m)) {
+			return new int[3]; // a list or date spinner has no numeric range: one position
+		}
+		int value = clamp(m.getNumber().longValue());
+		return new int[] { m.getMinimum() instanceof Number lo ? clamp(lo.longValue()) : value,
+				m.getMaximum() instanceof Number hi ? clamp(hi.longValue()) : value, value };
 	}
 }
