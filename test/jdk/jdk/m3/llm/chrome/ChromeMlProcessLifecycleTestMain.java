@@ -23,6 +23,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Real Linux subprocess tests; Python fixtures are not ChromeML or physical GPU evidence. */
 public final class ChromeMlProcessLifecycleTestMain {
+    /** The time limits grow with the timeout factor of jtreg: processes may start slowly. */
+    private static final float FACTOR = Math.clamp(
+            Float.parseFloat(System.getProperty("test.timeout.factor", "1")), 1f, 100f);
+    /** Far less than a child sleeps and than a runner waits: who waits for either comes too late. */
+    private static final long LIMIT_MILLIS = (long) (5_000 * FACTOR);
+    private static final Duration RUNNER_TIMEOUT = Duration.ofMillis(3 * LIMIT_MILLIS);
+    /** For a runner that has to give up: long enough to check its files and start the child. */
+    private static final Duration SHORT_TIMEOUT = Duration.ofMillis(LIMIT_MILLIS / 5);
+    private static final long SLEEP_MILLIS = 12 * LIMIT_MILLIS;
+    private static final String SLEEP = "time.sleep(" + SLEEP_MILLIS / 1_000 + ")\n";
     private static int checks;
     private static final String TRAILER = "\ndestroyed_session=1\ndestroyed_model=1\n";
     @FunctionalInterface private interface Checked { void run() throws Exception; }
@@ -39,7 +49,7 @@ public final class ChromeMlProcessLifecycleTestMain {
             captureCases();
             Fixture ok = fixture(root.resolve("ok"), "import sys\nprint('generate_output status=0 text=hello tool_calls=0')\n"
                     + "print('generate_wait=0 complete_status=1 full_text=hello')\nprint('destroyed_session=1')\nprint('destroyed_model=1')\n");
-            try (var runner = runner(ok, Duration.ofSeconds(3), 4096)) {
+            try (var runner = runner(ok, RUNNER_TIMEOUT, 4096)) {
                 var tokens = new ArrayList<String>();
                 check("real-process-completion", runner.generate(request(), tokens::add).text().equals("hello"));
                 check("stream-token", tokens.equals(List.of("hello")));
@@ -51,28 +61,28 @@ public final class ChromeMlProcessLifecycleTestMain {
             expect("closed-instance", "RUNNER_CLOSED", () -> closed.generate(request()));
             expect("duration-ceiling-exact", "timeout", () -> runner(ok, Duration.ofMinutes(30).plusMillis(1), 4096));
             expect("capture-ceiling", "maxCaptureBytes", () -> runner(ok, Duration.ofSeconds(1), 100));
-            processFailure(root, "long-line", "import os,time\nos.write(1,b'x'*8192)\ntime.sleep(30)\n", "RUNNER_OUTPUT_LIMIT", 2048);
-            processFailure(root, "stderr-overflow", "import os,time\nos.write(2,b'x'*8192)\ntime.sleep(30)\n", "RUNNER_OUTPUT_LIMIT", 2048);
-            processFailure(root, "invalid-utf8", "import os,time\nos.write(1,b'\\xff\\n')\ntime.sleep(30)\n", "RUNNER_INVALID_UTF8", 4096);
+            processFailure(root, "long-line", "import os,time\nos.write(1,b'x'*8192)\n" + SLEEP, "RUNNER_OUTPUT_LIMIT", 2048);
+            processFailure(root, "stderr-overflow", "import os,time\nos.write(2,b'x'*8192)\n" + SLEEP, "RUNNER_OUTPUT_LIMIT", 2048);
+            processFailure(root, "invalid-utf8", "import os,time\nos.write(1,b'\\xff\\n')\n" + SLEEP, "RUNNER_INVALID_UTF8", 4096);
             processFailure(root, "nonzero", "import sys\nsys.exit(7)\n", "RUNNER_EXIT_7", 4096);
             processFailure(root, "no-completion", "print('full_text=not completion')\n", "RUNNER_COMPLETION_REJECTED", 4096);
             processFailure(root, "native-wait-timeout", "print('generate_wait=258 complete_status=1 full_text=x')\nprint('destroyed_session=1')\nprint('destroyed_model=1')\n", "RUNNER_COMPLETION_REJECTED", 4096);
-            Fixture stall = fixture(root.resolve("stall"), "import time\ntime.sleep(30)\n");
-            try (var runner = runner(stall, Duration.ofMillis(200), 4096)) {
+            Fixture stall = fixture(root.resolve("stall"), "import time\n" + SLEEP);
+            try (var runner = runner(stall, SHORT_TIMEOUT, 4096)) {
                 long start = System.nanoTime();
                 expect("process-timeout", "RUNNER_TIMEOUT", () -> runner.generate(request()));
-                check("timeout-includes-drain", System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2));
+                check("timeout-includes-drain", isFast(start));
             }
-            try (var runner = runner(ok, Duration.ofSeconds(3), 4096)) {
+            try (var runner = runner(ok, RUNNER_TIMEOUT, 4096)) {
                 expect("sink-failure-propagates", "sink-stop", () -> runner.generate(request(), token -> { throw new IOException("sink-stop"); }));
                 check("sink-failure-retires", runner.isClosed());
             }
-            try (var runner = runner(ok, Duration.ofMillis(200), 4096)) {
+            try (var runner = runner(ok, SHORT_TIMEOUT, 4096)) {
                 long start = System.nanoTime();
                 expect("callback-timeout", "RUNNER_TIMEOUT", () -> runner.generate(request(), token -> {
-                    try { Thread.sleep(30_000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    try { Thread.sleep(SLEEP_MILLIS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                 }));
-                check("callback-timeout-bounded", System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2));
+                check("callback-timeout-bounded", isFast(start));
             }
             cancellation(ok);
             Fixture mutation = fixture(root.resolve("mutation"), "print('unused')\n");
@@ -83,7 +93,7 @@ public final class ChromeMlProcessLifecycleTestMain {
             }
             Fixture argv = fixture(root.resolve("argv"), "import sys,json\nfrom pathlib import Path\nPath('argv.json').write_text(json.dumps(sys.argv[1:]))\n"
                     + "print('generate_wait=0 complete_status=1 full_text=x')\nprint('destroyed_session=1')\nprint('destroyed_model=1')\n");
-            try (var runner = runner(argv, Duration.ofSeconds(2), 8192)) {
+            try (var runner = runner(argv, RUNNER_TIMEOUT, 8192)) {
                 runner.generate(new ChromeMlRunnerRequest("hello; $(no-shell)", List.of(Path.of("/one image"), Path.of("/two")),
                         Path.of("/sound"), 16000, 64, 2048, 2, 0.5, true, true, true));
                 String recorded = Files.readString(argv.root().resolve("argv.json"));
@@ -126,7 +136,7 @@ public final class ChromeMlProcessLifecycleTestMain {
     }
 
     private static void cancellation(Fixture fixture) throws Exception {
-        var runner = runner(fixture, Duration.ofSeconds(5), 4096);
+        var runner = runner(fixture, RUNNER_TIMEOUT, 4096);
         CountDownLatch callback = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicReference<Throwable> error = new AtomicReference<>();
@@ -137,14 +147,14 @@ public final class ChromeMlProcessLifecycleTestMain {
             }); } catch (Throwable e) { error.set(e); }
         });
         try {
-            check("active-callback-entered", callback.await(2, TimeUnit.SECONDS));
+            check("active-callback-entered", callback.await(LIMIT_MILLIS, TimeUnit.MILLISECONDS));
             expect("concurrent-call-rejected", "RUNNER_BUSY", () -> runner.generate(request()));
             runner.close();
-            thread.join(2_000);
+            thread.join(LIMIT_MILLIS);
             check("close-cancels-active", !thread.isAlive() && (error.get() instanceof InterruptedException
                     || (error.get() instanceof IOException && "RUNNER_CLOSED".equals(error.get().getMessage()))));
             check("close-retired", runner.isClosed());
-        } finally { runner.close(); release.countDown(); thread.join(2_000); }
+        } finally { runner.close(); release.countDown(); thread.join(LIMIT_MILLIS); }
     }
 
     private static void probeCases(Fixture f) throws Exception {
@@ -185,10 +195,10 @@ public final class ChromeMlProcessLifecycleTestMain {
 
     private static void processFailure(Path root, String id, String code, String expected, int limit) throws Exception {
         Fixture f = fixture(root.resolve(id), code);
-        try (var runner = runner(f, Duration.ofSeconds(3), limit)) {
+        try (var runner = runner(f, RUNNER_TIMEOUT, limit)) {
             long start = System.nanoTime();
             expect(id, expected, () -> runner.generate(request()));
-            check(id + "-fail-fast", System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2));
+            check(id + "-fail-fast", isFast(start));
             check(id + "-retired", runner.isClosed());
         }
     }
@@ -208,6 +218,9 @@ public final class ChromeMlProcessLifecycleTestMain {
 
     private static ChromeMlProcessRunner runner(Fixture f, Duration timeout, int max) throws IOException {
         return new ChromeMlProcessRunner(f.layout(), f.hashes(), timeout, max);
+    }
+    private static boolean isFast(long start) {
+        return System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(LIMIT_MILLIS);
     }
     private static ChromeMlRunnerRequest request() {
         return new ChromeMlRunnerRequest("hello", List.of(), null, 16000, 32, null, null, null, false, false, false);
