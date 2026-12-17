@@ -22,6 +22,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -110,6 +111,13 @@ public final class HierarchicalContextDag {
         List<Step> steps = new ArrayList<>();
         Fragment fragment = expand(required(dagId, "dagId"), dagId, Set.of(),
                 new ArrayDeque<>(), steps, maxDepth, maxNodes);
+        Set<String> ids = new HashSet<>();
+        steps.forEach(step -> {
+            // Node ids may hold dots, so "a" + "b.c" and "a.b" + "c" give one name.
+            if (!ids.add(step.id())) {
+                throw new IllegalArgumentException("DAG_DUPLICATE_STEP:" + step.id());
+            }
+        });
         return new Plan(steps, fragment.roots(), fragment.sinks());
     }
 
@@ -211,7 +219,8 @@ public final class HierarchicalContextDag {
     private static String required(String value, String field) {
         String normalized = Objects.requireNonNull(value, field).trim();
         if (normalized.isEmpty() || normalized.length() > 192) {
-            throw new IllegalArgumentException("DAG_" + field.replace(' ', '_').toUpperCase() + "_INVALID");
+            throw new IllegalArgumentException("DAG_"
+                    + field.replace(' ', '_').toUpperCase(Locale.ROOT) + "_INVALID");
         }
         return normalized;
     }
