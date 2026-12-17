@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -743,7 +744,12 @@ public final class SharedLexiconCatalog {
         if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..")
                 || fileName.indexOf('/') >= 0 || fileName.indexOf('\\') >= 0)
             throw malformed(lineNumber, "unsafe shard file");
-        Path path = directory.resolve(fileName).normalize();
+        Path path;
+        try {
+            path = directory.resolve(fileName).normalize();
+        } catch (InvalidPathException unsafe) {
+            throw malformed(lineNumber, "unsafe shard file");
+        }
         if (!path.getParent().equals(directory) || !path.getFileName().toString().equals(fileName))
             throw malformed(lineNumber, "unsafe shard file");
         return path;
