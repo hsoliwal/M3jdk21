@@ -13,6 +13,7 @@ name: M3 standalone references
 #       paths:
 #         - 'm3/tooling/standalone/**'
 #         - 'm3/ports/collections/verify_collection_port_wave1.py'
+#         - 'm3/vendor/third_party/**'
 #         - '.github/workflows/**'
 #     workflow_dispatch:
 on:
@@ -35,3 +36,9 @@ jobs:
           persist-credentials: false
       - name: Ledger tool, lineage-ledger consumers and live-workflow fetch guard
         run: python3 -m unittest -v m3/tooling/standalone/tools/test_refs_ledger.py
+      - name: Every vendored donor matches its recorded inventory
+        run: |
+          set -euo pipefail
+          for check in m3/vendor/third_party/*/verify_source.py; do
+            python3 "$check" || { echo "::error file=$check::donor check failed"; exit 1; }
+          done
