@@ -5,8 +5,9 @@
 
 /*
  * @test
- * @summary A packed tree shows and selects the rows of the model it was given last, paints inside
- *          its border and from right to left, and a model does not keep the trees that showed it
+ * @summary A packed tree shows and selects the rows of the model it was given last, also of an
+ *          ordinary one, paints inside its border and from right to left, and a model does not
+ *          keep the trees that showed it
  * @modules java.desktop/jdk.m3.swing.viewport
  * @run main/othervm -Djava.awt.headless=true PackedTreeViewTest
  */
@@ -30,6 +31,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.DefaultTreeSelectionModel;
+import javax.swing.tree.TreeSelectionModel;
 import jdk.m3.swing.viewport.M3PackedCellRenderer;
 import jdk.m3.swing.viewport.M3PackedTree;
 import jdk.m3.swing.viewport.M3PackedTreeModel;
@@ -49,6 +51,7 @@ public class PackedTreeViewTest {
     public static void main(String[] args) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             modelIsReplaced();
+            ordinaryModelIsSelected();
             paintKeepsToBorder();
             paintFromRightToLeft();
             rendererAlignsToLeadingEdge();
@@ -85,6 +88,36 @@ public class PackedTreeViewTest {
         same(5, tree.getRowCount(), "rows of the last model");
         tree.setModel(null);
         same(0, tree.getRowCount(), "rows without a model");
+    }
+
+    private static void ordinaryModelIsSelected() {
+        M3PackedTree tree = new M3PackedTree(model("node", 5));
+        TreeSelectionModel keyed = tree.getSelectionModel();
+        keyed.setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
+        List<String> events = new ArrayList<>();
+        tree.addTreeSelectionListener(e ->
+                events.add((e.isAddedPath() ? "+" : "-") + e.getPath().getLastPathComponent()));
+        tree.setSelectionRow(2);
+        DefaultMutableTreeNode root = new DefaultMutableTreeNode("root");
+        root.add(new DefaultMutableTreeNode("a"));
+        root.add(new DefaultMutableTreeNode("b"));
+        tree.setModel(new DefaultTreeModel(root));
+        tree.setSelectionRow(1);
+        same("b", String.valueOf(tree.getLastSelectedPathComponent()), "selected ordinary node");
+        same(1, tree.getMinSelectionRow(), "selected ordinary row");
+        same(TreeSelectionModel.SINGLE_TREE_SELECTION, tree.getSelectionModel().getSelectionMode(),
+                "selection mode");
+        tree.setModel(model("last", 4));
+        same(keyed, tree.getSelectionModel(), "selection model of the packed rows");
+        same(0, tree.getSelectionCount(), "selection of the packed rows");
+        tree.setSelectionRow(3);
+        same("last3", tree.getLastSelectedPathComponent().toString(), "selected packed row");
+        same("[+node2, -node2, +b, -b, +last3]", events.toString(), "events");
+        TreeSelectionModel own = new DefaultTreeSelectionModel();
+        tree.setSelectionModel(own);
+        tree.setModel(new DefaultTreeModel(root));
+        tree.setModel(model("node", 5));
+        same(own, tree.getSelectionModel(), "selection model of the application");
     }
 
     private static BufferedImage paint(JTree tree) {

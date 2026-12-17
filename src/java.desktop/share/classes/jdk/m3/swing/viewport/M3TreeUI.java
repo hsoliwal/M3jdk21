@@ -12,7 +12,9 @@ import javax.swing.UIManager;
 import javax.swing.event.TreeSelectionListener;
 import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.AbstractLayoutCache;
+import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreeModel;
+import javax.swing.tree.TreeSelectionModel;
 
 /**
  * {@link BasicTreeUI} for {@link M3VirtualTreeModel}: the layout cache is {@link M3TreeRows}, and
@@ -30,6 +32,9 @@ public class M3TreeUI extends BasicTreeUI {
 	private final M3PackedCellRenderer stamp = new M3PackedCellRenderer ();
 	private final Rectangle clip = new Rectangle (), cell = new Rectangle ();
 	private long rowsPainted;
+    /** The selection model of a tree that shows a foreign model, and the one in its place. */
+    private M3TreeSelectionModel keyed;
+    private TreeSelectionModel plain;
 
 	@Override
 	protected AbstractLayoutCache createLayoutCache () {
@@ -44,15 +49,37 @@ public class M3TreeUI extends BasicTreeUI {
     /** Another model needs another layout cache, and the selection model has to speak its keys. */
     @Override
     protected void setModel (TreeModel model) {
+        if (tree != null) chooseSelection (model);
         if (treeState != null && treeState.getModel () != model
                 && (treeState instanceof M3TreeRows || model instanceof M3VirtualTreeModel)) {
             completeEditing ();
-            if (tree.getSelectionModel () instanceof M3TreeSelectionModel s
-                    && model instanceof M3TreeModelBase m) s.follow (m);
             treeState = createLayoutCache ();
             configureLayoutCache ();
         }
         super.setModel (model);
+    }
+
+    /** Only the nodes of a packed model have keys; a foreign model gets a selection by path. */
+    private void chooseSelection (TreeModel model) {
+        TreeSelectionModel now = tree.getSelectionModel ();
+        if (model instanceof M3TreeModelBase m) {
+            M3TreeSelectionModel s = now instanceof M3TreeSelectionModel k ? k
+                    : now != null && now == plain ? keyed : null;
+            if (s != null) s.follow (m);
+            if (s != null && s != now) replaceSelection (s);
+            keyed = null;
+            plain = null;
+        } else if (now instanceof M3TreeSelectionModel s) {
+            keyed = s;
+            plain = new DefaultTreeSelectionModel ();
+            replaceSelection (plain);
+        }
+    }
+
+    private void replaceSelection (TreeSelectionModel next) {
+        completeEditing ();
+        next.setSelectionMode (tree.getSelectionModel ().getSelectionMode ());
+        tree.setSelectionModel (next);
     }
 
 	/** The UI's row x (indent by path level), exposed to {@link M3TreeRows}. */
