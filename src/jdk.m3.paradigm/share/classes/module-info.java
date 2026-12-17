@@ -21,4 +21,6 @@
  */
 module jdk.m3.paradigm {
     requires jdk.m3.collections;
+
+    uses jdk.internal.m3.paradigm.context.SemanticProvider;
 }
