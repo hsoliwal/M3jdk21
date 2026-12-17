@@ -167,7 +167,7 @@ public abstract class M3WebModel extends M3WebView {
 
 	@Override
 	public int hitTest(int x, int y) {
-		if (y < viewOrigin() && !scrollsHorizontally()) {
+		if (viewOrigin() > 0 && y < viewOrigin() && !scrollsHorizontally()) {
 			return -1; // a field or header covers the items that scrolled under it
 		}
 		for (int i = count - 1; i >= 0; i--) {

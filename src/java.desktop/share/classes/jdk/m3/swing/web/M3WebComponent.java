@@ -25,6 +25,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -346,7 +347,12 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		switch (paint.get(i, M3WebPaint.F_OP)) {
 		case M3WebPaint.TEXT: text(g, paint.text(paint.get(i, M3WebPaint.F_REF)), x, y, w, h, arg); break;
 		case M3WebPaint.GRADIENT: g.setPaint(new GradientPaint(x, y, g.getColor(), x + w, y, color(arg))); g.fillRect(x, y, w, h); break;
-		case M3WebPaint.ARC: g.setStroke(new BasicStroke(2f)); g.drawArc(x, y, w, h, arg, paint.get(i, M3WebPaint.F_REF)); break;
+		case M3WebPaint.ARC:
+			Stroke thin = g.getStroke();
+			g.setStroke(new BasicStroke(2f));
+			g.drawArc(x, y, w, h, arg, paint.get(i, M3WebPaint.F_REF));
+			g.setStroke(thin); // for the lines of the next records
+			break;
 		default: poly(g, i, arg);
 		}
 	}

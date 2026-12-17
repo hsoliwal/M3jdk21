@@ -98,6 +98,7 @@ public class PartialRepaintTest {
                 scrolledPages(rtl);
                 hoveredStars(rtl);
             }
+            linesAfterAnArc();
             rowsStayBelowField();
             closedListTakesNoClicks();
             changedWhileHidden();
@@ -265,6 +266,22 @@ public class PartialRepaintTest {
             }
             sameImage(paint(new Shown(twin)), parts, "stars up to " + star);
         }
+    }
+
+    /** The refresh arc has a wide line; the focus ring painted after it has not. */
+    private static void linesAfterAnArc() {
+        M3WebModel model = M3PullToRefreshModel.sample();
+        M3WebModel twin = M3PullToRefreshModel.sample();
+        Shown component = shown(model);
+        twin.layout(COLUMNS, LINES);
+        both(model, twin, m -> {
+            m.setState(-1, FOCUS, true);
+            m.pointer(P_WHEEL, 5, -1, 0);
+            m.setFocus(0);
+        });
+        paint(component);
+        both(model, twin, m -> m.setFocus(1));
+        sameImage(paint(new Shown(twin)), paint(component), "focus ring of a pulled list");
     }
 
     private static void rowsStayBelowField() {
