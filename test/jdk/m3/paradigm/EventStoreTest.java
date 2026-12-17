@@ -33,6 +33,7 @@ public class EventStoreTest {
     /** Keeps the events itself, as a store in a file would. */
     private static final class OwnStore extends AbstractEventStore {
         private final List<IStoredEvent> kept = new ArrayList<>();
+        private int open;
 
         @Override
         protected boolean doAppend(IStoredEvent event) {
@@ -41,7 +42,8 @@ public class EventStoreTest {
 
         @Override
         protected Optional<Stream<IStoredEvent>> doReplay() {
-            return Optional.of(kept.stream());
+            open++;
+            return Optional.of(kept.stream().onClose(() -> open--));
         }
     }
 
@@ -106,6 +108,13 @@ public class EventStoreTest {
                     .forEach(event -> store.append(new LineIngested("answer")));
             equal(7L, store.count(), name + " count after the answers");
         }
+
+        // A store in a file reads it through a stream that has to be closed.
+        OwnStore own = new OwnStore();
+        own.append(new LineIngested("line"));
+        own.count();
+        own.replayFrom(new LineIngested("other").id()).close();
+        equal(0, own.open, "replays left open");
 
         for (IContextCollapse collapse : List.of(IContextCollapse.DEFAULT, new PlainCollapse())) {
             Node five = new Node(List.of("a", "b", "c", "d", "e"));
