@@ -248,11 +248,12 @@ public final class UidTable<V> {
         }
     }
 
+    /** Halves a table that is less than half full even then, so the next insert finds room. */
     private void maybeShrink() {
         int capacity = values.length;
         if (capacity > MIN_CAPACITY
                 && (long) size * LOAD_DENOMINATOR
-                < (long) (capacity >>> 1) * LOAD_NUMERATOR) {
+                < (long) (capacity >>> 2) * LOAD_NUMERATOR) {
             resize(capacity >>> 1);
         }
     }
