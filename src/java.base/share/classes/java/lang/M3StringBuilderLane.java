@@ -63,6 +63,8 @@ final class M3StringBuilderLane {
     private M3String composed;
     private int composedFlat;
     private int composedPieces;
+    /** Only this thread keeps a composition: one by a racing reader may have missed an edit. */
+    private final long maker = Thread.currentThread().threadId();
 
     /** Pieces and flat units that edits in the middle have visited so far. */
     private long edited;
@@ -155,7 +157,7 @@ final class M3StringBuilderLane {
     private static char flatCharAt(byte[] flat, byte flatCoder, int index) {
         return flatCoder == LATIN1
                 ? (char) (flat[index] & 0xff)
-                : StringUTF16.getChar(flat, index);
+                : StringUTF16.charAt(flat, index); // checked, for a racing edit
     }
 
     /**
@@ -213,6 +215,7 @@ final class M3StringBuilderLane {
             } else {
                 int physical = origin + (index - lo);
                 int limit = origin + (hi - lo);
+                StringUTF16.checkBoundsBeginEnd(origin, limit, bytes); // for a racing edit
                 if (forward) {
                     while (remaining > 0 && physical < limit) {
                         char first = StringUTF16.getChar(bytes, physical++);
@@ -771,7 +774,8 @@ final class M3StringBuilderLane {
      * Text that was appended since the last composition is added to that one.
      */
     M3String compose(byte[] flat, byte flatCoder, int flatCount) {
-        M3String cached = composed;
+        boolean keeps = Thread.currentThread().threadId() == maker;
+        M3String cached = keeps ? composed : null;
         if (cached != null && composedFlat == flatCount && composedPieces == pieces) {
             return cached;
         }
@@ -810,9 +814,11 @@ final class M3StringBuilderLane {
             n = w;
         }
         M3String result = cached == null ? parts[0] : M3StringPool.concat(cached, parts[0]);
-        composed = result;
-        composedFlat = flatCount;
-        composedPieces = pieces;
+        if (keeps) {
+            composed = result;
+            composedFlat = flatCount;
+            composedPieces = pieces;
+        }
         return result;
     }
 

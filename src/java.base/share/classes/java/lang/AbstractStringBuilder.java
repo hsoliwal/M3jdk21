@@ -785,14 +785,8 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
             return null;
         }
         M3String composed = lane.compose(value, coder, count);
-        if (composed == null) {
-            return null;
-        }
-        byte[] text = getValue();
-        if (COMPACT_STRINGS && getCoder() == UTF16 && maybeLatin1) {
-            text = StringUTF16.compress(text, 0, composed.length());
-        }
-        return new String(composed, text);
+        // The bytes come from the composition: a racing edit may have changed the builder since.
+        return composed == null ? null : new String(composed);
     }
 
     /**
