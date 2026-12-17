@@ -116,19 +116,27 @@ These owner decisions are open. Each one changes these notes.
 
 ## Java 21 incompatibilities
 
-**Checked with a stock JDK 21 `javac`** (the tier1 triage in #3494):
+**Checked with the `javac` of a stock JDK 21 and of this JDK:**
 
-1. `executor.submit(task::run)`, `submit(thread::run)` and
-   `submit(callable::call)` compile on JDK 21. Here they fail with
-   `reference to submit is ambiguous`, because of the new default methods
-   `Runnable.run(ProgressMonitor)` and `Callable.call(ProgressMonitor)`.
-2. `m(String::equals)`, where `m` is overloaded for two functional interfaces,
-   compiles on JDK 21 and is ambiguous here, because of the new static
-   `String.equals(String, String, boolean)`. `String::strip`, `String::repeat`
-   and `String::translateEscapes` carry the same risk; they gained overloads.
-3. For the same reason, `String::equals` became an inexact method reference. In
-   the existing javac test `tools/javac/lambda/methodReference/MethodRefStuck.java`
-   the inferred type changes from `Optional<Boolean>` to `Optional<Object>`.
+1. `Path.resolve` has two more overloads, the JDK 22 methods
+   `resolve(Path, Path...)` and `resolve(String, String...)`. A reference to
+   `resolve` can therefore be ambiguous when the called method is overloaded for
+   interfaces with different argument counts. With `m(Function<Path, Path>)` and
+   `m(BiFunction<Path, Path, Path>)`, the call `m(path::resolve)` compiles on
+   JDK 21 and fails here with `reference to m is ambiguous`. A cast solves it:
+   `m((Function<Path, Path>) path::resolve)`. Ordinary uses, such as
+   `stream.map(path::resolve)` and `stream.reduce(path, Path::resolve)`, compile
+   as before.
+2. The same is true of `com.sun.source.util.DocTreeFactory.newInheritDocTree`. It
+   has the JDK 22 overload `newInheritDocTree(ReferenceTree)`.
+3. Earlier builds of this JDK rejected more references that JDK 21 accepts. They
+   compile again: `submit(task::run)`, `submit(thread::run)`,
+   `submit(callable::call)`, and `String::equals`, `strip`, `repeat`,
+   `translateEscapes`, `split` and `replace` passed to an overloaded method. The
+   added methods now have names of their own, such as
+   `Runnable.runScoped` and `String.isEqual`. The javac test
+   `tools/javac/lambda/methodReference/MethodRefStuck.java` gives the JDK 21
+   result.
 
 **Seen as tier1 test failures:**
 
@@ -136,7 +144,7 @@ These owner decisions are open. Each one changes these notes.
    class (`toAdapter` and `toAdpater`). `DefaultStaticInvokeTest` expects 1
    method and finds 3.
 5. jshell code completion lists the new members, such as `toAdapter(`,
-   `toAdpater(`, `progressMonitor()`, `run(` and the `contains*` family
+   `toAdpater(`, `progressMonitor()`, `runScoped(` and the `contains*` family
    (`CompletionSuggestionTest`).
 6. Module graph: `java.desktop` has 7 dependencies instead of 5 (`DotFileTest`),
    because it now `requires transitive java.management` (`cf0004bd251`).
@@ -164,16 +172,20 @@ compiler run):
    means `javax.swing.ProgressMonitor`, as on JDK 21. An added type is still
    found if no other import provides its name, or by a single-type import.
    Other compilers do not have this rule.
-9. `Object.toAdapter(Class)` and `Object.toAdpater(Class)` are public members of
-   every class:
-   - an interface that declares a default method with either signature no
-     longer compiles;
-   - a class that declares a static method with either signature no longer
-     compiles;
-   - so does a class whose method has the same signature but an incompatible
-     return type;
-   - an existing instance method with the same signature now overrides
-     `Object`'s method.
+9. `<T> T toAdapter(Class<T>)` and `<T> T toAdpater(Class<T>)` are public methods
+   of `Object`, so every type has them. The following was compiled with both
+   JDKs. A type that declares one of these names with one `Class` parameter
+   compiles on JDK 21 and fails here when the method is
+   - a default method of an interface;
+   - a static method of a class;
+   - an instance method that is not public, that declares a checked exception, or
+     that returns another type, such as `<T> Object toAdapter(Class<T>)`;
+   - a method with the parameter type `Class<?>`.
+
+   An interface whose only abstract method is `<T> T toAdapter(Class<T>)` still
+   compiles, but it is no longer a functional interface: a method reference or
+   `@FunctionalInterface` fails. A public instance method with the same signature
+   compiles and now overrides `Object`'s method.
 10. The new default methods on `Collection`, `List`, `Map`, `Iterable`,
     `Iterator`, `PrimitiveIterator`, `Spliterator`, `Executor`,
     `ExecutorService`, `ScheduledExecutorService`, `Runnable`, `Callable`,
@@ -210,10 +222,12 @@ stock JDK 21.
 - **Progress monitoring.** New types in `java.util.concurrent`:
   `ProgressMonitor`, `ProgressMonitors`, `ProgressJob`, `MonitoredRunnable` and
   `MonitoredCallable`. New methods:
-  - `Runnable.progressMonitor()` and `Runnable.run(ProgressMonitor)`;
-  - `Callable.call(ProgressMonitor)`, `Function.apply(T, ProgressMonitor)`,
-    `Supplier.get(ProgressMonitor)` and `Consumer.accept(T, ProgressMonitor)`;
-  - `Executor.execute(Runnable, ProgressMonitor)` and
+  - `Runnable.progressMonitor()` and `Runnable.runScoped(ProgressMonitor)`;
+  - `Callable.callScoped(ProgressMonitor)`,
+    `Function.applyScoped(T, ProgressMonitor)`,
+    `Supplier.getScoped(ProgressMonitor)` and
+    `Consumer.acceptScoped(T, ProgressMonitor)`;
+  - `Executor.executeMonitored(Runnable, ProgressMonitor)` and
     `Executor.executeWithProgress(Runnable)`;
   - `ExecutorService.submitMonitored`, `invokeAllMonitored` and
     `invokeAnyMonitored`; `ScheduledExecutorService.scheduleMonitored`,
@@ -228,7 +242,7 @@ stock JDK 21.
   six nested public enums (`EscapeSyntax`, `HtmlEscapeType`, `HtmlEscapeLevel`,
   `XmlVersion`, `XmlEscapeType` and `XmlEscapeLevel`). The method families are:
   - search: `containsAny`, `indexOfIgnoreCase`, `ordinalIndexOf`, ...;
-  - comparison: static `compare` and `equals(String, String, boolean)`,
+  - comparison: static `compare` and `isEqual(String, String, boolean)`,
     `equalsAnyIgnoreCase`, ...;
   - blank and empty helpers: `isNotBlank`, static `isNullOrEmpty`,
     `defaultIfBlank`, ...;
