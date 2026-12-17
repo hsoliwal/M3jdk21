@@ -9,6 +9,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeF
     std::optional<SkString> skslProper = requireSkString(env, sksl);
     if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
+    if (env->ExceptionCheck()) return 0;
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {
@@ -28,6 +29,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeF
     std::optional<SkString> skslProper = requireSkString(env, sksl);
     if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
+    if (env->ExceptionCheck()) return 0;
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {
@@ -48,6 +50,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeF
     std::optional<SkString> skslProper = requireSkString(env, sksl);
     if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
+    if (env->ExceptionCheck()) return 0;
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {

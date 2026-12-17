@@ -65,7 +65,10 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawPoints
     SkCanvas::PointMode skMode = static_cast<SkCanvas::PointMode>(mode);
     jsize len = env->GetArrayLength(coords);
     jfloat* arr = env->GetFloatArrayElements(coords, nullptr);
-    if (!arr) return;
+    if (!arr) {
+        env->ThrowNew(env->FindClass("java/lang/OutOfMemoryError"), "copy of the coordinates");
+        return;
+    }
     canvas->drawPoints(skMode, SkSpan(reinterpret_cast<SkPoint*>(arr), len / 2), *paint);
     env->ReleaseFloatArrayElements(coords, arr, JNI_ABORT);
 }
