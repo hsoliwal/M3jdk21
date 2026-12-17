@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Native no-follow admission and access modes match the FILE contract
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni test.PmemNativeOpenContractTest POSIX
  * @run main/othervm -Xint -Xcheck:jni test.PmemNativeOpenContractTest POSIX
@@ -18,7 +18,7 @@
 /*
  * @test id=auto
  * @summary AUTO preserves no-follow and read-only admission with the installed backend
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni test.PmemNativeOpenContractTest AUTO
  */

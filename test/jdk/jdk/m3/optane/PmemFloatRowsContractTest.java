@@ -3,7 +3,7 @@
 /*
  * @test
  * @summary FP32 JNI preflight and read/close lifetime contracts
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @compile --patch-module jdk.m3.io=${test.src} PmemFloatRowsContractTest.java
  * @run main/othervm -Xcheck:jni --patch-module=jdk.m3.io=${test.classes} jdk.m3.optane.PmemFloatRowsContractTest

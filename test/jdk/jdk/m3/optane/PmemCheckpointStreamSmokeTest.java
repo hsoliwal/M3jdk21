@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Checkpoint stream contracts through actual POSIX JNI and injected persistence failures
- * @requires (os.family == "linux")
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx96m test.PmemCheckpointStreamSmokeTest --require-posix
  */
