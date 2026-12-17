@@ -54,4 +54,20 @@ ifneq ($(filter linux macosx windows,$(OPENJDK_TARGET_OS)), )
       LDFLAGS := $(LDFLAGS_JDKLIB), \
   ))
   TARGETS += $(BUILD_LIBM3_COLLECTIONS_STATEHIST)
+
+  # jdk.m3.arrays.ArrayNative loads this library for every jdk.m3.arrays owner.
+  M3_ARRAYS_SRC := $(TOPDIR)/src/jdk.m3.collections/share/native/libm3arrays
+  M3_ARRAYS_HEADERS := $(addprefix $(SUPPORT_OUTPUTDIR)/headers/$(MODULE)/jdk_m3_arrays_, \
+      ArrayNative.h BitMatrix.h IntLaneAlgorithms.h IntPostingIndex.h LongCoordinateIndex.h \
+      SortedIntMultisets.h SparseLongIntArray.h packed_AdaptivePackedIntNative.h packed_IntCodebookNative.h)
+  $(eval $(call SetupJdkLibrary, BUILD_LIBM3_ARRAYS, \
+      NAME := m3_arrays, \
+      SRC := $(M3_ARRAYS_SRC), \
+      OPTIMIZATION := HIGH, \
+      EXTRA_HEADER_DIRS := $(M3_ARRAYS_SRC)/include $(M3_PATH_MASK_INCLUDE), \
+      CFLAGS := $(CFLAGS_JDKLIB) $(M3_MASK_CFLAGS) $(call M3_MASK_FORCE_INCLUDE,$(M3_ARRAYS_HEADERS)), \
+      EXTRA_DEPS := $(M3_ARRAYS_HEADERS) $(M3_PATH_MASK_INCLUDE)/m3_jni_core.h, \
+      LDFLAGS := $(LDFLAGS_JDKLIB), \
+  ))
+  TARGETS += $(BUILD_LIBM3_ARRAYS)
 endif

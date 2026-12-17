@@ -21,6 +21,30 @@ public final class ArrayNative {
         loaded = true;
     }
 
+    /**
+     * Loads the library if it is not loaded yet: from the path in the system property
+     * {@code m3.arrays.native.path} when one is set, otherwise the one in the JDK image.
+     *
+     * @throws UnsatisfiedLinkError if the library cannot be loaded
+     */
+    public static synchronized void loadRequired() {
+        if (loaded) return;
+        String configured = System.getProperty("m3.arrays.native.path");
+        if (configured != null && !configured.isBlank()) {
+            load(Path.of(configured));
+            return;
+        }
+        try {
+            System.loadLibrary("m3_arrays");
+        } catch (UnsatisfiedLinkError absent) {
+            UnsatisfiedLinkError error =
+                    new UnsatisfiedLinkError("M3 array JNI library is not loaded");
+            error.initCause(absent);
+            throw error;
+        }
+        loaded = true;
+    }
+
     public static boolean isLoaded() {
         return loaded;
     }
@@ -105,17 +129,7 @@ public final class ArrayNative {
 
     private static void requireAllocationLengthAndLibrary(int length) {
         if (length < 0) throw new NegativeArraySizeException(Integer.toString(length));
-        if (!loaded) {
-            synchronized (ArrayNative.class) {
-                if (!loaded) {
-                    String configured = System.getProperty("m3.arrays.native.path");
-                    if (configured == null || configured.isBlank()) {
-                        throw new UnsatisfiedLinkError("M3 array JNI library is not loaded");
-                    }
-                    load(Path.of(configured));
-                }
-            }
-        }
+        if (!loaded) loadRequired();
     }
 
     private static native Object[] nativeAllocateObjects(int length);

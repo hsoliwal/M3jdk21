@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.arrays;
 
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -61,13 +60,7 @@ public final class IntLaneAlgorithms {
     }
 
     private static void loadRequired() {
-        if (!ArrayNative.isLoaded()) {
-            String path = System.getProperty("m3.arrays.native.path");
-            if (path == null || path.isBlank()) {
-                throw new UnsatisfiedLinkError("M3 array JNI library is not loaded");
-            }
-            ArrayNative.load(Path.of(path));
-        }
+        if (!ArrayNative.isLoaded()) ArrayNative.loadRequired();
     }
 
     private static native int nativeBound(int[] lane, int from, int to, int key, boolean upper);

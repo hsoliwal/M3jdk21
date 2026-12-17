@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.arrays.packed;
 
-import java.nio.file.Path;
 import java.util.Objects;
 import jdk.m3.arrays.ArrayNative;
 
@@ -28,13 +27,7 @@ public final class IntCodebookNative {
         int requiredBits = dictionary.length == 1 ? 0
                 : Integer.SIZE - Integer.numberOfLeadingZeros(dictionary.length - 1);
         if (requiredBits != bits) throw new IllegalArgumentException("noncanonical dictionary width");
-        if (!ArrayNative.isLoaded()) {
-            String configured = System.getProperty("m3.arrays.native.path");
-            if (configured == null || configured.isBlank()) {
-                throw new UnsatisfiedLinkError("M3 arrays JNI is not loaded");
-            }
-            ArrayNative.load(Path.of(configured));
-        }
+        if (!ArrayNative.isLoaded()) ArrayNative.loadRequired();
         return nativeDecode(indices, dictionary, length, bits);
     }
 

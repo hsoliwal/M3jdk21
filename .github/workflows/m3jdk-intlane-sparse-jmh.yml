@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           owner='src/jdk.m3.collections/share/classes/jdk/m3/arrays/IntLaneAlgorithms.java'
           benchmark='test/micro/org/openjdk/bench/jdk/m3/arrays/IntLaneSparseRange.java'
-          printf '%s  %s\n' d3f78a046a3ff1d1bc27dfebdfd0e82f34de3bc8e9b604fb722c9a728ab77fd8 "$owner" | sha256sum --check -
+          printf '%s  %s\n' e74e3ff913cce220199118436ed23ee697b903243dcb44e56d954493562827c7 "$owner" | sha256sum --check -
           printf '%s  %s\n' f6f73b422d9122cb5534074614bcbfd2501dcfc37511399d486a64fbd2936b14 "$benchmark" | sha256sum --check -
           grep -Fq 'exports jdk.m3.arrays;' src/jdk.m3.collections/share/classes/module-info.java
           echo 'M3_INTLANE_JMH_SOURCE_SEAL_PASS'

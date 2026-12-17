@@ -25,9 +25,9 @@ jobs:
           set -euo pipefail
           owner='src/jdk.m3.collections/share/classes/jdk/m3/arrays/IntLaneAlgorithms.java'
           jtreg='test/jdk/jdk/m3/arrays/IntLaneSparseRangeJtreg.java'
-          test "$(git hash-object "$owner")" = 9155a8dd98834d41f7f5d94e14dec4c74964a569
+          test "$(git hash-object "$owner")" = 44f4815f29ad2014cd27f4e08fadf190625297b2
           test "$(git hash-object "$jtreg")" = 3549ca0a14a0dbf6a95cf5e3ffa3708dbb1d6be0
-          printf '%s  %s\n' d3f78a046a3ff1d1bc27dfebdfd0e82f34de3bc8e9b604fb722c9a728ab77fd8 "$owner" | sha256sum --check -
+          printf '%s  %s\n' e74e3ff913cce220199118436ed23ee697b903243dcb44e56d954493562827c7 "$owner" | sha256sum --check -
           printf '%s  %s\n' 6b65303601e9a23543eb97cd7aff5f67cd4034da946dc5e07cf4b04e7201624e "$jtreg" | sha256sum --check -
           grep -Fq 'exports jdk.m3.arrays;' src/jdk.m3.collections/share/classes/module-info.java
           echo 'M3_INTLANE_IMAGE_SOURCE_SEAL_PASS exact existing class and create-only jtreg'

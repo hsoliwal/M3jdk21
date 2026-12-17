@@ -11,7 +11,7 @@ selftest='test/jdk/jdk/m3/arrays/IntLaneAlgorithmsSelfTest.java'
 sparse_test='test/jdk/jdk/m3/arrays/IntLaneSparseRangeJtreg.java'
 base='e48f465bd1050834e53ad699e1e45c181f867660'
 original_hash='8834efb874f3a474af8b611a05abc9ad6211f3a1746ed7d37a29f9b0ddd1b95a'
-new_hash='d3f78a046a3ff1d1bc27dfebdfd0e82f34de3bc8e9b604fb722c9a728ab77fd8'
+new_hash='e74e3ff913cce220199118436ed23ee697b903243dcb44e56d954493562827c7'
 want_native='M3_LEETCODIFY_ARRAY_KERNELS PASS checks=175009 native=true'
 want_java='M3_LEETCODIFY_ARRAY_KERNELS PASS checks=151009 native=false'
 want_sparse='M3_SPARSE_RANGE_JTREG_PASS cases=5539 checks=5542 digest=-6172280771964338784 huge=true'
@@ -37,7 +37,7 @@ cp "$owner" "$work/candidate/src/jdk/m3/arrays/IntLaneAlgorithms.java"
 cat <<SEALS | sha256sum -c --status
 $original_hash  $work/original/src/jdk/m3/arrays/IntLaneAlgorithms.java
 $new_hash  $work/candidate/src/jdk/m3/arrays/IntLaneAlgorithms.java
-632dc2d759d608c98ac1d44e441d03afe9a0d454b9dd6c7601eb22e7c8c49b43  $loader
+23df05a9794c80624d095554fdefe9fb1a5abea7cdd6e448b778ed39d5257183  $loader
 18976d82ac37e49990b7c62790e98b38dd8c634260b0791617c10133350f9811  $selftest
 6b65303601e9a23543eb97cd7aff5f67cd4034da946dc5e07cf4b04e7201624e  $sparse_test
 ffaf942ac913dc19b19205225cb1f77b86008acddc3811e3aea90cf924efea3c  $native/m3_int_lane_search.c
