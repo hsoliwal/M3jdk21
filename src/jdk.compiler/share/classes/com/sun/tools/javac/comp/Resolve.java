@@ -2315,11 +2315,72 @@ public class Resolve {
             Symbol sym = loadClass(env, s.flatName(), recoveryLoadClass);
             if (bestSoFar.kind == TYP && sym.kind == TYP &&
                 bestSoFar != sym)
-                return new AmbiguityError(bestSoFar, sym);
+                return scope == env.toplevel.starImportScope
+                        ? findTypeOfJava21(env, bestSoFar, sym)
+                        : new AmbiguityError(bestSoFar, sym);
             else
                 bestSoFar = bestOf(bestSoFar, sym);
         }
         return bestSoFar;
+    }
+
+    /** Find the one of several types imported on demand that the name means in Java 21:
+     *  the types that this JDK adds do not make the name ambiguous.
+     *  @param env       The current environment.
+     *  @param sym1      The first type found.
+     *  @param sym2      Another type found.
+     */
+    private Symbol findTypeOfJava21(Env<AttrContext> env, Symbol sym1, Symbol sym2) {
+        Symbol found = null;
+        for (Symbol s : env.toplevel.starImportScope.getSymbolsByName(sym1.name)) {
+            if (s.kind != TYP || isAddedToJava21(s))
+                continue;
+            Symbol sym = loadClass(env, s.flatName(), starImportScopeRecovery);
+            if (sym.kind != TYP || sym == found)
+                continue;
+            if (found != null)
+                return new AmbiguityError(found, sym);
+            found = sym;
+        }
+        return found != null ? found : new AmbiguityError(sym1, sym2);
+    }
+
+    /** Does this JDK add the type to a package or class of Java 21?
+     *  The test tools/javac/importOnDemand/TypesAddedToJava21.java fails if a type is missing.
+     */
+    private static boolean isAddedToJava21(Symbol type) {
+        return switch (type.flatName().toString()) {
+            case "com.sun.source.util.M3AST",
+                 "java.io.IOUtils",
+                 "java.lang.String$EscapeSyntax",
+                 "java.lang.String$HtmlEscapeLevel",
+                 "java.lang.String$HtmlEscapeType",
+                 "java.lang.String$XmlEscapeLevel",
+                 "java.lang.String$XmlEscapeType",
+                 "java.lang.String$XmlVersion",
+                 "java.lang.reflect.Reflection",
+                 "java.security.SHA256Adapter",
+                 "java.util.ChangeJournal",
+                 "java.util.CollectionViews",
+                 "java.util.SortAlgorithm",
+                 "java.util.Sorts",
+                 "java.util.Strings",
+                 "java.util.concurrent.MonitoredCallable",
+                 "java.util.concurrent.MonitoredRunnable",
+                 "java.util.concurrent.ProgressJob",
+                 "java.util.concurrent.ProgressMonitor",
+                 "java.util.concurrent.ProgressMonitors",
+                 "java.util.regex.TokenMatcher",
+                 "java.util.regex.TokenPattern",
+                 "java.util.stream.Gatherer",
+                 "java.util.stream.Gatherers",
+                 "java.util.stream.Streams",
+                 "javax.swing.JBadgedLabel",
+                 "javax.swing.JProgressCircle",
+                 "javax.swing.JRangeSlider",
+                 "javax.swing.JToggleSwitch" -> true;
+            default -> false;
+        };
     }
 
     Symbol findTypeVar(Env<AttrContext> env, Name name, boolean staticOnly) {
