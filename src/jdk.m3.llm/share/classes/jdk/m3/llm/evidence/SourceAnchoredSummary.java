@@ -10,9 +10,14 @@ import jdk.m3.llm.internal.Sha256;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Exact-source extractive summary with character-span ancestry. */
 public record SourceAnchoredSummary(String sourceRoot, List<Span> spans, String root) {
+    /** The sentence breaks of {@link LuhnSummarizer}. */
+    private static final Pattern BREAK = Pattern.compile("(?<=[.!?])\\s+|\\R+");
+
     public record Span(int startInclusive, int endExclusive, String text, String contentHash) {
         public Span {
             if (startInclusive < 0 || endExclusive < startInclusive || text == null || contentHash == null) {
@@ -33,13 +38,23 @@ public record SourceAnchoredSummary(String sourceRoot, List<Span> spans, String 
         String sourceRoot = Sha256.digest(source.getBytes(StandardCharsets.UTF_8));
         List<String> selected = LuhnSummarizer.summarize(source, maxSentences);
         ArrayList<Span> spans = new ArrayList<>(selected.size());
-        int cursor = 0;
+        Matcher breaks = BREAK.matcher(source);
+        int from = 0;
         for (String sentence : selected) {
-            int start = source.indexOf(sentence, cursor);
-            if (start < 0) throw new M3ContractException("extractive sentence is not present in source");
-            int end = start + sentence.length();
-            spans.add(new Span(start, end, sentence, Sha256.digest(sentence.getBytes(StandardCharsets.UTF_8))));
-            cursor = end;
+            int start;
+            String part;
+            do {
+                if (from > source.length()) {
+                    throw new M3ContractException("extractive sentence is not present in source");
+                }
+                boolean more = breaks.find();
+                start = from;
+                part = source.substring(start, more ? breaks.start() : source.length());
+                from = more ? breaks.end() : source.length() + 1;
+            } while (!part.trim().equals(sentence));
+            start += part.indexOf(sentence);
+            spans.add(new Span(start, start + sentence.length(), sentence,
+                    Sha256.digest(sentence.getBytes(StandardCharsets.UTF_8))));
         }
         return new SourceAnchoredSummary(sourceRoot, spans, "");
     }
