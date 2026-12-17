@@ -27,7 +27,7 @@ def write(root, path, data):
 
 def main():
     source_bytes = OWNER.read_bytes()
-    expected_digest = "e44eb0497a6f0cda7b369cf19c1b0546022012976028b6a1edce93cbd1759407"
+    expected_digest = "1f64196a6b4297522afc59c07cbca0bf84181678d78fa662664361d68ecab20c"
     if hashlib.sha256(source_bytes).hexdigest() != expected_digest:
         raise AssertionError("M3 product owner drift: new proof required")
     source = source_bytes.decode("utf-8")

@@ -15,7 +15,7 @@ BootJDK/jtreg actions and `make test-prebuilt`. It does not build a
 shadow implementation, patch a host JDK or change production sources.
 
 All four original product-source identities are read-only Git-blob pinned:
-`CollectionViews.java` `f51f4e8f1f020b37fc75533eca4be1788f43111e`;
+`CollectionViews.java` `f828623edb6e829161019b010376bcb5f722f1a6`;
 `CollectionViewsRangeCompatibilityTest.java`
 `91ec27cbbdd8386f53f7c4596c3771cf45be710b`;
 JDK `List.java` `095823d6067cf45de03fd68911f46f0ad6624461`;

@@ -73,7 +73,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "elias_fano_terminal_source_successor_20261216":
+        if packet["source_set_successor_current"] == "concurrent_owner_source_successor_20261217":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -357,6 +357,12 @@ class DonationPacketTest(unittest.TestCase):
         receipt = VERIFIER._CUSTODY_20261205_RECEIPT
         entries = [line.split(chr(9)) for line in receipt.read_text(encoding="utf-8").splitlines()]
         recorded = dict(previous)
+        later = [line.split(chr(9)) for line in
+                 VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT.read_text(encoding="utf-8").splitlines()]
+        for path, inherited, after in later:
+            if path in {entry[0] for entry in entries}:
+                self.assertEqual(current_received[path], inherited)
+                current_received[path] = after
         drifted = [path for path, inherited, _ in entries if inherited != "ABSENT"]
         self.assertEqual(8, len(drifted))
         self.assertIn("m3/collections/src/main/java/jdk/internal/m3/collections/ExpiringMapView.java", drifted)
@@ -716,8 +722,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2229, len(rows))
-        self.assertEqual(2223, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2230, len(rows))
+        self.assertEqual(2224, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -734,7 +740,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(28, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(29, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -758,11 +764,12 @@ class SourceAuditTest(unittest.TestCase):
             main + "FilteredMaps.java", tests + "DeepFilterCompositionProof.java",
             "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
             "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
-            self.CATALOG_SELF_TEST, self.ELIAS_FANO_LIST}
+            self.CATALOG_SELF_TEST, self.ELIAS_FANO_LIST} | {
+            path for path, inherited, _ in self.concurrent_owner_changes() if inherited != "ABSENT"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
-            tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST}
+            tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST, self.REFERENCE_RING}
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
@@ -973,19 +980,53 @@ class SourceAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
+    REFERENCE_RING = "m3/collections/src/main/java/jdk/m3/collections/concurrent/ReferenceRing.java"
+
+    def concurrent_owner_changes(self):
+        """The rows of the 2026-12-17 receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._CONCURRENT_OWNERS_20261217_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_concurrent_owners(self):
+        """The current rows before the concurrent owners received their implementations."""
+        inherited = {path: before for path, before, _ in self.concurrent_owner_changes()}
+        rows = self.audit.current_rows()
+        self.assertEqual(self.REFERENCE_RING, rows[-1][0])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-1]]
+
+    def test_concurrent_owner_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_concurrent_owners()
+        received = {path: digest for path, _, digest in self.concurrent_owner_changes()}
+        apply = audit.verifier.include_concurrent_owner_source_successor_20261217
+        self.assertEqual(2229, len(previous))
+        self.assertEqual(68, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._CONCURRENT_OWNERS_20261217_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
     ELIAS_FANO_LIST = "m3/collections/src/main/java/jdk/m3/collections/packed/EliasFanoLongList.java"
     ELIAS_FANO_TEST = "m3/collections/src/test/java/jdk/m3/collections/packed/EliasFanoTerminalValueTest.java"
 
     def rows_before_elias_terminal(self):
         """The current rows before the Elias-Fano list reads its last value directly."""
         before = "9a51c676901a858adb594ab1fd2504ea196744501501b512313da1d34fa49be9"
-        rows = self.audit.current_rows()
+        rows = self.rows_before_concurrent_owners()
         self.assertEqual(self.ELIAS_FANO_TEST, rows[-1][0])
         return [(path, before if path == self.ELIAS_FANO_LIST else digest) for path, digest in rows[:-1]]
 
     def test_elias_terminal_successor_refines_one_source_and_adds_its_test(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_concurrent_owners()
         previous = self.rows_before_elias_terminal()
         source = (self.ELIAS_FANO_LIST, "92fa813341c9ce793e2baa2a969ddc378ceb5eaac2dcb0a0eea0d5cfe9f9ebf8")
         test = (self.ELIAS_FANO_TEST, "91b110c61934fb33de107c95686663c3e263db9e1c856a56bba6a36cfa838372")
@@ -1062,6 +1103,8 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "bitmap_external_bits_source_successor_20261216"),
             (None, "source_set_successor_current", "factory_lookup_source_successor_20261216"),
             (None, "source_set_successor_current", "catalog_owner_packages_source_successor_20261216"),
+            (None, "source_set_successor_current", "elias_fano_terminal_source_successor_20261216"),
+            ("concurrent_owner_source_successor_20261217", "resulting_composed_manifest_sha256", "0" * 64),
             ("elias_fano_terminal_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("catalog_owner_packages_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("factory_lookup_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),

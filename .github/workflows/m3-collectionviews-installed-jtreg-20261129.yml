@@ -36,7 +36,7 @@ jobs:
           owner='src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java'
           test_file='test/jdk/jdk/m3/collections/CollectionViewsRangeCompatibilityTest.java'
           randomized_file='test/jdk/jdk/m3/collections/CollectionViewsRangeRandomizedTest.java'
-          [[ "$(git hash-object "$owner")" == 'f51f4e8f1f020b37fc75533eca4be1788f43111e' ]]
+          [[ "$(git hash-object "$owner")" == 'f828623edb6e829161019b010376bcb5f722f1a6' ]]
           [[ "$(git hash-object "$test_file")" == '91ec27cbbdd8386f53f7c4596c3771cf45be710b' ]]
           [[ "$(git hash-object "$randomized_file")" == '901783a2e532e7454548a34ec4b233af50918c56' ]]
           [[ "$(git hash-object src/java.base/share/classes/java/util/List.java)" == '095823d6067cf45de03fd68911f46f0ad6624461' ]]
@@ -167,7 +167,7 @@ jobs:
           (root / "M3_RANGE_INSTALLED_JTREG_PROOF.json").write_text(
               json.dumps({
                   "status": "PASS_ACTUAL_INSTALLED_JDK_JTREG",
-                  "product_git_blob": "f51f4e8f1f020b37fc75533eca4be1788f43111e",
+                  "product_git_blob": "f828623edb6e829161019b010376bcb5f722f1a6",
                   "test_git_blob": "91ec27cbbdd8386f53f7c4596c3771cf45be710b",
                   "results": proof,
                   "assertions": 92,
@@ -242,7 +242,7 @@ jobs:
           receipt = {
               "status": "PASS_ACTUAL_INSTALLED_M3JDK_RANGE_RANDOMIZED_JTREG",
               "source_git_blob": "901783a2e532e7454548a34ec4b233af50918c56",
-              "product_git_blob": "f51f4e8f1f020b37fc75533eca4be1788f43111e",
+              "product_git_blob": "f828623edb6e829161019b010376bcb5f722f1a6",
               "results": results,
               "totalAssertions": 258048,
               "generalReleaseQualification": "NOT_PROVEN",
