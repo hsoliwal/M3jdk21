@@ -213,6 +213,7 @@ public final class BatchProcessor<T> implements AutoCloseable {
 
     /**
      * Stops timed flushing and drains all remaining batches when no callback failure was recorded.
+     * An interrupt of the calling thread shortens the wait for the timer only.
      *
      * @throws IllegalStateException when a prior callback failed
      */
@@ -224,17 +225,24 @@ public final class BatchProcessor<T> implements AutoCloseable {
         }
         closed = true;
         scheduler.shutdown();
+        boolean interrupted = false;
         try {
             scheduler.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while closing BatchProcessor", e);
+            // No other call delivers the pending items, so go on and restore the interrupt
+            interrupted = true;
         }
-        throwIfFailed();
-        // Flush even an empty queue: that waits for a callback that another thread runs
-        do {
-            flush();
-        } while (!queue.isEmpty());
-        throwIfFailed();
+        try {
+            throwIfFailed();
+            // Flush even an empty queue: that waits for a callback that another thread runs
+            do {
+                flush();
+            } while (!queue.isEmpty());
+            throwIfFailed();
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }
