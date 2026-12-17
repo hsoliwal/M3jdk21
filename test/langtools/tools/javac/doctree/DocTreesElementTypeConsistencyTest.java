@@ -24,7 +24,7 @@
 /*
  * @test
  * @bug 8284315
- * @summary DocTrees.getElement returns null for type-only primitive/array references
+ * @summary DocTrees.getElement returns null for references to primitive types and arrays of them
  * @modules jdk.compiler
  * @build DocTreesElementTypeConsistencyTest
  * @compile -processor DocTreesElementTypeConsistencyTest -proc:only DocTreesElementTypeConsistencyTest.java
@@ -53,7 +53,9 @@ import javax.lang.model.type.TypeMirror;
 
 /**
  * {@link int type:INT}
- * {@link java.lang.String[] type:ARRAY}
+ * {@link int[] type:ARRAY}
+ * {@link java.lang.String[] element:CLASS}
+ * {@link java.lang.String[]#length() element:METHOD}
  * {@link java.lang.String element:CLASS}
  * {@link java.base/java.util.List<String> element:INTERFACE}
  * {@link java.base/java.util.List<String>#add(Object) element:METHOD}

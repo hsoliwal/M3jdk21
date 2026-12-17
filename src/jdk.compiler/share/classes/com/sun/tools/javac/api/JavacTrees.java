@@ -42,6 +42,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
@@ -367,8 +368,7 @@ public class JavacTrees extends DocTrees {
         if (tree instanceof DCReference dcReference) {
             JCTree qexpr = dcReference.qualifierExpression;
 
-            // Forward references with explicit module names to getElement.
-            if (qexpr != null && dcReference.moduleName == null) {
+            if (qexpr != null) {
                 Env<AttrContext> env = getAttrContext(path.getTreePath());
                 if (env == null) return null;
                 Log.DeferredDiagnosticHandler deferredDiagnosticHandler =
@@ -376,11 +376,12 @@ public class JavacTrees extends DocTrees {
                 JavaFileObject prevSource = log.useSource(env.toplevel.sourcefile);
                 try {
                     Type t = attr.attribType(dcReference.qualifierExpression, env);
-                    if (t != null && !t.isErroneous()) {
+                    // Forward references to a type of another module to getElement.
+                    if (t != null && !t.isErroneous() && isInModuleOf(t, dcReference)) {
                         if (dcReference.memberName != null) {
                             Symbol sym =
                                     resolveMember(
-                                            t,
+                                            innermostComponentType(t),
                                             (Name) dcReference.memberName,
                                             dcReference,
                                             env);
@@ -398,6 +399,22 @@ public class JavacTrees extends DocTrees {
         }
         Element e = getElement(path);
         return e == null ? null : e.asType();
+    }
+
+    private boolean isInModuleOf(Type t, DCReference ref) {
+        if (ref.moduleName == null) {
+            return true;
+        }
+        Symbol sym = t.asElement();
+        ModuleElement module = sym == null ? null : elements.getModuleOf(sym);
+        return module != null
+                && module.getQualifiedName().contentEquals(ref.moduleName.toString());
+    }
+
+    private static Type innermostComponentType(Type t) {
+        while (t instanceof ArrayType arrayType)
+            t = arrayType.elemtype;
+        return t;
     }
 
     @Override @DefinedBy(Api.COMPILER_TREE)
@@ -484,8 +501,10 @@ public class JavacTrees extends DocTrees {
                         }
                     }
                 } else {
-                    tsym = switch (t.getKind()) {
-                        case DECLARED, TYPEVAR, PACKAGE, MODULE -> t.tsym;
+                    // A reference to an array type refers to the element of its component type
+                    Type e = innermostComponentType(t);
+                    tsym = switch (e.getKind()) {
+                        case DECLARED, TYPEVAR, PACKAGE, MODULE -> e.tsym;
                         default -> null;
                     };
                     memberName = (Name) ref.memberName;
