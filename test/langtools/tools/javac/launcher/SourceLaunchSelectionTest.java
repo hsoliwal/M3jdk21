@@ -10,6 +10,8 @@
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -80,6 +82,62 @@ class SourceLaunchSelectionTest {
         var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), output);
         assertEquals("entry", output);
+    }
+
+    @Test
+    void directoryOtherThanPackageRunsFileAlone(@TempDir Path root) throws Exception {
+        // JDK 21 runs the one file, whatever its directory and its neighbours are.
+        Files.writeString(root.resolve("Helper.java"), "not a Java file");
+        var file = Files.writeString(root.resolve("Entry.java"), """
+                package com.acme;
+                class Entry {
+                    public static void main(String[] args) {
+                        System.out.print(Helper.class.getName() + args[0]);
+                    }
+                }
+                class Helper {}
+                """);
+        assertEquals("com.acme.Helper!", launch(file, "!"));
+    }
+
+    @Test
+    void unnamedPackageNextToModuleRunsFileAlone(@TempDir Path root) throws Exception {
+        Files.writeString(root.resolve("module-info.java"), "module m { requires missing; }");
+        var file = Files.writeString(root.resolve("Entry.java"), """
+                class Entry {
+                    public static void main(String[] args) {
+                        System.out.print(Entry.class.getModule().isNamed() + args[0]);
+                    }
+                }
+                """);
+        assertEquals("false!", launch(file, "!"));
+    }
+
+    @Test
+    void exceptionOfFileRunAloneIsNotUnwrapped(@TempDir Path root) throws Exception {
+        var file = Files.writeString(root.resolve("Entry.java"), """
+                package com.acme;
+                class Entry {
+                    public static void main(String[] args) throws Exception {
+                        Thread.setDefaultUncaughtExceptionHandler((thread, e) ->
+                                System.out.print(e + " " + e.getStackTrace().length));
+                        throw new java.lang.reflect.InvocationTargetException(null);
+                    }
+                }
+                """);
+        assertEquals("java.lang.reflect.InvocationTargetException 1", launch(file));
+    }
+
+    private static String launch(Path file, String... args) throws Exception {
+        var command = new ArrayList<>(List.of(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                file.toString()));
+        command.addAll(List.of(args));
+        var process = new ProcessBuilder(command)
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        process.waitFor();
+        return output;
     }
 
     @Test

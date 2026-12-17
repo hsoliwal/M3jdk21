@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2023, 2025, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -67,6 +67,9 @@ public final class SourceLauncher {
      * to be compiled and run; all subsequent entries are passed as
      * arguments to the main method of the first class found in the file.
      *
+     * <p>A file that cannot be part of a multi-file program is compiled and
+     * run alone by {@link Main}, as in JDK 21.
+     *
      * <p>If any problem occurs before executing the main class, it will
      * be reported to the standard error stream, and the JVM will be
      * terminated by calling {@code System.exit} with a non-zero return code.
@@ -76,9 +79,12 @@ public final class SourceLauncher {
      */
     public static void main(String... args) throws Throwable {
         try {
-            new SourceLauncher(System.err)
-                    .checkSecurityManager()
-                    .run(VM.getRuntimeArguments(), args);
+            var launcher = new SourceLauncher(System.err).checkSecurityManager();
+            var program = launcher.findMultiFileProgram(args);
+            if (program != null) {
+                launcher.run(program, VM.getRuntimeArguments(), args);
+                return;
+            }
         } catch (Fault f) {
             System.err.println(f.getMessage());
             System.exit(1);
@@ -86,6 +92,7 @@ public final class SourceLauncher {
             // leave VM to handle the stacktrace, in the standard manner
             throw e.getCause();
         }
+        Main.main(args); // compile and run this file alone
     }
 
     /** Stream for reporting errors, such as compilation errors. */
@@ -145,9 +152,11 @@ public final class SourceLauncher {
      * @throws InvocationTargetException if the main method throws an exception
      */
     public Result run(String[] runtimeArgs, String[] args) throws Fault, InvocationTargetException {
-        Path file = getFile(args);
+        return run(ProgramDescriptor.of(ProgramFileObject.of(getFile(args))), runtimeArgs, args);
+    }
 
-        ProgramDescriptor program = ProgramDescriptor.of(ProgramFileObject.of(file));
+    private Result run(ProgramDescriptor program, String[] runtimeArgs, String[] args)
+            throws Fault, InvocationTargetException {
         RelevantJavacOptions options = RelevantJavacOptions.of(program, runtimeArgs);
         MemoryContext context = new MemoryContext(out, program, options);
         List<String> names = context.compileProgram();
@@ -156,6 +165,26 @@ public final class SourceLauncher {
         var appClass = execute(names, mainArgs, context);
 
         return new Result(appClass, context.getNamesOfCompiledClasses());
+    }
+
+    /**
+     * Returns the program that starts with the given file, or {@code null} if the
+     * file is not laid out as part of a multi-file program: its directory does not
+     * match its package, or it has no package and is next to a module declaration.
+     *
+     * @param args the arguments, starting with the file
+     * @return the program, or {@code null} if the file has to run alone
+     * @throws Fault if there is a problem reading the file
+     */
+    private ProgramDescriptor findMultiFileProgram(String[] args) throws Fault {
+        ProgramFileObject file = ProgramFileObject.of(getFile(args));
+        ProgramDescriptor program;
+        try {
+            program = ProgramDescriptor.of(file);
+        } catch (Fault mismatch) {
+            return null; // the directory does not match the package
+        }
+        return program.isModular() && program.packageName().isEmpty() ? null : program;
     }
 
     /**
@@ -299,13 +328,19 @@ public final class SourceLauncher {
             }
         } catch (IllegalAccessException e) {
             throw new Fault(Errors.CantAccessMainMethod(mainClassName));
-        } catch (InvocationTargetException e) {
+        } catch (InvocationTargetException exception) {
             // remove stack frames for source launcher
-            int invocationFrames = e.getStackTrace().length;
-            Throwable target = e.getCause();
-            StackTraceElement[] targetTrace = target.getStackTrace();
-            target.setStackTrace(Arrays.copyOfRange(targetTrace, 0, targetTrace.length - invocationFrames));
-            throw e;
+            StackTraceElement[] invocationElements = exception.getStackTrace();
+            if (invocationElements == null) throw exception;
+            Throwable cause = exception.getCause();
+            if (cause == null) throw exception;
+            StackTraceElement[] causeElements = cause.getStackTrace();
+            if (causeElements == null) throw exception;
+            int range = causeElements.length - invocationElements.length;
+            if (range >= 0) {
+                cause.setStackTrace(Arrays.copyOfRange(causeElements, 0, range));
+            }
+            throw exception;
         }
 
         return mainClass;
