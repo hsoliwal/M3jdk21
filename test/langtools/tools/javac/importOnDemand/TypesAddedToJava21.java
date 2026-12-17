@@ -161,7 +161,8 @@ public class TypesAddedToJava21 {
         Set<String> names = added.members().stream().map(Member::qualifiedName)
                 .collect(Collectors.toSet());
         for (String name : List.of("java.lang.String.stripToNull",
-                "java.util.Collections.sortedList", "java.security.spec.NamedParameterSpec.ML_KEM_512")) {
+                "java.util.Collections.sortedList",
+                "java.security.spec.NamedParameterSpec.ML_KEM_512")) {
             check(names.contains(name), name + " not found");
         }
         // Resolve knows the members by name, so no method of Java 21 can have the same name.
