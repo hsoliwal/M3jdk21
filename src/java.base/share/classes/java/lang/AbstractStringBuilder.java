@@ -307,6 +307,10 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         if (!isLatin1()) {
             return;
         }
+        M3StringBuilderLane lane = m3Lane;
+        if (lane != null) {
+            lane.reserve(count, UTF16); // the UTF-16 limit now applies to pieces + flat chunks
+        }
         byte[] buf = StringUTF16.newBytesFor(value.length);
         StringLatin1.inflate(value, 0, buf, 0, count);
         this.value = buf;
