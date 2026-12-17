@@ -1,4 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A regular expression finds the same in a String as in any other CharSequence
+ * @modules java.base/jdk.m3.precompute java.base/java.util.regex:+open
+ * @compile --patch-module java.base=${test.src} PatternQueryDifferential.java
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          jdk.m3.precompute.PatternQueryDifferential
+ */
+
 package jdk.m3.precompute;
 
 import java.lang.reflect.Field;
