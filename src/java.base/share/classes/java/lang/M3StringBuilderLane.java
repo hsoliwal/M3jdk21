@@ -84,9 +84,7 @@ final class M3StringBuilderLane {
     /** Appends {@code s[start, start + length)} as a piece before flat offset {@code flatCount}. */
     void push(String s, int start, int length, int flatCount, byte flatCoder) {
         long end = (long) flatCount + units + length;
-        if (end > Integer.MAX_VALUE) {
-            throw new OutOfMemoryError("Required length exceeds implementation limit");
-        }
+        checkLength(end, s.coder() == UTF16 ? UTF16 : logicalCoder(flatCoder));
         reserveLogical((int) end, flatCoder);
         if (pieces == text.length) {
             grow();
@@ -489,9 +487,8 @@ final class M3StringBuilderLane {
     void replace(AbstractStringBuilder builder, int start, int end, String inserted) {
         int length = builder.count + units;
         long newLength = (long) length - (end - start) + inserted.length();
-        if (newLength > Integer.MAX_VALUE) {
-            throw new OutOfMemoryError("Required length exceeds implementation limit");
-        }
+        checkLength(newLength,
+                inserted.coder() == UTF16 ? UTF16 : logicalCoder(builder.coder));
         M3StringBuilderLane replacement = new M3StringBuilderLane(virtualCapacity);
         replacement.state = state | (builder.coder == UTF16 ? UTF16_PIECE : 0);
         // Stock replace/insert grows using the old coder, before the inserted String inflates it.
@@ -568,17 +565,16 @@ final class M3StringBuilderLane {
     /** Stock capacity growth for a flat-buffer minimum, applied to the logical length. */
     void reserve(int flatMinimum, byte flatCoder) {
         long logical = (long) flatMinimum + units;
-        if (logical > Integer.MAX_VALUE) {
-            throw new OutOfMemoryError("Required length exceeds implementation limit");
-        }
+        checkLength(logical, LATIN1);
         reserveLogical((int) logical, flatCoder);
     }
 
     /** Public {@code ensureCapacity}: the argument is already a logical length. */
     void reserveLogical(int minimumCapacity, byte flatCoder) {
+        byte coder = logicalCoder(flatCoder);
+        checkLength(minimumCapacity, coder);
         int oldCapacity = virtualCapacity;
         if (minimumCapacity - oldCapacity > 0) {
-            byte coder = logicalCoder(flatCoder);
             int oldLength = oldCapacity << coder;
             int growth = (minimumCapacity << coder) - oldLength;
             int length = ArraysSupport.newLength(oldLength, growth, oldLength + (2 << coder));
@@ -586,6 +582,17 @@ final class M3StringBuilderLane {
                 throw new OutOfMemoryError("Required length exceeds implementation limit");
             }
             virtualCapacity = length >> coder;
+        }
+    }
+
+    /**
+     * JDK-8387541 for the logical length. A UTF-16 builder holds at most
+     * {@code Integer.MAX_VALUE >> 1} chars. Without this check the byte arithmetic of
+     * {@link #reserveLogical} overflows and leaves the capacity below the logical length.
+     */
+    private static void checkLength(long length, byte coder) {
+        if (length > Integer.MAX_VALUE >> coder) {
+            throw new OutOfMemoryError("Required length exceeds implementation limit");
         }
     }
 

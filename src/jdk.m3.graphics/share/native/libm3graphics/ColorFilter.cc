@@ -75,6 +75,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ColorFilter__1nMakeHig
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ColorFilter__1nMakeTable
   (JNIEnv* env, jclass jclass, jbyteArray tableArray) {
+    if (!checkArrayLength(env, tableArray, 256)) return 0;
     jbyte* table = env->GetByteArrayElements(tableArray, 0);
     sk_sp<SkColorFilter> ptr = SkColorFilters::Table(reinterpret_cast<uint8_t*>(table));
     env->ReleaseByteArrayElements(tableArray, table, 0);
@@ -83,6 +84,8 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ColorFilter__1nMakeTab
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ColorFilter__1nMakeTableARGB
   (JNIEnv* env, jclass jclass, jbyteArray arrayA, jbyteArray arrayR, jbyteArray arrayG, jbyteArray arrayB) {
+    for (jbyteArray table : {arrayA, arrayR, arrayG, arrayB})
+        if (table && !checkArrayLength(env, table, 256)) return 0;
     jbyte* a = arrayA ? env->GetByteArrayElements(arrayA, 0) : nullptr;
     jbyte* r = arrayR ? env->GetByteArrayElements(arrayR, 0) : nullptr;
     jbyte* g = arrayG ? env->GetByteArrayElements(arrayG, 0) : nullptr;

@@ -95,8 +95,12 @@ extern "C" JNIEXPORT jintArray JNICALL Java_jdk_m3_graphics_M3BreakIterator__1nG
     UBreakIterator* instance = reinterpret_cast<UBreakIterator*>(static_cast<uintptr_t>(ptr));
     UErrorCode status = U_ZERO_ERROR;
     int32_t len = ubrk_getRuleStatusVec(instance, nullptr, 0, &status);
-    if (U_FAILURE(status))
+    if (status == U_BUFFER_OVERFLOW_ERROR)
+      status = U_ZERO_ERROR; // expected: this call only asks for the length
+    if (U_FAILURE(status)) {
       env->ThrowNew(java::lang::RuntimeException::cls, u_errorName(status));
+      return nullptr;
+    }
     std::vector<int32_t> vec(len);
     ubrk_getRuleStatusVec(instance, vec.data(), len, &status);
     if (U_FAILURE(status))

@@ -9,7 +9,7 @@
       ],
       "superseded_by": {
         "path": "src/java.base/share/classes/java/lang/M3String.java",
-        "git_blob": "d0420ab1eac42f22351c411aa9b6f1c69bffdb52"
+        "git_blob": "410f1b2d147b6d1986c9e9b53fc2a826945dbabd"
       },
       "supersession_history": [
         {
@@ -125,6 +125,12 @@
           "git_blob": "d0420ab1eac42f22351c411aa9b6f1c69bffdb52",
           "source_commit": "5503666a743ba36d74e8513ddce1a16f7886a88f",
           "review_scope": "CURRENT_MERGED_RESULT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "410f1b2d147b6d1986c9e9b53fc2a826945dbabd",
+          "source_commit": "26187110b17f343702e06445956356d3318ca3ed",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
         }
       ]
     },

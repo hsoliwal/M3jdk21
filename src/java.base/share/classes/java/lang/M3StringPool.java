@@ -646,8 +646,10 @@ final class M3StringPool {
     /**
      * Parenthesization-independent tuple interning.
      *
-     * <p>The O(1) route key is candidate-only. Exact normalized terminal M3 atom owner/range
-     * coordinates decide canonical reuse, so route collisions affect lookup cost only.</p>
+     * <p>The route key is candidate-only. Exact normalized terminal M3 atom owner/range
+     * coordinates decide canonical reuse, so route collisions affect lookup cost only. The key
+     * covers these coordinates as well as the text: equal texts cut from different offsets are
+     * distinct tuples, and a key of the text alone would put them all in one bucket.</p>
      */
     private static M3String internTuple(M3String left, M3String right) {
         expungeTuples();
@@ -680,7 +682,8 @@ final class M3StringPool {
                         }
                     }
                     long id = nextId(NEXT_TUPLE_ID, "M3 tuple ID");
-                    M3StringTuple created = new M3StringTuple(left, right, id, routeKey);
+                    M3StringTuple created = new M3StringTuple(left, right, id,
+                            tupleTextHash64(left, right, javaHash, totalLength, coder));
                     // Retention cap: past it the tuple composes and lives with its String, uncanonical.
                     if (RETAINED_TUPLES.incrementAndGet() <= MAX_RETAINED_TUPLES) {
                         boolean retained = false;
@@ -858,7 +861,16 @@ final class M3StringPool {
         return mixed ^ (mixed >>> 31);
     }
 
+    /** Equal normalized leaf coordinates give equal keys, however the parts are grouped. */
     private static long tupleRouteKey(
+            M3String left, M3String right, int javaHash, int totalLength, byte coder) {
+        long geometry = Long.rotateLeft(Integer.toUnsignedLong(totalLength), 32) ^ coder;
+        long route = mix64(Integer.toUnsignedLong(javaHash) ^ geometry);
+        return mix64(route ^ M3StringTuple.leafHash(left, right));
+    }
+
+    /** Structural hash of a composition: a function of its text and coder only. */
+    private static long tupleTextHash64(
             M3String left, M3String right, int javaHash, int totalLength, byte coder) {
         long route = mix64(Integer.toUnsignedLong(javaHash));
         route = mix64(route ^ Long.rotateLeft(Integer.toUnsignedLong(totalLength), 17));

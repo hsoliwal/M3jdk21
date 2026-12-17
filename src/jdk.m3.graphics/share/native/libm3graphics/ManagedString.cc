@@ -15,8 +15,8 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ManagedString__1nGetFi
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3ManagedString__1nMake
   (JNIEnv* env, jclass jclass, jstring textStr) {
-    SkString* text = new SkString(*skString(env, textStr));
-    return reinterpret_cast<jlong>(text);
+    std::optional<SkString> text = requireSkString(env, textStr);
+    return text ? reinterpret_cast<jlong>(new SkString(*text)) : 0;
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_jdk_m3_graphics_M3ManagedString__1nToString
@@ -29,13 +29,15 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3ManagedString__1nInsert
   (JNIEnv* env, jclass jclass, jlong ptr, jint offset, jstring s) {
     SkString* instance = reinterpret_cast<SkString*>(static_cast<uintptr_t>(ptr));
     skija::UtfIndicesConverter conv(*instance);
-    instance->insert(conv.from16To8(offset), *skString(env, s));
+    std::optional<SkString> text = requireSkString(env, s);
+    if (text) instance->insert(conv.from16To8(offset), *text);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3ManagedString__1nAppend
   (JNIEnv* env, jclass jclass, jlong ptr, jstring s) {
     SkString* instance = reinterpret_cast<SkString*>(static_cast<uintptr_t>(ptr));
-    instance->append(*skString(env, s));
+    std::optional<SkString> text = requireSkString(env, s);
+    if (text) instance->append(*text);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3ManagedString__1nRemoveSuffix

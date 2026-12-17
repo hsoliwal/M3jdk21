@@ -470,6 +470,8 @@ std::unique_ptr<SkMatrix> skMatrix(JNIEnv* env, jfloatArray arr);
 std::unique_ptr<SkM44> skM44(JNIEnv* env, jfloatArray arr);
 
 std::optional<SkString> skString(JNIEnv* env, jstring str);
+/** skString() for a required string: when the result is empty, a Java exception is pending. */
+std::optional<SkString> requireSkString(JNIEnv* env, jstring str);
 jstring javaString(JNIEnv* env, const SkString& str);
 jstring javaString(JNIEnv* env, const char* chars, size_t len);
 jstring javaString(JNIEnv* env, const char* chars);
@@ -526,7 +528,10 @@ jfloatArray javaFloatArray(JNIEnv* env, std::initializer_list<T> floats) {
     return javaFloatArray(env, SkSpan(floats.begin(), floats.size()));
 }
 
+/** When an element is null or malformed, a Java exception is pending and the result is empty. */
 std::vector<SkString> skStringVector(JNIEnv* env, jobjectArray arr);
+/** False, with an IllegalArgumentException pending, when the array has fewer elements. */
+bool checkArrayLength(JNIEnv* env, jarray array, size_t required);
 jobjectArray javaStringArray(JNIEnv* env, const std::vector<SkString>& strings);
 
 void deleteJBytes(void* addr, void*);

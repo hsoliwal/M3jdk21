@@ -85,6 +85,13 @@ public class ReferenceTest {
      */
     public void invalid_array_types() { }
 
+    /**
+     * {@link int}
+     * {@link int[]}
+     * @see int[]
+     */
+    public void primitive_types() { }
+
     /** . */
     private ReferenceTest() { }
 }

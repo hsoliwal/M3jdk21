@@ -353,8 +353,8 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_M3Font__1nGetPath
             jobject pathObj = ctx->env->NewObject(skija::Path::cls, skija::Path::ctor, reinterpret_cast<jlong>(path));
             ctx->env->SetObjectArrayElement(ctx->paths, ctx->idx, pathObj);
             ctx->env->DeleteLocalRef(pathObj);
-            ++ctx->idx;
         }
+        ++ctx->idx; // a glyph without an outline keeps its slot
     }, &ctx);
 
     env->ReleaseShortArrayElements(glyphsArr, glyphs, 0);

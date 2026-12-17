@@ -41,8 +41,8 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphBuil
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphBuilder__1nAddText
   (JNIEnv* env, jclass jclass, jlong ptr, jstring textString) {
     ParagraphBuilder* instance = reinterpret_cast<ParagraphBuilder*>(static_cast<uintptr_t>(ptr));
-    SkString text = *skString(env, textString);
-    instance->addText(text.c_str(), text.size());
+    std::optional<SkString> text = requireSkString(env, textString);
+    if (text) instance->addText(text->c_str(), text->size());
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3ParagraphBuilder__1nAddPlaceholder

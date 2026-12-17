@@ -28,6 +28,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_jdk_m3_graphics_M3Data__1nBytes
   (JNIEnv* env, jclass jclass, jlong ptr, jlong offset, jlong length) {
     SkData* instance = reinterpret_cast<SkData*>(static_cast<uintptr_t>(ptr));
     jbyteArray bytesArray = env->NewByteArray((jsize) length);
+    if (!bytesArray) return nullptr;
     const jbyte* bytes = reinterpret_cast<const jbyte*>(instance->bytes() + offset);
     env->SetByteArrayRegion(bytesArray, 0, (jsize) length, bytes);
     return bytesArray;
@@ -51,8 +52,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Data__1nMakeFromBytes
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Data__1nMakeFromFileName
   (JNIEnv* env, jclass jclass, jstring pathStr) {
-    SkString path = *skString(env, pathStr);
-    SkData* instance = SkData::MakeFromFileName(path.c_str()).release();
+    std::optional<SkString> path = requireSkString(env, pathStr);
+    if (!path) return 0;
+    SkData* instance = SkData::MakeFromFileName(path->c_str()).release();
     return reinterpret_cast<jlong>(instance);
 }
 

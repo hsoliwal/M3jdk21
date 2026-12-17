@@ -173,7 +173,8 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_paragraph_M3TextS
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nAddFontFeature
   (JNIEnv* env, jclass jclass, jlong ptr, jstring nameStr, jint value) {
     TextStyle* instance = reinterpret_cast<TextStyle*>(static_cast<uintptr_t>(ptr));
-    instance->addFontFeature(*skString(env, nameStr), value);
+    std::optional<SkString> name = requireSkString(env, nameStr);
+    if (name) instance->addFontFeature(*name, value);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nClearFontFeatures
@@ -203,7 +204,8 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_paragraph_M3TextS
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nSetFontFamilies
   (JNIEnv* env, jclass jclass, jlong ptr, jobjectArray familiesArray) {
     TextStyle* instance = reinterpret_cast<TextStyle*>(static_cast<uintptr_t>(ptr));
-    instance->setFontFamilies(skStringVector(env, familiesArray));
+    std::vector<SkString> families = skStringVector(env, familiesArray);
+    if (!env->ExceptionCheck()) instance->setFontFamilies(families);
 }
 
 extern "C" JNIEXPORT jobject JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nGetHeight
@@ -265,7 +267,8 @@ extern "C" JNIEXPORT jstring JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle_
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nSetLocale
   (JNIEnv* env, jclass jclass, jlong ptr, jstring locale) {
     TextStyle* instance = reinterpret_cast<TextStyle*>(static_cast<uintptr_t>(ptr));
-    instance->setLocale(*skString(env, locale));
+    std::optional<SkString> text = requireSkString(env, locale);
+    if (text) instance->setLocale(*text);
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_jdk_m3_graphics_paragraph_M3TextStyle__1nGetBaselineMode

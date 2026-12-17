@@ -1124,6 +1124,22 @@ std::optional<SkString> skString(JNIEnv* env, jstring s) {
     }
 }
 
+std::optional<SkString> requireSkString(JNIEnv* env, jstring s) {
+    if (s == nullptr)
+        env->ThrowNew(env->FindClass("java/lang/NullPointerException"), "String is null");
+    return skString(env, s);
+}
+
+bool checkArrayLength(JNIEnv* env, jarray array, size_t required) {
+    size_t length = array == nullptr ? 0 : env->GetArrayLength(array);
+    if (array != nullptr && length >= required)
+        return true;
+    std::string message = "Expected at least " + std::to_string(required)
+        + " array elements, got " + std::to_string(length);
+    env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), message.c_str());
+    return false;
+}
+
 jstring javaString(JNIEnv* env, const SkString& str) {
     return javaString(env, str.c_str(), str.size());
 }
@@ -1173,7 +1189,10 @@ std::vector<SkString> skStringVector(JNIEnv* env, jobjectArray arr) {
         std::vector<SkString> res(len);
         for (jint i = 0; i < len; ++i) {
             jstring str = static_cast<jstring>(env->GetObjectArrayElement(arr, i));
-            res[i] = *skString(env, str);
+            std::optional<SkString> value = requireSkString(env, str);
+            if (!value)
+                return {};
+            res[i] = *value;
             env->DeleteLocalRef(str);
         }
         return res;

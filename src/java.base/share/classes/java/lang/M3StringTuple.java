@@ -18,6 +18,16 @@ final class M3StringTuple extends M3StringOwner {
     final int height;
     final long canonicalId;
 
+    /** Odd base of the leaf hash; 5 modulo 8, so its powers have the longest period. */
+    private static final long LEAF_HASH_BASE = 0xd1342543de82ef95L;
+    /** {@code LEAF_HASH_BASE} to the power {@code 1 << index}. */
+    private static final long[] LEAF_HASH_POWERS = leafHashPowers();
+
+    /** Leaf hash of the units before the left child's start in the owner of that child. */
+    private final long leftOrigin;
+    /** Leaf hash of the left child less that of the units before the right child's start. */
+    private final long rightSeam;
+
     M3StringTuple(M3String left, M3String right, long canonicalId, long structuralHash64) {
         super(
                 TUPLE,
@@ -29,6 +39,66 @@ final class M3StringTuple extends M3StringOwner {
         this.right = Objects.requireNonNull(right, "right");
         this.height = 1 + Math.max(childHeight(left), childHeight(right));
         this.canonicalId = canonicalId;
+        this.leftOrigin = leafHashBefore(left.owner(), left.start());
+        this.rightSeam = leafHash(left) - leafHashBefore(right.owner(), right.start());
+    }
+
+    /**
+     * Hash of the normalized leaf coordinates (scalar owner and offset of every unit) of
+     * {@code left} followed by {@code right}. Equal leaf sequences have equal hashes however
+     * their parts are grouped and wherever a range of one owner is cut. The text is not read.
+     */
+    static long leafHash(M3String left, M3String right) {
+        return leafHash(left) * leafHashPower(right.length()) + leafHash(right);
+    }
+
+    private static long leafHash(M3String value) {
+        long before = leafHashBefore(value.owner(), value.start());
+        return leafHashBefore(value.owner(), value.end()) - before * leafHashPower(value.length());
+    }
+
+    /**
+     * Hash of the units of {@code owner} before {@code end}. A scalar owner answers with the
+     * hash of one edge instead, because this is only used as a difference: the edges between
+     * two adjacent ranges cancel. A tuple follows one path down to a scalar owner.
+     */
+    private static long leafHashBefore(M3StringOwner owner, int end) {
+        long hash = 0L;
+        while (owner instanceof M3StringTuple tuple) {
+            if (end == 0) return hash;
+            int split = tuple.left.length();
+            boolean inLeft = end <= split;
+            if (!inLeft) end -= split;
+            hash += (inLeft ? -tuple.leftOrigin : tuple.rightSeam) * leafHashPower(end);
+            M3String child = inLeft ? tuple.left : tuple.right;
+            end += child.start();
+            owner = child.owner();
+        }
+        return hash + leafEdgeHash(owner, end);
+    }
+
+    /** An atom is known by its id, an immediate owner by its text (its structural hash). */
+    private static long leafEdgeHash(M3StringOwner owner, int offset) {
+        long identity = owner instanceof M3StringAtom atom
+                ? atom.canonicalId : owner.structuralHash64;
+        return M3StringPool.mix64(identity * LEAF_HASH_BASE + offset);
+    }
+
+    private static long leafHashPower(int exponent) {
+        long power = 1L;
+        for (int rest = exponent; rest != 0; rest &= rest - 1) {
+            power *= LEAF_HASH_POWERS[Integer.numberOfTrailingZeros(rest)];
+        }
+        return power;
+    }
+
+    private static long[] leafHashPowers() {
+        long[] powers = new long[Integer.SIZE - 1];
+        powers[0] = LEAF_HASH_BASE;
+        for (int index = 1; index < powers.length; index++) {
+            powers[index] = powers[index - 1] * powers[index - 1];
+        }
+        return powers;
     }
 
     /** Smallest height at which the stored segment list replaces the descent from the root. */

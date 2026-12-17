@@ -15,6 +15,17 @@ static void invalid(JNIEnv *env, const char *message) {
   }
 }
 
+/* Get<Type>ArrayElements may return NULL without a pending exception. Never let the
+ * untouched output array look like a completed lookup. */
+static void failed_borrow(JNIEnv *env) {
+  if ((*env)->ExceptionCheck(env)) return;
+  jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+  if (error != NULL) {
+    (void) (*env)->ThrowNew(env, error, "INVALID_TUPLE_NATIVE_ARRAY_BORROW");
+    (*env)->DeleteLocalRef(env, error);
+  }
+}
+
 static uint64_t tuple_mix(uint64_t z) {
   z = (z ^ (z >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
   z = (z ^ (z >> 27)) * UINT64_C(0x94d049bb133111eb);
@@ -80,6 +91,7 @@ Java_jdk_m3_precompute_NativePrecomputeOps_lookupTuplesNative(
   jint *slots = NULL;
   jint *output = NULL;
   int bad_slot = 0;
+  int missing_borrow = 1;
   queries = (*env)->GetLongArrayElements(env, queries_array, NULL);
   if (queries == NULL) goto cleanup;
   keys = (*env)->GetLongArrayElements(env, keys_array, NULL);
@@ -90,6 +102,7 @@ Java_jdk_m3_precompute_NativePrecomputeOps_lookupTuplesNative(
   if (slots == NULL) goto cleanup;
   output = (*env)->GetIntArrayElements(env, output_array, NULL);
   if (output == NULL) goto cleanup;
+  missing_borrow = 0;
 
   uint32_t mask = (uint32_t) slot_count - 1U;
   for (jsize query_row = 0; query_row < output_count; query_row++) {
@@ -119,4 +132,5 @@ cleanup:
   if (keys != NULL) (*env)->ReleaseLongArrayElements(env, keys_array, keys, JNI_ABORT);
   if (queries != NULL) (*env)->ReleaseLongArrayElements(env, queries_array, queries, JNI_ABORT);
   if (bad_slot != 0) invalid(env, "INVALID_TUPLE_NATIVE_SLOT");
+  if (missing_borrow != 0) failed_borrow(env);
 }

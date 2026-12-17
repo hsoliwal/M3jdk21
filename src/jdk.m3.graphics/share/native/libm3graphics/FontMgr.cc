@@ -50,6 +50,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMatchFamily
     std::optional<SkString> familyName = skString(env, familyNameStr);
     
     std::vector<SkString> bcp47Strings = skStringVector(env, bcp47Array);
+    if (env->ExceptionCheck()) return 0;
     std::vector<const char*> bcp47(bcp47Strings.size());
     for (int i = 0; i < bcp47.size(); ++i)
         bcp47[i] = bcp47Strings[i].c_str();
@@ -62,8 +63,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMatchFamily
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMakeFromFile
   (JNIEnv* env, jclass jclass, jlong ptr, jstring pathStr, jint index) {
     SkFontMgr* instance = reinterpret_cast<SkFontMgr*>(static_cast<uintptr_t>(ptr));
-    SkString path = *skString(env, pathStr);
-    SkTypeface* typeface = instance->makeFromFile(path.c_str(), index).release();
+    std::optional<SkString> path = requireSkString(env, pathStr);
+    if (!path) return 0;
+    SkTypeface* typeface = instance->makeFromFile(path->c_str(), index).release();
     return reinterpret_cast<jlong>(typeface);
 }
 

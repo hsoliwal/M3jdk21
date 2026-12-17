@@ -40,7 +40,8 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_paragraph_M3Strut
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_paragraph_M3StrutStyle__1nSetFontFamilies
   (JNIEnv* env, jclass jclass, jlong ptr, jobjectArray familiesArr) {
     StrutStyle* instance = reinterpret_cast<StrutStyle*>(static_cast<uintptr_t>(ptr));
-    instance->setFontFamilies(skStringVector(env, familiesArr));
+    std::vector<SkString> families = skStringVector(env, familiesArr);
+    if (!env->ExceptionCheck()) instance->setFontFamilies(families);
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_jdk_m3_graphics_paragraph_M3StrutStyle__1nGetFontStyle

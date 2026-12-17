@@ -68,6 +68,7 @@ Java_jdk_m3_precompute_NativePrecomputeOps_nearestNcmCodesNative(
   jdouble *codebook = NULL;
   jint *output = NULL;
   jintArray result = NULL;
+  int missing_borrow = 1;
   if (rows > 0) {
     vectors = (*env)->GetDoubleArrayElements(env, vectors_array, NULL);
     if (vectors == NULL) goto cleanup;
@@ -82,6 +83,7 @@ Java_jdk_m3_precompute_NativePrecomputeOps_nearestNcmCodesNative(
     output = (*env)->GetIntArrayElements(env, result, NULL);
     if (output == NULL) goto cleanup;
   }
+  missing_borrow = 0;
 
   status = m3_ncm_codebook_nearest(vectors, (size_t) vector_length, vector_offset, rows,
       codebook, (size_t) codebook_length, codebook_offset, code_count, dimensions,
@@ -92,6 +94,11 @@ cleanup:
       status == M3_NCM_OK ? 0 : JNI_ABORT);
   if (codebook != NULL) (*env)->ReleaseDoubleArrayElements(env, codebook_array, codebook, JNI_ABORT);
   if (vectors != NULL) (*env)->ReleaseDoubleArrayElements(env, vectors_array, vectors, JNI_ABORT);
+  /* Get<Type>ArrayElements may return NULL without a pending exception. Never publish
+   * the zeroed result array as computed codes. */
+  if (missing_borrow != 0) {
+    throw_named(env, "java/lang/OutOfMemoryError", "codebook batch native array");
+  }
   if (status != M3_NCM_OK) throw_status(env, status);
   if ((*env)->ExceptionCheck(env)) return NULL;
   return result;

@@ -1026,8 +1026,9 @@ final class M3String implements CharSequence {
         @Override
         public void forEachRemaining(IntConsumer action) {
             Objects.requireNonNull(action, "action");
-            for (int at = index; at < fence; at++) action.accept(units.at(at));
+            int at = index;
             index = fence;
+            for (; at < fence; at++) action.accept(units.at(at));
         }
 
         @Override

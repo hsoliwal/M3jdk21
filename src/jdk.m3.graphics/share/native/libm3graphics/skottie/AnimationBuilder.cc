@@ -47,16 +47,18 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_skottie_M3AnimationBuilde
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_skottie_M3AnimationBuilder__1nBuildFromString
   (JNIEnv* env, jclass jclass, jlong ptr, jstring dataStr) {
     Animation::Builder* instance = reinterpret_cast<Animation::Builder*>(static_cast<uintptr_t>(ptr));
-    SkString data = *skString(env, dataStr);
-    sk_sp<Animation> animation = instance->make(data.c_str(), data.size());
+    std::optional<SkString> data = requireSkString(env, dataStr);
+    if (!data) return 0;
+    sk_sp<Animation> animation = instance->make(data->c_str(), data->size());
     return reinterpret_cast<jlong>(animation.release());
 }
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_skottie_M3AnimationBuilder__1nBuildFromFile
   (JNIEnv* env, jclass jclass, jlong ptr, jstring pathStr) {
     Animation::Builder* instance = reinterpret_cast<Animation::Builder*>(static_cast<uintptr_t>(ptr));
-    SkString path = *skString(env, pathStr);
-    sk_sp<Animation> animation = instance->makeFromFile(path.c_str());
+    std::optional<SkString> path = requireSkString(env, pathStr);
+    if (!path) return 0;
+    sk_sp<Animation> animation = instance->makeFromFile(path->c_str());
     return reinterpret_cast<jlong>(animation.release());
 }
 

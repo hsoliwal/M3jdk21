@@ -6,14 +6,15 @@
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeForColorFilter
   (JNIEnv* env, jclass jclass, jstring sksl, jboolean forceUnoptimized, jstring name) {
-    SkString skslProper = *skString(env, sksl);
+    std::optional<SkString> skslProper = requireSkString(env, sksl);
+    if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {
         options.fName = nameStr->c_str();
     }
-    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForColorFilter(skslProper, options);
+    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForColorFilter(*skslProper, options);
     if (result.errorText.isEmpty()) {
         return ptrToJlong(result.effect.release());
     } else {
@@ -24,14 +25,15 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeF
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeForShader
   (JNIEnv* env, jclass jclass, jstring sksl, jboolean forceUnoptimized, jstring name) {
-    SkString skslProper = *skString(env, sksl);
+    std::optional<SkString> skslProper = requireSkString(env, sksl);
+    if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {
         options.fName = nameStr->c_str();
     }
-    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForShader(skslProper, options);
+    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForShader(*skslProper, options);
     if (result.errorText.isEmpty()) {
         sk_sp<SkRuntimeEffect> effect = result.effect;
         return ptrToJlong(effect.release());
@@ -43,14 +45,15 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeF
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nMakeForBlender
   (JNIEnv* env, jclass jclass, jstring sksl, jboolean forceUnoptimized, jstring name) {
-    SkString skslProper = *skString(env, sksl);
+    std::optional<SkString> skslProper = requireSkString(env, sksl);
+    if (!skslProper) return 0;
     std::optional<SkString> nameStr = skString(env, name);
     SkRuntimeEffect::Options options;
     options.forceUnoptimized = forceUnoptimized;
     if (nameStr) {
         options.fName = nameStr->c_str();
     }
-    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForBlender(skslProper, options);
+    SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForBlender(*skslProper, options);
     if (result.errorText.isEmpty()) {
         sk_sp<SkRuntimeEffect> effect = result.effect;
         return ptrToJlong(effect.release());
@@ -174,8 +177,9 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__
 extern "C" JNIEXPORT jobject JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nGetUniform
   (JNIEnv* env, jclass jclass, jlong ptr, jstring jname) {
     SkRuntimeEffect* runtimeEffect = jlongToPtr<SkRuntimeEffect*>(ptr);
-    SkString name = *skString(env, jname);
-    const SkRuntimeEffect::Uniform* u = runtimeEffect->findUniform(name.c_str());
+    std::optional<SkString> name = requireSkString(env, jname);
+    if (!name) return nullptr;
+    const SkRuntimeEffect::Uniform* u = runtimeEffect->findUniform(name->c_str());
 
     if (u == nullptr) {
         return nullptr;
@@ -221,8 +225,9 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__
 extern "C" JNIEXPORT jobject JNICALL Java_jdk_m3_graphics_M3RuntimeEffect__1nGetChild
   (JNIEnv* env, jclass jclass, jlong ptr, jstring jname) {
     SkRuntimeEffect* runtimeEffect = jlongToPtr<SkRuntimeEffect*>(ptr);
-    SkString name = *skString(env, jname);
-    const SkRuntimeEffect::Child* c = runtimeEffect->findChild(name.c_str());
+    std::optional<SkString> name = requireSkString(env, jname);
+    if (!name) return nullptr;
+    const SkRuntimeEffect::Child* c = runtimeEffect->findChild(name->c_str());
 
     if (c == nullptr) {
         return nullptr;

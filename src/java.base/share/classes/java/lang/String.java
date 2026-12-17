@@ -7650,8 +7650,8 @@ public final class String
             if (start >= source.length()) return false;
             int matched = source.indexOf(delimiter, start);
             int end = matched < 0 ? source.length() : matched + delimiter.length();
-            action.accept(source.substring(start, end));
             index = end;
+            action.accept(source.substring(start, end));
             return true;
         }
     }
@@ -13307,8 +13307,8 @@ public final class String
             } else {
                 next = end + 1;
             }
-            action.accept(source.substring(start, includeTerminators ? next : end));
             index = next;
+            action.accept(source.substring(start, includeTerminators ? next : end));
             return true;
         }
     }

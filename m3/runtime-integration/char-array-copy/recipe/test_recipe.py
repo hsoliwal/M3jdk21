@@ -101,7 +101,7 @@ class CharArrayCopyRecipeTest(unittest.TestCase):
     def test_git_blob_uses_the_repository_nul_framing(self):
         source = RECIPE.ROOT / "src/java.base/share/classes/java/lang/M3String.java"
         self.assertEqual(
-            "d0420ab1eac42f22351c411aa9b6f1c69bffdb52",
+            "410f1b2d147b6d1986c9e9b53fc2a826945dbabd",
             RECIPE.git_blob(source.read_bytes()),
         )
         seal = MANIFEST["files"][RECIPE.ENGINE]
@@ -145,6 +145,8 @@ class CharArrayCopyRecipeTest(unittest.TestCase):
              "fa78f49ecc4effbea4a5ac7d9a209ceac5ffdb50"),
             ("5503666a743ba36d74e8513ddce1a16f7886a88f",
              "d0420ab1eac42f22351c411aa9b6f1c69bffdb52"),
+            ("26187110b17f343702e06445956356d3318ca3ed",
+             "410f1b2d147b6d1986c9e9b53fc2a826945dbabd"),
         ]
         self.assertEqual(
             expected,

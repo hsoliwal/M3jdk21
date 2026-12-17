@@ -129,7 +129,7 @@ extern "C" JNIEXPORT jboolean JNICALL Java_jdk_m3_graphics_M3Region__1nQuickReje
 extern "C" JNIEXPORT jboolean JNICALL Java_jdk_m3_graphics_M3Region__1nQuickRejectRegion(JNIEnv* env, jclass jclass, jlong ptr, jlong regionPtr) {
     SkRegion* instance = reinterpret_cast<SkRegion*>(static_cast<uintptr_t>(ptr));
     SkRegion* region = reinterpret_cast<SkRegion*>(static_cast<uintptr_t>(regionPtr));
-    return instance->contains(*region);
+    return instance->quickReject(*region);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Region__1nTranslate(JNIEnv* env, jclass jclass, jlong ptr, jint dx, jint dy) {

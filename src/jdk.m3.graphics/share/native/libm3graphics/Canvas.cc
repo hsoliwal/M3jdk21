@@ -64,9 +64,10 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawPoints
     SkPaint* paint = reinterpret_cast<SkPaint*>(static_cast<uintptr_t>(paintPtr));
     SkCanvas::PointMode skMode = static_cast<SkCanvas::PointMode>(mode);
     jsize len = env->GetArrayLength(coords);
-    jfloat* arr = static_cast<jfloat*>(env->GetPrimitiveArrayCritical(coords, 0));
+    jfloat* arr = env->GetFloatArrayElements(coords, nullptr);
+    if (!arr) return;
     canvas->drawPoints(skMode, SkSpan(reinterpret_cast<SkPoint*>(arr), len / 2), *paint);
-    env->ReleasePrimitiveArrayCritical(coords, arr, 0);
+    env->ReleaseFloatArrayElements(coords, arr, JNI_ABORT);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawLine
@@ -168,11 +169,12 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawRegion
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawString
   (JNIEnv* env, jclass jclass, jlong canvasPtr, jstring stringObj, jfloat x, jfloat y, jlong skFontPtr, jlong paintPtr) {
     SkCanvas* canvas    = reinterpret_cast<SkCanvas*>   (static_cast<uintptr_t>(canvasPtr));
-    SkString string     = *skString(env, stringObj);
+    std::optional<SkString> string = requireSkString(env, stringObj);
+    if (!string) return;
     SkFont* font        = reinterpret_cast<SkFont*>     (static_cast<uintptr_t>(skFontPtr));
     SkPaint* paint      = reinterpret_cast<SkPaint*>    (static_cast<uintptr_t>(paintPtr));
 
-    canvas->drawString(string, x, y, *font, *paint);
+    canvas->drawString(*string, x, y, *font, *paint);
 }
 
 
@@ -197,6 +199,9 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawPicture
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawVertices
   (JNIEnv* env, jclass jclass, jlong ptr, jint verticesMode, jfloatArray positionsArr, jintArray colorsArr, jfloatArray texCoordsArr, jshortArray indexArr, jint blendMode, jlong paintPtr) {
     SkCanvas* canvas = reinterpret_cast<SkCanvas*>   (static_cast<uintptr_t>(ptr));
+    size_t vertexCount = env->GetArrayLength(positionsArr) / 2;
+    if (colorsArr != nullptr && !checkArrayLength(env, colorsArr, vertexCount)) return;
+    if (texCoordsArr != nullptr && !checkArrayLength(env, texCoordsArr, vertexCount * 2)) return;
     int indexCount = indexArr == nullptr ? 0 : env->GetArrayLength(indexArr);
     jfloat* positions = env->GetFloatArrayElements(positionsArr, 0);
     jint*   colors    = colorsArr == nullptr ? nullptr : env->GetIntArrayElements(colorsArr, 0);
@@ -226,6 +231,8 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawVertices
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nDrawPatch
   (JNIEnv* env, jclass jclass, jlong ptr, jfloatArray cubicsArr, jintArray colorsArr, jfloatArray texCoordsArr, jint blendMode, jlong paintPtr) {
     SkCanvas* canvas  = reinterpret_cast<SkCanvas*> (static_cast<uintptr_t>(ptr));
+    if (!checkArrayLength(env, cubicsArr, 24) || !checkArrayLength(env, colorsArr, 4)) return;
+    if (texCoordsArr != nullptr && !checkArrayLength(env, texCoordsArr, 8)) return;
     jfloat* cubics    = env->GetFloatArrayElements(cubicsArr, 0);
     jint*   colors    = env->GetIntArrayElements(colorsArr, 0);
     jfloat* texCoords = texCoordsArr == nullptr ? nullptr : env->GetFloatArrayElements(texCoordsArr, 0);
@@ -431,8 +438,8 @@ extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nRestoreToCoun
 }
 
 static sk_sp<SkData> stringToData(JNIEnv* env, jstring str) {
-    SkString path = *skString(env, str);
-    return SkData::MakeWithCString(path.c_str());
+    std::optional<SkString> value = requireSkString(env, str);
+    return value ? SkData::MakeWithCString(value->c_str()) : nullptr;
 }
 
 extern "C" JNIEXPORT void JNICALL Java_jdk_m3_graphics_M3Canvas__1nAnnotateRectWithURL(JNIEnv* env, jclass jclass, jlong ptr, jfloat left, jfloat top, jfloat right, jfloat bottom, jstring urlStr) {

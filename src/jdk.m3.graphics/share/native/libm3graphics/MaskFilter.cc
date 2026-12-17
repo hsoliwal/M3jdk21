@@ -30,6 +30,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3MaskFilter__1nMakeShad
 
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3MaskFilter__1nMakeTable
   (JNIEnv* env, jclass jclass, jbyteArray tableArray) {
+    if (!checkArrayLength(env, tableArray, 256)) return 0;
     jbyte* table = env->GetByteArrayElements(tableArray, 0);
     SkMaskFilter* ptr = SkTableMaskFilter::Create(reinterpret_cast<uint8_t*>(table));
     env->ReleaseByteArrayElements(tableArray, table, 0);

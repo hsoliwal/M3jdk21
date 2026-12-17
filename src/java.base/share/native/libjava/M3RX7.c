@@ -22,7 +22,10 @@ static void invalid(JNIEnv *env, const char *detail) {
     m3_jni_throw_by_name(env, "java/lang/IllegalArgumentException", detail);
 }
 
+/* Get<Type>ArrayElements may return NULL without a pending exception. A void or int
+   result must not pass for a completed kernel then: Java falls back on this error. */
 static void allocation_failed(JNIEnv *env) {
+    if ((*env)->ExceptionCheck(env)) return;
     jclass clazz = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
     if (clazz != NULL) {
         (*env)->ThrowNew(env, clazz, "bounded DFA transfer workspace");
@@ -127,6 +130,7 @@ done:
     if (starts != NULL) (*env)->ReleaseIntArrayElements(env, startArray, starts, JNI_ABORT);
     if (packed != NULL) (*env)->ReleaseByteArrayElements(env, packedArray, packed, JNI_ABORT);
     if (dfa != NULL) (*env)->ReleaseShortArrayElements(env, dfaArray, dfa, JNI_ABORT);
+    if (!written) allocation_failed(env);
 }
 
 /* Bounded token-symbol execution; no text decoding or retained Java addresses. */
@@ -148,7 +152,10 @@ JNIEXPORT jint JNICALL Java_jdk_internal_mindex_M3RX7_advanceTokens0(
         return -1;
     }
     jshort *rows = (*env)->GetShortArrayElements(env, rowArray, NULL);
-    if (rows == NULL) return -1;
+    if (rows == NULL) {
+        allocation_failed(env);
+        return -1;
+    }
     jint page[256];
     int valid = 1;
     for (jint done = 0; done < length && valid;) {
@@ -213,6 +220,7 @@ done:
     if (out != NULL) (*env)->ReleaseShortArrayElements(env, outArray, out, written ? 0 : JNI_ABORT);
     if (right != NULL) (*env)->ReleaseShortArrayElements(env, rightArray, right, JNI_ABORT);
     if (left != NULL) (*env)->ReleaseShortArrayElements(env, leftArray, left, JNI_ABORT);
+    if (!written) allocation_failed(env);
 }
 
 JNIEXPORT void JNICALL Java_jdk_internal_mindex_M3RX7Transitions_repeat0(
@@ -277,4 +285,5 @@ done:
     if (out != NULL) (*env)->ReleaseShortArrayElements(env, outArray, out, written ? 0 : JNI_ABORT);
     free(workspace);
     if (rows != NULL) (*env)->ReleaseShortArrayElements(env, rowsArray, rows, JNI_ABORT);
+    if (!written) allocation_failed(env);
 }

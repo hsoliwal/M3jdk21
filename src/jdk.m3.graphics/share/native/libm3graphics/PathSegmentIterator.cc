@@ -3,14 +3,27 @@
 #include "SkPath.h"
 #include "interop.hh"
 
+namespace {
+    struct PathSegmentIter {
+        PathSegmentIter(const SkPath& path, bool forceClose):
+            fPath(path), fIter(fPath, forceClose) {}
+        PathSegmentIter(const PathSegmentIter&) = delete;
+        PathSegmentIter& operator=(const PathSegmentIter&) = delete;
+
+        // The copy keeps the points alive if Path is closed during iteration.
+        SkPath       fPath; // declared before fIter
+        SkPath::Iter fIter;
+    };
+}
+
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3PathSegmentIterator__1nMake
   (JNIEnv* env, jclass jclass, jlong pathPtr, jboolean forceClose) {
     SkPath* path = reinterpret_cast<SkPath*>(static_cast<uintptr_t>(pathPtr));
-    SkPath::Iter* iter = new SkPath::Iter(*path, forceClose);
-    return reinterpret_cast<jlong>(iter);
+    PathSegmentIter* instance = new PathSegmentIter(*path, forceClose);
+    return reinterpret_cast<jlong>(instance);
 }
 
-static void deletePathSegmentIterator(SkPath::Iter* iter) {
+static void deletePathSegmentIterator(PathSegmentIter* iter) {
     // std::cout << "Deleting [SkPathSegmentIterator " << path << "]" << std::endl;
     delete iter;
 }
@@ -22,7 +35,8 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3PathSegmentIterator__1
 
 extern "C" JNIEXPORT jobject JNICALL Java_jdk_m3_graphics_M3PathSegmentIterator__1nNext
   (JNIEnv* env, jclass jclass, jlong ptr) {
-    SkPath::Iter* instance = reinterpret_cast<SkPath::Iter*>(static_cast<uintptr_t>(ptr));
+    SkPath::Iter* instance =
+        &reinterpret_cast<PathSegmentIter*>(static_cast<uintptr_t>(ptr))->fIter;
     SkPoint pts[4];
     SkPath::Verb verb = instance->next(pts);
     jobject segment;

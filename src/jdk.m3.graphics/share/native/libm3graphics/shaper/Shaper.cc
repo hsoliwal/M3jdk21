@@ -79,7 +79,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_shaper_M3Shaper__1nMakeB
 extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_shaper_M3Shaper__1nShapeBlob
   (JNIEnv* env, jclass jclass, jlong ptr, jstring textObj, jlong fontPtr, jobject opts, jfloat width, jfloat offsetX, jfloat offsetY) {
     SkShaper* instance = reinterpret_cast<SkShaper*>(static_cast<uintptr_t>(ptr));
-    SkString text = *skString(env, textObj);
+    std::optional<SkString> value = requireSkString(env, textObj);
+    if (!value) return 0;
+    SkString text = *value;
     std::shared_ptr<UBreakIterator> graphemeIter = skija::shaper::graphemeBreakIterator(text);
     if (!graphemeIter) return 0;
     SkFont* font = reinterpret_cast<SkFont*>(static_cast<uintptr_t>(fontPtr));
@@ -117,7 +119,9 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_shaper_M3Shaper__1nShape
   (JNIEnv* env, jclass jclass, jlong ptr, jstring textObj, jlong fontPtr, jobject opts) {
     SkShaper* instance = reinterpret_cast<SkShaper*>(static_cast<uintptr_t>(ptr));
 
-    SkString text = *skString(env, textObj);
+    std::optional<SkString> value = requireSkString(env, textObj);
+    if (!value) return 0;
+    SkString text = *value;
     std::shared_ptr<UBreakIterator> graphemeIter = skija::shaper::graphemeBreakIterator(text);
     if (!graphemeIter) return 0;
 
