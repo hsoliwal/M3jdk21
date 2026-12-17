@@ -204,19 +204,27 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		return lo;
 	}
 
-    /** Cards in the longest column; every group up to the last has a column. */
+    /** Cards in the longest column. */
 	private int columnDepth() {
-        int last = 0;
-        for (int i = 0; i < count; i++) {
-            last = Math.max(last, group[i]);
-        }
-        int[] depth = new int[Math.max(1, last + 1)];
+        int[] depth = new int[columnCount()];
 		int max = 0;
 		for (int i = 0; i < count; i++) {
 			max = Math.max(max, ++depth[Math.max(0, Math.min(depth.length - 1, group[i]))]);
 		}
 		return max;
 	}
+
+    /**
+     * Every group up to the last has a column, but a board has no more columns than it has pixels
+     * or cards: the cards of the groups beyond share the last column.
+     */
+    private int columnCount() {
+        int last = 0;
+        for (int i = 0; i < count; i++) {
+            last = Math.max(last, group[i]);
+        }
+        return (int) Math.max(1, Math.min(last + 1L, Math.max(width, count)));
+    }
 
 	@Override
 	protected void doLayout() {
@@ -232,10 +240,10 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			// Unknown subclasses retain every original setRect hook invocation.
 			for (int i = 0; i < count; i++) {
 				setRect(i, 0, 0, 0, 0);
-				columns = mode == KANBAN ? Math.max(columns, group[i] + 1) : 1;
 			}
 		}
 		if (mode == KANBAN) {
+            columns = columnCount();
 			board();
 		} else if (mode == MASONRY) {
 			masonry();
