@@ -51,13 +51,13 @@ public final class ChromeMlProcessRunner implements ChromeMlRunner, AutoCloseabl
     ChromeMlProcessRunner(ChromeMlRuntimeLayout layout, ChromeMlRuntimeLayout.ExpectedHashes expected,
             Duration timeout, int maxCaptureBytes, Backend backend, Launcher launcher) throws IOException {
         this(layout, expected, timeout, maxCaptureBytes, ChromeMlBackend.valueOf(backend.name()),
-                (command, directory) -> launcher.start(new ProcessBuilder(command).directory(directory.toFile())));
+                (command, directory) -> launcher.start(builder(command, directory)));
     }
 
     public ChromeMlProcessRunner(ChromeMlRuntimeLayout layout, ChromeMlRuntimeLayout.ExpectedHashes expected,
             Duration timeout, int maxCaptureBytes, ChromeMlBackend backend) throws IOException {
         this(layout, expected, timeout, maxCaptureBytes, backend,
-                (command, directory) -> new ProcessBuilder(command).directory(directory.toFile()).start());
+                (command, directory) -> builder(command, directory).start());
     }
 
     ChromeMlProcessRunner(ChromeMlRuntimeLayout layout, ChromeMlRuntimeLayout.ExpectedHashes expectedHashes,
@@ -237,6 +237,43 @@ public final class ChromeMlProcessRunner implements ChromeMlRunner, AutoCloseabl
         }
         known.stream().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
         if (process.isAlive()) { process.destroyForcibly(); }
+    }
+
+    static ProcessBuilder builder(List<String> command, Path directory) {
+        List<String> arguments = quotesLeftToCaller() ? windowsArguments(command) : command;
+        return new ProcessBuilder(arguments).directory(directory.toFile());
+    }
+
+    /** By default ProcessBuilder on Windows does not escape a quote inside an argument. */
+    @SuppressWarnings("removal")
+    private static boolean quotesLeftToCaller() {
+        if (!System.getProperty("os.name", "").startsWith("Windows")) { return false; }
+        String ambiguousAllowed = System.getProperty("jdk.lang.Process.allowAmbiguousCommands",
+                System.getSecurityManager() == null ? "true" : "false");
+        return !"false".equalsIgnoreCase(ambiguousAllowed);
+    }
+
+    /** Quotes every argument with a quote in it, so that the runner reads it as one argument. */
+    static List<String> windowsArguments(List<String> command) {
+        var arguments = new ArrayList<String>(command.size());
+        for (String argument : command) {
+            boolean plain = arguments.isEmpty() || argument.indexOf('"') < 0;
+            arguments.add(plain ? argument : quoted(argument));
+        }
+        return arguments;
+    }
+
+    private static String quoted(String argument) {
+        var text = new StringBuilder(argument.length() + 16).append('"');
+        int backslashes = 0;
+        for (int i = 0; i < argument.length(); i++) {
+            char c = argument.charAt(i);
+            // Backslashes are literal, except in front of a quote, where each one is doubled.
+            if (c == '"') { text.repeat('\\', backslashes + 1); }
+            backslashes = c == '\\' ? backslashes + 1 : 0;
+            text.append(c);
+        }
+        return text.repeat('\\', backslashes).append('"').toString();
     }
 
     List<String> argv(ChromeMlRunnerRequest request) {
