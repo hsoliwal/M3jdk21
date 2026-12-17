@@ -343,12 +343,9 @@ final class PmemMapping implements PmemRegion {
                                          long bytes, int mode) {
         if (mode != 0 && source != destination && bytes != 0) {
             long a = source.offset + fromOffset, b = destination.offset + toOffset;
-            if ((a <= b ? b - a < bytes : a - b < bytes)) {
-                FileIdentity aIdentity = source.fileIdentity, bIdentity = destination.fileIdentity;
-                if (aIdentity == null || bIdentity == null || aIdentity.fileSystem() != bIdentity.fileSystem())
-                    throw new IllegalStateException("cannot establish stable identity for potentially overlapping file ranges");
-                if (aIdentity.key().equals(bIdentity.key()))
-                    throw new IllegalArgumentException("overlapping file ranges across distinct mappings");
+            if ((a <= b ? b - a < bytes : a - b < bytes) && sameFile(source, destination)) {
+                throw new IllegalArgumentException(
+                        "overlapping file ranges across distinct mappings");
             }
         }
         byte[] scratch;
@@ -375,6 +372,22 @@ final class PmemMapping implements PmemRegion {
             done += amount;
         }
         return true;
+    }
+
+    /**
+     * The file keys tell if two regions map one file. Without a key, as on Windows, the paths
+     * are compared now; a path replaced since the open can then hide an alias.
+     */
+    private static boolean sameFile(PmemMapping a, PmemMapping b) {
+        FileIdentity x = a.fileIdentity, y = b.fileIdentity;
+        if (x != null && y != null && x.fileSystem() == y.fileSystem())
+            return x.key().equals(y.key());
+        if ((x == null || y == null) && a.path.getFileSystem() == b.path.getFileSystem()) {
+            try { return Files.isSameFile(a.path, b.path); }
+            catch (IOException unknown) { /* refused below */ }
+        }
+        throw new IllegalStateException(
+                "cannot establish stable identity for potentially overlapping file ranges");
     }
 
     /** Combined scratch is at most 64 KiB, including mixed FILE/native comparisons. */

@@ -41,12 +41,9 @@ public final class PmemFileBackendJUnitTest {
             System.getProperty("os.name").equals("Linux")
                     && System.getProperty("os.arch").equals("amd64")
                     ? PmemBackend.POSIX : PmemBackend.FILE;
-    /** Without file keys, as on Windows, no copy is made between regions that may overlap. */
+    /** Without file keys, as on Windows, a copy compares the paths of the two regions. */
     private static boolean hasFileKeys(Path p) throws Exception {
         return Files.readAttributes(p, BasicFileAttributes.class).fileKey() != null;
-    }
-    private static Class<? extends RuntimeException> refusal(Path p) throws Exception {
-        return hasFileKeys(p) ? IllegalArgumentException.class : IllegalStateException.class;
     }
     private static PmemRegion open(Path p, long n, PmemBackend b) throws Exception {
         return PmemSdk.open(p, 0, n, PmemAccess.READ_WRITE, b);
@@ -85,15 +82,11 @@ public final class PmemFileBackendJUnitTest {
             Files.write(p,a); Files.write(q,b);
             try (PmemRegion f=open(p,a.length,PmemBackend.FILE);
                  PmemRegion n=open(q,b.length,POSIX_OR_FILE)) {
-                if (hasFileKeys(p)) PmemTransfer.copy(f,0,n,0,a.length);
-                else n.write(0,a,0,a.length);
-                assertArrayEquals(a,read(n));
+                PmemTransfer.copy(f,0,n,0,a.length); assertArrayEquals(a,read(n));
                 assertTrue(PmemTransfer.equalRange(f,0,n,0,a.length));
-                if (hasFileKeys(p)) {
-                    assertFalse(PmemTransfer.copyIfDifferent(f,0,n,0,a.length));
-                    n.write(65_535,new byte[]{42},0,1);
-                    assertTrue(PmemTransfer.copyIfDifferent(n,0,f,0,a.length)); a[65_535]=42;
-                }
+                assertFalse(PmemTransfer.copyIfDifferent(f,0,n,0,a.length));
+                n.write(65_535,new byte[]{42},0,1);
+                assertTrue(PmemTransfer.copyIfDifferent(n,0,f,0,a.length)); a[65_535]=42;
                 assertArrayEquals(a,read(f));
                 Random rng=new Random(871);
                 for (int run=0;run<120;run++) {
@@ -120,16 +113,14 @@ public final class PmemFileBackendJUnitTest {
             try (PmemRegion f=open(p,data.length,PmemBackend.FILE); PmemRegion g=open(q,data.length,PmemBackend.FILE);
                  PmemRegion alias=PmemSdk.open(hard,3,data.length-3,PmemAccess.READ_WRITE,PmemBackend.FILE);
                  PmemRegion nativeAlias=open(p,data.length,POSIX_OR_FILE)) {
-                Class<? extends RuntimeException> refusal=refusal(p);
                 System.arraycopy(data,0,data,11,170_000); PmemTransfer.copy(f,0,f,11,170_000); assertArrayEquals(data,read(f));
                 System.arraycopy(data,11,data,0,170_000); PmemTransfer.copy(f,11,f,0,170_000); assertArrayEquals(data,read(f));
                 byte[] expected=data.clone(); System.arraycopy(expected,0,expected,7,150_000);
                 assertTrue(PmemTransfer.copyIfDifferent(f,0,f,7,150_000)); assertArrayEquals(expected,read(f));
                 assertFalse(PmemTransfer.copyIfDifferent(f,0,f,0,f.length()));
-                if (hasFileKeys(p)) {
-                    PmemTransfer.copy(f,0,g,0,f.length());
-                    assertTrue(PmemTransfer.equalRange(f,0,g,0,f.length()));
-                }
+                PmemTransfer.copy(f,0,g,0,f.length());
+                assertTrue(PmemTransfer.equalRange(f,0,g,0,f.length()));
+                Class<IllegalArgumentException> refusal=IllegalArgumentException.class;
                 assertThrows(refusal,()->PmemTransfer.copy(f,0,alias,0,100));
                 assertThrows(refusal,()->PmemTransfer.copyIfDifferent(alias,0,f,3,100));
                 assertThrows(refusal,()->PmemTransfer.copy(f,0,nativeAlias,1,100));
@@ -152,7 +143,12 @@ public final class PmemFileBackendJUnitTest {
                 try (PmemRegion a=open(source,original.length,PmemBackend.FILE);
                      PmemRegion b=open(alias,original.length,other)) {
                     Files.move(replacement,source,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    Class<? extends RuntimeException> refusal=refusal(source);
+                    if (!hasFileKeys(alias)) {
+                        // The paths are compared, so a path replaced while open hides the alias.
+                        assertFalse(Files.isSameFile(source,alias));
+                        continue;
+                    }
+                    Class<IllegalArgumentException> refusal=IllegalArgumentException.class;
                     assertThrows(refusal,()->PmemTransfer.copy(a,0,b,11,170_000));
                     assertArrayEquals(original,read(a)); assertArrayEquals(original,read(b));
                     assertThrows(refusal,()->PmemTransfer.copyIfDifferent(a,0,b,11,170_000));
@@ -184,10 +180,41 @@ public final class PmemFileBackendJUnitTest {
                 PmemTransfer.copy(a,0,a,1,16); // same channel remains a known owner even without a provider key
                 PmemTransfer.copy(a,0,b,100,16); // absolute spans cannot overlap regardless of identity
                 assertTrue(PmemTransfer.equalRange(a,0,b,100,16));
-                assertThrows(IllegalStateException.class,()->PmemTransfer.copy(a,0,b,0,16));
-                assertThrows(IllegalStateException.class,()->PmemTransfer.copyIfDifferent(a,0,b,0,16));
+                PmemTransfer.copy(a,0,b,0,16); // without keys the two paths are compared
+                assertTrue(PmemTransfer.equalRange(a,0,b,0,16));
             }
         } finally { Files.deleteIfExists(archive); }
+    }
+    @Test void regionsWithoutFileKeysComparePaths() throws Exception {
+        byte[] data=new byte[4_096]; new Random(4093).nextBytes(data);
+        Path p=Files.createTempFile("pmem-keyless-", ".bin");
+        Path q=Files.createTempFile("pmem-keyless-", ".bin");
+        Path hard=p.resolveSibling(p.getFileName()+".link");
+        try {
+            Files.write(p,data); Files.write(q,new byte[data.length]); Files.createLink(hard,p);
+            try (PmemRegion f=keyless(p,data.length); PmemRegion g=keyless(q,data.length);
+                 PmemRegion alias=keyless(hard,data.length);
+                 PmemRegion keyedAlias=open(hard,data.length,PmemBackend.FILE);
+                 PmemRegion keyedOther=open(q,data.length,PmemBackend.FILE)) {
+                PmemTransfer.copy(f,0,g,0,data.length); assertArrayEquals(data,read(g));
+                g.write(9,new byte[]{1},0,1);
+                assertTrue(PmemTransfer.copyIfDifferent(f,0,g,0,data.length));
+                assertArrayEquals(data,read(g));
+                assertTrue(PmemTransfer.copyIfDifferent(keyedOther,1,f,0,100));
+                PmemTransfer.copy(g,0,f,0,data.length);
+                assertThrows(IllegalArgumentException.class,()->PmemTransfer.copy(f,0,alias,1,100));
+                assertThrows(IllegalArgumentException.class,
+                        ()->PmemTransfer.copyIfDifferent(alias,1,f,0,100));
+                assertThrows(IllegalArgumentException.class,
+                        ()->PmemTransfer.copy(keyedAlias,0,f,1,100));
+                assertArrayEquals(data,Files.readAllBytes(p));
+            }
+        } finally { Files.deleteIfExists(hard); Files.deleteIfExists(p); Files.deleteIfExists(q); }
+    }
+    /** A FILE region without a file key, as on Windows. */
+    private static PmemRegion keyless(Path p, long n) throws Exception {
+        FileChannel channel=PmemMapping.openChannel(p,PmemAccess.READ_WRITE);
+        return new PmemMapping(p,0,n,PmemAccess.READ_WRITE,channel,null);
     }
     @Test void finalSymlinkIsRejectedForBothFileAccessModes() throws Exception {
         Path directory=Files.createTempDirectory("pmem-final-symlink-");
