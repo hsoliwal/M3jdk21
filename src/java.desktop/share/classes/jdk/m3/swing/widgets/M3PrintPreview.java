@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.print.PageFormat;
 import java.awt.print.Pageable;
@@ -35,6 +36,7 @@ public final class M3PrintPreview extends JComponent {
     private double zoom = 1;
     private transient BufferedImage cached;
     private int cachedPage = -1;
+    private transient double cachedScaleX, cachedScaleY; // device pixels per unit
     private PrinterException lastFailure;
     private int printCalls;
 
@@ -149,11 +151,20 @@ public final class M3PrintPreview extends JComponent {
             int paperHeight = (int) Math.min(Integer.MAX_VALUE - 2L, Math.max(1, Math.ceil(format.getHeight() * zoom)));
             g.setColor(Color.DARK_GRAY);
             g.drawRect(GUTTER - 1, GUTTER - 1, paperWidth + 1, paperHeight + 1);
-            if (cached == null || cachedPage != pageIndex) {
-                renderCache(format, paperWidth, paperHeight);
+            AffineTransform device = g.getTransform();
+            double scaleX = Math.hypot(device.getScaleX(), device.getShearY());
+            double scaleY = Math.hypot(device.getShearX(), device.getScaleY());
+            if (cached == null || cachedPage != pageIndex
+                    || scaleX != cachedScaleX || scaleY != cachedScaleY) {
+                cached = null;
+                renderCache(format, paperWidth, paperHeight, scaleX, scaleY);
             }
             if (cached != null) {
-                g.drawImage(cached, GUTTER, GUTTER, null);
+                Graphics2D page = (Graphics2D) g.create();
+                page.translate(GUTTER, GUTTER);
+                page.scale(1 / scaleX, 1 / scaleY);
+                page.drawImage(cached, 0, 0, null);
+                page.dispose();
             } else if (lastFailure == null) {
                 Graphics2D page = (Graphics2D) g.create();
                 try {
@@ -172,16 +183,21 @@ public final class M3PrintPreview extends JComponent {
         }
     }
 
-    private void renderCache(PageFormat format, int width, int height) {
-        if (width <= 0 || height <= 0 || width > 4096 || height > 4096
-                || (long) width * height > MAX_CACHE_PIXELS) return;
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+    private void renderCache(PageFormat format, int width, int height, double sx, double sy) {
+        double columns = Math.ceil(width * sx), lines = Math.ceil(height * sy);
+        if (!(columns > 0 && lines > 0 && columns <= 4096 && lines <= 4096
+                && columns * lines <= MAX_CACHE_PIXELS)) return;
+        BufferedImage image =
+                new BufferedImage((int) columns, (int) lines, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         try {
+            g.scale(sx, sy);
             drawPage(g, format, width, height);
             if (lastFailure == null) {
                 cached = image;
                 cachedPage = pageIndex;
+                cachedScaleX = sx;
+                cachedScaleY = sy;
             }
         } finally {
             g.dispose();
