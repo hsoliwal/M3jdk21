@@ -37,6 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ProgressMonitor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
@@ -164,5 +165,48 @@ public class MonitoredThreadSafeCollections {
         assertArrayEquals(new Object[] {"a", "b"}, target);
         assertThrows(IndexOutOfBoundsException.class,
                 () -> new CopyOnWriteArrayList<>(List.of("a")).copyRangeToArray(1, 1, target, 0));
+    }
+
+    @Test
+    void copyOnWriteViewsUseOneSnapshot() throws InterruptedException {
+        useView(new CopyOnWriteArrayList<String>().subList(0, 0));
+        useView(new CopyOnWriteArrayList<String>().reversed());
+    }
+
+    private static void useView(List<String> view) throws InterruptedException {
+        ProgressMonitor quiet = new ProgressMonitor() { };
+        List<String> elements = List.of("a", "b", "c", "a");
+        view.addAll(elements);
+        assertEquals(1, view.lastIndexOfMonitored("b", quiet));
+        assertEquals(-1, view.lastIndexOfMonitored("x", quiet));
+        Object[] target = new Object[4];
+        view.copyRangeToArray(1, 2, target, 1);
+        assertArrayEquals(new Object[] {null, "b", "c", null}, target);
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> view.copyRangeToArray(3, 2, target, 0));
+
+        AtomicBoolean done = new AtomicBoolean();
+        Thread writer = new Thread(() -> {
+            while (!done.get()) {
+                view.clear();
+                view.addAll(elements);
+            }
+        });
+        writer.start();
+        try {
+            for (int read = 0; read < 100_000; read++) {
+                int last = view.lastIndexOfMonitored("a", quiet);
+                assertTrue(last == 3 || last == -1, "index " + last);
+                try {
+                    view.copyRangeToArray(0, 4, target, 0);
+                    assertArrayEquals(elements.toArray(), target);
+                } catch (IndexOutOfBoundsException empty) {
+                    // The view had no elements at that moment.
+                }
+            }
+        } finally {
+            done.set(true);
+            writer.join();
+        }
     }
 }

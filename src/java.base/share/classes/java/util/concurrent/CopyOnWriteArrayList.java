@@ -1403,6 +1403,20 @@ public class CopyOnWriteArrayList<E>
             return (i == -1) ? -1 : i - offset;
         }
 
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
         public boolean contains(Object o) {
             return indexOf(o) >= 0;
         }
@@ -2053,6 +2067,20 @@ public class CopyOnWriteArrayList<E>
             synchronized (lock) {
                 int i = base.indexOf(o);
                 return i == -1 ? -1 : base.size() - i - 1;
+            }
+        }
+
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
             }
         }
 
