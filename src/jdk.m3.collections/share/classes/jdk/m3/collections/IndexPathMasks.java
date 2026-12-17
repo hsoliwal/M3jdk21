@@ -421,7 +421,7 @@ public final class IndexPathMasks {
             try {
                 System.loadLibrary("m3_collections_pathmask");
                 loaded = true;
-            } catch (UnsatisfiedLinkError missing) {
+            } catch (UnsatisfiedLinkError | SecurityException missing) {
                 loaded = false;
             }
             AVAILABLE = loaded;

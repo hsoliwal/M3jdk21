@@ -664,7 +664,7 @@ public final class IndexMaskCompactor {
             try {
                 System.loadLibrary("m3_collections_mask");
                 loaded = true;
-            } catch (UnsatisfiedLinkError unsupported) {
+            } catch (UnsatisfiedLinkError | SecurityException unsupported) {
                 // Java remains the default; only NATIVE_REQUIRED demands the library.
                 loaded = false;
             }

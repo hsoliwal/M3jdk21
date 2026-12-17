@@ -233,7 +233,7 @@ public final class ResidencyStateMaskIndex {
             try {
                 System.loadLibrary("m3_residency_state_mask");
                 loaded = true;
-            } catch (UnsatisfiedLinkError notInstalled) {
+            } catch (UnsatisfiedLinkError | SecurityException notInstalled) {
                 loaded = false;
             }
             AVAILABLE = loaded;
