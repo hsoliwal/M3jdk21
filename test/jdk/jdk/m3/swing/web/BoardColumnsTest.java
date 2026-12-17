@@ -72,6 +72,7 @@ public class BoardColumnsTest {
         model.setGroup(1, Integer.MAX_VALUE);
         model.layout(COLUMNS, LINES);
         same(model.itemRect(2, 0), model.itemRect(1, 0), "column of the largest group, rtl " + rtl);
-        same(2L * model.itemExtent(), model.logicalExtent(), "cards in the last column, rtl " + rtl);
+        same(2L * model.itemExtent(), model.logicalExtent(),
+                "cards in the last column, rtl " + rtl);
     }
 }
