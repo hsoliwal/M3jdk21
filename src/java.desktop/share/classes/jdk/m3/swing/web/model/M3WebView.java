@@ -101,16 +101,27 @@ public abstract class M3WebView extends M3WebLanes {
 		filter = query == null ? "" : query.toLowerCase(java.util.Locale.ROOT);
 		nm = filter.isEmpty() ? -1 : 0;
 		for (int i = 0; nm >= 0 && i < count; i++) {
-			if (text[i] != null && text[i].toLowerCase(java.util.Locale.ROOT).contains(filter)) {
-				if (nm == matches.length) {
-					matches = Arrays.copyOf(matches, nm * 2);
-				}
-				matches[nm++] = i;
-			}
+            match(i);
 		}
 		scroll = 0;
 		relayout(-1, D_ITEMS);
 	}
+
+    @Override
+    void added(int item) {
+        if (nm >= 0) {
+            match(item);
+        }
+    }
+
+    private void match(int i) {
+        if (text[i] != null && text[i].toLowerCase(java.util.Locale.ROOT).contains(filter)) {
+            if (nm == matches.length) {
+                matches = Arrays.copyOf(matches, nm * 2);
+            }
+            matches[nm++] = i;
+        }
+    }
 
     /** Whether the filter shows the item; the matches are in item order. */
     final boolean matched(int item) {
@@ -156,6 +167,7 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** Scrolls to a logical offset; a short move is a blit plus the exposed strip. */
 	public void scrollTo(long offset) {
+        settle();
 		long max = Math.max(0, logicalExtent() - viewLength());
 		long to = Math.max(0, Math.min(max, offset));
 		long dy = scroll - to;
@@ -201,10 +213,12 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** {@code k}: 0 first visible, 1 end visible, 2 first resident, 3 end resident. */
 	public int window(int k) {
+        settle();
 		return window[k];
 	}
 
 	public int residentCount() {
+        settle();
 		return window[3] - window[2];
 	}
 
@@ -221,6 +235,7 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** Moves a plane: damages its old and new bounds only, never the body. */
 	public void movePlane(int plane, int dx, int dy) {
+        settle();
 		int b = plane * 6;
 		damage(planes[b] + planes[b + 4], planes[b + 1] + planes[b + 5], planes[b + 2], planes[b + 3]);
 		planes[b + 4] = dx;
@@ -231,6 +246,7 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** Plane geometry: {@code k} 0..3 bounds, 4..5 offset. */
 	public int plane(int plane, int k) {
+        settle();
 		return planes[plane * 6 + k];
 	}
 }

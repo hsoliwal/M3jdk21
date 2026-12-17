@@ -29,7 +29,7 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 	public static final int MODES = 5;
 	/** Modules per side of the matrix (version 1 size). */
 	public static final int QR_SIZE = 21;
-	private final int[] pts = new int[2 * 64];
+    private int[] pts = new int[2 * 64];
 
 	public M3PlotModel(String concept, int role, int mode, int shape, int variant) {
 		super(concept, role, mode, shape, variant);
@@ -143,7 +143,10 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 
 	private void spark(M3WebPaint p) {
 		int n = 0;
-		for (int i = window[2]; i < window[3] && n < pts.length / 2; i++, n++) {
+        if (pts.length < 2 * (window[3] - window[2])) {
+            pts = new int[2 * (window[3] - window[2])];
+        }
+        for (int i = window[2]; i < window[3]; i++, n++) {
 			pts[2 * n] = rects[i * 4] + itemExtent / 2;
 			pts[2 * n + 1] = rects[i * 4 + 1];
 		}
@@ -209,6 +212,7 @@ public class M3PlotModel extends M3WebModel implements M3PlotApi {
 
 	@Override
 	public void setFocus(int item) {
+        settle();
         damageRing(focus);
         damageRing(item);
 		super.setFocus(item);

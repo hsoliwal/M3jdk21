@@ -92,6 +92,12 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
         super.layout(w, h);
     }
 
+    @Override
+    void touched() {
+        masonryPlanned = false;
+        super.touched();
+    }
+
     /** The cards of a board scroll below the column titles. */
     @Override
     public int viewOrigin() {
@@ -115,6 +121,9 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 			planMasonry();
 			return masonryExtent;
 		}
+        if (mode == KANBAN) {
+            settle(); // counts the columns
+        }
 		return mode == KANBAN ? (long) columnDepth() * itemExtent : (((long) logicalCount() + perRow() - 1) / perRow()) * itemExtent;
 	}
 
@@ -505,9 +514,13 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 	/** Scrolls the minimum so the item's row is inside the viewport. */
 	public void reveal(int item) {
 		int pos = item;
-		for (int k = 0; k < logicalCount(); k++) {
-			pos = itemAt(k) == item ? k : pos;
-		}
+        if (mode == KANBAN) {
+            pos = cardsAbove(item);
+        } else {
+            for (int k = 0; k < logicalCount(); k++) {
+                pos = itemAt(k) == item ? k : pos;
+            }
+        }
 		if (mode == MASONRY) {
 			if (pos >= logicalCount() || itemAt(pos) != item) {
 				return; // Item excluded by the filter: no logical position to reveal.
@@ -516,10 +529,19 @@ public class M3CollectionModel extends M3WebModel implements M3CollectionApi {
 		}
 		long top = mode == MASONRY ? masonryTop[pos] : (long) (pos / perRow()) * itemExtent;
 		int extent = mode == MASONRY ? masonryHeights[pos] : itemExtent;
-		if (mode != KANBAN && (top < scroll || top + extent > scroll + viewLength())) {
+        if (top < scroll || top + extent > scroll + viewLength()) {
 			scrollTo(top < scroll ? top : top + extent - viewLength());
 		}
 	}
+
+    /** Cards in the same column before this one. */
+    private int cardsAbove(int item) {
+        int above = 0;
+        for (int i = 0; i < item; i++) {
+            above += Math.max(0, group[i]) == Math.max(0, group[item]) ? 1 : 0;
+        }
+        return above;
+    }
 
     /** The keys pass over items that the filter hides; a board shows every card. */
     @Override

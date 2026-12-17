@@ -111,6 +111,12 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 		return mode == CORNER_END || mode == STICKY;
 	}
 
+    /** A layout may move the plane and report that: at once, not at the next read. */
+    @Override
+    void touched() {
+        layout(width, height);
+    }
+
 	@Override
 	protected void doLayout() {
 		int[] r = planeRect();

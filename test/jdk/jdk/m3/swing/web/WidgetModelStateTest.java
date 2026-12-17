@@ -7,7 +7,8 @@
  * @test
  * @summary Keys and the pointer act only on items that the web widgets show: a swipe reveals its
  *          action instead of removing the row, a space in a text field is typed, and the current
- *          segment, moved texts and the closed menu follow the items
+ *          segment, moved texts and the closed menu follow the items; the columns of a cascade
+ *          scroll on their own, and a filter, a board and a spark line show every item they have
  * @modules java.desktop/jdk.m3.swing.web.model
  * @run main/othervm WidgetModelStateTest
  */
@@ -16,6 +17,7 @@ import static jdk.m3.swing.web.model.M3WebStates.KEY_BACKSPACE;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_CHAR;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_DELETE;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_DOWN;
+import static jdk.m3.swing.web.model.M3WebStates.KEY_END;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_ENTER;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_ESCAPE;
 import static jdk.m3.swing.web.model.M3WebStates.KEY_HOME;
@@ -31,6 +33,7 @@ import static jdk.m3.swing.web.model.M3WebStates.P_WHEEL;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import jdk.m3.swing.web.model.M3AutocompleteModel;
+import jdk.m3.swing.web.model.M3CascaderModel;
 import jdk.m3.swing.web.model.M3CommandPaletteModel;
 import jdk.m3.swing.web.model.M3DatePickerModel;
 import jdk.m3.swing.web.model.M3GanttModel;
@@ -38,6 +41,7 @@ import jdk.m3.swing.web.model.M3KanbanBoardModel;
 import jdk.m3.swing.web.model.M3PullToRefreshModel;
 import jdk.m3.swing.web.model.M3ReorderDragModel;
 import jdk.m3.swing.web.model.M3SearchModel;
+import jdk.m3.swing.web.model.M3SparklineModel;
 import jdk.m3.swing.web.model.M3SpinnerLoadingModel;
 import jdk.m3.swing.web.model.M3SplitButtonModel;
 import jdk.m3.swing.web.model.M3StepperModel;
@@ -66,6 +70,14 @@ public class WidgetModelStateTest {
         closedSplitMenu();
         pickerOpensByPointer();
         largeNumbers();
+        for (boolean rtl : new boolean[] {false, true}) {
+            cascadeScrollsByColumn(rtl);
+        }
+        cascadeWithoutRemovedNodes();
+        deepCascade();
+        filterTestsNewItems();
+        focusedCardIsShown();
+        longSparkLine();
     }
 
     private static void same(Object expected, Object actual, String what) {
@@ -333,5 +345,164 @@ public class WidgetModelStateTest {
         same(COLUMNS, plan.itemRect(1, 0) + plan.itemRect(1, 2), "end of the last task");
         plan.setValue(1, Integer.MAX_VALUE);
         same(Integer.MAX_VALUE, plan.maxValue(), "end of a plan beyond the int range");
+    }
+
+    /** Roots r0 to r39; r1 has the children c0 to c39. */
+    private static M3CascaderModel cascade() {
+        StringBuilder paths = new StringBuilder("r0");
+        for (int i = 0; i < 40; i++) {
+            paths.append(";r1/c").append(i);
+        }
+        for (int i = 2; i < 40; i++) {
+            paths.append(";r").append(i);
+        }
+        M3CascaderModel model = new M3CascaderModel();
+        model.load(paths.toString());
+        model.layout(COLUMNS, LINES);
+        model.setOpen(true);
+        return model;
+    }
+
+    private static int item(M3WebModel model, String text) {
+        for (int i = 0; i < model.count(); i++) {
+            if (text.equals(model.text(i))) {
+                return i;
+            }
+        }
+        throw new AssertionError("no item " + text);
+    }
+
+    private static boolean inView(M3WebModel model, String text) {
+        int item = item(model, text);
+        int top = model.itemRect(item, 1);
+        return model.itemRect(item, 2) > 0 && top >= model.viewOrigin()
+                && top + model.itemRect(item, 3) <= LINES;
+    }
+
+    private static void cascadeScrollsByColumn(boolean rtl) {
+        M3CascaderModel model = cascade();
+        model.setRtl(rtl);
+        model.choose(item(model, "r1"));
+        same(true, inView(model, "r0") && inView(model, "c0"), "first rows");
+        int top = model.itemRect(item(model, "c0"), 1);
+        int right = rtl ? 50 : COLUMNS - 50;
+        model.pointer(P_WHEEL, right, 3, 0);
+        same(top, model.itemRect(item(model, "c3"), 1), "children scrolled, rtl " + rtl);
+        same(true, inView(model, "r0"), "roots not scrolled, rtl " + rtl);
+        model.pointer(P_WHEEL, right, 1000, 0);
+        int last = item(model, "c39");
+        same(LINES, model.itemRect(last, 1) + model.itemRect(last, 3), "end of the last child");
+        model.pointer(P_WHEEL, COLUMNS - right, 2, 0);
+        same(top, model.itemRect(item(model, "r2"), 1), "roots scrolled, rtl " + rtl);
+        same(true, inView(model, "c39"), "children not scrolled, rtl " + rtl);
+        int generation = model.generation();
+        model.pointer(P_WHEEL, right, 1, 0);
+        same(generation, model.generation(), "changes of a wheel turn at the end");
+
+        model.key(KEY_HOME, 0, 0);
+        same("c0", model.text(model.focus()), "first child");
+        same(true, inView(model, "c0"), "first child in view");
+        model.key(KEY_END, 0, 0);
+        same("c39", model.text(model.focus()), "last child");
+        same(true, inView(model, "c39"), "last child in view");
+        model.key(KEY_DOWN, 0, 0);
+        same("c39", model.text(model.focus()), "below the last child");
+        model.key(KEY_ENTER, 0, 0);
+        same("r1/c39", model.valueText(), "value");
+        model.setOpen(true);
+        same(true, inView(model, "c39"), "chosen child in view when opened again");
+    }
+
+    private static void cascadeWithoutRemovedNodes() {
+        M3CascaderModel model = cascade();
+        model.choose(item(model, "r1"));
+        model.choose(item(model, "c4"));
+        model.setOpen(true);
+        model.remove(item(model, "r0"));
+        same("r1/c4", model.valueText(), "value after an earlier root went");
+        same(true, inView(model, "c4"), "children after an earlier root went");
+        model.remove(item(model, "c4"));
+        same("r1", model.valueText(), "value after its last node went");
+        same("c5", model.text(model.focus()), "focus after its node went");
+        model.remove(item(model, "r1"));
+        same("", model.valueText(), "value after its first node went");
+        model.setFocus(item(model, "r2"));
+        for (int i = 2; i < 40; i++) {
+            same("r" + i, model.text(model.focus()), "root " + i);
+            same(true, inView(model, "r" + i), "root " + i + " in view");
+            model.key(KEY_DOWN, 0, 0);
+        }
+        same(0, model.itemRect(item(model, "c0"), 2), "child of a removed root");
+        model.choose(item(model, "r5"));
+        same("r5", model.valueText(), "value after the removals");
+        model.setLogicalCount(3);
+        same("", model.valueText(), "value of a shorter list");
+    }
+
+    private static void deepCascade() {
+        M3CascaderModel model = new M3CascaderModel();
+        model.load("a/b/c/d/e/f;g");
+        model.layout(COLUMNS, LINES);
+        model.setOpen(true);
+        for (String node : new String[] {"a", "b", "c", "d", "e"}) {
+            model.choose(item(model, node));
+        }
+        int last = item(model, "f");
+        same(true, inView(model, "f"), "sixth column laid out");
+        same(true, model.itemRect(last, 0) + model.itemRect(last, 2) <= COLUMNS,
+                "sixth column in view");
+    }
+
+    private static void filterTestsNewItems() {
+        M3CommandPaletteModel model = filled(new M3CommandPaletteModel(), "open", "close");
+        model.setFilter("o");
+        same(2, model.logicalCount(), "matches");
+        for (int i = 0; i < 20; i++) {
+            model.add("Outline " + i);
+            model.add("fit");
+            model.add(null);
+        }
+        same(22, model.logicalCount(), "matches with new items");
+        same("Outline 19", model.text(model.itemAt(21)), "last match");
+        same(2, model.itemAt(2), "first new match");
+        model.setFilter("");
+        same(62, model.logicalCount(), "items without a filter");
+    }
+
+    private static void focusedCardIsShown() {
+        M3KanbanBoardModel model = new M3KanbanBoardModel();
+        for (int i = 0; i < 60; i++) {
+            model.add("card " + i);
+            model.setGroup(i, i % 3);
+        }
+        model.layout(COLUMNS, LINES);
+        for (int card : new int[] {59, 0, 31, 7}) {
+            model.setFocus(card);
+            same(true, inView(model, "card " + card), "card " + card + " in view");
+        }
+        model.setFocus(0);
+        for (int i = 1; i < 60; i++) {
+            model.key(KEY_DOWN, 0, 0);
+            same(true, inView(model, "card " + i), "card " + i + " in view by keys");
+        }
+    }
+
+    private static void longSparkLine() {
+        M3SparklineModel model = new M3SparklineModel();
+        for (int i = 0; i < 500; i++) {
+            model.setValue(model.add(null), i % 50);
+        }
+        model.setItemExtent(1);
+        model.layout(COLUMNS, LINES);
+        M3WebPaint paint = new M3WebPaint();
+        model.paint(paint);
+        int points = 0;
+        for (int i = 0; i < paint.count(); i++) {
+            if (paint.get(i, M3WebPaint.F_OP) == M3WebPaint.POLY) {
+                points += paint.get(i, M3WebPaint.F_ARG);
+            }
+        }
+        same(model.residentCount(), points, "points of the line");
+        same(true, points >= COLUMNS, "line over the whole width");
     }
 }
