@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.util.*;
 
 import jdk.m3.swing.viewport.engine.PackedHeapGrowth;
+import sun.nio.ch.FileChannelImpl;
 
 /**
  * Java {@link SwapStore} for desktop SWT: the fail-closed backend when the Synexia JNI SQLite
@@ -47,6 +48,8 @@ public final class FileSwapStore implements SwapStore {
 		this.ops = Objects.requireNonNull (ops, "ops");
 		channel = FileChannel.open (file, StandardOpenOption.CREATE_NEW, StandardOpenOption.READ,
 				StandardOpenOption.WRITE, StandardOpenOption.DELETE_ON_CLOSE);
+        // The store is shared: an interrupt of one reader must not close it for the others.
+        if (channel instanceof FileChannelImpl impl) impl.setUninterruptible ();
 	}
 
 	/** A store in {@code java.io.tmpdir} using the selected page ops; deleted on close. */

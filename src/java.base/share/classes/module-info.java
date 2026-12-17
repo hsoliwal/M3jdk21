@@ -306,6 +306,7 @@ module java.base {
     exports sun.net.www.protocol.http to
         java.security.jgss;
     exports sun.nio.ch to
+        java.desktop,
         java.management,
         jdk.crypto.cryptoki,
         jdk.net,
