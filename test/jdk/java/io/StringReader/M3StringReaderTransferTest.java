@@ -5,7 +5,7 @@
 
 /*
  * @test
- * @summary M3JDK 21 StringReader transfers immutable String ranges to trusted encoders without a char[] intermediary
+ * @summary M3JDK 21 StringReader hands String ranges to trusted encoders in bounded windows
  * @run main M3StringReaderTransferTest
  */
 
@@ -61,11 +61,11 @@ public class M3StringReaderTransferTest {
         public CharsetEncoder newEncoder() { return new TraceEncoder(this); }
     }
     private static final class TraceEncoder extends CharsetEncoder {
-        boolean sawArray, sawReadOnly;
+        int longestInput;
         TraceEncoder(Charset cs) { super(cs,1,1); }
         @Override public boolean isLegalReplacement(byte[] replacement) { return true; }
         @Override protected CoderResult encodeLoop(CharBuffer src,ByteBuffer dst) {
-            if(src.hasRemaining()) { sawArray |= src.hasArray(); sawReadOnly |= src.isReadOnly(); }
+            longestInput = Math.max(longestInput, src.remaining());
             while(src.hasRemaining()) {
                 if(!dst.hasRemaining()) return CoderResult.OVERFLOW;
                 dst.put((byte)src.get());
@@ -73,16 +73,17 @@ public class M3StringReaderTransferTest {
             return CoderResult.UNDERFLOW;
         }
     }
-    private static void traceDirect(boolean expectDirect) throws Exception {
+    private static void traceWindows() throws Exception {
+        String text = "abcdef".repeat(5000);
         ByteArrayOutputStream b=new ByteArrayOutputStream();
         TraceEncoder encoder = (TraceEncoder)new TraceCharset().newEncoder();
         try (OutputStreamWriter out = new OutputStreamWriter(b,encoder);
-             StringReader r = new StringReader("abcdef")) {
-             check(r.transferTo(out)==6L,"trace count");
+             StringReader r = new StringReader(text)) {
+             check(r.transferTo(out)==text.length(),"trace count");
         }
-        check(Arrays.equals(b.toByteArray(),"abcdef".getBytes(StandardCharsets.US_ASCII)),"trace bytes");
-        if(expectDirect) check(encoder.sawReadOnly && !encoder.sawArray,"native String range to encoder");
-        else check(encoder.sawArray,"stock char[] baseline");
+        check(Arrays.equals(b.toByteArray(),text.getBytes(StandardCharsets.US_ASCII)),
+            "trace bytes");
+        check(encoder.longestInput <= 8192,"bounded encoder input");
     }
     private static void fileWriter() throws Exception {
         Path p = Files.createTempFile("m3-string-reader-", ".txt");
@@ -95,7 +96,7 @@ public class M3StringReaderTransferTest {
         } finally {Files.deleteIfExists(p);}
     }
     public static void main(String[] a)throws Exception {
-        traceDirect(a.length==0 || !a[0].equals("baseline"));
+        traceWindows();
         fileWriter();
         String[] cases={"", "a", "abc", "abc\u0000\u00ff\u0100", "\ud800", "\udc00", "a\ud83d\ude00b", "\r\n\u2028", "xy\ud800\udc00\ud800z"};
         for (String s:cases)for(Charset cs:new Charset[]{StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.ISO_8859_1})testText(s,cs);

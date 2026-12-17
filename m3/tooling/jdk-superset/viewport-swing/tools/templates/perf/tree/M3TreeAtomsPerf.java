@@ -11,7 +11,7 @@
  *          final MethodHandle per atom called with invokeExact, warm-up, interleaved rounds, machine load, the stock
  *          caches and the stock JTree scan as JDK references; prints PERF lines. Run with -XX:+PrintCompilation for
  *          the tier reached.
- * @modules java.desktop/sun.swing.tree:open
+ * @modules java.desktop/sun.swing.tree:+open
  * @run main/othervm -Djava.awt.headless=true -Dperf.rounds=1 -Dperf.warmup=1 M3TreeAtomsPerf
  */
 

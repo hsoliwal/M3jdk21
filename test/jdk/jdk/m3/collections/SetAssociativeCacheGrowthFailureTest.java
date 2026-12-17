@@ -5,7 +5,7 @@
 /*
  * @test
  * @summary Failed aligned-lane allocation leaves the set cache reusable and unchanged
- * @modules jdk.m3.collections/jdk.internal.m3.collections:open
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
  * @run main/othervm -Xmx32m -XX:+UseSerialGC SetAssociativeCacheGrowthFailureTest
  */
 import java.lang.reflect.Field;

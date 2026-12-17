@@ -8,7 +8,7 @@
  * @test
  * @summary Per-atom JUnit tests of sun.swing.tree.M3FixedHeightLayoutCache: one dynamic test per method and constructor atom of the
  *          census, written from the atom's contract and checked against a JDK oracle (CacheScript).
- * @modules java.desktop/sun.swing.tree:open java.base/java.util:open
+ * @modules java.desktop/sun.swing.tree:+open java.base/java.util:open
  * @run junit/othervm -Djava.awt.headless=true M3FixedHeightLayoutCacheAtomsTest
  */
 

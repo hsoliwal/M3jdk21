@@ -3,7 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  * @test
  * @summary Filtered Deque retains backing-owner membership and removes correct visible occurrence
- * @run main jdk.m3.collections.FilteredDequeOwnerMembershipContract
+ * @modules jdk.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src}
+ *          FilteredDequeOwnerMembershipContract.java
+ * @run main/othervm --patch-module jdk.m3.collections=${test.classes}
+ *      jdk.m3.collections.FilteredDequeOwnerMembershipContract
  */
 package jdk.m3.collections;
 import java.util.*;

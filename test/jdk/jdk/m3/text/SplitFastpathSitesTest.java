@@ -5,7 +5,7 @@
  * @test
  * @summary The tab and line-feed splits of the jdk.m3 TSV parsers take the String.split
  *          fastpath and give the results of the regex arguments they replaced
- * @modules java.base/java.lang:open java.base/jdk.m3.precompute java.base/jdk.m3.text:open
+ * @modules java.base/java.lang:open java.base/jdk.m3.precompute java.base/jdk.m3.text:+open
  *          java.base/jdk.m3.regexcursor
  * @run main/othervm SplitFastpathSitesTest
  */

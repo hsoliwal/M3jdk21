@@ -9,7 +9,7 @@
  * @summary JIT/perf harness of the hot atoms of sun.swing.list (row lookup, location to row, piece edits, the delta
  *          layout): one static final MethodHandle per atom called with invokeExact, warm-up, interleaved rounds,
  *          machine load; prints PERF lines (ns per operation). Run with -XX:+PrintCompilation to see the tier reached.
- * @modules java.desktop/sun.swing.list:open
+ * @modules java.desktop/sun.swing.list:+open
  * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true -Dperf.rounds=1 -Dperf.warmup=1 M3ListAtomsPerf
  */
 

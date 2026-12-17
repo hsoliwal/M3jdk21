@@ -5,7 +5,7 @@
 /*
  * @test
  * @summary One-based indexed-list offsets map to zero-based state bits across word boundaries
- * @modules jdk.m3.collections/jdk.internal.m3.collections:open
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
  * @run main/othervm IndexedListReservedSlotMaskTest
  */
 import java.lang.reflect.Field;

@@ -85,8 +85,6 @@ public class M3NativeStringIoTest {
 
     /** Freeze declarations of exported public reader types; internal helpers remain replaceable. */
     private static void publicSurface() throws Exception {
-        check(StringReader.class.getMethod("transferTo", Writer.class).getDeclaringClass() == Reader.class,
-                "transferTo retains its Reader declaration owner");
         check(surface(Reader.class).equals(List.of(
                 "C:protected:[]:[]",
                 "C:protected:[java.lang.Object]:[]",
@@ -99,10 +97,16 @@ public class M3NativeStringIoTest {
                 "M:public:read:int:[]:[java.io.IOException]",
                 "M:public:read:int:[char[]]:[java.io.IOException]",
                 "M:public:read:int:[java.nio.CharBuffer]:[java.io.IOException]",
+                "M:public:readMonitored:int:[char[], int, int, "
+                        + "java.util.concurrent.ProgressMonitor]:[java.io.IOException]",
+                "M:public:readMonitored:int:[char[], java.util.concurrent.ProgressMonitor]"
+                        + ":[java.io.IOException]",
                 "M:public:ready:boolean:[]:[java.io.IOException]",
                 "M:public:reset:void:[]:[java.io.IOException]",
                 "M:public:skip:long:[long]:[java.io.IOException]",
-                "M:public:transferTo:long:[java.io.Writer]:[java.io.IOException]")),
+                "M:public:transferTo:long:[java.io.Writer]:[java.io.IOException]",
+                "M:public:transferToMonitored:long:[java.io.Writer, "
+                        + "java.util.concurrent.ProgressMonitor]:[java.io.IOException]")),
                 "Reader declared public/protected surface");
         check(surface(StringReader.class).equals(List.of(
                 "C:public:[java.lang.String]:[]",
@@ -113,7 +117,8 @@ public class M3NativeStringIoTest {
                 "M:public:read:int:[char[], int, int]:[java.io.IOException]",
                 "M:public:ready:boolean:[]:[java.io.IOException]",
                 "M:public:reset:void:[]:[java.io.IOException]",
-                "M:public:skip:long:[long]:[java.io.IOException]")),
+                "M:public:skip:long:[long]:[java.io.IOException]",
+                "M:public:transferTo:long:[java.io.Writer]:[java.io.IOException]")),
                 "StringReader declared public/protected surface");
     }
 

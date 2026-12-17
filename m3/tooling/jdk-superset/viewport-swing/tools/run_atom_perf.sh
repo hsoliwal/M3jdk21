@@ -21,7 +21,7 @@ for pkg in $pkgs; do
   case $pkg in list) cls=M3ListAtomsPerf ;; table) cls=M3TableAtomsPerf ;; tree) cls=M3TreeAtomsPerf ;; esac
   dir="$wt/test/jdk/sun/swing/$pkg"
   bin="$out/perf/$pkg"; rm -rf "$bin"; mkdir -p "$bin"
-  module=$(grep -ho '@modules .*' "$dir/$cls.java" | sed 's/@modules //; s/:open//')
+  module=$(grep -ho '@modules .*' "$dir/$cls.java" | sed 's/@modules //; s/:+\?open//')
   flags=$(grep -h '@run main/othervm' "$dir/$cls.java" | sed 's/.*@run main\/othervm //' | tr ' ' '\n' | grep -v '^-Dperf\.' | grep -v "^$cls\$" | tr '\n' ' ')
   "$jdk/bin/javac" -J-Xmx512m -nowarn --patch-module java.desktop="$(win "$patch")" --add-exports "$module=ALL-UNNAMED" \
       -d "$(win "$bin")" "$(win "$dir/AtomSupport.java")" "$(win "$dir/PerfSupport.java")" "$(win "$dir/$cls.java")"

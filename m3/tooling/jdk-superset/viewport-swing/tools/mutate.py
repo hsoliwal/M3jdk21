@@ -29,7 +29,8 @@ def run(cmd, cwd=None):
 def header(test_file):
     text = open(test_file, encoding="utf-8").read()
     flags = re.search(r"@run junit/othervm (.*) \w+AtomsTest", text).group(1).split()
-    opens = [f"--add-opens={m[:-len(':open')]}=ALL-UNNAMED" for m in re.search(r"@modules (.*)", text).group(1).split()]
+    modules = re.search(r"@modules (.*)", text).group(1)
+    opens = [f"--add-opens={m}=ALL-UNNAMED" for m in re.sub(r":\+?open\b", "", modules).split()]
     return flags, opens
 
 

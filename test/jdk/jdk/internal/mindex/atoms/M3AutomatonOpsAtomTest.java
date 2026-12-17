@@ -274,8 +274,8 @@ public class M3AutomatonOpsAtomTest {
     static void repeat() throws Throwable {
         assertLanguage(M3AutomatonOps.repeat(w("ab")), "(ab)*");
         assertLanguage(M3AutomatonOps.repeat(M3AutomatonOps.union(w("a"), w("bc"))), "(a|bc)*");
-        M3Automaton empty = M3AutomatonOps.makeEmpty();
-        assertSame(empty, M3AutomatonOps.repeat(empty), "the empty language is returned as is");
+        // Zero repetitions of the empty language still match the empty string.
+        assertLanguage(M3AutomatonOps.repeat(M3AutomatonOps.makeEmpty()), "");
         assertLanguage(M3AutomatonOps.repeat(M3AutomatonOps.optional(w("b"))), "b*");
     }
 
