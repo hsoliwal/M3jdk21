@@ -42,14 +42,14 @@ public final class RateLimiter {
     private static final PlaceholderLogger log = PlaceholderLogger.of(RateLimiter.class);
 
 
-    /** Milliseconds in a second. */
-    private static final long MILLIS_PER_SECOND = 1000;
+    /** Nanoseconds in a second. */
+    private static final double NANOS_PER_SECOND = 1e9;
 
     private final long intervalNs;
     private long lastTime;
 
-    RateLimiter(long intervalMs) {
-        this.intervalNs = TimeUnit.MILLISECONDS.toNanos(intervalMs);
+    private RateLimiter(long intervalNs) {
+        this.intervalNs = intervalNs;
         this.lastTime = System.nanoTime() - intervalNs;
     }
 
@@ -61,7 +61,7 @@ public final class RateLimiter {
      * @return rate limiter
      */
     public static RateLimiter ofIntervalMs(long intervalMs) {
-        return new RateLimiter(intervalMs);
+        return new RateLimiter(TimeUnit.MILLISECONDS.toNanos(intervalMs));
     }
 
     /**
@@ -72,8 +72,8 @@ public final class RateLimiter {
      * @return rate limiter
      */
     public static RateLimiter ofRate(double callsPerSecond) {
-        long intervalMs = (long) (MILLIS_PER_SECOND / callsPerSecond);
-        return new RateLimiter(Math.max(1, intervalMs));
+        long intervalNs = (long) Math.ceil(NANOS_PER_SECOND / callsPerSecond);
+        return new RateLimiter(Math.max(1, intervalNs));
     }
 
     /**
@@ -98,11 +98,12 @@ public final class RateLimiter {
      */
     public void acquire() throws InterruptedException {
         while (!tryAcquire()) {
-            long waitNs = intervalNs - (System.nanoTime() - lastTime);
-            if (waitNs > 0) {
-                TimeUnit.NANOSECONDS.sleep(waitNs);
-            }
+            TimeUnit.NANOSECONDS.sleep(nanosToWait());
         }
+    }
+
+    private synchronized long nanosToWait() {
+        return intervalNs - (System.nanoTime() - lastTime);
     }
 
     /**

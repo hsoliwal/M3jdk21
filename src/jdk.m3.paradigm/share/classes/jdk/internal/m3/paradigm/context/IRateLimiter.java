@@ -207,9 +207,11 @@ public interface IRateLimiter {
     class TokenBucketRateLimiter implements IRateLimiter {
         private final int maxTokens;
         private final long refillIntervalNanos;
-        private final AtomicInteger tokens;
-        private final AtomicLong lastRefillTime;
         private final Duration period;
+        /** Tokens in the bucket; guarded by this. */
+        private int tokens;
+        /** The moment up to which refills are accounted for; guarded by this. */
+        private long refilledUntil;
 
         private final AtomicLong granted = new AtomicLong(0);
         private final AtomicLong denied = new AtomicLong(0);
@@ -217,18 +219,26 @@ public interface IRateLimiter {
         TokenBucketRateLimiter(int permitsPerPeriod, Duration period) {
             this.maxTokens = permitsPerPeriod;
             this.period = period;
-            this.refillIntervalNanos = period.toNanos() / permitsPerPeriod;
-            this.tokens = new AtomicInteger(permitsPerPeriod);
-            this.lastRefillTime = new AtomicLong(System.nanoTime());
+            this.refillIntervalNanos = max(1, period.toNanos() / permitsPerPeriod);
+            this.tokens = permitsPerPeriod;
+            this.refilledUntil = System.nanoTime();
+        }
+
+        private synchronized boolean take() {
+            refill();
+            if (tokens <= 0) {
+                return false;
+            }
+            tokens--;
+            granted.incrementAndGet();
+            return true;
         }
 
         @Override
         // NFL: token bucket refill spin — blocking acquire — loop preserved per M3 §3
         public boolean acquire() {
             while (true) {
-                refill();
-                if (tokens.get() > 0 && tokens.decrementAndGet() >= 0) {
-                    granted.incrementAndGet();
+                if (take()) {
                     return true;
                 }
                 // Wait for refill
@@ -243,9 +253,7 @@ public interface IRateLimiter {
 
         @Override
         public boolean tryAcquire() {
-            refill();
-            if (tokens.get() > 0 && tokens.decrementAndGet() >= 0) {
-                granted.incrementAndGet();
+            if (take()) {
                 return true;
             }
             denied.incrementAndGet();
@@ -273,9 +281,9 @@ public interface IRateLimiter {
         }
 
         @Override
-        public int availablePermits() {
+        public synchronized int availablePermits() {
             refill();
-            return max(0, tokens.get());
+            return tokens;
         }
 
         @Override
@@ -283,17 +291,16 @@ public interface IRateLimiter {
             return new Metrics(maxTokens, period, availablePermits(), granted.get(), denied.get());
         }
 
+        /** Adds one token per whole interval; the rest of the time counts for the next one. */
         private void refill() {
             long now = System.nanoTime();
-            long lastRefill = lastRefillTime.get();
-            long elapsed = now - lastRefill;
-
-            if (elapsed > refillIntervalNanos) {
-                int tokensToAdd = (int) (elapsed / refillIntervalNanos);
-                if (tokensToAdd > 0 && lastRefillTime.compareAndSet(lastRefill, now)) {
-                    int newTokens = min(maxTokens, tokens.get() + tokensToAdd);
-                    tokens.set(newTokens);
-                }
+            long earned = (now - refilledUntil) / refillIntervalNanos;
+            if (earned < maxTokens - tokens) {
+                tokens += (int) earned;
+                refilledUntil += earned * refillIntervalNanos;
+            } else {
+                tokens = maxTokens;
+                refilledUntil = now;
             }
         }
     }

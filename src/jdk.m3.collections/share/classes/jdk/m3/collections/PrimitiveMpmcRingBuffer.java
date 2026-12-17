@@ -276,6 +276,8 @@ public final class PrimitiveMpmcRingBuffer {
                 if (consumer >= producer) return defaultValueBits;
             } else if (delta == 0L) {
                 long value = kind.readBits(elements, slot);
+                // The value counts only if the index is read again after it.
+                VarHandle.loadLoadFence();
                 if ((long) CONSUMER_INDEX.getAcquire(this) == consumer) return value;
             }
             Thread.onSpinWait();

@@ -16,6 +16,7 @@ package jdk.internal.m3.paradigm.context;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -273,6 +274,17 @@ public interface IBulkhead {
         }
     }
 
+    /** Waits for a result; a task nobody waits for any longer is cancelled with an interrupt. */
+    private static <T> T await(Future<T> future, Duration timeout)
+            throws InterruptedException, ExecutionException, TimeoutException {
+        try {
+            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | InterruptedException e) {
+            future.cancel(true);
+            throw e;
+        }
+    }
+
     /** Thread pool based bulkhead. */
     class ThreadPoolBulkhead implements IBulkhead {
         private final ExecutorService executor;
@@ -304,13 +316,16 @@ public interface IBulkhead {
             try {
                 concurrent.incrementAndGet();
                 Future<T> future = executor.submit((Callable<T>) operation::get);
-                return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+                return await(future, timeout);
             } catch (RejectedExecutionException e) {
                 rejectedCalls.incrementAndGet();
                 throw new BulkheadFullException("Thread pool bulkhead full");
             } catch (TimeoutException e) {
                 rejectedCalls.incrementAndGet();
                 throw new BulkheadFullException("Execution timeout");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("Bulkhead execution failed", e);
             } catch (Exception e) {
                 throw new RuntimeException("Bulkhead execution failed", e);
             } finally {
@@ -375,7 +390,7 @@ public interface IBulkhead {
                 }
                 try {
                     Future<T> future = executor.submit((Callable<T>) operation::get);
-                    return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+                    return await(future, timeout);
                 } finally {
                     semaphore.release();
                 }

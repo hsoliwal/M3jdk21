@@ -20,6 +20,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -125,11 +126,11 @@ public final class ThreadOps {
         return Thread.ofPlatform().start(task);
     }
 
-    /** Submit task to virtual thread executor, get future. */
+    /** Start a task on its own virtual thread and return its future without waiting for it. */
     public static <T> Future<T> submitVirtual(Callable<T> task) {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            return executor.submit(task);
-        }
+        FutureTask<T> future = new FutureTask<>(task);
+        runVirtual(future);
+        return future;
     }
 
     /** Execute all tasks on virtual threads, return results. */
@@ -149,42 +150,51 @@ public final class ThreadOps {
 
     // --- TIMEOUT OPERATIONS ---
 
-    /** Execute with timeout, return default if timeout exceeded. */
+    /**
+     * Execute with timeout; return the default if the task fails, exceeds the timeout, or this
+     * thread is interrupted. An interrupt stays pending for the caller.
+     */
     public static <T> T withTimeout(Supplier<T> supplier, Duration timeout, T defaultValue) {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<T> future = executor.submit((Callable<T>) supplier::get);
-            try {
-                return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
-            } catch (TimeoutException e) {
-                future.cancel(true);
-                return defaultValue;
-            } catch (Exception e) {
-                return defaultValue;
-            }
+        Callable<T> task = supplier::get;
+        try {
+            return withTimeoutOrThrow(task, timeout);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return defaultValue;
+        } catch (Exception e) {
+            return defaultValue;
         }
     }
 
-    /** Execute with timeout, throw on timeout. */
+    /**
+     * Execute with timeout, throw on timeout. The task is interrupted when the timeout passes or
+     * this thread is interrupted, and the call returns without waiting for the task to notice.
+     */
     public static <T> T withTimeoutOrThrow(Callable<T> callable, Duration timeout) throws Exception {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<T> future = executor.submit(callable);
-            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        long millis = timeout.toMillis();
+        Future<T> future = submitVirtual(callable);
+        try {
+            return future.get(millis, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | InterruptedException e) {
+            future.cancel(true);
+            throw e;
         }
     }
 
-    /** Run with timeout, return success status. */
+    /**
+     * Run with timeout; return false if the task fails, exceeds the timeout, or this thread is
+     * interrupted. An interrupt stays pending for the caller.
+     */
     public static boolean runWithTimeout(Runnable task, Duration timeout) {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<?> future = executor.submit(task);
-            try {
-                future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
-                return true;
-            } catch (TimeoutException e) {
-                future.cancel(true);
-                return false;
-            } catch (Exception e) {
-                return false;
-            }
+        Callable<Object> callable = Executors.callable(task);
+        try {
+            withTimeoutOrThrow(callable, timeout);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception e) {
+            return false;
         }
     }
 
