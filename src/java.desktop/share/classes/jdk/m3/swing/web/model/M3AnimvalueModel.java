@@ -124,13 +124,24 @@ public class M3AnimvalueModel extends M3WebModel implements M3AnimvalueApi {
 		p.round(x, y, w, h, Math.min(h / 2, 6), base);
 		int band = Math.max(8, w / 3), bx = x - band + (w + band) * phase / 1000;
 		int l = Math.max(x, bx), m = Math.min(x + w, bx + band / 2), r = Math.min(x + w, bx + band);
+        int mirror = 2 * x + w; // from right to left the band moves the other way
 		if (m > l) {
-			p.gradient(l, y, m - l, h, base, hi);
+            half(p, mirror, l, m, y, h, base, hi);
 		}
 		if (r > Math.max(l, m)) {
-			p.gradient(Math.max(l, m), y, r - Math.max(l, m), h, hi, base);
+            half(p, mirror, Math.max(l, m), r, y, h, hi, base);
 		}
 	}
+
+    /** A half of the band; from right to left it lies in the mirrored place, turned round. */
+    private void half(M3WebPaint p, int mirror, int from, int to, int y, int h,
+            int start, int end) {
+        if (rtl) {
+            p.gradient(mirror - to, y, to - from, h, end, start);
+        } else {
+            p.gradient(from, y, to - from, h, start, end);
+        }
+    }
 
     private void spinner(M3WebPaint p, int i, int left, int y, int h) {
         int x = rtl ? left + rects[i * 4 + 2] - h : left;

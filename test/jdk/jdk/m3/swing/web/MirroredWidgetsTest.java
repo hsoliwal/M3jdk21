@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary From right to left a web widget paints the mirror image of what it paints from left to
- *          right, also while it is open, and a panel below a target stays in the widget
+ *          right, also while it is open or its shimmer moves, and a panel below a target stays in
+ *          the widget
  * @modules java.desktop/jdk.m3.swing.web.model
  * @run main/othervm -Djava.awt.headless=true MirroredWidgetsTest
  */
@@ -57,6 +58,7 @@ import jdk.m3.swing.web.model.M3RibbonModel;
 import jdk.m3.swing.web.model.M3SearchModel;
 import jdk.m3.swing.web.model.M3SegmentedBarModel;
 import jdk.m3.swing.web.model.M3SheetDialogModel;
+import jdk.m3.swing.web.model.M3SkeletonModel;
 import jdk.m3.swing.web.model.M3SplitButtonModel;
 import jdk.m3.swing.web.model.M3StatKpiModel;
 import jdk.m3.swing.web.model.M3StepperModel;
@@ -93,7 +95,7 @@ public class MirroredWidgetsTest {
             M3SwipeActionsModel::sample, M3SwitchModel::sample, M3TagInputModel::sample,
             M3TimePickerModel::sample, M3TimelineModel::sample, M3ToastModel::sample,
             M3ToggleGroupModel::sample, () -> removable(M3ChipModel.sample()),
-            () -> checked(M3SwitchModel.sample()));
+            () -> checked(M3SwitchModel.sample()), () -> shimmering(M3SkeletonModel.sample()));
 
     public static void main(String[] args) {
         for (Supplier<M3WebModel> sample : SAMPLES) {
@@ -122,6 +124,12 @@ public class MirroredWidgetsTest {
 
     private static M3WebModel checked(M3SwitchModel model) {
         model.setState(0, CHECKED, true);
+        return model;
+    }
+
+    /** The shimmer band of the rows, a third of its way. */
+    private static M3WebModel shimmering(M3SkeletonModel model) {
+        model.tick(300);
         return model;
     }
 
@@ -177,11 +185,17 @@ public class MirroredWidgetsTest {
     }
 
     private static boolean matches(M3WebPaint a, int i, M3WebPaint b, int k, int shadow) {
+        // the mirror of a gradient runs between the same two colours, the other way round
+        boolean turned = a.get(i, M3WebPaint.F_OP) == M3WebPaint.GRADIENT;
         for (int field : new int[] {M3WebPaint.F_OP, M3WebPaint.F_Y, M3WebPaint.F_W,
                 M3WebPaint.F_H, M3WebPaint.F_RGB}) {
-            if (a.get(i, field) != b.get(k, field)) {
+            int mirrored = turned && field == M3WebPaint.F_RGB ? M3WebPaint.F_ARG : field;
+            if (a.get(i, mirrored) != b.get(k, field)) {
                 return false;
             }
+        }
+        if (turned && a.get(i, M3WebPaint.F_RGB) != b.get(k, M3WebPaint.F_ARG)) {
+            return false;
         }
         int x = COLUMNS - a.get(i, M3WebPaint.F_X) - a.get(i, M3WebPaint.F_W);
         // one pixel for the middle of an odd width; the light comes from the same side
