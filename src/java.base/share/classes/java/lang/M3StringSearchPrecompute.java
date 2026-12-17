@@ -318,7 +318,8 @@ final class M3StringSearchPrecompute {
      * {@code true} for a needle under three units, a source outside the gate's band, a source
      * searched for the first time, and whenever the facts are unavailable: the exact search
      * remains authoritative. The facts cover the whole source, so absence from the whole proves
-     * absence from any range of it.
+     * absence from any range of it. The plan of an M3 needle holds all its trigrams, which are
+     * then tested too.
      */
     static boolean mayContain(M3String source, String needle) {
         int needleLength = needle.length();
@@ -335,8 +336,13 @@ final class M3StringSearchPrecompute {
         if (facts == null) return true;
         int last = needleLength - 3;
         int middle = last >>> 1;
-        return facts.test(trigramKey(needle, middle))
-                && (last == 0 || facts.test(trigramKey(needle, middle == 0 ? last : 0)));
+        if (!facts.test(trigramKey(needle, middle))
+                || last != 0 && !facts.test(trigramKey(needle, middle == 0 ? last : 0))) {
+            return false;
+        }
+        M3String storage = needle.m3();
+        Plan plan = storage == null ? null : prepare(storage);
+        return plan == null || facts.containsAll(plan.trigrams);
     }
 
     /**

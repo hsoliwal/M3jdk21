@@ -28,6 +28,12 @@ final class M3StringPrecomputeBridge {
         return prepared != null && prepared.utf16Length == source.length() ? prepared : null;
     }
 
+    /** A long prefix compares the bytes of the two Strings, as {@code regionMatches} does. */
+    static boolean startsWith(String original, M3String source, String prefix, int offset) {
+        return prefix.length() < 64 ? startsWith(source, prefix, offset)
+                : original.regionMatches(offset, prefix, 0, prefix.length());
+    }
+
     static boolean startsWith(M3String source, String prefix, int offset) {
         M3String prefixStorage = prefix.m3();
         if (prefixStorage != null) {
@@ -62,6 +68,34 @@ final class M3StringPrecomputeBridge {
 
     static int hashCodeValue(M3String source) {
         return source.hashCodeValue();
+    }
+
+    /**
+     * Whether prepared facts or the trigram gate of a repeated source prove that {@code target}
+     * does not occur. Otherwise the String searches its own bytes: they need no walk over owners.
+     */
+    private static boolean provesAbsent(M3String source, String target) {
+        if (target.isEmpty()) return false;
+        M3String targetStorage = target.m3();
+        M3StringFacts prepared = targetStorage == null ? source.factsIfPrepared() : null;
+        return prepared != null && !prepared.mayContain(target)
+                || targetStorage != null && !source.mayContain(targetStorage)
+                || !M3StringSearchPrecompute.mayContain(source, target);
+    }
+
+    static int indexOf(String original, M3String source, String target,
+            int fromIndex, int endIndex) {
+        return provesAbsent(source, target) ? -1
+                : String.indexOf(original.value(), original.coder(), endIndex, target, fromIndex);
+    }
+
+    static int lastIndexOf(String original, M3String source, String target, int fromIndex) {
+        return provesAbsent(source, target) ? -1 : String.lastIndexOf(
+                original.value(), original.coder(), source.length(), target, fromIndex);
+    }
+
+    static String substring(String original, int beginIndex, int endIndex) {
+        return original.m3Range(beginIndex, endIndex);
     }
 
     static int indexOf(M3String source, String target, int fromIndex, int endIndex) {
@@ -104,10 +138,6 @@ final class M3StringPrecomputeBridge {
         return M3StringSearchPrecompute.lastIndexOf(source, target, start);
     }
 
-    static String substring(M3String source, int beginIndex, int endIndex) {
-        return new String(source.slice(beginIndex, endIndex));
-    }
-
     static String trim(String original, M3String source) {
         return bothEdges(original, source, false);
     }
@@ -121,35 +151,33 @@ final class M3StringPrecomputeBridge {
         int end = start == source.length() ? 0 : edgeEnd(source, strip);
         if (start == 0 && end == source.length()) return original;
         if (start == source.length()) return "";
-        return new String(source.slice(start, end));
+        return original.m3Range(start, end);
     }
 
     static String stripLeading(String original, M3String source) {
         int start = edgeStart(source, true);
         if (start == 0) return original;
         if (start == source.length()) return "";
-        return new String(source.slice(start, source.length()));
+        return original.m3Range(start, source.length());
     }
 
     static String stripTrailing(String original, M3String source) {
         int end = edgeEnd(source, true);
         if (end == source.length()) return original;
         if (end == 0) return "";
-        return new String(source.slice(0, end));
+        return original.m3Range(0, end);
     }
 
     /**
      * Leading edge of {@code strip} (code points, {@link Character#isWhitespace(int)}) or of
      * {@code trim} (units up to U+0020): the index of the first unit that stays, or the length
-     * when none stays. Reads the prepared measure when there is one, else scans at most
-     * {@code 64} units, and prepares the facts only for a longer run.
+     * when none stays. Reads the prepared measure when there is one, else scans the units that
+     * go, as stock does: preparing the facts of the whole text costs far more than one scan.
      */
     static int edgeStart(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = leadingEdge(source, strip, 64);
-            if (edge != -1) return edge;
-            prepared = source.facts();
+            return leadingEdge(source, strip);
         }
         return strip ? prepared.stripStart : prepared.trimStart;
     }
@@ -161,19 +189,15 @@ final class M3StringPrecomputeBridge {
     static int edgeEnd(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = trailingEdge(source, strip, 64);
-            if (edge != -1) return edge;
-            prepared = source.facts();
+            return trailingEdge(source, strip);
         }
         return strip ? prepared.stripEnd : prepared.trimEnd;
     }
 
-    /** Bounded leading scan: returns {@code -1} before reading the unit at index {@code bound}. */
-    static int leadingEdge(CharSequence units, boolean strip, int bound) {
+    private static int leadingEdge(CharSequence units, boolean strip) {
         int length = units.length();
         int index = 0;
         while (index < length) {
-            if (index >= bound) return -1;
             int step = strip ? stripStepForward(units, index, length)
                     : (units.charAt(index) <= ' ' ? 1 : 0);
             if (step == 0) return index;
@@ -182,12 +206,10 @@ final class M3StringPrecomputeBridge {
         return length;
     }
 
-    /** Bounded trailing scan: returns {@code -1} once {@code bound} units have been removed. */
-    static int trailingEdge(CharSequence units, boolean strip, int bound) {
+    private static int trailingEdge(CharSequence units, boolean strip) {
         int length = units.length();
         int end = length;
         while (end > 0) {
-            if (length - end >= bound) return -1;
             int step = strip ? stripStepBackward(units, end)
                     : (units.charAt(end - 1) <= ' ' ? 1 : 0);
             if (step == 0) return end;

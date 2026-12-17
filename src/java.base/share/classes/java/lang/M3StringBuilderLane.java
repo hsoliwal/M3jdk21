@@ -62,6 +62,11 @@ final class M3StringBuilderLane {
     private int composedFlat;
     private int composedPieces;
 
+    /** Pieces and flat units that edits in the middle have visited so far. */
+    private long edited;
+    /** Visits that a builder may spend on such edits before it becomes flat. */
+    private static final int EDIT_VISITS = 1 << 16;
+
     M3StringBuilderLane(int flatCapacity) {
         this.virtualCapacity = flatCapacity;
         this.text = new String[4];
@@ -478,6 +483,54 @@ final class M3StringBuilderLane {
         builder.m3Lane = replacement;
     }
 
+    /** Whether further edits in the middle would cost more than one flat copy of the text. */
+    boolean editedOften() {
+        return edited > EDIT_VISITS + 4L * pieces;
+    }
+
+    /** Deletes a checked, nonempty range. */
+    void delete(AbstractStringBuilder builder, int start, int end) {
+        if (end == builder.count + units) {
+            truncate(builder, start);
+        } else {
+            replace(builder, start, end, "");
+        }
+    }
+
+    /**
+     * Cuts the text to its first {@code length} units. Only the pieces after the cut are visited;
+     * the capacity stays what it was.
+     */
+    void truncate(AbstractStringBuilder builder, int length) {
+        while (pieces > 0 && logicalEnd[pieces - 1] - (int) span[pieces - 1] >= length) {
+            text[--pieces] = null;
+        }
+        units = 0;
+        if (pieces > 0) {
+            int last = pieces - 1;
+            if (logicalEnd[last] > length) {
+                cutPiece(last, logicalEnd[last] - length);
+            }
+            units = logicalEnd[last] - flatAt[last];
+        }
+        builder.count = length - units;
+        builder.maybeLatin1 = true;
+        composed = null;
+    }
+
+    /** Takes {@code cut} units off the end of a piece; a small rest is copied out of its owner. */
+    private void cutPiece(int piece, int cut) {
+        int start = (int) (span[piece] >>> 32);
+        int length = (int) span[piece] - cut;
+        String source = text[piece];
+        if ((long) length * PIN_RATIO < source.length()) {
+            text[piece] = newRangeString(source.value(), source.coder(), start, length);
+            start = 0;
+        }
+        span[piece] = ((long) start << 32) | length;
+        logicalEnd[piece] -= cut;
+    }
+
     /**
      * Splice an already checked UTF-16 range. Immutable source spans survive by reference;
      * flat chunks and slices that would retain a disproportionately large owner are copied
@@ -491,6 +544,7 @@ final class M3StringBuilderLane {
                 inserted.coder() == UTF16 ? UTF16 : logicalCoder(builder.coder));
         M3StringBuilderLane replacement = new M3StringBuilderLane(virtualCapacity);
         replacement.state = state | (builder.coder == UTF16 ? UTF16_PIECE : 0);
+        replacement.edited = edited + pieces + builder.count;
         // Stock replace/insert grows using the old coder, before the inserted String inflates it.
         replacement.reserveLogical((int) newLength, builder.coder);
         copyRange(builder, 0, start, replacement);
@@ -653,6 +707,7 @@ final class M3StringBuilderLane {
     /**
      * The balanced composition of flat chunks and pieces, or {@code null} when admission is off,
      * a piece is not M3-backed, or the pool refuses a chunk (the caller then takes the flat path).
+     * Text that was appended since the last composition is added to that one.
      */
     M3String compose(byte[] flat, byte flatCoder, int flatCount) {
         M3String cached = composed;
@@ -662,10 +717,11 @@ final class M3StringBuilderLane {
         if (!jdk.internal.misc.VM.isBooted() || !M3String.admissionEnabled()) {
             return null;
         }
-        M3String[] parts = new M3String[(pieces << 1) + 1];
+        int first = cached == null ? 0 : composedPieces;
+        int from = cached == null ? 0 : composedFlat;
+        M3String[] parts = new M3String[((pieces - first) << 1) + 1];
         int n = 0;
-        int from = 0;
-        for (int i = 0; i < pieces; i++) {
+        for (int i = first; i < pieces; i++) {
             int at = flatAt[i];
             if (at > from) {
                 M3String chunk = M3String.admitCompactBytes(flat, from, at - from, flatCoder);
@@ -692,10 +748,11 @@ final class M3StringBuilderLane {
             }
             n = w;
         }
-        composed = parts[0];
+        M3String result = cached == null ? parts[0] : M3StringPool.concat(cached, parts[0]);
+        composed = result;
         composedFlat = flatCount;
         composedPieces = pieces;
-        return parts[0];
+        return result;
     }
 
     int pieceCount() {

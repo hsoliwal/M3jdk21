@@ -591,7 +591,30 @@ final class M3StringPool {
             return M3String.range(
                     left.owner(), left.start(), Math.addExact(left.length(), right.length()));
         }
-        return concatBalanced(left, right);
+        return concatBalanced(wholeParts(left), wholeParts(right));
+    }
+
+    /**
+     * A range of a tuple as a composition of whole tuples and scalar ranges. The range itself
+     * would keep the tuple it was cut from below the new one: a text that is cut and extended
+     * again and again would become a chain with one more link each time.
+     */
+    private static M3String wholeParts(M3String value) {
+        M3StringOwner owner = value.owner();
+        int start = value.start();
+        int end = value.end();
+        while (owner instanceof M3StringTuple tuple && end - start != tuple.length) {
+            int split = tuple.left.length();
+            if (start < split && end > split) {
+                return concat(tuple.left.slice(start, split), tuple.right.slice(0, end - split));
+            }
+            M3String child = start < split ? tuple.left : tuple.right;
+            int shift = start < split ? child.start() : child.start() - split;
+            start += shift;
+            end += shift;
+            owner = child.owner();
+        }
+        return owner == value.owner() ? value : M3String.range(owner, start, end - start);
     }
 
     private static M3String concatBalanced(M3String left, M3String right) {
@@ -877,20 +900,26 @@ final class M3StringPool {
         route = mix64(route ^ coder);
 
         int edge = Math.min(4, totalLength);
+        char[] units = new char[4];
+        joinedChars(left, right, 0, edge, units);
         for (int index = 0; index < edge; index++) {
-            route = mix64(route ^ joinedCharAt(left, right, index));
+            route = mix64(route ^ units[index]);
         }
-        for (int index = Math.max(edge, totalLength - 4); index < totalLength; index++) {
-            route = mix64(route ^ Long.rotateLeft(joinedCharAt(left, right, index), 23));
+        int tail = Math.max(edge, totalLength - 4);
+        joinedChars(left, right, tail, totalLength, units);
+        for (int index = tail; index < totalLength; index++) {
+            route = mix64(route ^ Long.rotateLeft(units[index - tail], 23));
         }
         return route;
     }
 
-    private static char joinedCharAt(M3String left, M3String right, int index) {
-        int leftLength = left.length();
-        return index < leftLength
-                ? left.charAt(index)
-                : right.charAt(index - leftLength);
+    /** Copies a few units of {@code left} followed by {@code right} in one walk down each. */
+    private static void joinedChars(
+            M3String left, M3String right, int from, int end, char[] units) {
+        int split = left.length();
+        int middle = Math.max(from, Math.min(split, end));
+        if (from < middle) left.getChars(from, middle, units, 0);
+        if (middle < end) right.getChars(middle - split, end - split, units, middle - from);
     }
 
     /** Leaf identity for canonical tuple comparison; immediate owners are equal by packed text. */

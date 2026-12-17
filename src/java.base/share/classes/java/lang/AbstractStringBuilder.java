@@ -92,6 +92,13 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
     //FLLDCIM: R5-BUILDER \u2014 composite lane field (null unless M3 storage is active)
     M3StringBuilderLane m3Lane;
 
+    /**
+     * Set when an operation had to copy the pieces into {@code value}. Later Strings are copied
+     * too, as on a stock JDK: alternating such operations with appends would otherwise copy the
+     * whole text each time.
+     */
+    private boolean m3Flat;
+
     private static final byte[] EMPTYVALUE = new byte[0];
 
     /**
@@ -178,29 +185,60 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         if (this == another) {
             return 0;
         }
-        m3EnsureFlat();
+        if (m3Lane != null || another.m3Lane != null) {
+            return m3CompareTo(another);
+        }
 
         byte[] val1 = value;
         byte[] val2 = another.value;
         int count1 = this.count;
         int count2 = another.count;
-        byte coder2 = another.coder;
-        //FLLDCIM: R5-BUILDER \u2014 detached read of a composite peer (the peer is not locked here)
-        M3StringBuilderLane lane2 = another.m3Lane;
-        if (lane2 != null) {
-            byte flatCoder2 = coder2;
-            coder2 = lane2.logicalCoder(flatCoder2);
-            val2 = lane2.detached(val2, flatCoder2, count2, coder2);
-            count2 += lane2.units;
-        }
 
-        if (coder == coder2) {
+        if (coder == another.coder) {
             return isLatin1() ? StringLatin1.compareTo(val1, val2, count1, count2)
                               : StringUTF16.compareTo(val1, val2, count1, count2);
         }
         return isLatin1() ? StringLatin1.compareToUTF16(val1, val2, count1, count2)
                           : StringUTF16.compareToLatin1(val1, val2, count1, count2);
     }
+
+    /** {@link #compareTo} of composite builders: a comparison does not change either of them. */
+    private int m3CompareTo(AbstractStringBuilder another) {
+        int count1 = length();
+        int count2 = another.length();
+        int limit = Math.min(count1, count2);
+        char[] chars1 = new char[Math.min(M3_COMPARE_UNITS, limit)];
+        char[] chars2 = new char[chars1.length];
+        for (int from = 0; from < limit; from += chars1.length) {
+            int size = Math.min(chars1.length, limit - from);
+            m3GetChars(from, from + size, chars1, 0);
+            another.m3GetChars(from, from + size, chars2, 0);
+            int at = ArraysSupport.mismatch(chars1, chars2, size);
+            if (at >= 0) {
+                return chars1[at] - chars2[at];
+            }
+        }
+        return count1 - count2;
+    }
+
+    /** {@code String.contentEquals} of a composite builder that is as long as {@code text}. */
+    final boolean m3ContentEquals(String text) {
+        int length = text.length();
+        char[] chars1 = new char[Math.min(M3_COMPARE_UNITS, length)];
+        char[] chars2 = new char[chars1.length];
+        for (int from = 0; from < length; from += chars1.length) {
+            int size = Math.min(chars1.length, length - from);
+            m3GetChars(from, from + size, chars1, 0);
+            text.getChars(from, from + size, chars2, 0);
+            if (ArraysSupport.mismatch(chars1, chars2, size) >= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Units compared at a time, so that an early difference does not cost a full copy. */
+    private static final int M3_COMPARE_UNITS = 256;
 
     /**
      * Returns the length (character count).
@@ -325,7 +363,11 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      * returned by a subsequent call to the {@link #capacity()} method.
      */
     public void trimToSize() {
-        m3EnsureFlat();
+        M3StringBuilderLane lane = m3Lane;
+        if (lane != null) {
+            lane.virtualCapacity = length(); // so that the flat buffer gets its final size at once
+            m3EnsureFlat();
+        }
         int length = count << coder;
         if (length < value.length) {
             value = Arrays.copyOf(value, length);
@@ -361,7 +403,14 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         if (newLength < 0) {
             throw new StringIndexOutOfBoundsException(newLength);
         }
-        m3EnsureFlat();
+        M3StringBuilderLane lane = m3Lane;
+        if (lane != null) {
+            if (newLength < length()) {
+                lane.truncate(this, newLength);
+                return;
+            }
+            newLength -= lane.units; // the nulls go into the flat buffer, after all pieces
+        }
         ensureCapacityInternal(newLength);
         if (count < newLength) {
             if (isLatin1()) {
@@ -596,6 +645,12 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         Preconditions.checkFromToIndex(srcBegin, srcEnd, length, Preconditions.SIOOBE_FORMATTER);  // compatible to old version
         int n = srcEnd - srcBegin;
         Preconditions.checkFromToIndex(dstBegin, dstBegin + n, dst.length, Preconditions.IOOBE_FORMATTER);
+        m3GetChars(srcBegin, srcEnd, dst, dstBegin);
+    }
+
+    /** {@link #getChars} without its checks; never synchronized. */
+    private void m3GetChars(int srcBegin, int srcEnd, char[] dst, int dstBegin) {
+        M3StringBuilderLane lane = m3Lane;
         if (lane != null) {
             lane.getChars(value, coder, srcBegin, srcEnd, dst, dstBegin);
         } else if (isLatin1()) {
@@ -620,12 +675,12 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      *             negative or greater than or equal to {@code length()}.
      */
     public void setCharAt(int index, char ch) {
-        if (m3Lane != null) {
-            checkIndex(index, length());
-            m3Lane.replace(this, index, index + 1, String.valueOf(ch));
+        checkIndex(index, length());
+        M3StringBuilderLane lane = m3EditLane();
+        if (lane != null) {
+            lane.replace(this, index, index + 1, String.valueOf(ch));
             return;
         }
-        checkIndex(index, count);
         if (isLatin1() && StringLatin1.canEncode(ch)) {
             value[index] = (byte)ch;
         } else {
@@ -676,7 +731,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         }
         int len = str.length();
         //FLLDCIM: R5-BUILDER \u2014 an admitted M3 String above LIFT_UNITS becomes a piece (no copy)
-        if (M3StringBuilderLane.liftable(str, 0, len)) {
+        if (!m3Flat && M3StringBuilderLane.liftable(str, 0, len)) {
             return m3AppendPiece(str, 0, len);
         }
         ensureCapacityInternal(count + len);
@@ -708,7 +763,19 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         M3StringBuilderLane lane = m3Lane;
         if (lane != null) {
             lane.flatten(this);
+            m3Flat = true;
         }
+    }
+
+    /**
+     * The pieces for an edit in the middle, or {@code null} when the builder is flat. Such an edit
+     * visits all pieces, so a builder that is edited again and again becomes flat here.
+     */
+    private M3StringBuilderLane m3EditLane() {
+        if (m3Lane != null && m3Lane.editedOften()) {
+            m3EnsureFlat();
+        }
+        return m3Lane;
     }
 
     /** The composed M3 String of a composite builder, or {@code null} (caller takes the flat path). */
@@ -718,7 +785,14 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
             return null;
         }
         M3String composed = lane.compose(value, coder, count);
-        return composed == null ? null : new String(composed);
+        if (composed == null) {
+            return null;
+        }
+        byte[] text = getValue();
+        if (COMPACT_STRINGS && getCoder() == UTF16 && maybeLatin1) {
+            text = StringUTF16.compress(text, 0, composed.length());
+        }
+        return new String(composed, text);
     }
 
     /**
@@ -816,7 +890,7 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         int len = end - start;
         //FLLDCIM: R5-BUILDER \u2014 an M3 range becomes a piece; other sources may read this builder
         if (s instanceof String str) {
-            if (M3StringBuilderLane.liftable(str, start, end)) {
+            if (!m3Flat && M3StringBuilderLane.liftable(str, start, end)) {
                 return m3AppendPiece(str, start, end);
             }
         } else {
@@ -1068,11 +1142,12 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         }
         Preconditions.checkFromToIndex(start, end, count, Preconditions.SIOOBE_FORMATTER);
         int len = end - start;
-        if (m3Lane != null) {
-            if (len > 0) m3Lane.replace(this, start, end, "");
-            return this;
-        }
         if (len > 0) {
+            M3StringBuilderLane lane = m3EditLane();
+            if (lane != null) {
+                lane.delete(this, start, end);
+                return this;
+            }
             shift(end, -len);
             this.count = count - len;
             maybeLatin1 = true;
@@ -1125,8 +1200,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
      */
     public AbstractStringBuilder deleteCharAt(int index) {
         checkIndex(index, length());
-        if (m3Lane != null) {
-            m3Lane.replace(this, index, index + 1, "");
+        M3StringBuilderLane lane = m3EditLane();
+        if (lane != null) {
+            lane.delete(this, index, index + 1);
             return this;
         }
         shift(index + 1, -1);
@@ -1161,8 +1237,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
         }
         Preconditions.checkFromToIndex(start, end, count, Preconditions.SIOOBE_FORMATTER);
         int len = str.length();
-        if (m3Lane != null) {
-            m3Lane.replace(this, start, end, str);
+        M3StringBuilderLane lane = m3EditLane();
+        if (lane != null) {
+            lane.replace(this, start, end, str);
             return this;
         }
         int newCount = count + len - (end - start);
@@ -1345,8 +1422,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
             str = "null";
         }
         int len = str.length();
-        if (m3Lane != null) {
-            m3Lane.replace(this, offset, offset, str);
+        M3StringBuilderLane lane = m3EditLane();
+        if (lane != null) {
+            lane.replace(this, offset, offset, str);
             return this;
         }
         ensureCapacityInternal(count + len);
@@ -1842,11 +1920,12 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
     }
 
     /**
-     * Needed by {@code String} for the contentEquals method.
+     * Needed by {@code String} for the contentEquals method. The text of a composite builder is
+     * copied, in the coder {@link #getCoder} returns: a reader must not change the builder.
      */
     final byte[] getValue() {
-        m3EnsureFlat(); //FLLDCIM: R5-BUILDER \u2014 package readers (String ctor, contentEquals) see stock shape
-        return value;
+        M3StringBuilderLane lane = m3Lane;
+        return lane == null ? value : lane.detached(value, coder, count, lane.logicalCoder(coder));
     }
 
     /*
@@ -1883,7 +1962,9 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
     }
 
     final byte getCoder() {
-        return COMPACT_STRINGS ? coder : UTF16;
+        M3StringBuilderLane lane = m3Lane;
+        byte logicalCoder = lane == null ? coder : lane.logicalCoder(coder);
+        return COMPACT_STRINGS ? logicalCoder : UTF16;
     }
 
     final boolean isLatin1() {
@@ -1930,25 +2011,13 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
     }
 
     private void inflateIfNeededFor(String input) {
-        if (!COMPACT_STRINGS || !isLatin1()) {
-            return;
-        }
-        M3String storage = input.m3();
-        if (storage != null) {
-            // A Latin-1 coded owner holds no wider unit, so the coder answers without
-            // preparing facts; only a UTF-16 coded value needs the latin1 measure.
-            if (storage.coder() != LATIN1 && !storage.facts().latin1) {
-                inflate();
-            }
-        } else if (coder != input.coder()) {
+        if (COMPACT_STRINGS && (coder != input.coder())) {
             inflate();
         }
     }
 
     private void inflateIfNeededFor(AbstractStringBuilder input) {
-        M3StringBuilderLane lane = input.m3Lane; //FLLDCIM: R5-BUILDER \u2014 logical coder of a composite source
-        byte inputCoder = lane == null ? input.getCoder() : lane.logicalCoder(input.getCoder());
-        if (COMPACT_STRINGS && (coder != inputCoder)) {
+        if (COMPACT_STRINGS && (coder != input.getCoder())) {
             inflate();
         }
     }
