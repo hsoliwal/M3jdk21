@@ -960,7 +960,19 @@ final class M3StringPool {
         return true;
     }
 
-    private record Fingerprint(byte coder, int byteLength, long hash64) {}
+    /** The generated methods of a record run through method handles, slow when interpreted. */
+    private record Fingerprint(byte coder, int byteLength, long hash64) {
+        @Override
+        public int hashCode() {
+            return 31 * (31 * coder + byteLength) + Long.hashCode(hash64);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Fingerprint that && hash64 == that.hash64
+                    && byteLength == that.byteLength && coder == that.coder;
+        }
+    }
 
     private static final class LocalBucket {
         final ArrayList<LocalRef> values = new ArrayList<>();

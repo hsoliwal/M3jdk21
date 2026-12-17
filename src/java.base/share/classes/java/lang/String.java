@@ -276,7 +276,6 @@ public final class String
     public String() {
         this.value = "".value;
         this.coder = "".coder;
-        this.m3 = null;
     }
 
     /**
@@ -294,7 +293,7 @@ public final class String
         M3String storage = original.m3();
         this.value = original.value;
         this.coder = original.coder;
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
         this.chValue = original.chValue;
         this.hash = original.hash;
         this.hashIsZero = original.hashIsZero;
@@ -376,7 +375,6 @@ public final class String
         if (count == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
 
@@ -393,12 +391,10 @@ public final class String
             byte[] val = StringUTF16.compress(codePoints, offset, count);
             this.value = val;
             this.coder = StringUTF16.coderFromArrayLen(val, count);
-            this.m3 = null;
             return;
         }
         this.value = StringUTF16.toBytes(codePoints, offset, count);
         this.coder = UTF16;
-        this.m3 = null;
     }
 
     /**
@@ -446,7 +442,6 @@ public final class String
         if (count == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
         byte[] candidate;
@@ -467,7 +462,7 @@ public final class String
         M3String storage = maybeAdmit(candidate, candidateCoder);
         this.value = candidate;
         this.coder = candidateCoder;
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
     }
 
     /**
@@ -584,10 +579,17 @@ public final class String
      */
     @SuppressWarnings("removal")
     private String(Charset charset, byte[] bytes, int offset, int length) {
-        this(decodeForM3Construction(charset, bytes, offset, length));
-    }
-
-    private String(M3Construction construction) {
+        if (length == 0) {
+            this.value = "".value;
+            this.coder = "".coder;
+            return;
+        }
+        if (!M3_JOINED_STRINGS && decodesToCopy(charset, bytes, offset, length)) {
+            this.value = Arrays.copyOfRange(bytes, offset, offset + length);
+            this.coder = LATIN1;
+            return;
+        }
+        M3Construction construction = decodeForM3Construction(charset, bytes, offset, length);
         if (construction.storage != null) {
             this.value = construction.storage.materialize();
             this.coder = shadowCoder(this.value, construction.storage.length());
@@ -599,7 +601,14 @@ public final class String
         this.coder = this.value == construction.value
                 ? construction.coder
                 : shadowCoder(this.value, storage.length());
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
+    }
+
+    /** Whether the decoded text is Latin-1 and has the units that {@code bytes} holds. */
+    private static boolean decodesToCopy(Charset charset, byte[] bytes, int offset, int length) {
+        return COMPACT_STRINGS && (charset == ISO_8859_1.INSTANCE
+                || (charset == UTF_8.INSTANCE || charset == US_ASCII.INSTANCE)
+                        && StringCoding.countPositives(bytes, offset, length) == length);
     }
 
     private static final class M3Construction {
@@ -14271,7 +14280,6 @@ public final class String
         if (len == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
 
@@ -14288,12 +14296,10 @@ public final class String
             byte[] val = StringUTF16.compress(value, off, len);
             this.value = val;
             this.coder = StringUTF16.coderFromArrayLen(val, len);
-            this.m3 = null;
             return;
         }
         this.value = StringUTF16.toBytes(value, off, len);
         this.coder = UTF16;
-        this.m3 = null;
     }
 
     /*
@@ -14338,7 +14344,6 @@ public final class String
         }
         this.value = candidate;
         this.coder = candidateCoder;
-        this.m3 = null;
     }
 
    /*
@@ -14348,7 +14353,7 @@ public final class String
         M3String storage = maybeAdmit(value, coder);
         this.value = admittedBytes(value, coder, storage);
         this.coder = this.value == value ? coder : shadowCoder(this.value, storage.length());
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
     }
 
     /**
@@ -14501,7 +14506,7 @@ public final class String
                 && M3String.admissionEnabled()
                 && value.length != 0) {
             storage = M3String.admit(value, coder());
-            m3 = storage;
+            if (storage != null) m3 = storage;
         }
         return storage;
     }

@@ -58,6 +58,7 @@ final class M3String implements CharSequence {
     private static final M3String EMPTY = new M3String(EMPTY_OWNER, span(0, 0));
 
     private static volatile boolean ready;
+    /** True while this thread admits; reset to false, since remove() costs each String an entry. */
     private static final ThreadLocal<Boolean> ADMITTING = new ThreadLocal<>();
 
     /*
@@ -117,7 +118,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internCodePoints(source, offset, count);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -128,7 +129,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internCompactBytes(source, sourceOffset, length, sourceCoder);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -138,7 +139,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internLatin1Bytes(source, offset, length);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -148,7 +149,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internChars(source, offset, length);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -216,7 +217,7 @@ final class M3String implements CharSequence {
                 admitted.add(value);
             }
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
         return joinValues(admitted);
     }
@@ -227,7 +228,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internScalar(compactValue, coder);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -340,7 +341,7 @@ final class M3String implements CharSequence {
             return result;
         } finally {
             if (wasAdmitting) ADMITTING.set(Boolean.TRUE);
-            else ADMITTING.remove();
+            else ADMITTING.set(Boolean.FALSE);
         }
     }
 
