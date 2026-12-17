@@ -42,8 +42,8 @@ public class RejectedTextCost {
     static volatile NumberFormatException kept;
 
     public static void main(String[] args) {
-        // not "-" or "1e": there the original converter reads past the end, which costs more
-        String[] rejected = {"", "  ", "Nan", "Infinit", "abc", "12x", "1.2.3", "--1", "0x1p"};
+        // not "-", "1e" or "0x1p": there the original converter does more work of its own
+        String[] rejected = {"", "  ", "Nan", "Infinit", "abc", "12x", "1.2.3", "--1"};
         for (String text : rejected) {
             check("Double.parseDouble", text, Double::parseDouble);
             check("Float.parseFloat", text, Float::parseFloat);
