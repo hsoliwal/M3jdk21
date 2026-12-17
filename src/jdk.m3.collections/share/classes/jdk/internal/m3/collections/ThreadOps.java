@@ -290,15 +290,7 @@ public final class ThreadOps {
 
     /** Create thread factory with name prefix. */
     public static ThreadFactory namedFactory(String prefix) {
-        return new ThreadFactory() {
-
-            private int count = 0;
-
-            @Override
-            public Thread newThread(Runnable r) {
-                return Thread.ofPlatform().name(prefix + "-" + (count++)).unstarted(r);
-            }
-        };
+        return Thread.ofPlatform().name(prefix + "-", 0).factory();
     }
 
     /** Create virtual thread factory with name prefix. */
