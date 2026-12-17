@@ -84,6 +84,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     // ---- node lanes (index = node id; 0 is "no node") ------------------------------------------
 
     private int nodeCount;
+    /** The first released node id, chained through {@code parent}; 0 when there is none. */
+    private int freeNode;
     private int[] parent = new int[0];
     private int[] index = new int[0];
     private int[] depth = new int[0];
@@ -124,7 +126,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     /** Mirrors the stock flag: some size came back null or with height 0. */
     private boolean updateNodeSizes;
     private final Rectangle buffer = new Rectangle();
-    private Object[] components = new Object[16];
+
     /** Structure generation: changes when child positions or cached user objects change. */
     private int stamp;
 
@@ -455,6 +457,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 }
                 removeLane(n, removed[c]);
             }
+            forgetLookups();
             if (count[n] == 0) {
                 updateSize(p, i, rowOf(p, i));
                 if (expanded(n) && treeModel.isLeaf(value[n])) {
@@ -490,6 +493,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 collapse(n, false);
             }
             removeLane(p, i);
+            forgetLookups();
             insertLane(p, i, checkChild(treeModel.getChild(value[p], i)));
             updateSize(p, i, -1);
             if (wasVisible && wasExpanded) {
@@ -510,14 +514,15 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     private void rebuild(boolean clearSelection) {
         rebuilds++;
+        for (int n = 1; n < nodeCount; n++) {
+            release(n);
+        }
         nodeCount = 1;
+        freeNode = 0;
         Arrays.fill(mapKeys, null);
         Arrays.fill(mapIds, 0);
         mapSize = 0;
-        stamp++;
-        Arrays.fill(cPath, null);
-        Arrays.fill(iPath, null);
-        Arrays.fill(mObject, null);
+        forgetLookups();
         Object rootObject;
         if (treeModel != null && (rootObject = treeModel.getRoot()) != null) {
             int top = newNode(0, 0, -1, null, null);
@@ -542,9 +547,14 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     /** Allocates a node id with empty lanes; the path, when given, enters the path map. */
     private int newNode(int p, int i, int d, Object v, TreePath tp) {
-        int n = nodeCount++;
-        if (n >= parent.length) {
-            growNodes(Math.max(16, n * 2));
+        int n = freeNode;
+        if (n != 0) {
+            freeNode = parent[n];
+        } else {
+            n = nodeCount++;
+            if (n >= parent.length) {
+                growNodes(Math.max(16, n * 2));
+            }
         }
         parent[n] = p;
         index[n] = i;
@@ -800,12 +810,38 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         }
     }
 
-    /** Drops {@code k} and its state descendants from the path map. */
+    /** Forgets {@code k} and its state descendants; their ids are used again. */
     private void unmap(int k) {
         mapRemove(path[k], k);
         for (int s = 0; s < stateCount[k]; s++) {
             unmap(states[k][s]);
         }
+        release(k);
+        parent[k] = freeNode;
+        freeNode = k;
+    }
+
+    /** Lets go of the objects and child lanes of node {@code n}. */
+    private void release(int n) {
+        value[n] = null;
+        path[n] = null;
+        cv[n] = null;
+        cx[n] = null;
+        cw[n] = null;
+        ch[n] = null;
+        kids[n] = null;
+        states[n] = null;
+        fr[n] = null;
+        fh[n] = null;
+        lookup[n] = null;
+    }
+
+    /** Empties the lookup caches; they would keep removed nodes of the model alive. */
+    private void forgetLookups() {
+        stamp++;
+        Arrays.fill(cPath, null);
+        Arrays.fill(iPath, null);
+        Arrays.fill(mObject, null);
     }
 
     /** Rebuilds the paths of {@code k}'s state subtree after its user object changed. */
@@ -1459,9 +1495,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     private boolean walk(TreePath tp, boolean onlyIfVisible, boolean create) {
         int pathCount = tp.getPathCount();
-        if (components.length < pathCount) {
-            components = new Object[pathCount];
-        }
+        // local: load() runs cell renderers, and those may ask this cache for another path
+        Object[] components = new Object[pathCount];
         int n = 0;
         int known = pathCount;
         for (TreePath a = tp; a != null && n == 0; a = a.getParentPath()) {

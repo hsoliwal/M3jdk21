@@ -1,0 +1,204 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * @test
+ * @summary The layout caches let go of removed tree nodes, also after many changes, and a renderer
+ *          may ask the tree for another path while rows are measured
+ * @run main/othervm -Djava.awt.headless=true RemovedNodesTest
+ * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true RemovedNodesTest
+ */
+
+import java.awt.Component;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+import javax.swing.JTree;
+import javax.swing.SwingUtilities;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeCellRenderer;
+import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreePath;
+
+public class RemovedNodesTest {
+    private static JTree tree;
+    private static DefaultTreeModel model;
+    private static DefaultMutableTreeNode root;
+
+    public static void main(String[] args) throws Exception {
+        for (boolean fixed : new boolean[] {false, true}) {
+            removedNodesAreFree(fixed);
+            oldModelIsFree(fixed);
+            changesKeepRows(fixed);
+        }
+        SwingUtilities.invokeAndWait(RemovedNodesTest::rendererMayAskBack);
+    }
+
+    private static void same(Object expected, Object actual, String what) {
+        if (!Objects.equals(expected, actual)) {
+            throw new AssertionError(what + ": expected " + expected + " but was " + actual);
+        }
+    }
+
+    private static void create(boolean fixed, int children) {
+        root = new DefaultMutableTreeNode("root");
+        for (int i = 0; i < children; i++) {
+            root.add(branch("b" + i));
+        }
+        model = new DefaultTreeModel(root);
+        tree = new JTree(model);
+        tree.setRowHeight(fixed ? 18 : 0);
+        tree.setLargeModel(fixed);
+        tree.setSize(300, 400);
+    }
+
+    private static DefaultMutableTreeNode branch(String name) {
+        DefaultMutableTreeNode node = new DefaultMutableTreeNode(name);
+        for (int i = 0; i < 3; i++) {
+            node.add(new DefaultMutableTreeNode(name + "." + i));
+        }
+        return node;
+    }
+
+    private static void expand(DefaultMutableTreeNode node) {
+        tree.expandPath(new TreePath(node.getPath()));
+    }
+
+    private static void removedNodesAreFree(boolean fixed) throws Exception {
+        List<WeakReference<Object>> removed = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            create(fixed, 20);
+            for (int i = 0; i < 20; i++) {
+                expand((DefaultMutableTreeNode) root.getChildAt(i));
+            }
+            readAllRows();
+            while (root.getChildCount() > 0) {
+                removed.add(new WeakReference<>(root.getChildAt(0)));
+                model.removeNodeFromParent((DefaultMutableTreeNode) root.getChildAt(0));
+            }
+            same(1, tree.getRowCount(), "rows without children");
+        });
+        // FixedHeightLayoutCache remembers the node of its last search
+        int kept = live(removed);
+        same(true, kept <= 1, kept + " removed nodes kept, fixed row height " + fixed);
+    }
+
+    private static void oldModelIsFree(boolean fixed) throws Exception {
+        List<WeakReference<Object>> old = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            create(fixed, 5);
+            expand((DefaultMutableTreeNode) root.getChildAt(4));
+            readAllRows();
+            old.add(new WeakReference<>(root));
+            root = new DefaultMutableTreeNode("next");
+            model = new DefaultTreeModel(root);
+            tree.setModel(model);
+        });
+        if (!fixed || Boolean.getBoolean("m3.swing.viewport")) {
+            same(0, live(old), "root of the old model kept, fixed row height " + fixed);
+        }
+    }
+
+    private static void readAllRows() {
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            TreePath path = tree.getPathForRow(row);
+            same(row, tree.getRowForPath(path), "row of its own path");
+            tree.getRowBounds(row);
+        }
+    }
+
+    private static int live(List<WeakReference<Object>> references) throws Exception {
+        // the event queue may still hold the last events
+        SwingUtilities.invokeAndWait(() -> { });
+        int live = references.size();
+        for (int i = 0; i < 50 && live > 0; i++) {
+            System.gc();
+            Thread.sleep(20);
+            live = 0;
+            for (WeakReference<Object> r : references) {
+                live += r.refersTo(null) ? 0 : 1;
+            }
+        }
+        return live;
+    }
+
+    /** Compares the rows with a walk over the nodes after every change. */
+    private static void changesKeepRows(boolean fixed) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            create(fixed, 4);
+            Random random = new Random(11);
+            for (int step = 0; step < 600; step++) {
+                DefaultMutableTreeNode node = root;
+                while (node.getChildCount() > 0 && random.nextInt(3) != 0) {
+                    node = (DefaultMutableTreeNode)
+                            node.getChildAt(random.nextInt(node.getChildCount()));
+                }
+                switch (random.nextInt(5)) {
+                    case 0, 1 -> model.insertNodeInto(branch("n" + step), node,
+                            random.nextInt(node.getChildCount() + 1));
+                    case 2 -> {
+                        if (node != root) {
+                            model.removeNodeFromParent(node);
+                        }
+                    }
+                    case 3 -> expand(node);
+                    default -> {
+                        if (random.nextInt(6) == 0) {
+                            model.nodeStructureChanged(node);
+                        } else {
+                            tree.collapsePath(new TreePath(node.getPath()));
+                        }
+                    }
+                }
+                List<Object> rows = new ArrayList<>();
+                visible(root, rows);
+                same(rows.size(), tree.getRowCount(), "row count at step " + step);
+                for (int row = 0; row < rows.size(); row++) {
+                    same(rows.get(row), tree.getPathForRow(row).getLastPathComponent(),
+                            "row " + row + " at step " + step);
+                }
+            }
+        });
+    }
+
+    private static void visible(DefaultMutableTreeNode node, List<Object> rows) {
+        rows.add(node);
+        if (tree.isExpanded(new TreePath(node.getPath()))) {
+            for (int i = 0; i < node.getChildCount(); i++) {
+                visible((DefaultMutableTreeNode) node.getChildAt(i), rows);
+            }
+        }
+    }
+
+    /** Measuring rows calls the renderer, which here looks up a path that has no row yet. */
+    private static void rendererMayAskBack() {
+        create(false, 1);
+        DefaultMutableTreeNode one = (DefaultMutableTreeNode) root.getChildAt(0);
+        DefaultMutableTreeNode two = branch("x");
+        one.add(two);
+        TreePath wanted = new TreePath(two.getPath());
+        TreePath other = new TreePath(((DefaultMutableTreeNode) one.getChildAt(0)).getPath());
+        tree.expandPath(wanted);
+        tree.setCellRenderer(new DefaultTreeCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getTreeCellRendererComponent(JTree t, Object value, boolean selected,
+                    boolean expanded, boolean leaf, int row, boolean focus) {
+                t.getRowForPath(other);
+                return super.getTreeCellRendererComponent(
+                        t, value, selected, expanded, leaf, row, focus);
+            }
+        });
+        tree.updateUI();
+        List<Object> rows = new ArrayList<>();
+        visible(root, rows);
+        same(9, rows.size(), "nodes of the expanded tree");
+        same(9, tree.getRowCount(), "rows of the new layout");
+        readAllRows();
+    }
+}

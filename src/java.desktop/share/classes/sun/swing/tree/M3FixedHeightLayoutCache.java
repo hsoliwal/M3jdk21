@@ -67,6 +67,8 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
     private static final int EXPANDED = 1;
 
     private int nodeCount;
+    /** The first released node id, chained through {@code parent}; 0 when there is none. */
+    private int freeNode;
     private int[] parent = new int[0];
     private int[] mindex = new int[0];
     private int[] depth = new int[0];
@@ -90,7 +92,6 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
     private int[] mapIds = new int[16];
     private int mapSize;
 
-    private Object[] components = new Object[16];
     private final Rectangle buffer = new Rectangle();
     private int resNode;
 
@@ -360,7 +361,11 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
 
     private void rebuild(boolean clearSelection) {
         rebuilds++;
+        for (int n = 1; n < nodeCount; n++) {
+            release(n);
+        }
         nodeCount = 1;
+        freeNode = 0;
         mapSize = 0;
         Arrays.fill(mapKeys, null);
         Arrays.fill(mapIds, 0);
@@ -379,9 +384,14 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
     }
 
     private int newNode(int p, int mi, int d, Object v, TreePath tp) {
-        int n = nodeCount++;
-        if (n >= parent.length) {
-            grow(Math.max(16, n * 2));
+        int n = freeNode;
+        if (n != 0) {
+            freeNode = parent[n];
+        } else {
+            n = nodeCount++;
+            if (n >= parent.length) {
+                grow(Math.max(16, n * 2));
+            }
         }
         parent[n] = p;
         mindex[n] = mi;
@@ -491,11 +501,24 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
         fb[p] = null;
     }
 
+    /** Forgets {@code k} and the nodes below it; their ids are used again. */
     private void unmap(int k) {
         mapRemove(path[k], k);
         for (int s = 0; s < stateCount[k]; s++) {
             unmap(skid[k][s]);
         }
+        release(k);
+        parent[k] = freeNode;
+        freeNode = k;
+    }
+
+    /** Lets go of the objects of node {@code n}. */
+    private void release(int n) {
+        value[n] = null;
+        path[n] = null;
+        smi[n] = null;
+        skid[n] = null;
+        fb[n] = null;
     }
 
     private void repath(int k) {
@@ -840,9 +863,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
 
     private boolean walk(TreePath tp) {
         int pathCount = tp.getPathCount();
-        if (components.length < pathCount) {
-            components = new Object[pathCount];
-        }
+        Object[] components = new Object[pathCount];
         int n = 0;
         int known = pathCount;
         for (TreePath a = tp; a != null && n == 0; a = a.getParentPath()) {
