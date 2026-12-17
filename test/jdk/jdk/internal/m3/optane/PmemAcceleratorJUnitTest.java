@@ -6,12 +6,13 @@
  * @summary The persistent memory accelerator finds the same hits as a plain scan
  * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
  *          JDK module can use it
+ * @requires os.family == "linux" & os.arch == "amd64"
  * @library /lib/testlibrary/bootlib
  * @modules jdk.m3.io/jdk.internal.m3.optane:+open
  * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
  *          PmemAcceleratorSelfTest.java PmemAcceleratorJUnitTest.java
  * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
- *          jdk.internal.m3.optane.PmemAcceleratorJUnitTest
+ *          -Dpmem.accelerator.native=true jdk.internal.m3.optane.PmemAcceleratorJUnitTest
  */
 
 package jdk.internal.m3.optane;

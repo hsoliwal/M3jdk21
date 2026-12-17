@@ -6,11 +6,12 @@
 /*
  * @test
  * @summary The native quantizer gives the same results as the Java one
+ * @requires os.family == "linux"
  * @modules jdk.m3.llm/jdk.m3.llm.model:+open
  * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
  *          M3NcmQuantizerTest.java M3NcmNativeTest.java
  * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
- *          jdk.m3.llm.model.M3NcmNativeTest
+ *          -Dm3.ncm.library=${test.jdk}/lib/libm3_ncm.so jdk.m3.llm.model.M3NcmNativeTest
  */
 
 package jdk.m3.llm.model;

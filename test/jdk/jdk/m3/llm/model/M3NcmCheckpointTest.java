@@ -11,6 +11,17 @@
  *          jdk.m3.llm.model.M3NcmCheckpointTest
  */
 
+/*
+ * @test id=native
+ * @summary A checkpoint gives back the exact codes, floats and identity
+ * @requires os.family == "linux"
+ * @modules jdk.m3.llm/jdk.m3.llm.model:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmCheckpointTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          -Dm3.ncm.library=${test.jdk}/lib/libm3_ncm.so jdk.m3.llm.model.M3NcmCheckpointTest
+ */
+
 package jdk.m3.llm.model;
 
 import java.nio.ByteBuffer;
