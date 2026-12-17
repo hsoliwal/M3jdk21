@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary The viewport of a table, tree or list names the rows and places that the component
- *          itself answers, and the range of a slider or spinner is counted without overflow
+ *          itself answers, and the range of a slider or spinner is counted without overflow; a
+ *          scroll bar that was replaced keeps no listener
  * @modules java.desktop/jdk.m3.swing.web.adapter
  * @run main/othervm -Djava.awt.headless=true ViewportKindTest
  */
@@ -15,10 +16,12 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.IntFunction;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
@@ -29,6 +32,7 @@ import javax.swing.SpinnerListModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
+import jdk.m3.swing.web.adapter.M3ViewportAdapter;
 import jdk.m3.swing.web.adapter.M3ViewportKind;
 
 public class ViewportKindTest {
@@ -38,6 +42,7 @@ public class ViewportKindTest {
             treeRows();
             listRows();
             ranges();
+            listenersGo();
         });
     }
 
@@ -108,6 +113,22 @@ public class ViewportKindTest {
             kind.rect(view, view, first + visible, out);
             same(0, out[3], "height of the row below the viewport, " + at);
         }
+    }
+
+    private static void listenersGo() {
+        JScrollPane pane = new JScrollPane(new JList<>(new String[] {"a", "b"}));
+        JScrollBar first = pane.getVerticalScrollBar();
+        int own = first.getAdjustmentListeners().length;
+        int components = pane.getComponentListeners().length;
+        M3ViewportAdapter adapter =
+                new M3ViewportAdapter(pane, pane, M3ViewportKind.SCROLL, M3ViewportAdapter.R);
+        adapter.attach();
+        same(own + 1, first.getAdjustmentListeners().length, "listeners of the bar");
+        pane.setVerticalScrollBar(new JScrollBar());
+        adapter.detach();
+        same(false, Arrays.asList(first.getAdjustmentListeners()).contains(adapter),
+                "a listener stays at the first bar");
+        same(components, pane.getComponentListeners().length, "listeners that stay at the pane");
     }
 
     private static void layout(Container parent) {

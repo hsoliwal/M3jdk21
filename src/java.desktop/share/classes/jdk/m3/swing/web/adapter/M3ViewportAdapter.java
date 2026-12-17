@@ -48,6 +48,7 @@ public final class M3ViewportAdapter extends ComponentAdapter implements Adjustm
 	private long logicalCount = -1;
 	private int logicalExtent = 1, redraws, mask;
 	private boolean attached;
+    private JScrollBar bar;
 
 	/**
 	 * @param widget the existing component (or its non-component owner: layout, focus policy, UI defaults, tray)
@@ -89,7 +90,7 @@ public final class M3ViewportAdapter extends ComponentAdapter implements Adjustm
 		}
 		attached = true;
 		host.addComponentListener(this);
-		JScrollBar bar = M3ViewportKind.bar(host);
+        bar = M3ViewportKind.bar(host);
 		if (bar != null) {
 			bar.addAdjustmentListener(this);
 		}
@@ -104,9 +105,9 @@ public final class M3ViewportAdapter extends ComponentAdapter implements Adjustm
 		}
 		attached = false;
 		host.removeComponentListener(this);
-		JScrollBar bar = M3ViewportKind.bar(host);
-		if (bar != null) {
+        if (bar != null) { // the host may have another one by now
 			bar.removeAdjustmentListener(this);
+            bar = null;
 		}
 	}
 
