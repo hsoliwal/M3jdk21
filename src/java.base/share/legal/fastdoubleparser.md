@@ -56,6 +56,9 @@ M3FastFloatMath (2026-12-17): a decimal literal whose power of ten lies outside 
 value, infinity or zero, directly, and the range starts at 10^-64 instead of 10^-45. The donor declined all of these,
 so the JDK converter parsed them a second time.
 
+M3FastDoubleMath (2026-12-18): a decimal literal with a power of ten above 308 or below -342 gets
+infinity or zero directly as well. Both kernels leave a power beyond 2^30 to the JDK converter.
+
 ### LICENSE
 
 ```

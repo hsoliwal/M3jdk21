@@ -39,6 +39,12 @@ abstract class M3AbstractFloatValueParser extends M3AbstractNumberParser {
      */
     final static int MAX_EXPONENT_NUMBER = 1024;
 
+    /**
+     * The kernels leave a larger power of ten to the original converter: with that many digits
+     * the sum of digit count and exponent number may have overflowed.
+     */
+    static final int MAX_DECIDED_EXPONENT = 1 << 30;
+
     //FLLDCIM: HPCPOP - JIT_ATOMIZE v1: the packed scan result of both grammar templates (parseExponentNumber,
     // parseLiteralTail), one owner: the two template copies were identical (M3NumberParseEveryAtomTest)
     /** Shift of the index field of a packed scan result (the exponent number is the low int). */
