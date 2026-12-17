@@ -8,7 +8,7 @@ package jdk.m3.llm.chrome.aix;
 import jdk.m3.llm.chrome.ChromeMlRunner;
 import jdk.m3.llm.chrome.ChromeMlRunnerRequest;
 import jdk.m3.llm.chrome.ChromeMlRunnerResult;
-import java.nio.charset.StandardCharsets;
+import jdk.m3.llm.internal.Sha256;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -144,7 +144,7 @@ public final class AiXChromeMlMultipass {
         if (output.length() > config.maxCandidateChars()) {
             throw new IllegalStateException("MODEL_CANDIDATE_CHAR_LIMIT");
         }
-        String outputSha = AiXSourceSnapshot.sha(output.getBytes(StandardCharsets.UTF_8));
+        String outputSha = AiXSourceSnapshot.sha(Sha256.textBytes(output));
         String id = AiXMechanicalPlan.hashCanonical(List.of(
                 "aix.java.summary-candidate/1", kind, level, ordinal, start, end, inputRoot, outputSha, childIds));
         return new Candidate(id, kind, level, ordinal, start, end, inputRoot, outputSha, output, childIds, true);

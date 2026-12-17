@@ -130,10 +130,29 @@ class BrowserSummaryTreeCandidateProviderTest {
         assertEquals(MixedModeSummaryConsolidator.CandidateStatus.CANDIDATE_ONLY, attempt.status());
     }
 
+    @Test
+    void digestOfAnotherTextIsNotTaken() {
+        // UTF-8 replaces the unpaired surrogate by a question mark.
+        var request = request("Projection \ud800.");
+        String source = receipt(request, sha("Projection ?."), "Summary.", sha("Summary."), false);
+        String summary = receipt(request("Projection."), sha("Projection."),
+                "Summary \ud800.", sha("Summary ?."), false);
+
+        assertEquals("INVALID_BROWSER_SUMMARY_RECEIPT",
+                new BrowserSummaryTreeCandidateProvider(source).propose(request).reason());
+        assertEquals("INVALID_BROWSER_SUMMARY_RECEIPT",
+                new BrowserSummaryTreeCandidateProvider(summary)
+                        .propose(request("Projection.")).reason());
+    }
+
     private static MixedModeSummaryConsolidator.CandidateRequest request() {
+        return request("Deterministic source-anchored projection.");
+    }
+
+    private static MixedModeSummaryConsolidator.CandidateRequest request(String projection) {
         return new MixedModeSummaryConsolidator.CandidateRequest(
                 "a".repeat(64),
-                "Deterministic source-anchored projection.",
+                projection,
                 List.of("source-a"),
                 List.of("b".repeat(64)),
                 4096,
@@ -148,9 +167,17 @@ class BrowserSummaryTreeCandidateProviderTest {
                 sourceDrift
                         ? "c".repeat(64)
                         : sha(request.deterministicSummary());
-        String rootNodeId = "d".repeat(64);
         String summary = "Browser tree candidate.";
-        String outputSha = sha(summary);
+        return receipt(request, sourceSha, summary, sha(summary), authorityWidening);
+    }
+
+    private static String receipt(
+            MixedModeSummaryConsolidator.CandidateRequest request,
+            String sourceSha,
+            String summary,
+            String outputSha,
+            boolean authorityWidening) {
+        String rootNodeId = "d".repeat(64);
 
         TreeMap<String, Object> identity = new TreeMap<>();
         identity.put("node_id", rootNodeId);

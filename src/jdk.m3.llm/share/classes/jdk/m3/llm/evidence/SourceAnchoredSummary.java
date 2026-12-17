@@ -70,7 +70,7 @@ public record SourceAnchoredSummary(String sourceRoot, List<Span> spans, String 
     }
 
     private static String textHash(String text) {
-        return Sha256.digest(MixedModeSummaryConsolidator.textBytes(text));
+        return Sha256.digest(Sha256.textBytes(text));
     }
 
     private static String calculateRoot(String sourceRoot, List<Span> spans) {

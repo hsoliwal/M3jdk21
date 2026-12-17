@@ -10,6 +10,7 @@
  *          with an unpaired surrogate has its own hashes
  * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.annotation
  *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
+ *          jdk.m3.paradigm/jdk.internal.m3.paradigm.contract
  * @run main HashOpsTest
  */
 
@@ -18,6 +19,7 @@ import java.util.Set;
 import jdk.internal.m3.paradigm.annotation.HashOps;
 import jdk.internal.m3.paradigm.annotation.HashOps.CompareResult;
 import jdk.internal.m3.paradigm.context.SemanticHash;
+import jdk.internal.m3.paradigm.contract.PatternHash;
 
 public class HashOpsTest {
     public static void main(String[] args) throws Exception {
@@ -57,11 +59,14 @@ public class HashOpsTest {
         for (String text : texts) {
             check(seen.add(HashOps.sha256(text)), "own SHA-256");
             check(seen.add(HashOps.fnv1aHash(text)), "own quick hash");
+            check(seen.add(PatternHash.sha256(text)), "own pattern hash");
             check(seen.add(SemanticHash.sha256("domain", text)), "own field hash");
             check(seen.add(SemanticHash.sha256(text, "field")), "own domain hash");
         }
         // Well-formed text: the SHA-256 of its UTF-8, with the length before each field.
         check(HashOps.sha256("é 😀").equals("sha256:" + hex("é 😀")), "UTF-8");
+        check(PatternHash.sha256("é 😀").equals(hex("é 😀")), "pattern hash");
+        check(PatternHash.sha256(null).equals(hex("")), "pattern hash of null");
         check(SemanticHash.sha256("é", "😀").equals(hex("\0\0\0\2é\0\0\0\4😀")), "fields");
     }
 

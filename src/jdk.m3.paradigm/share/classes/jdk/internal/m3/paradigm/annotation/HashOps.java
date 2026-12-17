@@ -220,7 +220,7 @@ public final class HashOps {
      * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
      * surrogate by a question mark. No UTF-8 text starts with 0xff.
      */
-    private static byte[] textBytes(String text) {
+    public static byte[] textBytes(String text) {
         byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
         if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
         ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES)
