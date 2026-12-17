@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary Virtual models keep only the rows near the viewport, ask a source that failed again, and
- *          the binding paints rows that were filled after the viewport had moved
+ *          the binding paints rows that were filled after the viewport had moved; closing one of
+ *          them leaves the memory thresholds of the others and of the application
  * @modules java.desktop/jdk.m3.swing.viewport
  *          java.desktop/jdk.m3.swing.viewport.engine.residency
  * @run main/othervm -Djava.awt.headless=true VirtualRowsTest
@@ -18,6 +19,9 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryPoolMXBean;
+import java.lang.management.MemoryType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +36,7 @@ import jdk.m3.swing.viewport.M3VirtualListModel;
 import jdk.m3.swing.viewport.M3VirtualTableModel;
 import jdk.m3.swing.viewport.M3VirtualTreeModel;
 import jdk.m3.swing.viewport.engine.residency.ItemResidency;
+import jdk.m3.swing.viewport.engine.residency.ItemSwapPressure;
 
 public class VirtualRowsTest {
     private static int checks;
@@ -65,6 +70,7 @@ public class VirtualRowsTest {
             bindingPaintsFilledRows();
             paintTouchesVisibleRows();
         });
+        thresholdsOfOthersStay();
         System.out.println("checks " + checks);
     }
 
@@ -211,5 +217,55 @@ public class VirtualRowsTest {
         Graphics2D g = image.createGraphics();
         c.paint(g);
         g.dispose();
+    }
+
+    private static List<Long> thresholds() {
+        List<Long> all = new ArrayList<>();
+        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+            all.add(pool.isCollectionUsageThresholdSupported()
+                    ? pool.getCollectionUsageThreshold() : -1L);
+        }
+        return all;
+    }
+
+    private static void thresholdsOfOthersStay() {
+        List<Long> before = thresholds();
+        ItemSwapPressure first = ItemSwapPressure.system(null);
+        List<Long> armed = thresholds();
+        same(false, before.equals(armed), "no thresholds set");
+        ItemSwapPressure second = ItemSwapPressure.system(null);
+        first.close();
+        first.close();
+        same(armed, thresholds(), "thresholds while a second source is open");
+        ItemSwapPressure third = ItemSwapPressure.system(null);
+        second.close();
+        same(armed, thresholds(), "thresholds while a third source is open");
+        third.close();
+        same(before, thresholds(), "thresholds after the last source");
+
+        ItemSwapPressure early = ItemSwapPressure.system(null);
+        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+            if (pool.isCollectionUsageThresholdSupported()) {
+                pool.setCollectionUsageThreshold(0); // by the application
+            }
+        }
+        ItemSwapPressure late = ItemSwapPressure.system(null);
+        early.close();
+        same(armed, thresholds(), "thresholds that were set again");
+        late.close();
+        same(before, thresholds(), "thresholds after the late source");
+
+        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+            if (pool.getType() == MemoryType.HEAP && pool.isCollectionUsageThresholdSupported()) {
+                ItemSwapPressure source = ItemSwapPressure.system(null);
+                pool.setCollectionUsageThreshold(12345);
+                source.close();
+                same(12345L, pool.getCollectionUsageThreshold(), "threshold of the application");
+                ItemSwapPressure.system(null).close();
+                same(12345L, pool.getCollectionUsageThreshold(), "threshold set before");
+                pool.setCollectionUsageThreshold(0);
+            }
+        }
+        same(before, thresholds(), "thresholds at the end");
     }
 }
