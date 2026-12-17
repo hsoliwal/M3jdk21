@@ -661,6 +661,15 @@ public class BasicComboBoxUI extends ComboBoxUI {
     }
 
     /**
+     * Returns whether {@code e} only reports a new selection: {@code DefaultComboBoxModel} sends
+     * -1..-1 for nothing else. Another model may also send it after it replaced its items.
+     */
+    static boolean isSelectionChangeOnly(ListDataEvent e) {
+        return e.getIndex0() == -1 && e.getIndex1() == -1
+                && e.getSource().getClass() == DefaultComboBoxModel.class;
+    }
+
+    /**
      * This listener watches for changes to the selection in the
      * combo box.
      * <p>
@@ -1982,7 +1991,7 @@ public class BasicComboBoxUI extends ComboBoxUI {
 
             // a selection change (-1..-1) of a combo without an editor changes no item: the display size, which
             // measures every item, stays valid (the next baseline or size query does not measure them again) //FLLDCIM: MARK — every-widget BasicComboBoxUI D
-            if (!(e.getIndex0() == -1 && e.getIndex1() == -1) || comboBox.isEditable()) {
+            if (!isSelectionChangeOnly(e) || comboBox.isEditable()) {
                 isDisplaySizeDirty = true;
             }
             comboBox.repaint();
