@@ -2316,7 +2316,12 @@ bool os::Linux::get_total_procs_and_threads(uint64_t* procs, uint64_t* threads) 
                         // See man proc(5)
                         // (20) num_threads  %ld
                         long num_threads = 0;
-                        if (fscanf(fp, "%*d %*s %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %*u %*u %*d %*d %*d %*d %ld", &num_threads) == 1) {
+                        char line[1024]; // holds more than the first 20 fields
+                        line[::fread(line, 1, sizeof(line) - 1, fp)] = '\0';
+                        // The process name (2) may contain spaces and parentheses. Parse what follows it.
+                        const char* const after_name = ::strrchr(line, ')');
+                        if (after_name != nullptr &&
+                            ::sscanf(after_name + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %*u %*u %*d %*d %*d %*d %ld", &num_threads) == 1) {
                             threads_count += num_threads;
                         }
                         ::fclose(fp);
