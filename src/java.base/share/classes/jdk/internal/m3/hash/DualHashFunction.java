@@ -14,12 +14,11 @@ abstract class DualHashFunction extends LongTupleHashFunction {
 
     private static final long serialVersionUID = 0L;
 
-    private transient final int resultLength = newResultArray().length;
     private void checkResult(final long[] result) {
         if (null == result) {
             throw new NullPointerException();
         }
-        if (result.length < resultLength) {
+        if (result.length < (bitsLength() + Long.SIZE - 1) / Long.SIZE) {
             throw new IllegalArgumentException(RESULT_TOO_SHORT);
         }
     }

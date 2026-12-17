@@ -227,16 +227,14 @@ class MetroHash {
         private static final long serialVersionUID = 0L;
 
         private final long seed;
-        private final transient long voidHash;
 
         AsLongHashFunctionSeeded(long seed) {
             this.seed = seed;
-            voidHash = MetroHash.finalize((seed + k2) * k0);
         }
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return MetroHash.finalize((seed + k2) * k0);
         }
 
         @Override

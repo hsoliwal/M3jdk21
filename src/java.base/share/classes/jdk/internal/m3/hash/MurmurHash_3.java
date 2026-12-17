@@ -399,11 +399,9 @@ class MurmurHash_3 {
         private static final long serialVersionUID = 0L;
 
         private final long seed;
-        private final transient long[] voidHash = newResultArray();
 
         private AsLongTupleHashFunctionSeeded(long seed) {
             this.seed = seed;
-            MurmurHash_3.finalize(0L, seed, seed, voidHash);
         }
 
         @Override
@@ -421,11 +419,7 @@ class MurmurHash_3 {
 
         @Override
         public long dualHashVoid(long[] result) {
-            if (null != result) {
-                result[0] = voidHash[0];
-                result[1] = voidHash[1];
-            }
-            return voidHash[0];
+            return MurmurHash_3.finalize(0L, seed, seed, result);
         }
     }
 

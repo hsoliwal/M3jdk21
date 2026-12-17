@@ -287,11 +287,9 @@ class XxHash {
         private static final long serialVersionUID = 0L;
 
         private final long seed;
-        private final transient long voidHash;
 
         private AsLongHashFunctionSeeded(long seed) {
             this.seed = seed;
-            voidHash = XxHash.finalize(seed + P5);
         }
 
         @Override
@@ -301,7 +299,7 @@ class XxHash {
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return XxHash.finalize(seed + P5);
         }
     }
 }

@@ -409,17 +409,15 @@ class CityAndFarmHash_1_1 {
         private static final long serialVersionUID = 0L;
 
         final long seed0, seed1;
-        private final transient long voidHash;
 
         private AsLongHashFunctionSeeded(long seed0, long seed1) {
             this.seed0 = seed0;
             this.seed1 = seed1;
-            voidHash = finalize(K2);
         }
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return finalize(K2);
         }
 
         @Override
@@ -712,17 +710,15 @@ class CityAndFarmHash_1_1 {
         private static final long serialVersionUID = 0L;
 
         private final long seed0, seed1;
-        private final transient long voidHash;
 
         private NaSeeded(long seed0, long seed1) {
             this.seed0 = seed0;
             this.seed1 = seed1;
-            voidHash = finalize(K2);
         }
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return finalize(K2);
         }
 
         @Override
