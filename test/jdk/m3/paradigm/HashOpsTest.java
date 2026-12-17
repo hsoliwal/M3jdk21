@@ -52,7 +52,9 @@ public class HashOpsTest {
         }
 
         Set<String> seen = new HashSet<>();
-        for (String text : new String[] {"?", "\ud800", "\udc00", "a?", "a\ud800", "ÿ", "é", "😀"}) {
+        String[] texts = {"?", "\ud800", "\udc00", "a?", "a\ud800",
+                "\u00ff", "\u00e9", "\ud83d\ude00"};
+        for (String text : texts) {
             check(seen.add(HashOps.sha256(text)), "own SHA-256");
             check(seen.add(HashOps.fnv1aHash(text)), "own quick hash");
             check(seen.add(SemanticHash.sha256("domain", text)), "own field hash");
