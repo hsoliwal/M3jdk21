@@ -968,7 +968,11 @@ public final class M3CI {
                                 annotationNameIds(symbols, field),
                                 new int[0]));
             }
-            for (Method method : type.getDeclaredMethods()) {
+            // The VM may return methods and constructors in another order in every run.
+            Method[] methods = type.getDeclaredMethods();
+            Arrays.sort(methods, Comparator.comparing(Method::getName)
+                    .thenComparing(M3Descriptor::method));
+            for (Method method : methods) {
                 out.add(
                         new MemberDraft(
                                 owner,
@@ -980,7 +984,9 @@ public final class M3CI {
                                 annotationNameIds(symbols, method),
                                 exceptionDescriptorIds(symbols, method.getExceptionTypes())));
             }
-            for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+            Constructor<?>[] constructors = type.getDeclaredConstructors();
+            Arrays.sort(constructors, Comparator.comparing(M3Descriptor::constructor));
+            for (Constructor<?> constructor : constructors) {
                 out.add(
                         new MemberDraft(
                                 owner,
