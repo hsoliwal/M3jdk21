@@ -265,8 +265,12 @@ public class M3BreakIterator extends M3Managed implements Cloneable {
      */
     @Override
     public M3BreakIterator clone() {
-        M3Stats.onNativeCall();
-        return new M3BreakIterator(_nClone(_ptr));
+        try {
+            M3Stats.onNativeCall();
+            return new M3BreakIterator(_nClone(_ptr));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+        }
     }
 
     /**

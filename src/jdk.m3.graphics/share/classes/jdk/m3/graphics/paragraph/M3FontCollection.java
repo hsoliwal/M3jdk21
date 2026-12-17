@@ -25,6 +25,7 @@ public class M3FontCollection extends M3RefCnt {
             _nSetAssetFontManager(_ptr, M3Native.getPtr(fontMgr));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(fontMgr);
         }
     }
@@ -35,6 +36,7 @@ public class M3FontCollection extends M3RefCnt {
             _nSetDynamicFontManager(_ptr, M3Native.getPtr(fontMgr));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(fontMgr);
         }
     }
@@ -45,6 +47,7 @@ public class M3FontCollection extends M3RefCnt {
             _nSetTestFontManager(_ptr, M3Native.getPtr(fontMgr));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(fontMgr);
         }
     }
@@ -59,6 +62,7 @@ public class M3FontCollection extends M3RefCnt {
             _nSetDefaultFontManager(_ptr, M3Native.getPtr(fontMgr), defaultFamilyName);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(fontMgr);
         }
     }
@@ -115,6 +119,7 @@ public class M3FontCollection extends M3RefCnt {
     public M3FontCollection setEnableFallback(boolean value) {
         M3Stats.onNativeCall();
         _nSetEnableFallback(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

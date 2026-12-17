@@ -58,6 +58,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setColor(int color) {
         M3Stats.onNativeCall();
         _nSetColor(_ptr, color);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -77,6 +78,7 @@ public class M3TextStyle extends M3Managed {
             _nSetForeground(_ptr, M3Native.getPtr(paint));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(paint);
         }
     }
@@ -97,6 +99,7 @@ public class M3TextStyle extends M3Managed {
             _nSetBackground(_ptr, M3Native.getPtr(paint));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(paint);
         }
     }
@@ -113,6 +116,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setDecorationStyle(M3DecorationStyle d) {
         M3Stats.onNativeCall();
         _nSetDecorationStyle(_ptr, d._underline, d._overline, d._lineThrough, d._gaps, d._color, d._lineStyle.ordinal(), d._thicknessMultiplier);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -128,6 +132,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setFontStyle(M3FontStyle s) {
         M3Stats.onNativeCall();
         _nSetFontStyle(_ptr, s._value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -143,6 +148,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle addShadow(M3Shadow s) {
         M3Stats.onNativeCall();
         _nAddShadow(_ptr, s._color, s._offsetX, s._offsetY, s._blurSigma);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -155,6 +161,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle clearShadows() {
         M3Stats.onNativeCall();
         _nClearShadows(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -170,6 +177,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle addFontFeature(M3FontFeature f) {
         M3Stats.onNativeCall();
         _nAddFontFeature(_ptr, f.getTag(), f._value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -182,6 +190,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle clearFontFeatures() {
         M3Stats.onNativeCall();
         _nClearFontFeatures(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -197,6 +206,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setFontSize(float size) {
         M3Stats.onNativeCall();
         _nSetFontSize(_ptr, size);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -217,6 +227,7 @@ public class M3TextStyle extends M3Managed {
         assert Arrays.stream(families).allMatch(Objects::nonNull) : "Can't setFontFamilies with null families elements";
         M3Stats.onNativeCall();
         _nSetFontFamilies(_ptr, families);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -235,6 +246,7 @@ public class M3TextStyle extends M3Managed {
             _nSetHeight(_ptr, false, 0);
         else
             _nSetHeight(_ptr, true, height);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -250,6 +262,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setLetterSpacing(float letterSpacing) {
         M3Stats.onNativeCall();
         _nSetLetterSpacing(_ptr, letterSpacing);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -265,6 +278,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setWordSpacing(float wordSpacing) {
         M3Stats.onNativeCall();
         _nSetWordSpacing(_ptr, wordSpacing);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -284,6 +298,7 @@ public class M3TextStyle extends M3Managed {
             _nSetTypeface(_ptr, M3Native.getPtr(typeface));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(typeface);
         }
     }
@@ -301,6 +316,7 @@ public class M3TextStyle extends M3Managed {
         assert locale != null : "Can't setLocale with locale == null";
         M3Stats.onNativeCall();
         _nSetLocale(_ptr, locale);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -316,6 +332,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setBaselineMode(M3BaselineMode baseline) {
         M3Stats.onNativeCall();
         _nSetBaselineMode(_ptr, baseline.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -340,6 +357,7 @@ public class M3TextStyle extends M3Managed {
     public M3TextStyle setPlaceholder() {
         M3Stats.onNativeCall();
         _nSetPlaceholder(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

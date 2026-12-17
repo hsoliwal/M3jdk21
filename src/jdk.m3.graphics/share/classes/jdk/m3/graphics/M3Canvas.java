@@ -136,6 +136,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPoint with paint == null";
         M3Stats.onNativeCall();
         _nDrawPoint(_ptr, x, y, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -192,6 +193,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPoints with paint == null";
         M3Stats.onNativeCall();
         _nDrawPoints(_ptr, 0 /* SkCanvas::PointMode::kPoints_PointMode */, coords, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -244,6 +246,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawLines with paint == null";
         M3Stats.onNativeCall();
         _nDrawPoints(_ptr, 1 /* SkCanvas::PointMode::kLines_PointMode */, coords, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -294,6 +297,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPolygon with paint == null";
         M3Stats.onNativeCall();
         _nDrawPoints(_ptr, 2 /* SkCanvas::PointMode::kPolygon_PointMode */, coords, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -303,6 +307,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawLine with paint == null";
         M3Stats.onNativeCall();
         _nDrawLine(_ptr, x0, y0, x1, y1, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -312,6 +317,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawArc with paint == null";
         M3Stats.onNativeCall();
         _nDrawArc(_ptr, left, top, right, bottom, startAngle, sweepAngle, includeCenter, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -322,6 +328,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawRect with paint == null";
         M3Stats.onNativeCall();
         _nDrawRect(_ptr, r._left, r._top, r._right, r._bottom, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -332,6 +339,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawOval with paint == null";
         M3Stats.onNativeCall();
         _nDrawOval(_ptr, r._left, r._top, r._right, r._bottom, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -341,6 +349,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawCircle with paint == null";
         M3Stats.onNativeCall();
         _nDrawOval(_ptr, x - radius, y - radius, x + radius, y + radius, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -351,6 +360,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawRRect with paint == null";
         M3Stats.onNativeCall();
         _nDrawRRect(_ptr, r._left, r._top, r._right, r._bottom, r._radii, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -385,6 +395,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawDRRect with paint == null";
         M3Stats.onNativeCall();
         _nDrawDRRect(_ptr, outer._left, outer._top, outer._right, outer._bottom, outer._radii, inner._left, inner._top, inner._right, inner._bottom, inner._radii, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -429,6 +440,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPath with paint == null";
         M3Stats.onNativeCall();
         _nDrawPath(_ptr, M3Native.getPtr(path), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(path);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -444,6 +456,8 @@ public class M3Canvas extends M3Managed {
         path.setVolatile(true);
         M3Stats.onNativeCall();
         _nDrawPath(_ptr, M3Native.getPtr(path), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
+        M3ReferenceUtil.reachabilityFence(path);
         M3ReferenceUtil.reachabilityFence(paint);
         path.close();
         return this;
@@ -485,6 +499,7 @@ public class M3Canvas extends M3Managed {
         assert samplingMode != null : "Can’t drawImageRect with samplingMode == null";
         M3Stats.onNativeCall();
         _nDrawImageRect(_ptr, M3Native.getPtr(image), src._left, src._top, src._right, src._bottom, dst._left, dst._top, dst._right, dst._bottom, samplingMode._pack(), M3Native.getPtr(paint), strict);
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(image);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -498,6 +513,7 @@ public class M3Canvas extends M3Managed {
         assert filterMode != null : "Can’t drawImageNine with filterMode == null";
         M3Stats.onNativeCall();
         _nDrawImageNine(_ptr, M3Native.getPtr(image), center._left, center._top, center._right, center._bottom, dst._left, dst._top, dst._right, dst._bottom, filterMode.ordinal(), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(image);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -509,6 +525,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawRegion with paint == null";
         M3Stats.onNativeCall();
         _nDrawRegion(_ptr, M3Native.getPtr(r), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(r);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -520,6 +537,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawString with paint == null";
         M3Stats.onNativeCall();
         _nDrawString(_ptr, s, x, y, M3Native.getPtr(font), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(font);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -531,6 +549,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawTextBlob with paint == null";
         M3Stats.onNativeCall();
         _nDrawTextBlob(_ptr, M3Native.getPtr(blob), x, y, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(blob);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -556,6 +575,7 @@ public class M3Canvas extends M3Managed {
         assert picture != null : "Can’t drawPicture with picture == null";
         M3Stats.onNativeCall();
         _nDrawPicture(_ptr, M3Native.getPtr(picture), matrix == null ? null : matrix._mat, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(picture);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
@@ -630,6 +650,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawTriangles with paint == null";
         M3Stats.onNativeCall();
         _nDrawVertices(_ptr, 0 /* kTriangles_VertexMode */, M3Point.flattenArray(positions), colors, M3Point.flattenArray(texCoords), indices, mode.ordinal(), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -703,6 +724,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawTriangles with paint == null";
         M3Stats.onNativeCall();
         _nDrawVertices(_ptr, 1 /* kTriangleStrip_VertexMode */, M3Point.flattenArray(positions), colors, M3Point.flattenArray(texCoords), indices, mode.ordinal(), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -776,6 +798,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawTriangleFan with paint == null";
         M3Stats.onNativeCall();
         _nDrawVertices(_ptr, 2 /* kTriangleFan_VertexMode */, M3Point.flattenArray(positions), colors, M3Point.flattenArray(texCoords), indices, mode.ordinal(), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -880,6 +903,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPatch with paint == null";
         M3Stats.onNativeCall();
         _nDrawPatch(_ptr, M3Point.flattenArray(cubics), colors, M3Point.flattenArray(texCoords), mode.ordinal(), M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -938,6 +962,7 @@ public class M3Canvas extends M3Managed {
         assert drawable != null : "Can’t drawDrawable with drawable == null";
         M3Stats.onNativeCall();
         _nDrawDrawable(_ptr, M3Native.getPtr(drawable), matrix == null ? null : matrix._mat);
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(drawable);
         return this;
     }
@@ -950,6 +975,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nDrawColor(_ptr, color, mode.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -961,6 +987,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nDrawColor4f(_ptr, color._r, color._g, color._b, color._a, mode.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -969,6 +996,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nClear(_ptr, color);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -977,6 +1005,7 @@ public class M3Canvas extends M3Managed {
         assert paint != null : "Can’t drawPaint with paint == null";
         M3Stats.onNativeCall();
         _nDrawPaint(_ptr, M3Native.getPtr(paint));
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(paint);
         return this;
     }
@@ -993,6 +1022,7 @@ public class M3Canvas extends M3Managed {
         assert url != null : "Can’t annotateRectWithURL with url == null";
         M3Stats.onNativeCall();
         _nAnnotateRectWithURL(_ptr, r._left, r._top, r._right, r._bottom, url);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1006,6 +1036,7 @@ public class M3Canvas extends M3Managed {
         assert name != null : "Can’t annotateNamedDestination with name == null";
         M3Stats.onNativeCall();
         _nAnnotateNamedDestination(_ptr, x, y, name);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1019,6 +1050,7 @@ public class M3Canvas extends M3Managed {
         assert name != null : "Can’t annotateLinkToDestination with name == null";
         M3Stats.onNativeCall();
         _nAnnotateLinkToDestination(_ptr, r._left, r._top, r._right, r._bottom, name);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1035,6 +1067,7 @@ public class M3Canvas extends M3Managed {
         assert matrix != null : "Can’t setMatrix with matrix == null";
         M3Stats.onNativeCall();
         _nSetMatrix(_ptr, matrix._mat);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1051,6 +1084,7 @@ public class M3Canvas extends M3Managed {
         assert matrix != null : "Can’t setMatrix with matrix == null";
         M3Stats.onNativeCall();
         _nSetMatrix44(_ptr, matrix._mat);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1064,6 +1098,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nResetMatrix(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1091,6 +1126,7 @@ public class M3Canvas extends M3Managed {
         assert mode != null : "Can’t clipRect with mode == null";
         M3Stats.onNativeCall();
         _nClipRect(_ptr, r._left, r._top, r._right, r._bottom, mode.ordinal(), antiAlias);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1112,6 +1148,7 @@ public class M3Canvas extends M3Managed {
         assert mode != null : "Can’t clipRRect with mode == null";
         M3Stats.onNativeCall();
         _nClipRRect(_ptr, r._left, r._top, r._right, r._bottom, r._radii, mode.ordinal(), antiAlias);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1133,6 +1170,7 @@ public class M3Canvas extends M3Managed {
         assert mode != null : "Can’t clipPath with mode == null";
         M3Stats.onNativeCall();
         _nClipPath(_ptr, M3Native.getPtr(p), mode.ordinal(), antiAlias);
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(p);
         return this;
     }
@@ -1155,6 +1193,7 @@ public class M3Canvas extends M3Managed {
         assert mode != null : "Can’t clipRegion with mode == null";
         M3Stats.onNativeCall();
         _nClipRegion(_ptr, M3Native.getPtr(r), mode.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         M3ReferenceUtil.reachabilityFence(r);
         return this;
     }
@@ -1188,6 +1227,7 @@ public class M3Canvas extends M3Managed {
         assert matrix != null : "Can’t concat with matrix == null";
         M3Stats.onNativeCall();
         _nConcat(_ptr, matrix.getMat());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1196,6 +1236,7 @@ public class M3Canvas extends M3Managed {
         assert matrix != null : "Can’t concat with matrix == null";
         M3Stats.onNativeCall();
         _nConcat44(_ptr, matrix.getMat());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1442,6 +1483,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nRestore(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1449,6 +1491,7 @@ public class M3Canvas extends M3Managed {
         assert _ptr != 0 : "Canvas is closed";
         M3Stats.onNativeCall();
         _nRestoreToCount(_ptr, saveCount);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

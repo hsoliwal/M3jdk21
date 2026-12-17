@@ -36,6 +36,7 @@ public class M3ParagraphStyle extends M3Managed {
             _nSetStrutStyle(_ptr, M3Native.getPtr(s));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(s);
         }
     }
@@ -55,6 +56,7 @@ public class M3ParagraphStyle extends M3Managed {
             _nSetTextStyle(_ptr, M3Native.getPtr(style));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(style);
         }
     }
@@ -71,6 +73,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle setDirection(M3Direction style) {
         M3Stats.onNativeCall();
         _nSetDirection(_ptr, style.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -86,6 +89,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle setAlignment(M3Alignment alignment) {
         M3Stats.onNativeCall();
         _nSetAlignment(_ptr, alignment.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -101,6 +105,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle setMaxLinesCount(long count) {
         M3Stats.onNativeCall();
         _nSetMaxLinesCount(_ptr, count);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -117,6 +122,7 @@ public class M3ParagraphStyle extends M3Managed {
         assert ellipsis != null : "Can't setEllipsis with ellipsis == null";
         M3Stats.onNativeCall();
         _nSetEllipsis(_ptr, ellipsis);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -132,6 +138,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle setHeight(float height) {
         M3Stats.onNativeCall();
         _nSetHeight(_ptr, height);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -147,6 +154,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle setHeightMode(M3HeightMode behavior) {
         M3Stats.onNativeCall();
         _nSetHeightMode(_ptr, behavior.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -171,6 +179,7 @@ public class M3ParagraphStyle extends M3Managed {
     public M3ParagraphStyle disableHinting() {
         M3Stats.onNativeCall();
         _nDisableHinting(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

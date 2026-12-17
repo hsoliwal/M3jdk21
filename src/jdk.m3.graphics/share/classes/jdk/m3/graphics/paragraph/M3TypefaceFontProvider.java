@@ -20,6 +20,7 @@ public class M3TypefaceFontProvider extends M3FontMgr {
             _nRegisterTypeface(_ptr, M3Native.getPtr(typeface), alias);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(typeface);
         }
     }

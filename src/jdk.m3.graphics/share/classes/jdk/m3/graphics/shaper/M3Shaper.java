@@ -188,6 +188,7 @@ public class M3Shaper extends M3Managed {
             _nShape(_ptr, M3Native.getPtr(textUtf8), fontIter, bidiIter, scriptIter, langIter, opts, width, runHandler);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(textUtf8);
         }
     }

@@ -95,6 +95,7 @@ public class M3TextBlobBuilder extends M3Managed {
             _nAppendRun(_ptr, M3Native.getPtr(font), glyphs, x, y, bounds);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(font);
         }
     }
@@ -133,6 +134,7 @@ public class M3TextBlobBuilder extends M3Managed {
             _nAppendRunPosH(_ptr, M3Native.getPtr(font), glyphs, xs, y, bounds);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(font);
         }
     }
@@ -174,6 +176,7 @@ public class M3TextBlobBuilder extends M3Managed {
             _nAppendRunPos(_ptr, M3Native.getPtr(font), glyphs, floatPos, bounds);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(font);
         }
     }
@@ -192,6 +195,7 @@ public class M3TextBlobBuilder extends M3Managed {
             _nAppendRunRSXform(_ptr, M3Native.getPtr(font), glyphs, floatXform);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(font);
         }
     }

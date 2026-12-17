@@ -118,6 +118,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), 0, -1));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }
@@ -160,6 +161,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), frame, -1));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }
@@ -203,6 +205,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), frame, priorFrame));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }

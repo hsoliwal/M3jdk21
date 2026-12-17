@@ -53,6 +53,7 @@ public class M3PathMeasure extends M3Managed {
             _nSetPath(_ptr, M3Native.getPtr(path), forceClosed);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(path);
         }
     }

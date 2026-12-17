@@ -33,6 +33,7 @@ public class M3AnimationBuilder extends M3Managed {
             _nSetFontManager(_ptr, M3Native.getPtr(fontMgr));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(fontMgr);
         }
     }
@@ -46,6 +47,7 @@ public class M3AnimationBuilder extends M3Managed {
             _nSetLogger(_ptr, M3Native.getPtr(logger));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(logger);
         }
     }
@@ -56,6 +58,7 @@ public class M3AnimationBuilder extends M3Managed {
             _nSetResourceProvider(_ptr, M3Native.getPtr(resourceProvider));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(resourceProvider);
         }
     }
@@ -96,6 +99,7 @@ public class M3AnimationBuilder extends M3Managed {
             return new M3Animation(ptr);
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
+            M3ReferenceUtil.reachabilityFence(data);
         }
     }
 

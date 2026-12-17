@@ -19,6 +19,7 @@ public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
         M3Stats.onNativeCall();
         M3Stats.onNativeCall();
         _nInit(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
     }
 
     private static long make() {
@@ -55,6 +56,7 @@ public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
             _nDraw(_ptr, M3Native.getPtr(canvas), matrix == null ? null : matrix._mat);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }
@@ -103,6 +105,7 @@ public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
     public M3Drawable notifyDrawingChanged() {
         M3Stats.onNativeCall();
         _nNotifyDrawingChanged(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         _bounds = null;
         return this;
     }

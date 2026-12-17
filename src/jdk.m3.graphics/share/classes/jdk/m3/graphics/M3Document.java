@@ -36,8 +36,14 @@ public class M3Document extends M3RefCnt {
      * @return              PDF Document
      */
     public static M3Document makePDF(M3WStream stream, String title, String author, String subject, String keywords, String creator, String producer, long creationDate, long modifiedDate) {
-        M3Stats.onNativeCall();
-        return new M3Document(_nMakePDF(stream._ptr, title, author, subject, keywords, creator, producer, creationDate, modifiedDate));
+        try {
+            M3Stats.onNativeCall();
+            return new M3Document(
+                    _nMakePDF(stream._ptr, title, author, subject, keywords, creator, producer,
+                            creationDate, modifiedDate));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(stream);
+        }
     }
 
     /**
@@ -50,8 +56,12 @@ public class M3Document extends M3RefCnt {
      * @return        Canvas for the page
      */
     public M3Canvas beginPage(float width, float height) {
-        M3Stats.onNativeCall();
-        return new M3Canvas(_nBeginPage(_ptr, width, height), false, this);
+        try {
+            M3Stats.onNativeCall();
+            return new M3Canvas(_nBeginPage(_ptr, width, height), false, this);
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+        }
     }
 
     /**
@@ -61,6 +71,7 @@ public class M3Document extends M3RefCnt {
     public void endPage() {
         M3Stats.onNativeCall();
         _nEndPage(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
     }
 
     @Override
@@ -68,6 +79,7 @@ public class M3Document extends M3RefCnt {
         if (_ptr == 0) return;
         M3Stats.onNativeCall();
         _nClose(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         super.close();
     }
 
@@ -77,6 +89,7 @@ public class M3Document extends M3RefCnt {
     public void abort() {
         M3Stats.onNativeCall();
         _nAbort(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
     }
 
     public static native long _nMakePDF(long streamPtr, String title, String author, String subject, String keywords, String creator, String producer, long creationDate, long modifiedDate);

@@ -83,12 +83,19 @@ public class M3RuntimeEffect extends M3RefCnt {
     }
 
     public <T extends M3RuntimeEffectChild> M3ColorFilter makeColorFilter(M3Data uniforms, T[] children) {
-        M3Stats.onNativeCall();
-        int childCount = children == null ? 0 : children.length;
-        long[] childrenPtrs = new long[childCount];
-        for (int i = 0; i < childCount; i++)
-            childrenPtrs[i] = M3Native.getPtr(children[i]);
-        return new M3ColorFilter(_nMakeColorFilter(_ptr, M3Native.getPtr(uniforms), childrenPtrs));
+        try {
+            M3Stats.onNativeCall();
+            int childCount = children == null ? 0 : children.length;
+            long[] childrenPtrs = new long[childCount];
+            for (int i = 0; i < childCount; i++)
+                childrenPtrs[i] = M3Native.getPtr(children[i]);
+            return new M3ColorFilter(
+                    _nMakeColorFilter(_ptr, M3Native.getPtr(uniforms), childrenPtrs));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+            M3ReferenceUtil.reachabilityFence(uniforms);
+            M3ReferenceUtil.reachabilityFence(children);
+        }
     }
 
     public M3ColorFilter makeColorFilter(M3Data uniforms) {
@@ -96,14 +103,21 @@ public class M3RuntimeEffect extends M3RefCnt {
     }
 
     public <T extends M3RuntimeEffectChild> M3Shader makeShader(M3Data uniforms, T[] children, M3Matrix33 localMatrix) {
-        M3Stats.onNativeCall();
-        int childCount = children == null ? 0 : children.length;
-        long[] childrenPtrs = new long[childCount];
-        for (int i = 0; i < childCount; i++) {
-            childrenPtrs[i] = M3Native.getPtr(children[i]);
+        try {
+            M3Stats.onNativeCall();
+            int childCount = children == null ? 0 : children.length;
+            long[] childrenPtrs = new long[childCount];
+            for (int i = 0; i < childCount; i++) {
+                childrenPtrs[i] = M3Native.getPtr(children[i]);
+            }
+            float[] matrix = localMatrix == null ? null : localMatrix._mat;
+            return new M3Shader(
+                    _nMakeShader(_ptr, M3Native.getPtr(uniforms), childrenPtrs, matrix));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+            M3ReferenceUtil.reachabilityFence(uniforms);
+            M3ReferenceUtil.reachabilityFence(children);
         }
-        float[] matrix = localMatrix == null ? null : localMatrix._mat;
-        return new M3Shader(_nMakeShader(_ptr, M3Native.getPtr(uniforms), childrenPtrs, matrix));
     }
 
     public <T extends M3RuntimeEffectChild> M3Shader makeShader(M3Data uniforms, T[] children) {
@@ -111,13 +125,19 @@ public class M3RuntimeEffect extends M3RefCnt {
     }
 
     public <T extends M3RuntimeEffectChild> M3Blender makeBlender(M3Data uniforms, T[] children) {
-        M3Stats.onNativeCall();
-        int childCount = children == null ? 0 : children.length;
-        long[] childrenPtrs = new long[childCount];
-        for (int i = 0; i < childCount; i++) {
-            childrenPtrs[i] = M3Native.getPtr(children[i]);
+        try {
+            M3Stats.onNativeCall();
+            int childCount = children == null ? 0 : children.length;
+            long[] childrenPtrs = new long[childCount];
+            for (int i = 0; i < childCount; i++) {
+                childrenPtrs[i] = M3Native.getPtr(children[i]);
+            }
+            return new M3Blender(_nMakeBlender(_ptr, M3Native.getPtr(uniforms), childrenPtrs));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+            M3ReferenceUtil.reachabilityFence(uniforms);
+            M3ReferenceUtil.reachabilityFence(children);
         }
-        return new M3Blender(_nMakeBlender(_ptr, M3Native.getPtr(uniforms), childrenPtrs));
     }
 
     public M3Blender makeBlender(M3Data uniforms) {

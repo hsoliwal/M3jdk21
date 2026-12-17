@@ -13,6 +13,7 @@ public abstract class M3PaintFilterCanvas extends M3Canvas {
         super(_nMake(M3Native.getPtr(canvas), unrollDrawable), true, canvas);
         M3Stats.onNativeCall();
         _nAttachToJava(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         M3Stats.onNativeCall();
         M3ReferenceUtil.reachabilityFence(canvas);
     }

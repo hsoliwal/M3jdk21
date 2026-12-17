@@ -12,8 +12,12 @@ public class M3CachingResourceProvider extends M3ResourceProvider {
 
     public static M3CachingResourceProvider make(M3ResourceProvider resourceProvider) {
         assert resourceProvider != null : "Can’t CachingResourceProvider::make with resourceProvider == null";
-        M3Stats.onNativeCall();
-        return new M3CachingResourceProvider(_nMake(M3Native.getPtr(resourceProvider)));
+        try {
+            M3Stats.onNativeCall();
+            return new M3CachingResourceProvider(_nMake(M3Native.getPtr(resourceProvider)));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(resourceProvider);
+        }
     }
 
     public static native long _nMake(long resourceProviderPtr);

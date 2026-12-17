@@ -676,6 +676,7 @@ public class M3Surface extends M3RefCnt {
             return new M3Surface(ptr);
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
+            M3ReferenceUtil.reachabilityFence(imageInfo._colorInfo._colorSpace);
         }
     }
 

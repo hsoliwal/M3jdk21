@@ -52,6 +52,7 @@ public class M3DirectContext extends M3RefCnt {
     public M3DirectContext flush() {
         M3Stats.onNativeCall();
         _nFlush(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -67,8 +68,12 @@ public class M3DirectContext extends M3RefCnt {
      * try to submit them again. The caller is free to delete the semaphores at any time.</p>
      */
     public boolean submit() {
-        M3Stats.onNativeCall();
-        return _nSubmit(_ptr, false);
+        try {
+            M3Stats.onNativeCall();
+            return _nSubmit(_ptr, false);
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+        }
     }
 
     /**
@@ -85,8 +90,12 @@ public class M3DirectContext extends M3RefCnt {
      * @param syncCpu  If true, return once the gpu has finished with all submitted work.
      */
     public boolean submit(boolean syncCpu) {
-        M3Stats.onNativeCall();
-        return _nSubmit(_ptr, syncCpu);
+        try {
+            M3Stats.onNativeCall();
+            return _nSubmit(_ptr, syncCpu);
+        } finally {
+            M3ReferenceUtil.reachabilityFence(this);
+        }
     }
 
     /**
@@ -96,6 +105,7 @@ public class M3DirectContext extends M3RefCnt {
     public M3DirectContext flushAndSubmit(boolean syncCpu) {
         M3Stats.onNativeCall();
         _nFlushAndSubmit(_ptr, syncCpu);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -105,6 +115,7 @@ public class M3DirectContext extends M3RefCnt {
             _nFlushSurface(_ptr, M3Native.getPtr(surface));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(surface);
         }
     }
@@ -115,6 +126,7 @@ public class M3DirectContext extends M3RefCnt {
             _nFlushAndSubmitSurface(_ptr, M3Native.getPtr(surface), false);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(surface);
         }
     }
@@ -125,6 +137,7 @@ public class M3DirectContext extends M3RefCnt {
             _nFlushAndSubmitSurface(_ptr, M3Native.getPtr(surface), syncCpu);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(surface);
         }
     }
@@ -143,6 +156,7 @@ public class M3DirectContext extends M3RefCnt {
         for (M3BackendState state: states)
             flags |= state._value;
         _nReset(_ptr, flags);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

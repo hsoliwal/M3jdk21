@@ -38,6 +38,8 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         super(_nMake(M3Native.getPtr(effect)), _FinalizerHolder.PTR);
         _effect = effect;
         _uniforms = new M3Data(_nGetUniforms(_ptr));
+        M3ReferenceUtil.reachabilityFence(this);
+        M3ReferenceUtil.reachabilityFence(effect);
     }
 
     /**
@@ -48,6 +50,8 @@ public class M3RuntimeEffectBuilder extends M3Managed {
      */
     public M3RuntimeEffectBuilder(M3RuntimeEffect effect, M3Data uniforms) {
         super(_nMakeWithUniforms(M3Native.getPtr(effect), M3Native.getPtr(uniforms)), _FinalizerHolder.PTR);
+        M3ReferenceUtil.reachabilityFence(effect);
+        M3ReferenceUtil.reachabilityFence(uniforms);
         _effect = effect;
         _uniforms = uniforms;
     }
@@ -128,6 +132,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, new float[] {value});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -143,6 +148,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, new float[] {v1, v2});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -159,6 +165,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, new float[] {v1, v2, v3});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -176,6 +183,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, new float[] {v1, v2, v3, v4});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -190,6 +198,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -204,6 +213,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, value._mat);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -218,6 +228,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformFloats(_ptr, name, value._mat);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -232,6 +243,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformInts(_ptr, name, new int[] {value});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -247,6 +259,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformInts(_ptr, name, new int[] {v1, v2});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -263,6 +276,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformInts(_ptr, name, new int[] {v1, v2, v3});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -280,6 +294,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformInts(_ptr, name, new int[] {v1, v2, v3, v4});
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -294,6 +309,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
         assert name != null : "Can\'t setUniform with name == null";
         M3Stats.onNativeCall();
         _nSetUniformInts(_ptr, name, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -311,6 +327,7 @@ public class M3RuntimeEffectBuilder extends M3Managed {
             _nSetChild(_ptr, name, M3Native.getPtr(child));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(child);
         }
     }

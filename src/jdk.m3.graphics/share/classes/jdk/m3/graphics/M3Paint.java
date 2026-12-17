@@ -95,6 +95,7 @@ _nMakeClone(_ptr), true);
 );
         /* M3-LEAF kind=INVOCATION id=1020dfeac12ab6b96fe87413d08f2e14f00ecdf2973fad20c566f49f78caba0b contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nReset(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=902d8de669dd39bafe86bf7c87a4024097e6ef988245b30198cf99efb764f940 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -132,6 +133,7 @@ _nMakeClone(_ptr), true);
 );
         /* M3-LEAF kind=INVOCATION id=538a5fff4930863a33baa26f897fd522b4cf56191e66ddcfd27a081c258ae897 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetAntiAlias(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=e515d1d0aaa05e901465fed8a4d0a87a379507fd13a62e6c50a65ead154047a6 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -168,6 +170,7 @@ _nMakeClone(_ptr), true);
 );
         /* M3-LEAF kind=INVOCATION id=b6436c4097883532063827fb5cc901f9a532dbe182ba2c08264cad1cb1c6e2bd contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetDither(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=a8e47ecc882ee4a524baf7a9ddb3d40642ff072773e7979d9e5b1415174da917 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -209,6 +212,7 @@ _nGetMode(_ptr)];
         _nSetMode(_ptr, /* M3-LEAF kind=INVOCATION id=981332dbda9d7709b1465c0ddeccb2f8cd5134510907a11ec0ab025a16f3e6ec contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
  style.ordinal(/* M3-LEAF kind=EMPTY id=055eab5fed04ae86c619ec5767d7b2ad28b1ea08573e5b653acc95fdfd49cb90 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 ));
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=750c704890f021b358d3f57f22985bc1c65812e88724311efd170f246e422d70 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -289,6 +293,7 @@ value ? /* M3-LEAF kind=FIELDACCESS id=38b13e716df84f420979d95c1dad88097364abc58
 );
         /* M3-LEAF kind=INVOCATION id=8f8d518d3505ff8216c3612b5ba9bb050326f04eabb4bc689beeb8d930dadb97 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetColor(_ptr, color);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=5b3c48cb386c61acb9e24b43ec07291e518c13484d13ed2103909cf74fcf49f5 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -340,6 +345,7 @@ value ? /* M3-LEAF kind=FIELDACCESS id=38b13e716df84f420979d95c1dad88097364abc58
             /* M3-LEAF kind=RETURN id=cfe6a9c16576a101a04b03b347e5c48743f63d185e638d3511f8c09cdca2d6a5 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=0cd7395adf4d9ccecb7540c02e355ec1e6cd2f42faa0c4f943e23c9893d3d41d contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(colorSpace);
         }
@@ -429,6 +435,7 @@ getColor4f(/* M3-LEAF kind=EMPTY id=d08a32a9e7f42a0dcab53d3eab64322f5c4a504f5ce8
 );
         /* M3-LEAF kind=INVOCATION id=d0d76a48fbb60d849594616cb384220ed2037e08286683c5cfc05d505c7aa051 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetColor4f(_ptr, r / 255f, g / 255f, b / 255f, a / 255f, 0);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=be3266f06d058ab7e9c406bea6961063ccae67c07e87af5e9202627be803147e contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -472,6 +479,7 @@ getColor4f(/* M3-LEAF kind=EMPTY id=d08a32a9e7f42a0dcab53d3eab64322f5c4a504f5ce8
 );
         /* M3-LEAF kind=INVOCATION id=64c767aa5f7edbd408fbe00a6547c84e3db829a95c0542dab50fe1596a983991 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetStrokeWidth(_ptr, width);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=ddd0867e2e0802b306b35af9a73cc06572f40c44d779dd732021138a7b1c36c3 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -514,6 +522,7 @@ getColor4f(/* M3-LEAF kind=EMPTY id=d08a32a9e7f42a0dcab53d3eab64322f5c4a504f5ce8
 );
         /* M3-LEAF kind=INVOCATION id=0573b86d51ac028b1cbc5713f1da61059d962ebbc058bc1bdde8af225e1325a9 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
         _nSetStrokeMiter(_ptr, miter);
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=24649eec135521ab5e4d787208f4c2342c9c525de202d519b4cc998af28a4b1e contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -557,6 +566,7 @@ _nGetStrokeCap(_ptr)];
         _nSetStrokeCap(_ptr, /* M3-LEAF kind=INVOCATION id=7d1dec34c5278e43082566fa24e0d364ec463fc78dddc649f5f2e190cf08bddb contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
  cap.ordinal(/* M3-LEAF kind=EMPTY id=f2dc420d4da76de85b81f7937c538164bec8f0620383df7d710d124c08748e7b contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 ));
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=720ad33c3b554c01b3210d7ef9c25decd25c0cce5ab2615681e3598d70af0d33 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -599,6 +609,7 @@ _nGetStrokeJoin(_ptr)];
         _nSetStrokeJoin(_ptr, /* M3-LEAF kind=INVOCATION id=7392c641f87febd8da1b589cc468e9e22f330da5a15284d2b10ea93143bca09c contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
  join.ordinal(/* M3-LEAF kind=EMPTY id=e6ad0874fccec211ca8cb6cb55265ba42909c76f2e3f9261b6d970f2184158b3 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 ));
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=ff8aec9660092dd381c47a85c267e8303a511fdff1f0689ad9a411e26de12f95 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -702,6 +713,7 @@ _nGetFillPathCull(_ptr, /* M3-LEAF kind=INVOCATION id=21b05cbc0da67cd8f2d1781872
             /* M3-LEAF kind=RETURN id=6c099e79fb408053776c9fc57562419609e0fb3b4bb21d6a6da2e95fbf3e8d4f contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=1bbfd59380b0b435003ef6dc3f79bf578c72111fdfc86da82dd222869905589e contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(shader);
         }
@@ -750,6 +762,7 @@ _nGetFillPathCull(_ptr, /* M3-LEAF kind=INVOCATION id=21b05cbc0da67cd8f2d1781872
             /* M3-LEAF kind=RETURN id=6c99b5e38b7698de718b81585615b8c0e88862a4e9718b6b77f31069bc3e45bf contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=763b64aa261ff9bf23e7651140d9ddffe1891f15ffd309e08406592b6af6342f contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(colorFilter);
         }
@@ -799,6 +812,7 @@ _nGetFillPathCull(_ptr, /* M3-LEAF kind=INVOCATION id=21b05cbc0da67cd8f2d1781872
             /* M3-LEAF kind=RETURN id=e95a010ceef13c50f5e7df592e76df6ce3c27a64e850c445e21939722cd79384 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=0cf4e8262a6e30f4c053d6c5f227032d3dcf916b9438f94757c0d94b8a697225 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(blender);
         }
@@ -855,6 +869,7 @@ _nGetBlendMode(_ptr)];
         _nSetBlendMode(_ptr, /* M3-LEAF kind=INVOCATION id=38f8cf174624d78e3289c86d02ec4302fb4d23b9d36117eda77d47a0623a7b8b contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
  mode.ordinal(/* M3-LEAF kind=EMPTY id=a0bc45d2fc397a18cd2187877ba4b886886c8c859e4f4d837f1ed934f2e63468 contract=INTERNAL_OR_PACKAGE patterns=STATEMENT */
 ));
+        M3ReferenceUtil.reachabilityFence(this);
         /* M3-LEAF kind=RETURN id=cef7db8dccc7d740ab0d67f2685b2e45f3d2ebcc06282735c06f9dc90ef7f7fd contract=INTERNAL_OR_PACKAGE patterns=RETURN */
         return this;
     }
@@ -902,6 +917,7 @@ _nGetBlendMode(_ptr)];
             /* M3-LEAF kind=RETURN id=6d5453e7abb10b7e9c5b0b065f42bd656d4c837c3675931e1be50935a7c2d8b3 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=2473e0eead4b1d904e0146ea896e953645d023f71863219da6d8c2376fa26e2c contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(p);
         }
@@ -951,6 +967,7 @@ _nGetBlendMode(_ptr)];
             /* M3-LEAF kind=RETURN id=f7525dd2ba29118bf9e278cc1c088870388bf2a17b39774cb7702ab61170f519 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=bf89708548bad6a794a4615c0102e2db1b8d0be370ddd213c3471b32230237bb contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(maskFilter);
         }
@@ -999,6 +1016,7 @@ _nGetBlendMode(_ptr)];
             /* M3-LEAF kind=RETURN id=446ac2430675130791adfcb4de7e17445083470a8c553de711d69db9a6e69815 contract=INTERNAL_OR_PACKAGE patterns=RETURN */
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             /* M3-LEAF kind=INVOCATION id=379ea36ba4ab6c84f86b74e949e8ff4a76568877e743b08c163b909cc9173af6 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(imageFilter);
         }

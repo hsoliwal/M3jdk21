@@ -14,6 +14,7 @@ public abstract class M3Logger extends M3RefCnt {
         M3Stats.onNativeCall();
         M3Stats.onNativeCall();
         _nInit(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
     }
 
     private static long make() {

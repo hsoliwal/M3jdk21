@@ -225,6 +225,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder setFillMode(M3PathFillMode mode) {
         M3Stats.onNativeCall();
         _nSetFillMode(_ptr, mode.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -250,6 +251,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder setVolatile(boolean isVolatile) {
         M3Stats.onNativeCall();
         _nSetVolatile(_ptr, isVolatile);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -264,6 +266,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder reset() {
         M3Stats.onNativeCall();
         _nReset(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -282,6 +285,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder moveTo(float x, float y) {
         M3Stats.onNativeCall();
         _nMoveTo(_ptr, x, y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -315,6 +319,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder lineTo(float x, float y) {
         M3Stats.onNativeCall();
         _nLineTo(_ptr, x, y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -352,6 +357,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder quadTo(float x1, float y1, float x2, float y2) {
         M3Stats.onNativeCall();
         _nQuadTo(_ptr, x1, y1, x2, y2);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -400,6 +406,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder conicTo(float x1, float y1, float x2, float y2, float w) {
         M3Stats.onNativeCall();
         _nConicTo(_ptr, x1, y1, x2, y2, w);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -449,6 +456,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder cubicTo(float x1, float y1, float x2, float y2, float x3, float y3) {
         M3Stats.onNativeCall();
         _nCubicTo(_ptr, x1, y1, x2, y2, x3, y3);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -484,6 +492,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder closePath() {
         M3Stats.onNativeCall();
         _nClosePath(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -496,6 +505,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder polylineTo(float[] pts) {
         M3Stats.onNativeCall();
         _nPolylineTo(_ptr, pts);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -529,6 +539,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rMoveTo(float dx, float dy) {
         M3Stats.onNativeCall();
         _nRMoveTo(_ptr, dx, dy);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -565,6 +576,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rLineTo(float dx, float dy) {
         M3Stats.onNativeCall();
         _nRLineTo(_ptr, dx, dy);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -610,6 +622,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rQuadTo(float dx1, float dy1, float dx2, float dy2) {
         M3Stats.onNativeCall();
         _nRQuadTo(_ptr, dx1, dy1, dx2, dy2);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -665,6 +678,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rConicTo(float dx1, float dy1, float dx2, float dy2, float w) {
         M3Stats.onNativeCall();
         _nRConicTo(_ptr, dx1, dy1, dx2, dy2, w);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -723,6 +737,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rCubicTo(float dx1, float dy1, float dx2, float dy2, float dx3, float dy3) {
         M3Stats.onNativeCall();
         _nRCubicTo(_ptr, dx1, dy1, dx2, dy2, dx3, dy3);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -782,6 +797,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder rEllipticalArcTo(float rx, float ry, float xAxisRotate, M3PathEllipseArc arc, M3PathDirection direction, float dx, float dy) {
         M3Stats.onNativeCall();
         _nREllipticalArcTo(_ptr, rx, ry, xAxisRotate, arc.ordinal(), direction.ordinal(), dx, dy);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -804,6 +820,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder arcTo(M3Rect oval, float startAngle, float sweepAngle, boolean forceMoveTo) {
         M3Stats.onNativeCall();
         _nArcTo(_ptr, oval._left, oval._top, oval._right, oval._bottom, startAngle, sweepAngle, forceMoveTo);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -833,6 +850,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder tangentArcTo(float x1, float y1, float x2, float y2, float radius) {
         M3Stats.onNativeCall();
         _nTangentArcTo(_ptr, x1, y1, x2, y2, radius);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -889,6 +907,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder ellipticalArcTo(float rx, float ry, float xAxisRotate, M3PathEllipseArc arc, M3PathDirection direction, float x, float y) {
         M3Stats.onNativeCall();
         _nEllipticalArcTo(_ptr, rx, ry, xAxisRotate, arc.ordinal(), direction.ordinal(), x, y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -931,6 +950,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addArc(M3Rect oval, float startAngle, float sweepAngle) {
         M3Stats.onNativeCall();
         _nAddArc(_ptr, oval._left, oval._top, oval._right, oval._bottom, startAngle, sweepAngle);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -995,6 +1015,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addRect(M3Rect rect, M3PathDirection dir, int start) {
         M3Stats.onNativeCall();
         _nAddRect(_ptr, rect._left, rect._top, rect._right, rect._bottom, dir.ordinal(), start);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1031,6 +1052,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addOval(M3Rect oval, M3PathDirection dir, int start) {
         M3Stats.onNativeCall();
         _nAddOval(_ptr, oval._left, oval._top, oval._right, oval._bottom, dir.ordinal(), start);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1067,6 +1089,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addRRect(M3RRect rrect, M3PathDirection dir, int start) {
         M3Stats.onNativeCall();
         _nAddRRect(_ptr, rrect._left, rrect._top, rrect._right, rrect._bottom, rrect._radii, dir.ordinal(), start);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1105,6 +1128,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addCircle(float x, float y, float radius, M3PathDirection dir) {
         M3Stats.onNativeCall();
         _nAddCircle(_ptr, x, y, radius, dir.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1119,6 +1143,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addCircle(M3Point center, float radius, M3PathDirection dir) {
         M3Stats.onNativeCall();
         _nAddCircle(_ptr, center._x, center._y, radius, dir.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1148,6 +1173,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder addPolygon(float[] pts, boolean close) {
         M3Stats.onNativeCall();
         _nAddPolygon(_ptr, pts, close);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1174,6 +1200,7 @@ public class M3PathBuilder extends M3Managed {
             _nAddPath(_ptr, M3Native.getPtr(src), extend);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(src);
         }
     }
@@ -1218,6 +1245,7 @@ public class M3PathBuilder extends M3Managed {
             _nAddPathOffset(_ptr, M3Native.getPtr(src), dx, dy, extend);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(src);
         }
     }
@@ -1263,6 +1291,7 @@ public class M3PathBuilder extends M3Managed {
             _nAddPathTransform(_ptr, M3Native.getPtr(src), matrix._mat, extend);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(src);
             M3ReferenceUtil.reachabilityFence(matrix);
         }
@@ -1281,6 +1310,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder incReserve(int extraPtCount, int extraVerbCount, int extraConicCount) {
         M3Stats.onNativeCall();
         _nIncReserve(_ptr, extraPtCount, extraVerbCount, extraConicCount);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1306,6 +1336,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder offset(float dx, float dy) {
         M3Stats.onNativeCall();
         _nOffset(_ptr, dx, dy);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1318,6 +1349,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder offset(M3Point offset) {
         M3Stats.onNativeCall();
         _nOffset(_ptr, offset._x, offset._y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1333,6 +1365,7 @@ public class M3PathBuilder extends M3Managed {
             _nTransform(_ptr, matrix._mat);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(matrix);
         }
     }
@@ -1359,6 +1392,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder toggleInverseFillType() {
         M3Stats.onNativeCall();
         _nToggleInverseFillType(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1405,6 +1439,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder setPoint(int index, float x, float y) {
         M3Stats.onNativeCall();
         _nSetPoint(_ptr, index, x, y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -1431,6 +1466,7 @@ public class M3PathBuilder extends M3Managed {
     public M3PathBuilder setLastPt(float x, float y) {
         M3Stats.onNativeCall();
         _nSetLastPt(_ptr, x, y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

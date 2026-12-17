@@ -60,6 +60,7 @@ public class M3Picture extends M3RefCnt {
             _nPlayback(_ptr, M3Native.getPtr(canvas), abort);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }

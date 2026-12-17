@@ -32,6 +32,8 @@ public class M3ShadowUtils {
     {
         M3Stats.onNativeCall();
         _nDrawShadow(M3Native.getPtr(canvas), M3Native.getPtr(path), zPlaneParams._x, zPlaneParams._y, zPlaneParams._z, lightPos._x, lightPos._y, lightPos._z, lightRadius, ambientColor, spotColor, M3ShadowUtilsFlag._collect(flags));
+        M3ReferenceUtil.reachabilityFence(canvas);
+        M3ReferenceUtil.reachabilityFence(path);
     }
 
     /**

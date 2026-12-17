@@ -57,6 +57,7 @@ public class M3PixelRef extends M3RefCnt {
     public M3PixelRef notifyPixelsChanged() {
         M3Stats.onNativeCall();
         _nNotifyPixelsChanged(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -81,6 +82,7 @@ public class M3PixelRef extends M3RefCnt {
     public M3PixelRef setImmutable() {
         M3Stats.onNativeCall();
         _nSetImmutable(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
