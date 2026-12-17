@@ -171,7 +171,14 @@ compiler run):
    `import java.util.concurrent.*; import javax.swing.*;`, `ProgressMonitor`
    means `javax.swing.ProgressMonitor`, as on JDK 21. An added type is still
    found if no other import provides its name, or by a single-type import.
-   Other compilers do not have this rule.
+
+   The same is true of the static methods and fields that this JDK adds to
+   `String`, `Collections` and `NamedParameterSpec`. After
+   `import static java.lang.String.*; import static lib.Util.*;`, the call
+   `stripToNull(text)` means the method of `lib.Util` if that accepts the
+   argument, also if the method of `String` has a more specific parameter type.
+
+   Other compilers do not have these rules.
 9. `<T> T toAdapter(Class<T>)` and `<T> T toAdpater(Class<T>)` are public methods
    of `Object`, so every type has them. The following was compiled with both
    JDKs. A type that declares one of these names with one `Class` parameter
