@@ -170,6 +170,9 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 
 	public void setSize (int newSize) {
 		if (newSize < 0) throw new ArrayIndexOutOfBoundsException (newSize);
+		if (newSize == size) return;
+		settle (newSize < size ? ListDataEvent.INTERVAL_REMOVED : ListDataEvent.INTERVAL_ADDED,
+				size);
 		int oldSize = size;
 		if (newSize > items.length) ensureCapacity (newSize);
 		if (newSize < oldSize) Arrays.fill (items, newSize, oldSize, null);
@@ -183,6 +186,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public E set (int index, E element) {
+		settle (ListDataEvent.CONTENTS_CHANGED, index);
 		E old = get (index);
 		items [index] = element;
 		fire (ListDataEvent.CONTENTS_CHANGED, index, index);
@@ -198,6 +202,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public void add (int index, E element) {
+		settle (ListDataEvent.INTERVAL_ADDED, index);
 		if (index < 0 || index > size) throw new ArrayIndexOutOfBoundsException (index + " > " + size);
 		open (index, 1);
 		items [index] = element;
@@ -210,6 +215,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public void addAll (int index, Collection<? extends E> c) {
+		settle (ListDataEvent.INTERVAL_ADDED, index);
 		if (index < 0 || index > size) throw new ArrayIndexOutOfBoundsException ("index out of range: " + index);
 		if (c.isEmpty ()) return;
 		Object [] source = c.toArray ();
@@ -223,6 +229,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public E remove (int index) {
+		settle (ListDataEvent.INTERVAL_REMOVED, index);
 		E old = get (index);
 		close (index, 1);
 		fire (ListDataEvent.INTERVAL_REMOVED, index, index);
@@ -237,6 +244,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public void removeRange (int fromIndex, int toIndex) {
+		settle (ListDataEvent.INTERVAL_REMOVED, fromIndex);
 		if (fromIndex > toIndex) throw new IllegalArgumentException ("fromIndex must be <= toIndex");
 		check (fromIndex, size);
 		check (toIndex, size);
@@ -249,6 +257,7 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 	}
 
 	public void clear () {
+		settle (ListDataEvent.INTERVAL_REMOVED, 0);
 		int last = size - 1;
 		Arrays.fill (items, 0, size, null);
 		size = 0;
@@ -288,16 +297,32 @@ public class M3PackedListModel<E> extends AbstractListModel<E> implements M3Pack
 		size -= count;
 	}
 
+	/** Whether an event of this kind joins the pending one, which otherwise fires alone. */
+	private boolean joins (int type, int index0) {
+		if (pendingType != type) return false;
+		return type == ListDataEvent.CONTENTS_CHANGED
+				|| type == ListDataEvent.INTERVAL_ADDED
+					&& index0 >= pending0 && index0 <= pending1 + 1;
+	}
+
+	/**
+	 * Called before a change: fires the pending event if the change's own event cannot join it, so
+	 * that listeners read the elements the event is about, not the elements after the change.
+	 */
+	private void settle (int type, int index0) {
+		if (!joins (type, index0)) flush ();
+	}
+
 	private void fire (int type, int index0, int index1) {
 		if (batchDepth == 0) {
 			emit (type, index0, index1);
 			return;
 		}
-		if (pendingType == type && type == ListDataEvent.INTERVAL_ADDED && index0 >= pending0 && index0 <= pending1 + 1) {
-			pending1 += index1 - index0 + 1;
-			return;
-		}
-		if (pendingType == type && type == ListDataEvent.CONTENTS_CHANGED) {
+		if (joins (type, index0)) {
+			if (type == ListDataEvent.INTERVAL_ADDED) {
+				pending1 += index1 - index0 + 1;
+				return;
+			}
 			pending0 = Math.min (pending0, index0);
 			pending1 = Math.max (pending1, index1);
 			return;

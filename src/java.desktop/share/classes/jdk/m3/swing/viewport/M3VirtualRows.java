@@ -38,10 +38,14 @@ final class M3VirtualRows implements AutoCloseable {
 	private void fill (ItemResidency owner, int from, int to) {
 		for (int row = from; row < to; row++) {
 			owner.beginData (row);
+			boolean complete = false;
 			try {
 				for (int c = 0; c < columns; c++) owner.setText (row, c, source.text (row, c));
+				complete = true;
 			} finally {
 				owner.endData (row);
+				// the source failed: the row is asked for again, not kept as empty text
+				if (!complete) owner.invalidate (row);
 			}
 			fills++;
 		}

@@ -175,8 +175,8 @@ public class M3VirtualTreeModel extends M3TreeModelBase implements M3PackedCells
 	/** Residency driver: the key runs of visible rows {@code [firstRow, firstRow + rows)} plus overscan. */
 	public void setViewportRows (int firstRow, int visibleRows, int overscan) {
 		int n = shape.rowCount ();
-		int start = Math.max (0, firstRow - overscan);
-		int end = Math.min (n, firstRow + visibleRows + overscan);
+		int start = (int) Math.max (0, (long) firstRow - overscan);
+		int end = (int) Math.min (n, (long) firstRow + visibleRows + overscan);
 		int [] runs = runs (2 * Math.max (1, end - start));
 		int count = end > start ? shape.keyRuns (start, end - start, runs) : 0;
 		rows.residency.setViewportRuns (runs, count, count);

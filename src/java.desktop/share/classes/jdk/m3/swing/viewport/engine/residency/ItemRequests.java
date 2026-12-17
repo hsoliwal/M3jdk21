@@ -90,7 +90,15 @@ public final class ItemRequests {
 				lanes.setRange (ItemResidency.LANE_DATA_REQUESTED, i, end, true);
 				rangesRequested = ItemResidency.inc (rangesRequested);
 				itemsRequested = ItemResidency.add (itemsRequested, end - i);
-				source.request (owner, i, end);
+				boolean accepted = false;
+				try {
+					source.request (owner, i, end);
+					accepted = true;
+				} finally {
+					// a source that threw answers nothing: its items can be requested again
+					if (!accepted)
+						lanes.setRange (ItemResidency.LANE_DATA_REQUESTED, i, end, false);
+				}
 				i = end;
 			} else {
 				i++;
