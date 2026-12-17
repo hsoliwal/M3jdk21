@@ -603,12 +603,13 @@ public class WidgetModelStateTest {
     private static void disabledDialogStays() {
         M3SheetDialogModel model = M3SheetDialogModel.sample();
         model.layout(COLUMNS, LINES);
+        model.setExtent(100); // from the top
         model.open();
         model.setState(-1, DISABLED, true);
-        click(model, 1, 1);
+        click(model, 1, LINES - 1);
         same(true, model.isOpen(), "disabled dialog after a click beside it");
         model.setState(-1, DISABLED, false);
-        click(model, 1, 1);
+        click(model, 1, LINES - 1);
         same(false, model.isOpen(), "dialog after a click beside it");
     }
 
@@ -656,6 +657,7 @@ public class WidgetModelStateTest {
         same(0, asked[0], "files asked for by a press or release elsewhere");
         click(model, 20, 10);
         same(1, asked[0], "files asked for by a click");
+        model.setFocus(-1); // a listed file takes the keys for itself
         model.key(KEY_ENTER, 0, 0);
         model.key(KEY_SPACE, 0, 0);
         same(3, asked[0], "files asked for by the keys");
@@ -742,6 +744,7 @@ public class WidgetModelStateTest {
         M3CardModel model = filled(new M3CardModel(), "title");
         String detail = "word ".repeat(60) + "x".repeat(150);
         model.setDetail(0, detail);
+        model.setOpen(0, true);
         M3WebPaint paint = new M3WebPaint();
         model.paint(paint);
         StringBuilder lines = new StringBuilder();

@@ -138,9 +138,8 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 		case EDGE_BOTTOM: return new int[] { 0, height - e, width, e };
 		case CORNER_END: case STICKY: return new int[] { width - r - pad(), height - r - pad(), r, r };
 		case TOAST: return new int[] { width - w2 - pad(), height - 2 * rowHeight() - pad(), w2, 2 * rowHeight() };
-        case TARGET: case TOUR: // the target has its place in the widget, in both directions
-            int start = rtl ? width - target[0] - target[2] : target[0];
-            return new int[] {Math.max(0, Math.min(start, width - w2)),
+        case TARGET: case TOUR:
+            return new int[] {Math.max(0, Math.min(target[0], width - w2)),
                     target[1] + target[3] + 8, w2, 3 * rowHeight()};
 		case BACKDROP: return new int[] { 0, 0, width, height };
 		default: return new int[] { (width - w2) / 2, (height - 3 * rowHeight()) / 2, w2, 3 * rowHeight() };
@@ -218,7 +217,9 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
                     theme.slot(M3WebTheme.ACCENT));
 		}
 		if (mode == TARGET || mode == TOUR) {
-			int ax = Math.max(x + 8, Math.min(x + w - 16, target[0] + target[2] / 2));
+            int start = rtl ? width - x - w : x; // of the panel, as the place of the target
+            int ax = Math.max(start + 8, Math.min(start + w - 16, target[0] + target[2] / 2));
+            ax = rtl ? width - ax : ax;
 			p.poly(new int[] { ax - 6, y, ax, y - 7, ax + 6, y }, 0, 3, theme.line(variant, 0));
 		}
 	}

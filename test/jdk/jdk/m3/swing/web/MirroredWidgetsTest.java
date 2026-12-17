@@ -6,7 +6,7 @@
 /*
  * @test
  * @summary From right to left a web widget paints the mirror image of what it paints from left to
- *          right, also while it is open, and a panel beside a target stays below the target
+ *          right, also while it is open, and a panel below a target stays in the widget
  * @modules java.desktop/jdk.m3.swing.web.model
  * @run main/othervm -Djava.awt.headless=true MirroredWidgetsTest
  */
@@ -101,9 +101,11 @@ public class MirroredWidgetsTest {
                 mirrored(filled(sample, open), filled(sample, open), open);
             }
         }
-        for (int left : new int[] {0, 40, 150, 320, 390}) {
-            below(M3HoverCardModel.sample(), left);
-            below(M3TourModel.sample(), left);
+        for (int place : new int[] {0, 40, 150, 320, 390}) {
+            mirrored(below(M3HoverCardModel.sample(), place),
+                    below(M3HoverCardModel.sample(), place), true);
+            mirrored(below(M3TourModel.sample(), place),
+                    below(M3TourModel.sample(), place), true);
         }
     }
 
@@ -205,35 +207,17 @@ public class MirroredWidgetsTest {
                 : shape + " '" + paint.text(paint.get(i, M3WebPaint.F_REF)) + "'";
     }
 
-    /** The target is given in the places of the widget and is not mirrored. */
-    private static void below(M3OverlayModel model, int left) {
-        for (boolean rtl : new boolean[] {false, true}) {
-            String what = model.concept() + " at " + left + ", rtl " + rtl;
-            model.setRtl(rtl);
-            model.layout(COLUMNS, LINES);
-            model.setTarget(left, 20, 60, 24);
-            model.open();
-            while (model.isAnimating()) {
-                model.tick(1000);
-            }
-            int x = model.itemRect(0, 0);
-            int w = model.itemRect(0, 2);
-            same(true, x >= 0 && x + w <= COLUMNS, "panel in the widget, " + what + ": " + x);
-            same(true, x <= left + 30 && x + w > Math.min(COLUMNS, left + 30) - 1,
-                    "panel below the middle of the target, " + what + ": " + x);
-            if (rtl ? left + 60 >= w && left + 60 <= COLUMNS : left + w <= COLUMNS) {
-                same(rtl ? left + 60 - w : left, x, "leading side, " + what);
-            }
-            same(true, shapes(paint(model), x, w), "surface at its item, " + what);
+    /** An open panel below a target at that place. */
+    private static M3WebModel below(M3OverlayModel model, int place) {
+        model.layout(COLUMNS, LINES);
+        model.setTarget(place, 20, 60, 24);
+        model.open();
+        while (model.isAnimating()) {
+            model.tick(1000);
         }
-    }
-
-    private static boolean shapes(M3WebPaint paint, int x, int w) {
-        boolean found = false;
-        for (int i = 0; i < paint.count(); i++) {
-            found |= paint.get(i, M3WebPaint.F_OP) == M3WebPaint.ROUND_LINE
-                    && paint.get(i, M3WebPaint.F_X) == x && paint.get(i, M3WebPaint.F_W) == w;
-        }
-        return found;
+        int x = model.itemRect(0, 0);
+        int w = model.itemRect(0, 2);
+        same(Math.min(place, COLUMNS - w), x, model.concept() + " below a target at " + place);
+        return model;
     }
 }

@@ -241,8 +241,10 @@ public class M3ContainerModel extends M3WebModel implements M3ContainerApi {
 
 	@Override
 	protected boolean onEscape() {
-        if (mode == ALERT && focus >= 0 && (flags[focus] & (DISABLED | HIDDEN)) == 0) {
-			dismiss(focus);
+        if (mode == ALERT && focus >= 0) {
+            if ((flags[focus] & (DISABLED | HIDDEN)) == 0) {
+                dismiss(focus);
+            }
 			return true;
 		}
 		return false;
