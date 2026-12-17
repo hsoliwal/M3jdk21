@@ -206,13 +206,14 @@ public final class PmemSourceImageJUnitTest {
             java.util.concurrent.Future<?> capture = executor.submit(() -> {
                 PmemSourceImage.pack(repo, List.of("a", "z"), image, limits); return null;
             });
-            Path backing = image.resolve("source.bin"); long deadline = System.nanoTime() + 10_000_000_000L;
-            while ((!Files.exists(backing) || Files.size(backing) <= 4) && !capture.isDone() && System.nanoTime() < deadline)
+            // No time limits of its own: the one of jtreg grows with the timeout factor.
+            Path backing = image.resolve("source.bin");
+            while ((!Files.exists(backing) || Files.size(backing) <= 4) && !capture.isDone())
                 Thread.sleep(1);
             assertFalse(capture.isDone(), "capture must still be streaming the second source");
             Files.writeString(first, "wxyz"); Files.setLastModifiedTime(first, timestamp);
             java.util.concurrent.ExecutionException failure = assertThrows(java.util.concurrent.ExecutionException.class,
-                    () -> capture.get(15, java.util.concurrent.TimeUnit.SECONDS));
+                    capture::get);
             assertInstanceOf(IOException.class, failure.getCause());
             assertFalse(Files.exists(image.resolve("manifest.bin")));
             assertThrows(IOException.class, () -> PmemSourceImage.open(image, backend(), limits));
