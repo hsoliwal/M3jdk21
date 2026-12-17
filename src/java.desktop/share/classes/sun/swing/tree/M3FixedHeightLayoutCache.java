@@ -821,6 +821,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
             s = (s + 1) & mask;
         }
         mapKeys[s] = null;
+        mapIds[s] = 0;
         mapSize--;
         for (int j = (s + 1) & mask; mapKeys[j] != null; j = (j + 1) & mask) {
             int home = mapSlot(mapKeys[j]);
@@ -828,6 +829,7 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
                 mapKeys[s] = mapKeys[j];
                 mapIds[s] = mapIds[j];
                 mapKeys[j] = null;
+                mapIds[j] = 0;
                 s = j;
             }
         }

@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary The layout caches let go of removed tree nodes, also after many changes, and a renderer
- *          may ask the tree for another path while rows are measured
+ *          may ask the tree for another path while rows are measured. Nodes that are equal by
+ *          their names may change these
  * @run main/othervm -Djava.awt.headless=true RemovedNodesTest
  * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true RemovedNodesTest
  */
@@ -34,6 +35,7 @@ public class RemovedNodesTest {
             removedNodesAreFree(fixed);
             oldModelIsFree(fixed);
             changesKeepRows(fixed);
+            renamedNodesLeaveTheirRows(fixed);
         }
         if (Boolean.getBoolean("m3.swing.viewport")) {
             droppedPathsAreFree();
@@ -188,6 +190,60 @@ public class RemovedNodesTest {
                 visible((DefaultMutableTreeNode) node.getChildAt(i), rows);
             }
         }
+    }
+
+    /** A node with the equality of its name, which is the user object. */
+    private static final class Named extends DefaultMutableTreeNode {
+        private static final long serialVersionUID = 1L;
+
+        Named(String name) {
+            super(name);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Named named && named.getUserObject().equals(getUserObject());
+        }
+
+        @Override
+        public int hashCode() {
+            return getUserObject().hashCode();
+        }
+    }
+
+    /** No row is found for a node that was renamed and then removed. */
+    private static void renamedNodesLeaveTheirRows(boolean fixed) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (int seed = 0; seed < 10; seed++) {
+                create(fixed, 0);
+                Random random = new Random(seed);
+                List<TreePath> removed = new ArrayList<>();
+                for (int step = 0; step < 60; step++) {
+                    int index = random.nextInt(root.getChildCount() + 1);
+                    if (index == root.getChildCount()) {
+                        Named node = new Named("n" + step);
+                        node.add(new Named("leaf " + step));
+                        model.insertNodeInto(node, root, index);
+                        expand(node);
+                    } else {
+                        Named node = (Named) root.getChildAt(index);
+                        node.setUserObject("r" + step);
+                        model.nodeChanged(node);
+                        if (random.nextBoolean()) {
+                            removed.add(new TreePath(node.getPath()));
+                            model.removeNodeFromParent(node);
+                        }
+                    }
+                    readAllRows();
+                    for (TreePath path : removed) {
+                        // FixedHeightLayoutCache answers with the row of the parent
+                        int row = tree.getRowForPath(path);
+                        same(true, row <= 0, "step " + step + ", no row of the removed " + path
+                                + ", found " + row);
+                    }
+                }
+            }
+        });
     }
 
     /** Measuring rows calls the renderer, which here looks up a path that has no row yet. */
