@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import static java.nio.file.StandardWatchEventKinds.ENTRY_CREATE;
 import static java.nio.file.StandardWatchEventKinds.ENTRY_DELETE;
@@ -293,10 +294,10 @@ public interface IFileWatcher {
         private final List<Consumer<File>> onModifiedCallbacks;
         private final List<Consumer<File>> onDeletedCallbacks;
         private final List<Consumer<FileEvent>> onEventCallbacks;
-        private final ExecutorService callbackExecutor;
+        private ExecutorService callbackExecutor;
         private WatchService watchService;
         private Thread watchThread;
-        private FileFilter fileFilter;
+        private volatile FileFilter fileFilter;
         private volatile boolean running;
 
         public NioFileWatcher(Duration interval, boolean useVirtualThreads) {
@@ -308,15 +309,10 @@ public interface IFileWatcher {
             this.onDeletedCallbacks = new CopyOnWriteArrayList<>();
             this.onEventCallbacks = new CopyOnWriteArrayList<>();
             this.running = false;
-
-            // JDK 21: Virtual threads for callbacks
-            this.callbackExecutor = useVirtualThreads
-                    ? Executors.newVirtualThreadPerTaskExecutor()
-                    : Executors.newCachedThreadPool();
         }
 
         @Override
-        public IFileWatcher watch(Path directory) {
+        public synchronized IFileWatcher watch(Path directory) {
             if (!Files.isDirectory(directory)) {
                 throw new IllegalArgumentException("Not a directory: " + directory);
             }
@@ -325,9 +321,12 @@ public interface IFileWatcher {
                 if (watchService == null) {
                     watchService = FileSystems.getDefault().newWatchService();
                 }
-                WatchKey key = directory.register(watchService,
-                        ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE);
-                watchKeys.put(directory, key);
+                // An event may arrive before the key is in the map; findDirectory waits for it
+                synchronized (watchKeys) {
+                    WatchKey key = directory.register(watchService,
+                            ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE);
+                    watchKeys.put(directory, key);
+                }
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to watch directory: " + directory, e);
             }
@@ -374,7 +373,7 @@ public interface IFileWatcher {
         }
 
         @Override
-        public IFileWatcher start() throws IOException {
+        public synchronized IFileWatcher start() throws IOException {
             if (running) {
                 return this;
             }
@@ -383,10 +382,16 @@ public interface IFileWatcher {
                 watchService = FileSystems.getDefault().newWatchService();
             }
 
+            // JDK 21: Virtual threads for callbacks
+            callbackExecutor = useVirtualThreads
+                    ? Executors.newVirtualThreadPerTaskExecutor()
+                    : Executors.newCachedThreadPool();
             running = true;
 
             // Start watch thread (use virtual thread if configured)
-            Runnable watchLoop = this::runWatchLoop;
+            WatchService service = watchService;
+            ExecutorService callbacks = callbackExecutor;
+            Runnable watchLoop = () -> runWatchLoop(service, callbacks);
             if (useVirtualThreads) {
                 watchThread = Thread.ofVirtual().name("file-watcher").start(watchLoop);
             } else {
@@ -398,18 +403,35 @@ public interface IFileWatcher {
 
         @Override
         public IFileWatcher stop() {
-            if (!running) {
+            ExecutorService callbacks = endWatching();
+            if (callbacks == null) {
                 return this;
             }
 
+            // Shutdown callback executor
+            callbacks.shutdown();
+            try {
+                if (!callbacks.awaitTermination(5, TimeUnit.SECONDS)) {
+                    callbacks.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                callbacks.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+            return this;
+        }
+
+        /** Ends the watch loop and returns its callback executor, or null if none was running. */
+        private synchronized ExecutorService endWatching() {
             running = false;
 
             // Interrupt watch thread
             if (watchThread != null) {
                 watchThread.interrupt();
+                watchThread = null;
             }
 
-            // Close watch service
+            // Close watch service; watch() opens it even if start() never follows
             if (watchService != null) {
                 try {
                     watchService.close();
@@ -419,22 +441,13 @@ public interface IFileWatcher {
                 watchService = null;
             }
 
-            // Shutdown callback executor
-            callbackExecutor.shutdown();
-            try {
-                if (!callbackExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
-                    callbackExecutor.shutdownNow();
-                }
-            } catch (InterruptedException e) {
-                callbackExecutor.shutdownNow();
-                Thread.currentThread().interrupt();
-            }
-
             // Clear watch keys
             watchKeys.values().forEach(WatchKey::cancel);
             watchKeys.clear();
 
-            return this;
+            ExecutorService callbacks = callbackExecutor;
+            callbackExecutor = null;
+            return callbacks;
         }
 
         @Override
@@ -443,10 +456,10 @@ public interface IFileWatcher {
         }
 
         // NFL: OS file watch polling loop — external I/O iterator — loop preserved per M3 §3
-        private void runWatchLoop() {
+        private void runWatchLoop(WatchService service, ExecutorService callbacks) {
             while (running) {
                 try {
-                    WatchKey key = watchService.poll(pollInterval.toMillis(), TimeUnit.MILLISECONDS);
+                    WatchKey key = service.poll(pollInterval.toMillis(), TimeUnit.MILLISECONDS);
                     if (key == null) {
                         continue;
                     }
@@ -479,7 +492,7 @@ public interface IFileWatcher {
                         }
 
                         // Dispatch event
-                        dispatchEvent(kind, file);
+                        dispatchEvent(callbacks, kind, file);
                     }
 
                     // Reset key to receive further events
@@ -490,51 +503,55 @@ public interface IFileWatcher {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
-                } catch (ClosedWatchServiceException e) {
+                } catch (ClosedWatchServiceException | RejectedExecutionException e) {
                     break;
                 }
             }
         }
 
         private Optional<Path> findDirectory(WatchKey key) {
-            return watchKeys.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(key))
-                    .map(Map.Entry::getKey)
-                    .findFirst();
+            synchronized (watchKeys) {
+                return watchKeys.entrySet().stream()
+                        .filter(entry -> entry.getValue().equals(key))
+                        .map(Map.Entry::getKey)
+                        .findFirst();
+            }
         }
 
-        private void dispatchEvent(WatchEvent.Kind<?> kind, File file) {
+        private void dispatchEvent(ExecutorService callbacks, WatchEvent.Kind<?> kind,
+                                   File file) {
             boolean isDirectory = file.isDirectory();
 
             if (kind == ENTRY_CREATE) {
                 EventType type = isDirectory ? EventType.DIRECTORY_CREATED : EventType.CREATED;
                 if (!isDirectory) {
-                    dispatchCallbacks(onCreatedCallbacks, file);
+                    dispatchCallbacks(callbacks, onCreatedCallbacks, file);
                 }
-                fireEvent(new FileEvent(type, file));
+                fireEvent(callbacks, new FileEvent(type, file));
             } else if (kind == ENTRY_MODIFY) {
                 EventType type = isDirectory ? EventType.DIRECTORY_MODIFIED : EventType.MODIFIED;
                 if (!isDirectory) {
-                    dispatchCallbacks(onModifiedCallbacks, file);
+                    dispatchCallbacks(callbacks, onModifiedCallbacks, file);
                 }
-                fireEvent(new FileEvent(type, file));
+                fireEvent(callbacks, new FileEvent(type, file));
             } else if (kind == ENTRY_DELETE) {
                 EventType type = isDirectory ? EventType.DIRECTORY_DELETED : EventType.DELETED;
                 if (!isDirectory) {
-                    dispatchCallbacks(onDeletedCallbacks, file);
+                    dispatchCallbacks(callbacks, onDeletedCallbacks, file);
                 }
-                fireEvent(new FileEvent(type, file));
+                fireEvent(callbacks, new FileEvent(type, file));
             }
         }
 
-        private void fireEvent(FileEvent event) {
+        private void fireEvent(ExecutorService executor, FileEvent event) {
             onEventCallbacks.forEach(cb ->
-                    callbackExecutor.execute(() -> cb.accept(event)));
+                    executor.execute(() -> cb.accept(event)));
         }
 
-        private void dispatchCallbacks(List<Consumer<File>> callbacks, File file) {
+        private void dispatchCallbacks(ExecutorService executor, List<Consumer<File>> callbacks,
+                                       File file) {
             callbacks.forEach(cb ->
-                    callbackExecutor.execute(() -> cb.accept(file)));
+                    executor.execute(() -> cb.accept(file)));
         }
     }
 }

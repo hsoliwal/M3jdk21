@@ -20,11 +20,8 @@ import jdk.internal.m3.paradigm.annotation.Stability;
 
 import java.time.Duration;
 import java.util.Random;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-
-import static java.lang.Math.min;
 
 /**
  * IRetryPolicy - Retry pattern with backoff strategies (Microservice).
@@ -304,10 +301,23 @@ public interface IRetryPolicy {
             throw new RetryExhaustedException(maxAttempts, lastException);
         }
 
+        /** The initial delay doubled for every attempt after the first, up to the maximum. */
+        static Duration doubled(Duration initial, Duration max, int attempt) {
+            if (!initial.isPositive()) {
+                return initial;
+            }
+            int doublings = attempt - 1;
+            if (doublings >= Long.SIZE - 1
+                    || initial.compareTo(max.dividedBy(1L << doublings)) > 0) {
+                return max;
+            }
+            return initial.multipliedBy(1L << doublings);
+        }
+
         protected void sleep(Duration duration) {
             if (duration.isZero() || duration.isNegative()) return;
             try {
-                TimeUnit.MILLISECONDS.sleep(duration.toMillis());
+                Thread.sleep(duration);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new RuntimeException("Retry interrupted", e);
@@ -359,8 +369,7 @@ public interface IRetryPolicy {
 
         @Override
         public Duration delayFor(int attempt) {
-            long delay = initialDelay.toMillis() * (1L << (attempt - 1));
-            return Duration.ofMillis(min(delay, maxDelay.toMillis()));
+            return doubled(initialDelay, maxDelay, attempt);
         }
     }
 
@@ -379,11 +388,10 @@ public interface IRetryPolicy {
 
         @Override
         public Duration delayFor(int attempt) {
-            long baseDelay = initialDelay.toMillis() * (1L << (attempt - 1));
-            long capped = min(baseDelay, maxDelay.toMillis());
             // Add jitter: 50-150% of base delay
             double jitter = 0.5 + random.nextDouble();
-            return Duration.ofMillis((long) (capped * jitter));
+            Duration base = doubled(initialDelay, maxDelay, attempt);
+            return Duration.ofNanos((long) (base.toNanos() * jitter));
         }
     }
 }
