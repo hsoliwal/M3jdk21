@@ -86,6 +86,18 @@ static jboolean span_answer_page(const jint *requests, jsize page,
     return sweep;
 }
 
+static void span_error(JNIEnv *env, const char *klass, const char *message) {
+    jclass error = (*env)->FindClass(env, klass);
+    if (error != NULL) (*env)->ThrowNew(env, error, message);
+}
+
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static jboolean span_borrow_failed(JNIEnv *env) {
+    if (!(*env)->ExceptionCheck(env))
+        span_error(env, "java/lang/OutOfMemoryError", "span index array acquisition");
+    return JNI_FALSE;
+}
+
 static jboolean span_into(JNIEnv *env, jintArray sorted_starts, jlongArray prefix_max,
         jintArray targets, jsize query_from, jsize length,
         jintArray output, jsize output_from, jsize count) {
@@ -100,11 +112,11 @@ static jboolean span_into(JNIEnv *env, jintArray sorted_starts, jlongArray prefi
         (*env)->GetIntArrayRegion(env, targets, query_from + done, page, requests);
         if ((*env)->ExceptionCheck(env)) return JNI_FALSE;
         const jint *starts = (*env)->GetPrimitiveArrayCritical(env, sorted_starts, NULL);
-        if (starts == NULL) return JNI_FALSE;
+        if (starts == NULL) return span_borrow_failed(env);
         const jlong *prefix = (*env)->GetPrimitiveArrayCritical(env, prefix_max, NULL);
         if (prefix == NULL) {
             (*env)->ReleasePrimitiveArrayCritical(env, sorted_starts, (void *) starts, JNI_ABORT);
-            return JNI_FALSE;
+            return span_borrow_failed(env);
         }
         previous_sweep = span_answer_page(requests, page, starts, prefix,
                 count, answers, &cursor, previous_sweep, previous_last);
@@ -116,11 +128,6 @@ static jboolean span_into(JNIEnv *env, jintArray sorted_starts, jlongArray prefi
         done += page;
     }
     return JNI_TRUE;
-}
-
-static void span_error(JNIEnv *env, const char *klass, const char *message) {
-    jclass error = (*env)->FindClass(env, klass);
-    if (error != NULL) (*env)->ThrowNew(env, error, message);
 }
 
 /* Existing ABI preserved: returns a detached output array. */
