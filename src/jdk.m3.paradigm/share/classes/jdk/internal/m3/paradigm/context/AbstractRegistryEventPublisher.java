@@ -146,20 +146,11 @@ public abstract class AbstractRegistryEventPublisher implements IRegistryEventPu
         if (subscriber == null) {
             throw new NullPointerException(ERR_SUBSCRIBER_NULL);
         }
-        subscribers.add(subscriber);
+        DemandSubscription<RegistryEvent> subscription =
+                new DemandSubscription<>(subscriber, subscribers);
+        subscribers.add(subscription);
         onSubscriberAdded(subscriber);
-
-        subscriber.onSubscribe(new Flow.Subscription() {
-            @Override
-            public void request(long n) {
-                // Unbounded - events are pushed as they occur
-            }
-
-            @Override
-            public void cancel() {
-                subscribers.remove(subscriber);
-            }
-        });
+        subscription.start();
     }
 
     // --- Template Methods (Override for Custom Behavior) ---
