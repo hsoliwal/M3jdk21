@@ -1179,7 +1179,7 @@ jobs:
           platform: linux-x64
 
       - name: Reuse canonical jtreg action
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Install Linux JDK build prerequisites
         shell: bash
@@ -1200,7 +1200,7 @@ jobs:
           test -x bootjdk/jdk/bin/java
           test -x jtreg/installed/bin/jtreg
           bash configure --with-conf-name="$CONF" \
-            --with-boot-jdk=bootjdk/jdk --with-jtreg=jtreg/installed \
+            --with-boot-jdk=bootjdk/jdk --with-skia=none --with-jtreg=jtreg/installed \
             --with-debug-level='${{ matrix.debug }}' --with-zlib=system --with-jobs=2
 
       - name: Build actual java.base, HotSpot and complete JDK image
@@ -1239,9 +1239,9 @@ jobs:
             if [ "$mode" != default ]; then options=("$mode"); fi
             "$image/bin/java" "${options[@]}" -Xcheck:jni -Xverify:all \
               -XX:-OmitStackTraceInFastThrow -cp "$out/classes" \
-              NullDelimiterState8360045 --candidate > "$out/$mode.log"
-            grep -qx 'PASS --candidate checks=47675' "$out/$mode.log"
-            cat "$out/$mode.log"
+              NullDelimiterState8360045 --candidate > "$out/${mode//:/}.log"
+            grep -qx 'PASS --candidate checks=47675' "$out/${mode//:/}.log"
+            cat "$out/${mode//:/}.log"
           done
 
       - name: Retain actual source, build and jtreg evidence

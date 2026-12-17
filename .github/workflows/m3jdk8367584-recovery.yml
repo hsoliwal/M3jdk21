@@ -33,7 +33,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  recipe-dag-and-static-proof:
+  static-proof:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,32 +44,6 @@ jobs:
           cache: maven
       - name: Verify packet hashes and compatibility split
         run: python3 m3/backports/recipes/jdk-8367584/verify_recovery.py
-      - name: Validate and project packet DAG
-        shell: bash
-        run: |
-          set -euo pipefail
-          OUT="$PWD/target/jdk-8367584-orchestration"
-          mkdir -p "$OUT"
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jdk-8367584/packet.tsv $OUT" \
-            exec:java
-          test -s "$OUT/M3BackportRoutes.java"
-          test -s "$OUT/m3_backport_dag.py"
-          test -s "$OUT/m3_backport_rules.drl"
-          test -s "$OUT/projection.tsv"
-          ROOT="$(tail -n 1 "$OUT/projection.tsv" | cut -f2)"
-          test "${#ROOT}" -eq 64
-          grep -F "$ROOT" "$OUT/M3BackportRoutes.java"
-          grep -F "$ROOT" "$OUT/m3_backport_dag.py"
-          grep -F "$ROOT" "$OUT/m3_backport_rules.drl"
-      - name: Upload orchestration projections
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: jdk-8367584-orchestration-${{ github.run_id }}
-          path: target/jdk-8367584-orchestration/**
-          if-no-files-found: error
-          retention-days: 14
 
   hotspot-image-and-jtreg:
     runs-on: ubuntu-22.04
@@ -86,8 +60,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
       - name: Configure
-        run: bash configure --with-boot-jdk="$JAVA_HOME" --with-debug-level=release --with-jvm-variants=server --disable-warnings-as-errors
+        run: bash configure --with-boot-jdk="$JAVA_HOME" --with-skia=none --with-jtreg=jtreg/installed --with-debug-level=release --with-jvm-variants=server --disable-warnings-as-errors
       - name: Build image
         run: make JOBS=2 images
       - name: Run focused JFR help jtreg

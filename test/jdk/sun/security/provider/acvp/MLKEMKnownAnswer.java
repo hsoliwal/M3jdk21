@@ -26,10 +26,15 @@
  * @bug 8298390 8342442
  * @summary Java-21-compatible FIPS 203 ML-KEM known-answer proof
  * @library /test/lib
+ * @modules java.base/sun.security.pkcs
+ *          java.base/sun.security.util
  * @run main/othervm MLKEMKnownAnswer
  */
 
 import jdk.test.lib.json.JSONValue;
+import sun.security.pkcs.NamedPKCS8Key;
+import sun.security.util.DerOutputStream;
+import sun.security.util.DerValue;
 
 import javax.crypto.KEM;
 import java.nio.file.Files;
@@ -90,11 +95,17 @@ public class MLKEMKnownAnswer {
 
                 byte[] publicKey =
                         factory.getKeySpec(pair.getPublic(), EncodedKeySpec.class).getEncoded();
-                byte[] privateKey =
+                byte[] privateKey = ((NamedPKCS8Key) pair.getPrivate()).getExpanded();
+                byte[] encodedPrivateKey =
                         factory.getKeySpec(pair.getPrivate(), EncodedKeySpec.class).getEncoded();
 
                 assertBytes("keyGen public " + parameterSet, bytes(test.get("ek").asString()), publicKey);
                 assertBytes("keyGen private " + parameterSet, bytes(test.get("dk").asString()), privateKey);
+                // The private key is stored as its seed: [0] OCTET STRING of d || z (RFC 9935)
+                assertBytes(
+                        "keyGen seed encoding " + parameterSet,
+                        seedChoice(bytes(test.get("d").asString() + test.get("z").asString())),
+                        encodedPrivateKey);
                 random.requireExhausted("keyGen " + parameterSet);
             }
         }
@@ -129,7 +140,7 @@ public class MLKEMKnownAnswer {
                 }
             } else if ("decapsulation".equals(function)) {
                 PrivateKey privateKey = new RawPrivateKey(
-                        parameterSet, bytes(group.get("dk").asString()));
+                        parameterSet, expandedChoice(bytes(group.get("dk").asString())));
                 var decapsulator = kem.newDecapsulator(privateKey);
 
                 for (JSONValue test : group.get("tests").asArray()) {
@@ -144,6 +155,18 @@ public class MLKEMKnownAnswer {
                 throw new AssertionError("Unexpected ML-KEM function: " + function);
             }
         }
+    }
+
+    /** The "seed" choice of an ML-KEM private key. */
+    private static byte[] seedChoice(byte[] seed) {
+        return new DerOutputStream()
+                .write(DerValue.createTag(DerValue.TAG_CONTEXT, false, (byte) 0), seed)
+                .toByteArray();
+    }
+
+    /** The "expandedKey" choice of an ML-KEM private key. */
+    private static byte[] expandedChoice(byte[] expanded) {
+        return new DerOutputStream().putOctetString(expanded).toByteArray();
     }
 
     private static byte[] bytes(String hex) {

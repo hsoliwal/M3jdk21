@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: Build original OpenJDK image
         shell: bash

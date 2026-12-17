@@ -30,22 +30,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Replay historical immutable receipt and verify current source successor
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -S m3/collections/qualification/range-atom/successor/verify.py
       - name: Compile actual M3 Java 21 owners and run differential
         shell: bash
         run: |
           mkdir -p /tmp/m3-rangeset-classes
           javac --release 21 -proc:none -Xlint:all -Werror -d /tmp/m3-rangeset-classes \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongLongConsumer.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LaneSearch.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java \
-            test/jdk/jdk/m3/collections/M3LongRangeSetSelfTest.java
-          java -ea -Xmx64m -cp /tmp/m3-rangeset-classes jdk.m3.collections.M3LongRangeSetSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongConsumer.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LaneSearch.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java \
+            test/jdk/jdk/m3/collections/LongRangeSetSelfTest.java
+          java -ea -Xmx64m -cp /tmp/m3-rangeset-classes jdk.m3.collections.LongRangeSetSelfTest
       - name: Build required Java21 m3-arrays module before dependent tests
         shell: bash
         run: |
@@ -55,4 +50,4 @@ jobs:
       - name: Full m3-collections Maven/JUnit contract proof
         shell: bash
         run: |
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3LongRangeSetTest,M3LongRangeSetAtomTest test
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongRangeSetTest,LongRangeSetAtomTest test

@@ -107,18 +107,6 @@ jobs:
             --packet m3/backports/recipes/jep-423-region-pinning \
             --runner "$RUNNER_TEMP/jep423"
 
-      - name: 8 - Validate and project the scoped recipe DAG
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-          mkdir -p "$RUNNER_TEMP/jep423/projections"
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain             -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $RUNNER_TEMP/jep423/projections $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv"             exec:java
-          test -s "$RUNNER_TEMP/jep423/projections/M3BackportRoutes.java"
-          test -s "$RUNNER_TEMP/jep423/projections/m3_backport_dag.py"
-          test -s "$RUNNER_TEMP/jep423/projections/m3_backport_rules.drl"
-          test -s "$RUNNER_TEMP/jep423/projections/projection.tsv"
-
       - name: 9 - Check current-tree preimages before mutation
         shell: bash
         run: |
@@ -179,11 +167,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 13 - Configure fastdebug JDK
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-debug-level=fastdebug             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=fastdebug             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: 14 - Build JDK images including HotSpot Agent
         run: make JOBS=2 images

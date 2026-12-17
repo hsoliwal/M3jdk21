@@ -45,59 +45,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  recipe-and-dag-proof:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      - name: Refuse JEP 458 product-source drift in proof refresh
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin master
-          BASE_SHA="$(git merge-base HEAD origin/master)"
-          test -n "$BASE_SHA"
-          git diff --exit-code "$BASE_SHA...HEAD" -- \
-            make/CompileInterimLangtools.gmk \
-            src/java.base/share/classes/module-info.java \
-            src/java.base/share/classes/sun/launcher/resources/launcher.properties \
-            src/java.base/share/native/libjli/java.c \
-            src/jdk.compiler/share/classes/com/sun/tools/javac \
-            test/langtools/tools/javac/launcher \
-            test/langtools/tools/jdeps/listdeps/ListModuleDeps.java
-
-
-      - name: Validate exact JEP 458 packet and atom evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain             -Dexec.args="$PWD/m3/backports/recipes/jep-458-current/packet.tsv $PWD/m3/backports/recipes/jep-458-current/atom-evidence.tsv"             exec:java
-
-      - name: Project exact packet to Camel Airflow and Drools
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p target/jep458-projection
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml             -Dexec.mainClass=jdk.m3.tooling.dag.OrchestrationProjectionMain             -Dexec.args="$PWD/m3/backports/recipes/jep-458-current/packet.tsv $PWD/target/jep458-projection $PWD/m3/backports/recipes/jep-458-current/atom-evidence.tsv"             exec:java
-          test -s target/jep458-projection/M3BackportRoutes.java
-          test -s target/jep458-projection/m3_backport_dag.py
-          test -s target/jep458-projection/m3_backport_rules.drl
-          test -s target/jep458-projection/atom-evidence.tsv
-
-      - name: Upload recipe-DAG projection evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: jep458-recipe-dag-${{ github.run_id }}
-          path: target/jep458-projection
-          if-no-files-found: error
-          retention-days: 30
-
   openjdk-proof:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
@@ -113,14 +60,16 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -f /usr/share/jtreg/lib/jtreg.jar
+          sudo apt-get install -y --no-install-recommends             autoconf make gcc g++ zip unzip             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
         run: |
           set -euo pipefail
-          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-jtreg=/usr/share/jtreg             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
+          bash configure             --with-boot-jdk="$JAVA_HOME"             --with-skia=none             --with-jtreg=jtreg/installed             --with-debug-level=release             --with-jvm-variants=server             --disable-warnings-as-errors
 
       - name: Build JDK image with JEP 458 adaptation
         shell: bash

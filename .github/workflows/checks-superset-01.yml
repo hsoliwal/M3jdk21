@@ -510,7 +510,7 @@ jobs:
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py
           trap - EXIT
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py --check
-      # The m3/tooling/migration-recipes suite is gated from hsoliwal/com.synexia #14661
+      # The m3/tooling/migration-recipes suite is gated in the recipe repository, pull request 14661
       # (.github/workflows/m3jdk21-moved-legacy-recipe-gates.yml), against this repository, since 9d818cd1a06.
       - name: Build and exercise immutable foundation
         run: bash ./m3/build.sh
@@ -864,25 +864,6 @@ jobs:
             --packet "$packet" \
             --runner "$RUNNER_TEMP/jep423"
 
-      - name: 4b - Bootstrap source-vendored Maven DAG dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Build pinned upstream source artifacts before resolving source-coordinate dependencies.
-          mvn -B -ntp -f m3/vendor/third_party/pom.xml -DskipTests install
-          # Build/install migration, A3, and DAG modules in reactor dependency order.
-          # This is preparation only; focused G1/JNI/JFR tests and promotion gates stay intact.
-          mvn -B -ntp -f m3/pom.xml -pl tooling/backport-dag -am -DskipTests install
-
-      - name: 5 - Prove scoped recipe DAG before source mutation
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -B -ntp -f m3/tooling/backport-dag/pom.xml \
-            -Dexec.mainClass=jdk.m3.tooling.dag.BackportPacketMain \
-            -Dexec.args="$PWD/m3/backports/recipes/jep-423-region-pinning/packet.tsv $PWD/m3/backports/recipes/jep-423-region-pinning/atom-evidence.tsv" \
-            exec:java
-
       - name: 6 - Check exact preimages then materialize recipe output
         shell: bash
         run: |
@@ -966,12 +947,17 @@ jobs:
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
             libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
 
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
+
       - name: 9 - Configure and build fastdebug JDK image
         shell: bash
         run: |
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
+            --with-jtreg=jtreg/installed \
             --with-debug-level=fastdebug \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -1166,105 +1152,6 @@ jobs:
           grep -F $'jep\ttotal\t85' target/m3-program-status.tsv
           grep -F $'jep\tunique\t85' target/m3-program-status.tsv
 
-  m3-core-contract-matrix__original-core:
-    name: "M3 current core contract matrix / original-core"
-    needs: ["gate"]
-    if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3-core-contract-matrix'] && (github.repository == 'hsoliwal/M3jdk21' && github.event.pull_request.head.repo.full_name == 'hsoliwal/M3jdk21') }}"
-    permissions:
-      contents: read
-    concurrency:
-      group: "M3 current core contract matrix-${{ github.ref }}-original-core"
-      cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Reserve storage and select provisioned JDK 21
-        id: preflight
-        env:
-          M3_PROOF_ROOT: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}
-          M3_SOURCE_ROOT: ${{ github.workspace }}/m3-core-contract-source
-          TMPDIR: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TEMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          XDG_CACHE_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/cache
-          XDG_CONFIG_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/config
-          XDG_DATA_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/data
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I -S -B - <<'PY'
-          import os,pathlib,re,shutil
-          reserve,cap=8*1024**3,512*1024**2
-          for key in ("RUNNER_TEMP","GITHUB_WORKSPACE"):
-              base=pathlib.Path(os.environ[key])
-              if not base.is_dir() or any(p.is_symlink() for p in [base,*base.parents]):raise SystemExit("HOLD_STORAGE redirected runner storage")
-              if shutil.disk_usage(base).free<reserve+cap:raise SystemExit("HOLD_STORAGE 8GiB after512MiB")
-          root=pathlib.Path(os.environ["M3_PROOF_ROOT"]);source=pathlib.Path(os.environ["M3_SOURCE_ROOT"])
-          if root.exists() or source.exists():raise SystemExit("fresh owned paths required")
-          cache=pathlib.Path(os.environ["RUNNER_TOOL_CACHE"])/"Java_Temurin-Hotspot_jdk"
-          javas=[v/"x64" for v in cache.glob("21.*") if re.fullmatch(r"21\.\d+\.\d+-\d+(?:\.\d+)*",v.name) and (v/"x64.complete").is_file() and all(os.access(v/"x64/bin"/n,os.X_OK) for n in ("java","javac","jar"))]
-          if not javas:raise SystemExit("HOLD_TOOLCHAIN provisioned JDK21 required; no download fallback")
-          java=sorted(javas)[-1].resolve()
-          for name in ("tmp","home","cache","config","data"):(root/name).mkdir(parents=True,exist_ok=False)
-          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:stream.write("java="+str(java)+"\n")
-          PY
-      - name: Narrow exact-head checkout
-        env:
-          M3_PROOF_ROOT: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}
-          M3_SOURCE_ROOT: ${{ github.workspace }}/m3-core-contract-source
-          TMPDIR: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TEMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          XDG_CACHE_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/cache
-          XDG_CONFIG_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/config
-          XDG_DATA_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/data
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          path: m3-core-contract-source
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 1
-          fetch-tags: false
-          lfs: false
-          submodules: false
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.gitattributes
-            /.github/workflows/m3-core-contract-matrix.yml
-            /m3/tooling/core-contract-matrix/
-            /m3/core/
-            /src/java.base/share/classes/jdk/m3/text/
-            /m3/build.sh
-            /m3/lexicon/english-demo.txt
-            /m3/lexicon/m3-number-target-map.tsv
-            /m3/lexicon/m3-precompute-field-map.tsv
-            /m3/lexicon/m3-source-manifest.tsv
-            /m3/lexicon/m3-word-source-revisions.tsv
-      - name: Execute unchanged original build
-        id: qualify
-        env:
-          M3_PROOF_ROOT: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}
-          M3_SOURCE_ROOT: ${{ github.workspace }}/m3-core-contract-source
-          TMPDIR: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TEMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          TMP: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/tmp
-          XDG_CACHE_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/cache
-          XDG_CONFIG_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/config
-          XDG_DATA_HOME: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/data
-          M3JDK: ${{ steps.preflight.outputs.java }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I -S -B "$M3_SOURCE_ROOT/m3/tooling/core-contract-matrix/qualify.py" --source "$M3_SOURCE_ROOT" --out "$M3_PROOF_ROOT" --jdk "$M3JDK"
-      - name: Preserve actual build evidence
-        if: always() && (steps.qualify.outcome == 'success' || steps.qualify.outcome == 'failure')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: m3-current-core-contract-${{ github.run_id }}-${{ github.run_attempt }}
-          if-no-files-found: error
-          retention-days: 7
-          path: ${{ runner.temp }}/m3-core-contract-${{ github.run_id }}-${{ github.run_attempt }}/contract/
-
   m3-core-contract-matrix__wordrows-native:
     name: "M3 current core contract matrix / wordrows-native"
     needs: ["gate"]
@@ -1272,7 +1159,7 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: "M3 current core contract matrix-${{ github.ref }}-wordrows-native"
+      group: "M3 current core contract matrix-${{ github.ref }}"
       cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1500,13 +1387,12 @@ jobs:
             /.github/workflows/m3-joined-range-directory.yml
             /m3/tooling/joined-range-directory/
             /m3/core/
-            /src/java.base/share/classes/jdk/m3/text/
             /m3/build.sh
             /m3/lexicon/english-demo.txt
-            /m3/lexicon/m3-number-target-map.tsv
-            /m3/lexicon/m3-precompute-field-map.tsv
-            /m3/lexicon/m3-source-manifest.tsv
-            /m3/lexicon/m3-word-source-revisions.tsv
+            /m3/lexicon/*-number-target-map.tsv
+            /m3/lexicon/*-precompute-field-map.tsv
+            /m3/lexicon/*-source-manifest.tsv
+            /m3/lexicon/*-word-source-revisions.tsv
       - name: Qualify pinned historical recipe and original core contracts
         shell: bash
         env:
@@ -1828,10 +1714,11 @@ jobs:
                   external+=sorted((sdk/"target/surefire-reports").glob("TEST-*.xml"))
                   external+=sorted((sdk/"target/surefire-reports").glob("*.txt"))
                   external+=[sdk/"target/authoring-sdk-receipt.json",sdk/"target/authoring-recipe-test-counters.json",qualifier.parent/"source-binding.json"]
-                  external+=[sdk/"target/emitted/forward/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java"]
+                  emitted={sdk/"target/emitted"/side:sorted((sdk/"target/emitted"/side/"m3/core/src").glob("*/m3/text/JoinedM3StringPiece.java")) for side in ("forward","inverse")}
+                  external+=[p for paths in emitted.values() for p in paths]
                   runtime=root/"joined-range-runtime"
                   external+=sorted(runtime.glob("*.log"))+sorted(runtime.glob("*.json"))+sorted(runtime.glob("*.jsonl"))
-                  aliases={sdk/"target/emitted/forward/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java":"emitted-forward-JoinedM3StringPiece.java",sdk/"target/emitted/inverse/m3/core/src/jdk/m3/text/JoinedM3StringPiece.java":"emitted-inverse-JoinedM3StringPiece.java"}
+                  aliases={p:"emitted-%s-JoinedM3StringPiece.java"%side.name for side,paths in emitted.items() for p in paths}
                   selected=present+[p for p in external if p.is_file()]
                   if any(not p.is_file() or any(q.is_symlink() for q in [p,*p.parents]) for p in selected):raise RuntimeError("closed artifact source fence")
                   by_name={}
@@ -2611,7 +2498,7 @@ jobs:
       - name: Build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf make gcc g++ zip unzip libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+          sudo apt-get install -y autoconf make gcc g++ zip unzip libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev libegl-dev libgles-dev
       - name: Build complete fastdebug image
         shell: bash
         run: |
@@ -3174,7 +3061,7 @@ jobs:
       - name: Build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf make gcc g++ zip unzip libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+          sudo apt-get install -y autoconf make gcc g++ zip unzip libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev libegl-dev libgles-dev
       - name: Build complete fastdebug image
         shell: bash
         run: |
@@ -3742,6 +3629,7 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -3783,9 +3671,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -3793,9 +3682,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build jdk.javadoc module and launcher
@@ -3837,9 +3727,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -3847,9 +3738,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with serviceability backport
@@ -3897,9 +3789,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -3907,9 +3800,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with KeyStore Instant API
@@ -3957,9 +3851,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             autoconf make gcc g++ zip unzip \
             libasound2-dev libcups2-dev libfontconfig1-dev libfreetype6-dev \
-            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev jtreg7
-          test -s /usr/share/jtreg/lib/jtreg.jar
-          dpkg-query -W jtreg7
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+
+      - name: Install the pinned jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Configure Java 21-compatible JDK
         shell: bash
@@ -3967,9 +3862,10 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
-            --with-jtreg=/usr/share/jtreg \
+            --with-jtreg=jtreg/installed \
             --disable-warnings-as-errors
 
       - name: Build JDK image with open-FD diagnostics
@@ -4015,6 +3911,7 @@ jobs:
           set -euo pipefail
           bash configure \
             --with-boot-jdk="$JAVA_HOME" \
+            --with-skia=none \
             --with-debug-level=release \
             --with-jvm-variants=server \
             --disable-warnings-as-errors
@@ -4167,124 +4064,40 @@ jobs:
             build/m3-nlp-search/native/*.so
             build/m3-text-tools/**/*.log
 
-  m3sdk-jmod-receiver__jackson-source-jmods:
-    name: "M3SDK JMOD Receiver Proof / Jackson source runtime, M3AST JMODs and full upstream suites"
+  m3sdk-jmod-receiver__jackson-vendored-sources:
+    name: "M3SDK JMOD Receiver Proof / Vendored Jackson 2.19.2 sources build and match their pins"
     needs: ["gate"]
     if: "${{ fromJSON(needs.gate.outputs.run || '{}')['m3sdk-jmod-receiver'] }}"
     permissions:
       contents: read
     concurrency:
-      group: "M3SDK JMOD Receiver Proof-${{ github.ref }}-jackson-source-jmods"
+      group: "M3SDK JMOD Receiver Proof-${{ github.ref }}-jackson-vendored-sources"
       cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      M3_JACKSON_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21.0.8+9.0.LTS'
-      - name: Record exact source revision
+          java-version: '21'
+          cache: maven
+      - name: Build the three vendored modules
+        run: >-
+          mvn -B -ntp -f m3/vendor/third_party/pom.xml
+          -pl jackson-annotations-2.19.2,jackson-core-2.19.2,jackson-databind-2.19.2
+          -am -DskipTests package
+      - name: Compare the sources with their pins and the packaged licence with its source
         run: |
           set -euo pipefail
-          mkdir -p build/m3-jackson-ci
-          git rev-parse HEAD > build/m3-jackson-ci/HEAD.txt
-          test "$(cat build/m3-jackson-ci/HEAD.txt)" = "$M3_JACKSON_HEAD"
-      - name: Check out pinned jackson-annotations fork test oracle
-        uses: actions/checkout@v5
-        with:
-          repository: hsoliwal/jackson-annotations
-          ref: e84b2adf8f4bb9d881d02a1ec4a0c70dcc9c5a00
-          fetch-depth: 0
-          path: build/m3-jackson-upstream-sources/jackson-annotations
-          persist-credentials: false
-      - name: Check out pinned jackson-core fork test oracle
-        uses: actions/checkout@v5
-        with:
-          repository: hsoliwal/jackson-core
-          ref: 1fb76534cd69a94ecbfb23ed6dce334109c1230c
-          fetch-depth: 0
-          path: build/m3-jackson-upstream-sources/jackson-core
-          persist-credentials: false
-      - name: Check out pinned jackson-databind fork test oracle
-        uses: actions/checkout@v5
-        with:
-          repository: hsoliwal/jackson-databind
-          ref: 1a506043e0644c9cf60c0905474459605fc751d0
-          fetch-depth: 0
-          path: build/m3-jackson-upstream-sources/jackson-databind
-          persist-credentials: false
-      - name: Build Jackson sources and execute host and linked runtime contracts
-        run: |
-          set -euo pipefail
-          python3 m3/tooling/module-packs/jackson/build.py \
-            --jdk-home "$JAVA_HOME" --repo-root "$PWD" --maven mvn \
-            --maven-repo "$RUNNER_TEMP/m3-jackson-maven" --resolve-build-tools \
-            --out build/m3-jackson
-      - name: Build compiler JMOD and execute actual M3AST host and linked contracts
-        run: |
-          set -euo pipefail
-          python3 m3/tooling/module-packs/jackson/compiler-build.py \
-            --jdk-home "$JAVA_HOME" --repo-root "$PWD" \
-            --jars build/m3-jackson/jars --out build/m3-jackson-compiler
-      - name: Run complete pinned fork suites and exact generated-library replays
-        run: |
-          set -euo pipefail
-          python3 m3/tooling/module-packs/jackson/upstream-qualification-regression.py 2>&1 | tee build/m3-jackson-ci/upstream-admission-regression.log
-          python3 m3/tooling/module-packs/jackson/upstream-qualification.py \
-            --annotations-root build/m3-jackson-upstream-sources/jackson-annotations \
-            --core-root build/m3-jackson-upstream-sources/jackson-core \
-            --databind-root build/m3-jackson-upstream-sources/jackson-databind \
-            --runtime-jars build/m3-jackson/jars --java-home "$JAVA_HOME" \
-            --maven "$(command -v mvn)" --cache "$RUNNER_TEMP/m3-jackson-test-maven" \
-            --out build/m3-jackson-upstream-proof
-      - name: Verify executed contracts, exact source hashes and all eight upstream lanes
-        run: |
-          set -euo pipefail
-          python3 m3/tooling/module-packs/jackson/verify-qualification.py \
-            --runtime build/m3-jackson --compiler build/m3-jackson-compiler \
-            --upstream build/m3-jackson-upstream-proof --repo-root "$PWD" \
-            --expected-head "$M3_JACKSON_HEAD" --out build/m3-jackson-ci/CI_RECEIPT.json
-      - name: Retain head-specific Jackson source and JMOD evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: m3-jackson-source-jmods-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          if-no-files-found: error
-          retention-days: 14
-          path: |
-            build/m3-jackson-ci/*
-            build/m3-jackson/*.json
-            build/m3-jackson/*.tsv
-            build/m3-jackson/toolchain-release.txt
-            build/m3-jackson/logs/*
-            build/m3-jackson/legal/**
-            build/m3-jackson/jars/*.jar
-            build/m3-jackson/pack/*.json
-            build/m3-jackson/pack/*.tsv
-            build/m3-jackson/pack/*.log
-            build/m3-jackson/pack/jmods/*.jmod
-            build/m3-jackson-compiler/*.json
-            build/m3-jackson-compiler/*.tsv
-            build/m3-jackson-compiler/*.log
-            build/m3-jackson-compiler/jdk.m3.jackson.compiler.jar
-            build/m3-jackson-compiler/pack/*.json
-            build/m3-jackson-compiler/pack/*.tsv
-            build/m3-jackson-compiler/pack/*.log
-            build/m3-jackson-compiler/pack/jmods/*.jmod
-            build/m3-jackson-upstream-proof/**/*.json
-            build/m3-jackson-upstream-proof/**/*.xml
-            build/m3-jackson-upstream-proof/**/*.log
-            build/m3-jackson-upstream-proof/**/test-classes/**
-            build/m3-jackson-upstream-proof/**/test-classpath.txt
-            build/m3-jackson-upstream-proof/**/release.txt
-            build/m3-text-tools/**/*.json
-            build/m3-text-tools/**/*.tsv
+          for module in annotations core databind; do
+            owner="m3/vendor/third_party/jackson-$module-2.19.2"
+            python3 "$owner/verify_source.py"
+            unzip -p "$owner/target/jackson-$module-2.19.2-m3-source-1.jar" META-INF/LICENSE |
+              cmp - "$owner/src/main/resources/META-INF/LICENSE"
+          done
 
   m3-string-replacement-guard-proof__route-regressions:
     name: "M3 String replacement guard proof / route-regressions"

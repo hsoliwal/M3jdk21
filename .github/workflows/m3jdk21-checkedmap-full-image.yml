@@ -61,7 +61,7 @@ jobs:
           platform: linux-x64
 
       - name: Use the repository's canonical jtreg action
-        uses: ./.github/actions/get-jtreg
+        uses: ./.github/actions/install-jtreg
 
       - name: Install supported Linux JDK build prerequisites
         shell: bash
@@ -84,6 +84,7 @@ jobs:
           bash configure \
             --with-conf-name=m3jdk21-checkedmap \
             --with-boot-jdk=bootjdk/jdk \
+            --with-skia=none \
             --with-jtreg=jtreg/installed \
             --with-debug-level=release \
             --with-zlib=system \

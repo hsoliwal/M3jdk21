@@ -178,7 +178,6 @@
    "m3-current-comparator-entry-20261019",
    "m3-filtered-list-history-restore",
    "m3-filtered-nav-comparator-20261023",
-   "m3-filtered-receipt-lineage-20261027",
    "m3-filtered-terminal-fusion-20261017",
    "m3-five-sdk-owner-repair-20261018",
    "m3-guava-minmax-compiler-diagnostics",
@@ -348,15 +347,6 @@
    "m3-ast-cross-frontends-20261019",
    "m3-ast-real-providers-20261019",
    "m3-ast-shared-relations-20261021",
-   "m3-cpu-file-facts-receiver-20261020",
-   "m3-cpu-runlength-wave20-receiver-20261102",
-   "m3-cpu-text-java21",
-   "m3-cpu-wave21-interval-receiver-20261102",
-   "m3-cpu-wave22-interval-prefix-20261102",
-   "m3-cpu-wave23-algebra-20261102",
-   "m3-jackson-source-facts-java21",
-   "m3-json-pr1289-ast-core-java21",
-   "m3-json-pr1289-token-pattern-java21",
    "m3-original-provider-parser-capture-20261026",
    "m3-parser-captured-buffer-20261026",
    "m3-scoped-once-20261020",
@@ -1012,7 +1002,7 @@
      "src/m3.parallel/**",
      "src/m3.parallel.bulk.provider/**",
      "test/jdk/jdk/m3/parallel/**",
-     "m3/ports/parallel-bulk/src/main/java/jdk/m3/parallel/bulk/M3ParallelBitCountProvider.java",
+     "src/m3.parallel.bulk.provider/share/classes/jdk/m3/parallel/bulk/M3ParallelBitCountProvider.java",
      "m3/ports/parallel-bulk/src/test/java/jdk/m3/parallel/bulk/M3ParallelBitCount*.java",
      "m3/ports/parallel-bulk/verification/*bitcount*",
      "m3/ports/parallel-bulk/verification/BITCOUNT.md",
@@ -2191,9 +2181,8 @@
    "key": "m3-state-mask-histogram-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskHistogram.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_state_mask_histogram.c",
-     "test/jdk/jdk/m3/collections/M3StateMaskHistogram*",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram*",
      "m3/collections/recipe/state-mask-histogram-20261017/**",
      "m3/collections/algorithm-catalog/state-mask-histogram-20261017.tsv",
      ".github/workflows/m3-state-mask-histogram-20261017.yml",
@@ -2207,9 +2196,8 @@
      "master"
     ],
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskHistogram.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_state_mask_histogram.c",
-     "test/jdk/jdk/m3/collections/M3StateMaskHistogram*",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram*",
      "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
      "test/jdk/jdk/internal/m3/collections/sketch/StateMaskHistogram*",
      "test/jdk/jdk/m3/collections/StateMaskHistogram*"
@@ -2613,8 +2601,8 @@
    "pull_request": {
     "paths": [
      "m3/ast/src/main/java/jdk/m3/ast/SyntaxTree.java",
-     "m3/ast/src/test/java/jdk/m3/ast/M3Syntax*Growth*.java",
-     "m3/ast/src/test/java/jdk/m3/ast/M3SyntaxTreeAtomic*Contract.java",
+     "m3/ast/src/test/java/jdk/m3/ast/Syntax*Growth*.java",
+     "m3/ast/src/test/java/jdk/m3/ast/SyntaxTreeAtomic*Contract.java",
      ".github/workflows/m3-syntax-tree-atomic-growth-java21.yml"
     ]
    },
@@ -3592,8 +3580,10 @@
    },
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java",
-     "test/jdk/jdk/m3/collections/M3LongRangeSet*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet*",
+     "test/jdk/jdk/internal/m3/collections/LongRangeSet*",
+     "test/jdk/jdk/m3/collections/LongRangeSet*",
      "m3/collections/qualification/range-atom/successor/**",
      "m3/collections/algorithm-catalog/long-range-set-20261017/**",
      ".github/workflows/m3-primitive-long-rangeset-20261017.yml"
@@ -4774,22 +4764,6 @@
     "inputs": []
    }
   },
-  "m3-filtered-receipt-lineage-20261027": {
-   "file": "m3-filtered-receipt-lineage-20261027.yml",
-   "name": "M3JDK21 historical receipt lineage and current filtered successor",
-   "profile": "narrow",
-   "shard": "05",
-   "key": "m3-filtered-receipt-lineage-20261027",
-   "pull_request": {
-    "paths": [
-     "m3/collections/qualification/filtered-plan-current-master-20261027/**",
-     ".github/workflows/m3-filtered-receipt-lineage-20261027.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
   "m3-filtered-terminal-fusion-20261017": {
    "file": "m3-filtered-terminal-fusion-20261017.yml",
    "name": "M3 filtered sorted primitive terminal recipe and JNI regression",
@@ -4856,8 +4830,8 @@
    "key": "m3-index-path-mask-window-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java",
-     "test/jdk/jdk/m3/collections/M3IndexPathMaskWindowSelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
+     "test/jdk/jdk/m3/collections/IndexPathMaskWindowSelfTest.java",
      "m3/collections/qualification/M3_INDEX_PATH_MASK_WINDOW_20261017.md",
      ".github/workflows/m3-index-path-mask-window-20261017.yml"
     ]
@@ -4944,7 +4918,7 @@
    "pull_request": {
     "paths": [
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LinkedList.java",
-     "test/jdk/jdk/m3/collections/M3LinkedIndexSplit*",
+     "test/jdk/jdk/m3/collections/LinkedIndexSplit*",
      "m3/collections/qualification/m3-linked-index-spliterator-20261019/**",
      ".github/workflows/m3-linked-index-spliterator-20261019.yml"
     ]
@@ -4984,8 +4958,6 @@
    "key": "m3-long-bitmap-algebra-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongBitmapFilterPlan.java",
-     "test/jdk/jdk/m3/collections/M3LongBitmapFilterPlanSelfTest.java",
      "m3/collections/qualification/m3-long-bitmap-algebra-20261017/**",
      ".github/workflows/m3-long-bitmap-algebra-20261017.yml",
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java",
@@ -5100,8 +5072,10 @@
    },
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java",
-     "test/jdk/jdk/m3/collections/M3LongRangeSet*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet*",
+     "test/jdk/jdk/internal/m3/collections/LongRangeSet*",
+     "test/jdk/jdk/m3/collections/LongRangeSet*",
      "m3/collections/qualification/range-atom/successor/**",
      "m3/collections/qualification/m3-long-range-arrays-20261017/**",
      ".github/workflows/m3-long-range-array-state-20261017.yml"
@@ -5116,8 +5090,10 @@
    "key": "m3-long-range-arrays-jni-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java",
-     "test/jdk/jdk/m3/collections/M3LongRangeSet*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet*.java",
+     "test/jdk/jdk/internal/m3/collections/LongRangeSet*.java",
+     "test/jdk/jdk/m3/collections/LongRangeSet*.java",
      "m3/collections/qualification/range-atom/successor/**",
      "m3/collections/qualification/long-range-set-20261017/**",
      "m3/tooling/migration-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3jdk21-long-range-array-flags-20261017/**",
@@ -5306,8 +5282,8 @@
    "key": "m3-progressive-signal-evidence-20261018",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ProgressiveSignalEvidence.java",
-     "test/jdk/jdk/m3/collections/M3ProgressiveSignalEvidenceContract.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java",
+     "test/jdk/jdk/m3/collections/ProgressiveSignalEvidenceContract.java",
      "m3/collections/qualification/progressive-signal-evidence-20261018/**",
      ".github/workflows/m3-progressive-signal-evidence-20261018.yml"
     ]
@@ -5432,8 +5408,9 @@
    "key": "m3-signal-exact-integer-distance-20261025",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java",
-     "test/jdk/jdk/m3/collections/M3SignalExactIntegerDistance*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance*.java",
+     "test/jdk/jdk/m3/collections/SignalExactIntegerDistance*.java",
      "m3/collections/qualification/signal-exact-integer-distance-20261025/**",
      ".github/workflows/m3-signal-exact-integer-distance-20261025.yml"
     ]
@@ -5937,8 +5914,8 @@
    "key": "m3-source-signal-recorded-graph-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java",
-     "test/jdk/jdk/m3/collections/M3SourceSignalQualityFactorySelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java",
+     "test/jdk/jdk/m3/collections/SourceSignalQualityFactorySelfTest.java",
      "m3/compiler/source-signals/src/main/java/jdk/m3/compiler/signals/MethodSignals.java",
      ".github/workflows/m3-source-signal-recorded-graph-20261024.yml"
     ]
@@ -6431,7 +6408,7 @@
    "key": "indexed-live-sorted-spliterator",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedLiveView.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedLiveView.java",
      "test/jdk/jdk/m3/collections/IndexedLiveSortedSpliterator*.java",
      "m3/pom.xml",
      ".github/workflows/indexed-live-sorted-spliterator.yml"
@@ -6611,6 +6588,7 @@
     "paths": [
      "m3/tooling/standalone/**",
      "m3/ports/collections/verify_collection_port_wave1.py",
+     "m3/vendor/third_party/**",
      ".github/workflows/**"
     ]
    },
@@ -6761,7 +6739,6 @@
    "pull_request": {
     "paths": [
      "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java",
-     "test/jdk/jdk/internal/m3/M3IndexedArrayGrowth*.java",
      ".github/workflows/m3-indexed-array-atomic-growth.yml",
      "m3/qualification/indexed-array-atomic-growth/**",
      "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java",
@@ -7604,8 +7581,8 @@
    "key": "m3-keyed-ordered-ring-20261019",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3KeyedParallelismPlan.java",
-     "test/jdk/jdk/m3/collections/M3KeyedOrderRing*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/KeyedParallelismPlan.java",
+     "test/jdk/jdk/m3/collections/KeyedOrderRing*",
      "m3/collections/recipe/keyed-ordered-ring-20261019/**",
      "m3/tooling/migration-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/keyed-ordered-ring-20261019/**",
      "m3/tooling/migration-recipes/src/main/resources/META-INF/rewrite/m3-keyed-ordered-ring-20261019.yml",
@@ -7624,8 +7601,8 @@
    "key": "m3-long-sorted-masked-window-20261021",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongSortedSnapshot.java",
-     "test/jdk/jdk/m3/collections/M3LongSortedMaskedWindow*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSortedSnapshot.java",
+     "test/jdk/jdk/m3/collections/LongSortedMaskedWindow*",
      "m3/collections/qualification/long-sorted-masked-window-20261021/**",
      "m3/tooling/migration-recipes/src/main/resources/META-INF/rewrite/m3-long-sorted-masked-window-20261021.yml",
      "m3/tooling/migration-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-long-sorted-masked-window-20261021/**",
@@ -7868,9 +7845,9 @@
    "key": "m3-required-excluded-offset-windows-20261021",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3RequiredExcludedWindow*",
+     "test/jdk/jdk/m3/collections/RequiredExcludedWindow*",
      "m3/collections/qualification/required-excluded-windows-20261021/**",
      "m3/tooling/migration-recipes/src/main/resources/META-INF/rewrite/m3-required-excluded-offset-window*.yml",
      "m3/tooling/migration-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-required-excluded-offset-window*/**",
@@ -8230,163 +8207,6 @@
      "m3/tooling/module-packs/parser/src/test/java/jdk/m3/parser/test/M3ASTRelationsContract.java",
      "m3/tooling/module-packs/parser/build.py",
      ".github/workflows/m3-ast-shared-relations-20261021.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-file-facts-receiver-20261020": {
-   "file": "m3-cpu-file-facts-receiver-20261020.yml",
-   "name": "M3File CPU source facts receiver admission",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-file-facts-receiver-20261020",
-   "push": {
-    "branches": [
-     "m3/cpu-file-facts-20261020"
-    ]
-   },
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/src/jdk.m3.tools.cpu/jdk/m3/tools/cpu/M3FileCpuFacts.java",
-     "m3/tooling/module-packs/cpu-tools/fixtures/M3FileCpuFactsTest.java",
-     "m3/tooling/module-packs/cpu-tools/build.py",
-     ".github/workflows/m3-cpu-file-facts-receiver-20261020.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-runlength-wave20-receiver-20261102": {
-   "file": "m3-cpu-runlength-wave20-receiver-20261102.yml",
-   "name": "M3JDK21 Wave20 original CPU run-length Java21/C17/JNI receiver",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-runlength-wave20-receiver-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-runlength-wave20-receiver-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-text-java21": {
-   "file": "m3-cpu-text-java21.yml",
-   "name": "M3 CPU text donor Java 21 oracle",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-text-java21",
-   "pull_request": {
-    "paths": [
-     ".github/workflows/m3-cpu-text-java21.yml",
-     "m3/tooling/module-packs/cpu-tools/src/**",
-     "m3/tooling/module-packs/cpu-tools/fixtures/M3DonorToolsTest.java"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave21-interval-receiver-20261102": {
-   "file": "m3-cpu-wave21-interval-receiver-20261102.yml",
-   "name": "M3JDK21 Wave21 signed interval Java21 C17 JNI source receiver",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave21-interval-receiver-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave21-interval-receiver-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave22-interval-prefix-20261102": {
-   "file": "m3-cpu-wave22-interval-prefix-20261102.yml",
-   "name": "M3JDK21 Wave22 fused monotone-prefix Java21 C17 JNI original oracles",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave22-interval-prefix-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave22-interval-prefix-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-cpu-wave23-algebra-20261102": {
-   "file": "m3-cpu-wave23-algebra-20261102.yml",
-   "name": "M3JDK21 Wave23 half-open interval algebra original Java21 C17 JNI",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-cpu-wave23-algebra-20261102",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/cpu-tools/**",
-     ".github/workflows/m3-cpu-wave23-algebra-20261102.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-jackson-source-facts-java21": {
-   "file": "m3-jackson-source-facts-java21.yml",
-   "name": "M3 Jackson source facts Java 21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-jackson-source-facts-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3JsonLimits.java",
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3SourceHash.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3SourceFactsContract.java",
-     ".github/workflows/m3-jackson-source-facts-java21.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-json-pr1289-ast-core-java21": {
-   "file": "m3-json-pr1289-ast-core-java21.yml",
-   "name": "M3 Jackson PR1289 primitive AST core Java21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-json-pr1289-ast-core-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3AST*.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3ASTCoreReceiptContract.java",
-     ".github/workflows/m3-json-pr1289-ast-core-java21.yml"
-    ]
-   },
-   "workflow_dispatch": {
-    "inputs": []
-   }
-  },
-  "m3-json-pr1289-token-pattern-java21": {
-   "file": "m3-json-pr1289-token-pattern-java21.yml",
-   "name": "M3 Jackson PR1289 token pattern Java21",
-   "profile": "narrow",
-   "shard": "07",
-   "key": "m3-json-pr1289-token-pattern-java21",
-   "pull_request": {
-    "paths": [
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3ASTTokenPattern.java",
-     "m3/tooling/module-packs/jackson/src/main/java/jdk/m3/jackson/M3TokenRegex.java",
-     "m3/tooling/module-packs/jackson/src/test/java/jdk/m3/jackson/M3ASTPatternCoreReceiptContract.java",
-     ".github/workflows/m3-json-pr1289-token-pattern-java21.yml"
     ]
    },
    "workflow_dispatch": {
@@ -9521,8 +9341,7 @@
      "src/java.base/share/classes/sun/security/util/KeyUtil.java",
      "src/java.base/share/classes/sun/security/util/SignatureUtil.java",
      "src/java.base/share/classes/sun/security/x509/NamedX509Key.java",
-     "test/jdk/sun/security/provider/NamedEdDSA.java",
-     "test/jdk/sun/security/provider/NamedKeyFactoryTest.java",
+     "test/jdk/sun/security/provider/named/**",
      "m3/backports/recipes/jdk-8340327-java21-internal/**",
      "m3/tooling/migration-recipes/**",
      ".github/workflows/m3jdk8340327-current-product.yml"
@@ -9810,10 +9629,10 @@
    "key": "m3-doop-borrow-contract",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ObjectResidency.java",
-     "test/jdk/jdk/m3/collections/M3ObjectResidencyBorrowTest.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotAllocator28.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IntLane28.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectResidency.java",
+     "test/jdk/jdk/m3/collections/ObjectResidencyBorrowTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotAllocator28.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IntLane28.java",
      ".github/workflows/m3-doop-borrow-contract.yml"
     ]
    },
@@ -9829,8 +9648,8 @@
    "key": "m3-doop-projection-reuse",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ObjectResidency.java",
-     "test/jdk/jdk/m3/collections/M3ObjectResidencyReuseTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectResidency.java",
+     "test/jdk/jdk/m3/collections/ObjectResidencyReuseTest.java",
      ".github/workflows/m3-doop-projection-reuse.yml"
     ]
    },
@@ -10106,10 +9925,10 @@
    },
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongFilteredView.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongSortedViews.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongPredicates.java",
-     "test/jdk/jdk/m3/collections/M3LongDeepFilterSelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongFilteredView.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSortedViews.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongPredicates.java",
+     "test/jdk/jdk/m3/collections/LongDeepFilterSelfTest.java",
      "m3/collections/qualification/long-predicate-balance-20261017/**",
      ".github/workflows/m3-long-filter-balanced-20261017.yml"
     ]
@@ -10178,8 +9997,8 @@
    "key": "m3-long-sorted-late-binding",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongSortedViews.java",
-     "test/jdk/jdk/m3/collections/M3LongSortedLateBindingSelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSortedViews.java",
+     "test/jdk/jdk/m3/collections/LongSortedLateBindingSelfTest.java",
      ".github/workflows/m3-long-sorted-late-binding.yml"
     ]
    },
@@ -10339,8 +10158,8 @@
    "key": "m3-physical-state-snapshot",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java",
-     "test/jdk/jdk/m3/collections/M3PhysicalStateSnapshot*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java",
+     "test/jdk/jdk/m3/collections/PhysicalStateSnapshot*.java",
      ".github/workflows/m3-physical-state-snapshot.yml"
     ]
    },
@@ -10498,10 +10317,11 @@
    "key": "m3-signal-boolean-query-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java",
-     "test/jdk/jdk/m3/collections/M3SignalBooleanQuery*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery*.java",
+     "test/jdk/jdk/m3/collections/SignalBooleanQuery*.java",
      "m3/collections/qualification/signal-boolean-query-20261024/**",
      ".github/workflows/m3-signal-boolean-query-20261024.yml"
     ]
@@ -10518,12 +10338,15 @@
    "key": "m3-signal-dependency-epochs-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDependencyEpochs.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SourceSignalQualityFactory.java",
-     "test/jdk/jdk/m3/collections/M3SignalDependencyEpochs*.java",
-     "test/jdk/jdk/m3/collections/M3SignalQualitySchema*.java",
-     "test/jdk/jdk/m3/collections/M3SourceSignalQualityFactory*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalDependencyEpochs*.java",
+     "test/jdk/jdk/m3/collections/SignalDependencyEpochs*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema*.java",
+     "test/jdk/jdk/m3/collections/SignalQualitySchema*.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SourceSignalQualityFactory*.java",
+     "test/jdk/jdk/m3/collections/SourceSignalQualityFactory*.java",
      "m3/collections/qualification/signal-dependency-epochs-20261024/**",
      ".github/workflows/m3-signal-dependency-epochs-20261024.yml"
     ]
@@ -10540,10 +10363,11 @@
    "key": "m3-signal-exact-range-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalQualitySchema.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java",
-     "test/jdk/jdk/m3/collections/M3SignalExactRangeIndex*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalQualitySchema.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex*.java",
+     "test/jdk/jdk/m3/collections/SignalExactRangeIndex*.java",
      "m3/collections/qualification/signal-exact-range-20261024/**",
      ".github/workflows/m3-signal-exact-range-20261024.yml"
     ]
@@ -10560,9 +10384,9 @@
    "key": "m3-signal-execution-pressure-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactRangeIndex.java",
-     "test/jdk/jdk/m3/collections/M3SignalExecutionPressure*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactRangeIndex.java",
+     "test/jdk/jdk/m3/collections/SignalExecutionPressure*.java",
      "m3/collections/qualification/signal-execution-pressure-20261024/**",
      ".github/workflows/m3-signal-execution-pressure-20261024.yml"
     ]
@@ -10603,9 +10427,9 @@
    "key": "m3-signal-mask32-20261018",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalOrder.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalDimensions.java",
-     "test/jdk/jdk/m3/collections/M3SignalMask32*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalOrder.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SignalDimensions.java",
+     "test/jdk/jdk/m3/collections/SignalMask32*.java",
      "m3/collections/qualification/signal-mask32-20261018/**",
      ".github/workflows/m3-signal-mask32-20261018.yml"
     ]
@@ -10642,10 +10466,10 @@
    "key": "m3-signal-ranked-topk-20261025",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java",
-     "test/jdk/jdk/m3/collections/M3SignalRankedQuery*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java",
+     "test/jdk/jdk/m3/collections/SignalRankedQuery*.java",
      "m3/collections/qualification/signal-ranked-topk-20261025/**",
      ".github/workflows/m3-signal-ranked-topk-20261025.yml"
     ]
@@ -10662,10 +10486,10 @@
    "key": "m3-signal-viewport-window-20261024",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalTopK.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalExactIntegerDistance.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalBooleanQuery.java",
-     "test/jdk/jdk/m3/collections/M3SignalViewportWindow*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalTopK.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalExactIntegerDistance.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalBooleanQuery.java",
+     "test/jdk/jdk/m3/collections/SignalViewportWindow*.java",
      "m3/collections/qualification/signal-viewport-window-20261024/**",
      ".github/workflows/m3-signal-viewport-window-20261024.yml"
     ]
@@ -10701,8 +10525,8 @@
    "key": "m3-stable-descending-index",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedListSnapshot.java",
-     "test/jdk/jdk/m3/collections/M3StableDescendingSnapshot*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java",
+     "test/jdk/jdk/m3/collections/StableDescendingSnapshot*.java",
      ".github/workflows/m3-stable-descending-index.yml"
     ]
    },
@@ -10723,8 +10547,8 @@
    },
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskHistogram.java",
-     "test/jdk/jdk/m3/collections/M3StateMaskAdaptiveCountContract.java"
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
+     "test/jdk/jdk/m3/collections/StateMaskAdaptiveCountContract.java"
     ]
    },
    "workflow_dispatch": {
@@ -10798,8 +10622,9 @@
    "key": "m3-typed-signal-columns-20261022",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SignalColumns.java",
-     "test/jdk/jdk/m3/collections/M3SignalColumns*.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SignalColumns*.java",
+     "test/jdk/jdk/m3/collections/SignalColumns*.java",
      ".github/workflows/m3-typed-signal-columns-20261022.yml"
     ]
    },
@@ -10997,10 +10822,8 @@
     "paths": [
      "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3ArrayList.java",
      "test/jdk/jdk/m3/collections/M3ArrayListShortWordMaskContract.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskWindow.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_window.c",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3BudgetedMaskWindowContract.java",
      "m3/arrays/pom.xml",
      "m3/collections/pom.xml",
      ".github/workflows/m3jdk21-current-array-mask-acceptance.yml",
@@ -11027,23 +10850,23 @@
    "key": "primitive-indexed-collections",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongSequence.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongList.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongStack.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongQueue.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongDeque.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongListSpliterator.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayList.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayDeque.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongAddressKernel.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongIndexProjection.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongBitmapFilteredSnapshot.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3StateMaskArrays.java",
-     "test/jdk/jdk/m3/collections/M3LongIndexProjectionSelfTest.java",
-     "test/jdk/jdk/m3/collections/M3LongBitmapFilteredSnapshotSelfTest.java",
-     "test/jdk/jdk/m3/collections/M3StateMaskArraysSelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongSequence.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongList.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongStack.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongQueue.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongDeque.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongListSpliterator.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/LongBitmapFilteredSnapshot.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StateMaskArrays.java",
+     "test/jdk/jdk/m3/collections/LongIndexProjectionSelfTest.java",
+     "test/jdk/jdk/m3/collections/LongBitmapFilteredSnapshotSelfTest.java",
+     "test/jdk/jdk/m3/collections/StateMaskArraysSelfTest.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
      ".github/workflows/primitive-indexed-collections.yml"
     ]
@@ -11349,13 +11172,13 @@
    "key": "m3-filtered-navigable-consolidation",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredViews.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3FilteredNavigableSet.java",
-     "test/jdk/jdk/m3/collections/M3FilteredNavigableFacadeSelfTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/FilteredViews.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FilteredNavigableSet.java",
+     "test/jdk/jdk/m3/collections/FilteredNavigableFacadeSelfTest.java",
      "m3/collections/docs/FILTERED_SORTED_VIEWS_RECEIVING_20261017.md",
      "m3/collections/qualification/filtered-navigable-consolidation-20261017/**",
-     "test/jdk/jdk/m3/collections/M3FilteredSortedIteratorPlanTest.java",
-     "test/jdk/jdk/m3/collections/M3FilteredSortedIteratorPlanSelfTest.java",
+     "test/jdk/jdk/m3/collections/FilteredSortedIteratorPlanTest.java",
+     "test/jdk/jdk/m3/collections/FilteredSortedIteratorPlanSelfTest.java",
      "m3/collections/qualification/filtered-plan-current-master-20261027/**",
      ".github/workflows/m3-filtered-navigable-consolidation.yml"
     ]
@@ -11373,10 +11196,10 @@
    "pull_request": {
     "paths": [
      "AGENTS.md",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexedMultiValueMap.java",
-     "test/jdk/jdk/m3/collections/M3IndexedMultiValueOccurrenceSelfTest.java",
-     "test/jdk/jdk/m3/collections/M3IndexedMultiValueOccurrenceTest.java",
-     "test/jdk/jdk/m3/collections/M3IndexedOccurrenceArrayNativeTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IndexedMultiValueMap.java",
+     "test/jdk/jdk/m3/collections/IndexedMultiValueOccurrenceSelfTest.java",
+     "test/jdk/jdk/m3/collections/IndexedMultiValueOccurrenceTest.java",
+     "test/jdk/jdk/m3/collections/IndexedOccurrenceArrayNativeTest.java",
      "m3/collections/qualification/m3-five-library-occurrences-20261018/**",
      ".github/workflows/m3-five-library-occurrences-20261018.yml"
     ]

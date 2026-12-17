@@ -11,10 +11,17 @@
  * @test
  * @summary Reduced pinned FIPS 204 ACVP keyGen/sigGen/sigVer vectors for ML-DSA on Java 21
  * @library /test/lib
- * @run main MLDSAKnownAnswer
+ * @modules java.base/sun.security.pkcs
+ *          java.base/sun.security.provider
+ *          java.base/sun.security.util
+ * @run main/othervm MLDSAKnownAnswer
  */
 
 import jdk.test.lib.json.JSONValue;
+import sun.security.pkcs.NamedPKCS8Key;
+import sun.security.provider.ML_DSA_Impls;
+import sun.security.util.DerOutputStream;
+import sun.security.util.DerValue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,6 +50,9 @@ public class MLDSAKnownAnswer {
         }
         Path data = Path.of(System.getProperty("test.src"), "data");
         keyGen(JSONValue.parse(Files.readString(data.resolve("keyGen.json"), StandardCharsets.UTF_8)), sun);
+        // These signature vectors carry no context: they were made with the internal
+        // interface of FIPS 204 (section 6), not with the external one the provider uses.
+        ML_DSA_Impls.version = ML_DSA_Impls.Version.DRAFT;
         sigGen(JSONValue.parse(Files.readString(data.resolve("sigGen.json"), StandardCharsets.UTF_8)), sun);
         sigVer(JSONValue.parse(Files.readString(data.resolve("sigVer.json"), StandardCharsets.UTF_8)), sun);
     }
@@ -58,9 +68,12 @@ public class MLDSAKnownAnswer {
                 generator.initialize(parameters, new FixedSecureRandom(seed));
                 var pair = generator.generateKeyPair();
                 byte[] pk = factory.getKeySpec(pair.getPublic(), EncodedKeySpec.class).getEncoded();
-                byte[] sk = factory.getKeySpec(pair.getPrivate(), EncodedKeySpec.class).getEncoded();
+                byte[] encoded = factory.getKeySpec(pair.getPrivate(), EncodedKeySpec.class).getEncoded();
+                byte[] sk = ((NamedPKCS8Key) pair.getPrivate()).getExpanded();
                 requireEquals(pk, toByteArray(test.get("pk").asString()), "keyGen pk " + parameterSet);
                 requireEquals(sk, toByteArray(test.get("sk").asString()), "keyGen sk " + parameterSet);
+                // The private key is stored as its seed: [0] OCTET STRING (RFC 9881)
+                requireEquals(encoded, seedChoice(seed), "keyGen seed encoding " + parameterSet);
             }
         }
     }
@@ -74,7 +87,7 @@ public class MLDSAKnownAnswer {
                 PrivateKey privateKey = new PrivateKey() {
                     public String getAlgorithm() { return parameterSet; }
                     public String getFormat() { return "RAW"; }
-                    public byte[] getEncoded() { return toByteArray(test.get("sk").asString()); }
+                    public byte[] getEncoded() { return expandedChoice(toByteArray(test.get("sk").asString())); }
                 };
                 byte[] random = deterministic
                         ? new byte[32]
@@ -114,6 +127,18 @@ public class MLDSAKnownAnswer {
                 }
             }
         }
+    }
+
+    /** The "seed" choice of an ML-DSA private key. */
+    private static byte[] seedChoice(byte[] seed) {
+        return new DerOutputStream()
+                .write(DerValue.createTag(DerValue.TAG_CONTEXT, false, (byte) 0), seed)
+                .toByteArray();
+    }
+
+    /** The "expandedKey" choice of an ML-DSA private key. */
+    private static byte[] expandedChoice(byte[] expanded) {
+        return new DerOutputStream().putOctetString(expanded).toByteArray();
     }
 
     private static void requireEquals(byte[] actual, byte[] expected, String label) {
