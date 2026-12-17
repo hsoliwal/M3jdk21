@@ -5,8 +5,9 @@
 
 /*
  * @test
- * @summary Method references to String.equals, strip, translateEscapes and repeat stay exact, so
- *          javac resolves overloads and infers types exactly as stock Java 21 does, also for
+ * @summary Method references to String.equals, strip, translateEscapes and repeat stay exact, and
+ *          no String method of Java 21 gets an overload with a new argument count, so javac
+ *          resolves overloads and infers types exactly as stock Java 21 does, also for
  *          MethodRefStuck.java of this directory
  * @modules jdk.compiler
  * @run main M3StringMethodRefExactnessCompat
@@ -28,12 +29,17 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.Trees;
 import java.io.StringWriter;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
@@ -410,6 +416,143 @@ public class M3StringMethodRefExactnessCompat {
                 + " : java.util.Optional<java.lang.String>"
                 + " [c::repeat -> java.lang.String#repeat(int)]");
 
+    // A new argument count of an overloaded name does harm as well. A reference fits a function
+    // type only when the method has an overload with a matching argument count (JLS 15.12.2.1), so
+    // each call below has one candidate in Java 21. A split without arguments, or a replace with
+    // three, would add the second candidate and make the call ambiguous.
+    private static final String COUNTS_SOURCE = """
+            import java.util.function.*;
+            import java.util.stream.*;
+
+            @SuppressWarnings("overloads")
+            class Counts {
+                interface F3<A, B, C, R> { R apply(A a, B b, C c); }
+                interface F4<A, B, C, D, R> { R apply(A a, B b, C c, D d); }
+
+                static void parts(Supplier<String[]> f) { }
+                static void parts(Function<String, String[]> f) { }
+                static void partsOf(Function<String, String[]> f) { }
+                static void partsOf(BiFunction<String, String, String[]> f) { }
+                static void text(BiFunction<CharSequence, CharSequence, String> f) { }
+                static void text(F3<CharSequence, CharSequence, Integer, String> f) { }
+                static void textOf(F3<String, CharSequence, CharSequence, String> f) { }
+                static void textOf(F4<String, String, String, Integer, String> f) { }
+
+                void splitBound(String s) { parts(s::split); }
+                void splitUnbound() { partsOf(String::split); }
+                void replaceBound(String s) { text(s::replace); }
+                void replaceUnbound() { textOf(String::replace); }
+                void splitMap(Stream<String> xs, String s) { var y = xs.map(s::split); }
+            }
+            """;
+
+    // Recorded with stock javac 21 from COUNTS_SOURCE.
+    private static final List<String> COUNTS_EXPECTED = List.of(
+            "EXPRESSION_STATEMENT parts(s::split) => "
+                + "Counts#parts(java.util.function.Function)"
+                + " : void"
+                + " [s::split -> java.lang.String#split(java.lang.String)]",
+            "EXPRESSION_STATEMENT partsOf(String::split) => "
+                + "Counts#partsOf(java.util.function.BiFunction)"
+                + " : void"
+                + " [String::split -> java.lang.String#split(java.lang.String)]",
+            "EXPRESSION_STATEMENT text(s::replace) => "
+                + "Counts#text(java.util.function.BiFunction)"
+                + " : void"
+                + " [s::replace -> java.lang.String#replace(java.lang.CharSequence,"
+                + "java.lang.CharSequence)]",
+            "EXPRESSION_STATEMENT textOf(String::replace) => "
+                + "Counts#textOf(Counts.F3)"
+                + " : void"
+                + " [String::replace -> java.lang.String#replace(java.lang.CharSequence,"
+                + "java.lang.CharSequence)]",
+            "VARIABLE xs.map(s::split) => "
+                + "java.util.stream.Stream#map(java.util.function.Function)"
+                + " : java.util.stream.Stream<java.lang.String[]>"
+                + " [s::split -> java.lang.String#split(java.lang.String)]");
+
+    // The argument counts of every public method name of Java 21's String, recorded with stock
+    // JDK 21; "static" marks static methods and "..." variable arity. A method of another name may
+    // be added, but these names keep exactly these counts.
+    private static final String STRING_COUNTS = """
+            charAt 1; chars 0; codePointAt 1; codePointBefore 1; codePointCount 2; codePoints 0;
+            compareTo 1; compareToIgnoreCase 1; concat 1; contains 1; contentEquals 1;
+            copyValueOf static 1, static 3; describeConstable 0; endsWith 1; equals 1;
+            equalsIgnoreCase 1; format static 2..., static 3...; formatted 1...;
+            getBytes 0, 1, 4; getChars 4; getClass 0; hashCode 0; indent 1; indexOf 1, 2, 3;
+            intern 0; isBlank 0; isEmpty 0; join static 2, static 2...; lastIndexOf 1, 2;
+            length 0; lines 0; matches 1; notify 0; notifyAll 0; offsetByCodePoints 2;
+            regionMatches 4, 5; repeat 1; replace 2; replaceAll 2; replaceFirst 2;
+            resolveConstantDesc 1; split 1, 2; splitWithDelimiters 2; startsWith 1, 2; strip 0;
+            stripIndent 0; stripLeading 0; stripTrailing 0; subSequence 2; substring 1, 2;
+            toCharArray 0; toLowerCase 0, 1; toString 0; toUpperCase 0, 1; transform 1;
+            translateEscapes 0; trim 0; valueOf static 1, static 3; wait 0, 1, 2""";
+
+    // Path.resolve(Path, Path...) and resolve(String, String...) are JDK 22 methods (JDK-8262742)
+    // that keep their names here. The usual references to resolve mean the same as in Java 21.
+    private static final String RESOLVE_SOURCE = """
+            import java.nio.file.Path;
+            import java.util.function.*;
+            import java.util.stream.*;
+
+            @SuppressWarnings("overloads")
+            class Resolve {
+                static void one(Function<Path, Path> f) { }
+                static void one(BiFunction<Path, Path, Path> f) { }
+
+                void map(Stream<Path> xs, Path p) { var y = xs.map(p::resolve); }
+                void reduce(Stream<Path> xs, Path p) { var y = xs.reduce(p, Path::resolve); }
+                void function(Path p) { Function<Path, Path> f = p::resolve; }
+                void operator() { BinaryOperator<Path> f = Path::resolve; }
+                void cast(Path p) { one((Function<Path, Path>) p::resolve); }
+            }
+            """;
+
+    // Recorded with stock javac 21 from RESOLVE_SOURCE.
+    private static final List<String> RESOLVE_EXPECTED = List.of(
+            "VARIABLE xs.map(p::resolve) => "
+                + "java.util.stream.Stream#map(java.util.function.Function)"
+                + " : java.util.stream.Stream<java.nio.file.Path>"
+                + " [p::resolve -> java.nio.file.Path#resolve(java.nio.file.Path)]",
+            "VARIABLE xs.reduce(p, Path::resolve) => "
+                + "java.util.stream.Stream#reduce(java.lang.Object,"
+                + "java.util.function.BinaryOperator)"
+                + " : java.nio.file.Path"
+                + " [Path::resolve -> java.nio.file.Path#resolve(java.nio.file.Path)]",
+            "VARIABLE p::resolve"
+                + " : java.util.function.Function<java.nio.file.Path,java.nio.file.Path>"
+                + " -> java.nio.file.Path#resolve(java.nio.file.Path)",
+            "VARIABLE Path::resolve"
+                + " : java.util.function.BinaryOperator<java.nio.file.Path>"
+                + " -> java.nio.file.Path#resolve(java.nio.file.Path)");
+
+    // A known difference: Java 21 compiles these three calls, and they are ambiguous here
+    // because resolve has the new argument counts. The cast in RESOLVE_SOURCE is the way out.
+    private static final String AMBIGUOUS_SOURCE = """
+            import java.nio.file.Path;
+            import java.util.function.*;
+
+            class Ambiguous {
+                interface F3<A, B, C, R> { R apply(A a, B b, C c); }
+
+                static void one(Function<Path, Path> f) { }
+                static void one(BiFunction<Path, Path, Path> f) { }
+                static void two(BiFunction<Path, Path, Path> f) { }
+                static void two(F3<Path, Path, Path, Path> f) { }
+                static void same(UnaryOperator<Path> f) { }
+                static void same(BinaryOperator<Path> f) { }
+
+                void bound(Path p) { one(p::resolve); }
+                void unbound() { two(Path::resolve); }
+                void operator(Path p) { same(p::resolve); }
+            }
+            """;
+
+    private static final List<String> AMBIGUOUS_EXPECTED = List.of(
+            "14 compiler.err.ref.ambiguous",
+            "15 compiler.err.ref.ambiguous",
+            "16 compiler.err.ref.ambiguous");
+
     // Recorded with stock javac 21 by compiling MethodRefStuck.java of this directory; it is also
     // the content of MethodRefStuck.out, which this test requires to stay equal.
     private static final List<String> STUCK_EXPECTED = List.of(
@@ -427,6 +570,15 @@ public class M3StringMethodRefExactnessCompat {
                     UNARY_EXPECTED.stream().map(line -> line.replace("NAME", name)).toList(), failures);
         }
         resolutions += check("Repeat", REPEAT_SOURCE, REPEAT_EXPECTED, failures);
+        resolutions += check("Counts", COUNTS_SOURCE, COUNTS_EXPECTED, failures);
+        resolutions += check("Resolve", RESOLVE_SOURCE, RESOLVE_EXPECTED, failures);
+        checkStringCounts(failures);
+        List<String> ambiguous = errors("Ambiguous", AMBIGUOUS_SOURCE);
+        if (!ambiguous.equals(AMBIGUOUS_EXPECTED)) {
+            failures.add("Path.resolve: the documented difference changed\nexpected:\n  "
+                    + String.join("\n  ", AMBIGUOUS_EXPECTED) + "\nactual:\n  "
+                    + String.join("\n  ", ambiguous));
+        }
         // MethodRefStuck.java is the existing jtreg test of this directory; it compiles with
         // @compile/fail/ref=MethodRefStuck.out, so its golden output must equal STUCK_EXPECTED.
         Path dir = Path.of(System.getProperty("test.src", "."));
@@ -470,6 +622,36 @@ public class M3StringMethodRefExactnessCompat {
                     + String.join("\n  ", expected) + "\nactual:\n  " + String.join("\n  ", actual));
         }
         return actual.size();
+    }
+
+    // Compares the argument counts of the method names of Java 21's String with STRING_COUNTS.
+    static void checkStringCounts(List<String> failures) {
+        Map<String, TreeSet<String>> counts = new TreeMap<>();
+        for (Method method : String.class.getMethods()) {
+            if (method.isSynthetic()) continue;
+            counts.computeIfAbsent(method.getName(), name -> new TreeSet<>()).add(
+                    (Modifier.isStatic(method.getModifiers()) ? "static " : "")
+                    + method.getParameterCount() + (method.isVarArgs() ? "..." : ""));
+        }
+        for (String entry : STRING_COUNTS.replace('\n', ' ').split("; *")) {
+            String name = entry.substring(0, entry.indexOf(' '));
+            String actual = name + " " + String.join(", ", counts.get(name));
+            if (!actual.equals(entry)) {
+                failures.add("String has the argument counts [" + actual
+                        + "], stock Java 21 has [" + entry + "]");
+            }
+        }
+    }
+
+    // The line and the code of every error in a source.
+    static List<String> errors(String name, String source) {
+        DiagnosticCollector<JavaFileObject> collector = new DiagnosticCollector<>();
+        ToolProvider.getSystemJavaCompiler().getTask(null, null, collector,
+                List.of("-proc:none"), null, List.of(file(name, source))).call();
+        return collector.getDiagnostics().stream()
+                .filter(diagnostic -> diagnostic.getKind() == Diagnostic.Kind.ERROR)
+                .map(diagnostic -> diagnostic.getLineNumber() + " " + diagnostic.getCode())
+                .toList();
     }
 
     static JavaFileObject file(String name, String source) {

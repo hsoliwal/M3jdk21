@@ -56,7 +56,7 @@ public class StringSplitFamilyTest {
 
     private static List<Object> answers(String s) {
         List<Object> out = new ArrayList<>();
-        out.add(s.split());
+        out.add(s.splitByWhitespace());
         out.add(s.splitPreserveAllTokens());
         for (char c : new char[] {' ', ',', HIGH}) {
             out.add(s.split(c));
@@ -108,8 +108,8 @@ public class StringSplitFamilyTest {
 
     @Test
     void commonsRules() {
-        assertArrayEquals(new String[] {"a", "b", ".c"}, "a b  .c".split());
-        assertArrayEquals(new String[0], "".split());
+        assertArrayEquals(new String[] {"a", "b", ".c"}, "a b  .c".splitByWhitespace());
+        assertArrayEquals(new String[0], "".splitByWhitespace());
         assertArrayEquals(new String[] {"a", "b", " c"}, "a.b.. c".split('.'));
         assertArrayEquals(new String[] {"a", "", "b", "c"}, "a..b.c".splitPreserveAllTokens('.'));
         assertArrayEquals(new String[] {"", "a", ""}, " a ".splitPreserveAllTokens());
@@ -166,7 +166,7 @@ public class StringSplitFamilyTest {
         assertArrayEquals(new String[] {"a".repeat(511) + "\r\n", "b"}, crlf.splitLines(true));
         assertArrayEquals(new String[] {"a".repeat(511), "b"}, crlf.splitLines(false));
         String spaced = "x".repeat(600) + " y";
-        assertArrayEquals(new String[] {"x".repeat(600), "y"}, spaced.split());
+        assertArrayEquals(new String[] {"x".repeat(600), "y"}, spaced.splitByWhitespace());
         String camel = "x".repeat(511) + PAIR + "b";
         assertArrayEquals(new String[] {"x".repeat(511), PAIR + "b"},
                 camel.splitByCharacterTypeCamelCase());

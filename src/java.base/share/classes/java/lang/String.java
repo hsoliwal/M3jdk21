@@ -7208,12 +7208,14 @@ public final class String
      *
      * @apiNote
      * This method is an M3JDK addition to the {@code String} API. Unlike
-     * {@link #split(String)}, it takes no regular expression.
+     * {@link #split(String)}, it takes no regular expression. It is deliberately not an overload
+     * of {@code split}: a {@code split} without arguments can make a method reference such as
+     * {@code string::split} ambiguous that Java 21 accepts.
      *
      * @return  the parts, each a range of this string.
      * @since   21
      */
-    public String[] split() {
+    public String[] splitByWhitespace() {
         return splitOnUnits(null, -1, false);
     }
 
@@ -7303,8 +7305,8 @@ public final class String
     /**
      * Splits this string around occurrences of {@code separator}, found left to right without
      * overlap. Separators at the ends give no empty part, and adjacent separators separate once.
-     * An empty separator splits around runs of whitespace, as {@link #split()} does. An empty
-     * string gives an empty array.
+     * An empty separator splits around runs of whitespace, as {@link #splitByWhitespace()} does.
+     * An empty string gives an empty array.
      *
      * @apiNote
      * This method is an M3JDK addition to the {@code String} API.
@@ -7936,7 +7938,9 @@ public final class String
      * empty string.
      *
      * @apiNote
-     * This method is an M3JDK addition to the {@code String} API.
+     * This method is an M3JDK addition to the {@code String} API. It is deliberately not an
+     * overload of {@code replace}: a {@code replace} with three arguments can make a method
+     * reference such as {@code string::replace} ambiguous that Java 21 accepts.
      *
      * @param   search        the text to replace.
      * @param   replacement   the text put in its place.
@@ -7945,7 +7949,7 @@ public final class String
      * @throws  NullPointerException if {@code search} or {@code replacement} is {@code null}.
      * @since   21
      */
-    public String replace(String search, String replacement, int max) {
+    public String replaceAtMost(String search, String replacement, int max) {
         return replaceOccurrences(search, replacement, max, false);
     }
 

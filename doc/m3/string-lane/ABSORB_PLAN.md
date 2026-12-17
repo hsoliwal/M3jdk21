@@ -115,6 +115,13 @@ library jar on the same inputs.
 | ENCODE family (superset of JavaScript, CPython 3.12 urllib.parse, Go net/url, Guava UrlEscapers, unbescape and FreeMarker URL escapes): `encodePercent()` and `encodePercent(String safe)` (RFC 3986 unreserved; Python `quote`), `encodePercentPlus()`/`encodePercentPlus(String)` (Python `quote_plus`), `decodePercent()`, `decodePercentPlus()` (Python `unquote`/`unquote_plus`, errors=replace per Unicode 3.9), `encodeUriComponent()`, `encodeUri()`, `decodeUriComponent()`, `decodeUri()` (JavaScript; a lone surrogate throws IllegalArgumentException), `toWellFormed()` (JavaScript), `utf8Length()`, `rot13()` | 13 public methods | M3jdk21 #3267, merged `961bfaadb6cc` (`leaf33/`) |
 | ESCAPE_MARKUP family (superset of commons-text 1.15.0, unbescape 1.1.8 and CPython 3.12 html): `escapeHtml3`/`unescapeHtml3`, `escapeHtml4`/`unescapeHtml4`, `escapeXml10`, `escapeXml11`, `unescapeXml` (commons-text); `escapeHtml4Xml`, `escapeHtml5`, `escapeHtml5Xml`, `escapeHtml(HtmlEscapeType, HtmlEscapeLevel)`, `unescapeHtml` (full WHATWG table, 2231 names), `escapeXml(XmlVersion, XmlEscapeType, XmlEscapeLevel, boolean)`, `unescapeXmlStrict` (unbescape); `escapeHtml(boolean quote)`, `unescapeHtml5Python` (CPython html); enums `HtmlEscapeType`, `HtmlEscapeLevel`, `XmlVersion`, `XmlEscapeType`, `XmlEscapeLevel` (owner decision 48) | 16 public methods, 5 nested enums | this PR (`leaf34/`) |
 
+**Renamed since they landed.** Six methods above were overloads of Java 21 methods, and such an
+overload can change what a method reference to the Java 21 method means. They now have names of
+their own: `equals(String, String, boolean)` is `isEqual`, `strip(String)` is `stripChars`,
+`repeat(String separator, int)` is `repeatWithSeparator`, `translateEscapes(EscapeSyntax)` is
+`translateEscapesFor`, `split()` is `splitByWhitespace`, and `replace(String, String, int max)` is
+`replaceAtMost`.
+
 **Lesson from `indexOfDifference`: the library's behaviour is found by testing, not assumed.** A plain
 first-differing-char rule disagreed with commons-lang3 3.22.0 on 84,574 of 21.9 million pairs, and a pure
 code-point rule on 418. The library moves the result back onto a high surrogate only when the difference is
