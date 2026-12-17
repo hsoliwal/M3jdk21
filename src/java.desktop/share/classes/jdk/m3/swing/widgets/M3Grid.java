@@ -552,6 +552,31 @@ public final class M3Grid extends JTable {
         columnGroupCollapsed[index] = false;
     }
 
+    /** The columns that groups hide go back to the column model, beside the ones they show. */
+    private void returnHiddenColumns() {
+        for (int i = 0; i < columnGroupCount; i++) {
+            TableColumn[] owners = columnGroupOwners == null ? null : columnGroupOwners[i];
+            for (int k = 0; owners != null && k < owners.length; k++) {
+                if (viewIndex(owners[k]) >= 0) continue;
+                int at = k == 0 ? -1 : viewIndex(owners[k - 1]) + 1;
+                for (int next = 1; at < 0 && next < owners.length; next++) {
+                    at = viewIndex(owners[next]);
+                }
+                boolean frozen = k == 0 ? at >= 0 && at < frozenColumns : at <= frozenColumns;
+                getColumnModel().addColumn(owners[k]);
+                if (at >= 0) getColumnModel().moveColumn(getColumnCount() - 1, at);
+                if (frozen && frozenColumns > 0) frozenColumns++;
+            }
+        }
+    }
+
+    private int viewIndex(TableColumn column) {
+        for (int i = getColumnCount() - 1; i >= 0; i--) {
+            if (getColumnModel().getColumn(i) == column) return i;
+        }
+        return -1;
+    }
+
     private void applyGroupColumns(int index, int firstView, int before,
                                    boolean collapsed, int summary) {
         TableColumn[] owners = columnGroupOwners[index];
@@ -1273,6 +1298,8 @@ public final class M3Grid extends JTable {
         boolean changedColumns = columnGroupLanes != null && columnGroupCount > 0
                 && (event == null || event.getFirstRow() == TableModelEvent.HEADER_ROW);
         if (changedColumns) {
+            // The table makes new columns, unless the application keeps its own ones.
+            if (!getAutoCreateColumnsFromModel()) returnHiddenColumns();
             clearAncestorsInternal();
             columnGroupCount = 0;
             Arrays.fill(columnGroupLanes, 0);

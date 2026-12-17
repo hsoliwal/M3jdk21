@@ -7,7 +7,8 @@
  * @test
  * @summary Row groups of a grid keep the selected model rows, end with the rows they cover, show
  *          their titles in a viewport that is larger than the grid, and pinned and frozen cells
- *          are painted from the visible rows only
+ *          are painted from the visible rows only; a table that keeps its own columns gets the
+ *          hidden ones back when the structure of its model changes
  * @modules java.desktop/jdk.m3.swing.widgets
  * @run main/othervm -Djava.awt.headless=true GridRowGroupsTest
  */
@@ -19,6 +20,7 @@ import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -29,6 +31,7 @@ import javax.swing.JViewport;
 import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 import jdk.m3.swing.widgets.M3Grid;
@@ -69,6 +72,7 @@ public class GridRowGroupsTest {
             titlesInLargeViewport();
             paintReadsVisibleRows();
             scrollModeIsRestored();
+            hiddenColumnsComeBack();
         });
     }
 
@@ -227,5 +231,35 @@ public class GridRowGroupsTest {
         same(JViewport.SIMPLE_SCROLL_MODE, viewport.getScrollMode(), "with a row group");
         grid.clearRowGroups();
         same(mode, viewport.getScrollMode(), "without row groups");
+    }
+
+    private static void hiddenColumnsComeBack() {
+        for (int summary = 0; summary < 3; summary++) {
+            for (boolean collapsed : new boolean[] {false, true}) {
+                for (boolean renew : new boolean[] {false, true}) {
+                    hiddenColumnsComeBack(summary, collapsed, renew);
+                }
+            }
+        }
+    }
+
+    private static void hiddenColumnsComeBack(int summary, boolean collapsed, boolean renew) {
+        String what = "summary " + summary + ", collapsed " + collapsed + ", renewed " + renew;
+        Rows rows = new Rows(5);
+        M3Grid grid = new M3Grid(rows);
+        grid.setAutoCreateColumnsFromModel(renew);
+        grid.setFrozenColumnCount(3);
+        List<TableColumn> before = Collections.list(grid.getColumnModel().getColumns());
+        grid.setColumnGroup(0, 3, "group");
+        grid.setColumnGroupSummaryColumn(0, summary);
+        grid.setColumnGroupCollapsed(0, collapsed);
+        same(collapsed ? 2 : 3, grid.getColumnCount(), "columns shown, " + what);
+        rows.fireTableStructureChanged();
+        List<TableColumn> after = Collections.list(grid.getColumnModel().getColumns());
+        same(4, after.size(), "columns after the change, " + what);
+        same(!renew, before.equals(after), "the same columns, " + what);
+        if (!renew) {
+            same(3, grid.getFrozenColumnCount(), "frozen columns, " + what);
+        }
     }
 }
