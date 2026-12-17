@@ -99,8 +99,9 @@ These owner decisions are open. Each one changes these notes.
 
 ## What M3JDK 21 is
 
-- An OpenJDK 21 source tree. It follows the `openjdk/jdk21u-dev` update line up
-  to upstream commit `1a09d16e1353` (2026-11-16), merged in #3257.
+- An OpenJDK 21 source tree. It follows the official update line up to tag
+  `jdk-21.0.14+6`, upstream commit `125d88950606` (2026-12-15). That includes
+  the security update released as JDK 21.0.13.1.
 - On top of that, the fork adds:
   - new public API in `java.*` and `javax.*`;
   - 12 new modules;
@@ -512,7 +513,7 @@ These are facts from files in this repository. They are not a licensing
 decision.
 
 - `LICENSE` (GPLv2), `ASSEMBLY_EXCEPTION` and `ADDITIONAL_LICENSE_INFO` are
-  byte-identical to `jdk21u-dev` at `1a09d16e1353`.
+  byte-identical to the official tag `jdk-21.0.14+6`.
 - `M3-SYNEXIA-NOTICE.md` states that Apache-2.0 applies only to first-party
   files or paths that explicitly identify that scope, and that the notice does
   not relicense OpenJDK or JDK-derived source code.
