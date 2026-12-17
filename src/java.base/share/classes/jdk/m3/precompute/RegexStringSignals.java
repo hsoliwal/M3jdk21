@@ -255,7 +255,16 @@ public final class RegexStringSignals {
 
     static boolean plainLiteral(String pattern) {
         for (int index = 0; index < pattern.length(); index++) {
-            if (REGEX_META.indexOf(pattern.charAt(index)) >= 0) return false;
+            char unit = pattern.charAt(index);
+            if (REGEX_META.indexOf(unit) >= 0) return false;
+            if (Character.isSurrogate(unit)) {
+                // Pattern never finds an unpaired surrogate inside a pair; indexOf does.
+                if (index + 1 == pattern.length()
+                        || !Character.isSurrogatePair(unit, pattern.charAt(index + 1))) {
+                    return false;
+                }
+                index++;
+            }
         }
         return true;
     }
