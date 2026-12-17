@@ -44,6 +44,12 @@ import java.util.function.Predicate;
  * exact size; no predicate results are cached without validity evidence. Stream
  * traversal uses an unsized selection cursor rather than an eager counting pass.
  * The separate sortedSnapshot method intentionally creates independent storage.
+ *
+ * <p>Identity membership and set hashing are retained for {@link IdentityHashMap}
+ * views and their standard {@link Collections} wrappers, including wrappers
+ * around filtered views. Identity entries compare their key and value references.
+ * Custom collections, wrappers or subclasses that introduce other equivalence
+ * rules are not inferred from their contents or hash codes.
  */
 public final class CollectionViews {
     private CollectionViews() {
@@ -242,10 +248,86 @@ public final class CollectionViews {
         }
     }
 
+    /** Implemented by java.util owners that pass membership on to a collection they hide. */
+    interface MemberView {
+        /** The collection that decides membership; only its class is inspected. */
+        Collection<?> members();
+    }
+
+    /* How an owner compares a probe with its members. */
+    private static final int BY_EQUALITY = 0;
+    private static final int BY_REFERENCE = 1;
+    private static final int BY_ENTRY_REFERENCES = 2;
+
+    /** The private view classes of an identity map, found by example. */
+    private static final class IdentityMapViews {
+        private static final Class<?> KEYS;
+        private static final Class<?> VALUES;
+        private static final Class<?> ENTRIES;
+        static {
+            IdentityHashMap<Object, Object> map = new IdentityHashMap<>(1);
+            KEYS = map.keySet().getClass();
+            VALUES = map.values().getClass();
+            ENTRIES = map.entrySet().getClass();
+        }
+    }
+
+    /**
+     * Finds how the owner behind {@code source} compares members. Looks through the JDK's own
+     * wrappers only, reads references and calls no element, predicate or comparator. Callers
+     * keep using the original source, so type checks, read-only views and locks still apply.
+     */
+    static int membershipKind(Collection<?> source) {
+        for (;;) {
+            if (source instanceof Collections.UnmodifiableCollection<?> wrapper) {
+                source = wrapper.c;
+            } else if (source instanceof Collections.SynchronizedCollection<?> wrapper) {
+                source = wrapper.c;
+            } else if (source instanceof Collections.CheckedCollection<?> wrapper) {
+                source = wrapper.c;
+            } else if (source instanceof MemberView wrapper) {
+                source = wrapper.members();
+            } else if (source instanceof FilteredCollection<?> view) {
+                return view.membership;
+            } else {
+                break;
+            }
+        }
+        Class<?> owner = source.getClass();
+        if (owner == IdentityMapViews.KEYS || owner == IdentityMapViews.VALUES) {
+            return BY_REFERENCE;
+        }
+        return owner == IdentityMapViews.ENTRIES ? BY_ENTRY_REFERENCES : BY_EQUALITY;
+    }
+
+    /** Compares a probe with a stored member the way an owner of that kind does. */
+    static boolean sameMember(int kind, Object candidate, Object stored) {
+        if (kind == BY_REFERENCE) return candidate == stored;
+        if (kind == BY_ENTRY_REFERENCES) {
+            return candidate instanceof Map.Entry<?, ?> probe
+                    && stored instanceof Map.Entry<?, ?> entry
+                    && probe.getKey() == entry.getKey()
+                    && probe.getValue() == entry.getValue();
+        }
+        return Objects.equals(candidate, stored);
+    }
+
+    /** Hashes a member consistently with {@link #sameMember}. */
+    private static int memberHash(int kind, Object member) {
+        if (kind == BY_REFERENCE) return System.identityHashCode(member);
+        if (kind == BY_ENTRY_REFERENCES) {
+            Map.Entry<?, ?> entry = (Map.Entry<?, ?>) member;
+            return System.identityHashCode(entry.getKey())
+                    ^ System.identityHashCode(entry.getValue());
+        }
+        return Objects.hashCode(member);
+    }
+
     /** A live filter without per-element retained adapters. */
     private static class FilteredCollection<E> extends AbstractCollection<E> {
         protected final Collection<E> backing;
         protected final Predicate<? super E> predicate;
+        private final int membership;
 
         @SuppressWarnings("unchecked")
         private FilteredCollection(Collection<E> source, Predicate<? super E> filter) {
@@ -255,10 +337,20 @@ public final class CollectionViews {
                 FilteredCollection<E> previous = (FilteredCollection<E>) nested;
                 this.backing = previous.backing;
                 this.predicate = new FilterChain<>(previous.predicate, filter);
+                this.membership = previous.membership;
             } else {
                 this.backing = source;
                 this.predicate = filter;
+                this.membership = membershipKind(source);
             }
+        }
+
+        private boolean sameElement(Object candidate, E stored) {
+            return sameMember(membership, candidate, stored);
+        }
+
+        protected final int elementHash(E element) {
+            return memberHash(membership, element);
         }
 
         private boolean visible(E element) {
@@ -314,7 +406,7 @@ public final class CollectionViews {
                 for (E stored : backing) {
                     // Identity-keyed sets require the same stored object.
                     if (stored == candidate) return visible(stored);
-                    if (!found && Objects.equals(candidate, stored)) {
+                    if (!found && sameElement(candidate, stored)) {
                         equivalent = stored;
                         found = true;
                     }
@@ -322,7 +414,7 @@ public final class CollectionViews {
                 return found && visible(equivalent);
             }
             for (E stored : backing) {
-                if (Objects.equals(candidate, stored) && visible(stored)) return true;
+                if (sameElement(candidate, stored) && visible(stored)) return true;
             }
             return false;
         }
@@ -361,7 +453,7 @@ public final class CollectionViews {
                 int physical = 0;
                 while (iterator.hasNext()) {
                     E stored = iterator.next();
-                    if (Objects.equals(candidate, stored) && visible(stored)) {
+                    if (sameElement(candidate, stored) && visible(stored)) {
                         try {
                             iterator.remove();
                         } catch (UnsupportedOperationException unsupported) {
@@ -378,7 +470,7 @@ public final class CollectionViews {
                 boolean found = false;
                 for (E stored : backing) {
                     if (stored == candidate) return visible(stored) && backing.remove(stored);
-                    if (!found && Objects.equals(candidate, stored)) {
+                    if (!found && sameElement(candidate, stored)) {
                         equivalent = stored;
                         found = true;
                     }
@@ -389,7 +481,7 @@ public final class CollectionViews {
             boolean skippedHiddenEqual = false;
             while (iterator.hasNext()) {
                 E stored = iterator.next();
-                if (Objects.equals(candidate, stored)) {
+                if (sameElement(candidate, stored)) {
                     if (visible(stored)) {
                         try {
                             iterator.remove();
@@ -541,9 +633,7 @@ public final class CollectionViews {
         public int hashCode() {
             int hash = 0;
             for (E element : this) {
-                if (element != null) {
-                    hash += element.hashCode();
-                }
+                hash += elementHash(element);
             }
             return hash;
         }
