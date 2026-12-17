@@ -61,6 +61,8 @@ public final class M3ViewportBinding implements ChangeListener, HierarchyListene
 	private JViewport viewport;
 	private boolean pending = true, closed;
 	private int pushes, deferred;
+	/** The rows of the last push with its overscan: the target holds them. */
+	private long heldFrom, heldTo;
 
 	private M3ViewportBinding (JComponent view, Target target, int rowHeight, int overscan, int geometry, boolean tracked) {
 		this.view = view;
@@ -161,7 +163,7 @@ public final class M3ViewportBinding implements ChangeListener, HierarchyListene
 
 	@Override
 	public void stateChanged (ChangeEvent e) {
-		sync ();
+		push (false);
 	}
 
 	@Override
@@ -182,8 +184,15 @@ public final class M3ViewportBinding implements ChangeListener, HierarchyListene
 		if (moved || ((e.getChangeFlags () & HierarchyEvent.SHOWING_CHANGED) != 0 && pending)) sync ();
 	}
 
-	/** Pushes current view rows, defers while hidden, or does nothing after {@link #close()}. */
+	/**
+	 * Pushes current view rows, defers while hidden, or does nothing after {@link #close()}. The
+	 * visible rows are painted again, because the target may have filled them just now.
+	 */
 	public void sync () {
+		push (true);
+	}
+
+	private void push (boolean changed) {
 		if (closed) return;
 		if (!view.isShowing ()) {
 			pending = true;
@@ -208,8 +217,17 @@ public final class M3ViewportBinding implements ChangeListener, HierarchyListene
 			rows = window [M3ViewportIndexWindow.END_VISIBLE] - first;
 		}
 		pushes++;
-		if (tracker == null) target.setViewport (first, rows, rows == 0 ? 0 : overscan);
-		else tracker.push (first, rows, rows == 0 ? 0 : overscan);
+		int margin = rows == 0 ? 0 : overscan;
+		boolean held = first >= heldFrom && (long) first + rows <= heldTo;
+		if (tracker == null) target.setViewport (first, rows, margin);
+		else tracker.push (first, rows, margin);
+		heldFrom = (long) first - margin;
+		heldTo = (long) first + rows + margin;
+		// A viewport that copies pixels paints the new rows before it tells its listeners.
+		if (rows > 0 && (changed || !held)) {
+			view.computeVisibleRect (visible);
+			view.repaint (visible);
+		}
 	}
 
 	/**

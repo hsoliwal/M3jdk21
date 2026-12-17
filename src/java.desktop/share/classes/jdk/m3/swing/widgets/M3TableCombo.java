@@ -9,6 +9,7 @@ import javax.swing.AbstractAction;
 import javax.swing.JTable;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.TableModel;
@@ -36,7 +37,11 @@ public final class M3TableCombo extends M3PopupSelector<JTable> {
     };
     // Preserve this existing serialized field; its interface does not extend Serializable.
     @SuppressWarnings("serial")
-    private final TableModelListener dataListener = event -> refreshText();
+    private final TableModelListener dataListener = event -> {
+        refreshText();
+        refreshAfterTable();
+    };
+    private transient boolean refreshPending;
 
     public M3TableCombo(TableModel model) { this(new JTable(Objects.requireNonNull(model, "model"))); }
     public M3TableCombo(JTable table) {
@@ -67,6 +72,16 @@ public final class M3TableCombo extends M3PopupSelector<JTable> {
             @Override public void actionPerformed(ActionEvent event) { commitSelection(); }
         });
         refreshText();
+    }
+
+    /** The table may hear of the change after this selector; its selection is read again then. */
+    private void refreshAfterTable() {
+        if (refreshPending) return;
+        refreshPending = true;
+        SwingUtilities.invokeLater(() -> {
+            refreshPending = false;
+            refreshText();
+        });
     }
 
     private void trackSelection() {

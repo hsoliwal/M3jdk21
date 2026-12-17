@@ -193,7 +193,7 @@ public final class M3PrintPreview extends JComponent {
         try {
             page.setColor(Color.WHITE);
             page.fillRect(0, 0, width, height);
-            page.setClip(0, 0, width, height);
+            page.clipRect(0, 0, width, height);
             page.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             page.scale(zoom, zoom);
             printCalls++;

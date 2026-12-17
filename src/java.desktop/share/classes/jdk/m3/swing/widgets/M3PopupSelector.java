@@ -13,6 +13,7 @@ import java.awt.event.KeyEvent;
 import java.util.Objects;
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -50,6 +51,9 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
         text.getAccessibleContext().setAccessibleName("Selected item");
         arrow.setFocusable(false);
         arrow.getAccessibleContext().setAccessibleName("Show choices");
+        // As a combo box arrow: the press must not close the popup that the click then closes.
+        arrow.putClientProperty("doNotCancelPopup",
+                new JComboBox<Object>().getClientProperty("doNotCancelPopup"));
         arrow.addActionListener(event -> setPopupVisible(!isPopupVisible()));
         add(text, BorderLayout.CENTER);
         add(arrow, BorderLayout.LINE_END);
@@ -64,6 +68,8 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
         getActionMap().put("m3.close", new AbstractAction() {
             private static final long serialVersionUID = 1L;
             @Override public void actionPerformed(ActionEvent e) { setPopupVisible(false); }
+            /** Without a popup the key belongs to the window, for example to close a dialog. */
+            @Override public boolean isEnabled() { return isPopupVisible(); }
         });
     }
 

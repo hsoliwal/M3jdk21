@@ -35,6 +35,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.Arrays;
 import java.util.EventObject;
+import javax.swing.event.RowSorterEvent;
 import javax.swing.event.TableModelEvent;
 import javax.swing.CellRendererPane;
 import javax.swing.JScrollPane;
@@ -127,6 +128,7 @@ public final class M3Grid extends JTable {
         }
         if (frozenColumns == count) return;
         frozenColumns = count;
+        synchronizeScrollMode();
         if (count == 0 && columnGroupCount == 0) uninstallHeader();
         else installHeader();
         repaint();
@@ -762,6 +764,7 @@ public final class M3Grid extends JTable {
             installGroupMouse();
         }
         groupSorter.rebuild();
+        synchronizeScrollMode();
         repaint();
     }
 
@@ -844,6 +847,14 @@ public final class M3Grid extends JTable {
             removeGroupMouse();
         }
         super.setRowSorter(sorter);
+        synchronizeScrollMode();
+    }
+
+    /** The table reads the old place of its selection from the event; here without a row array. */
+    @Override public void sorterChanged(RowSorterEvent event) {
+        boolean grouped = groupSorter != null && event.getSource() == groupSorter
+                && event.getType() == RowSorterEvent.Type.SORTED;
+        super.sorterChanged(grouped ? new GroupSorterEvent(groupSorter) : event);
     }
 
     /** Column-group model ordinals cannot silently move to a replaced TableModel. */
@@ -885,6 +896,7 @@ public final class M3Grid extends JTable {
             Arrays.fill(groupLabels, null);
             removeGroupMouse();
             super.setRowSorter(null);
+            synchronizeScrollMode();
         }
     }
 
@@ -893,6 +905,7 @@ public final class M3Grid extends JTable {
             groupSorter = null;
             removeGroupMouse();
             super.setRowSorter(null);
+            synchronizeScrollMode();
         }
     }
 
@@ -937,6 +950,11 @@ public final class M3Grid extends JTable {
         private int[] prefixHidden = new int[8];
         private int hiddenGroups;
         private int totalHidden;
+        // The projection before the last rebuild.
+        private int[] oldThreshold = new int[8];
+        private int[] oldPrefix = new int[8];
+        private int oldGroups;
+        private int oldHidden;
 
         @Override public TableModel getModel() { return M3Grid.this.getModel(); }
         @Override public int getModelRowCount() { return getModel().getRowCount(); }
@@ -972,6 +990,15 @@ public final class M3Grid extends JTable {
             int removed = completed == 0 ? 0 : prefixHidden[completed - 1];
             return viewRow + removed;
         }
+
+        private int previousRowCount() { return Math.max(0, getModelRowCount() - oldHidden); }
+
+        private int previousModelRow(int viewRow) {
+            if (viewRow < 0 || viewRow >= previousRowCount()) return -1;
+            int completed = countAtOrBefore(oldThreshold, oldGroups, viewRow);
+            return completed == 0 ? viewRow : viewRow + oldPrefix[completed - 1];
+        }
+
         @Override public int convertRowIndexToView(int modelRow) {
             if (modelRow < 0 || modelRow >= getModelRowCount()) throw new IndexOutOfBoundsException("model row");
             int preceding = countAtOrBefore(hiddenStart, hiddenGroups, modelRow);
@@ -983,11 +1010,17 @@ public final class M3Grid extends JTable {
         void rebuild() {
             int needed = Math.max(8, groupCount);
             if (needed > hiddenStart.length) {
-                hiddenStart = Arrays.copyOf(hiddenStart, needed);
-                hiddenEnd = Arrays.copyOf(hiddenEnd, needed);
-                viewThreshold = Arrays.copyOf(viewThreshold, needed);
-                prefixHidden = Arrays.copyOf(prefixHidden, needed);
+                hiddenStart = new int[needed];
+                hiddenEnd = new int[needed];
             }
+            int[] threshold = oldThreshold.length < needed ? new int[needed] : oldThreshold;
+            int[] prefix = oldPrefix.length < needed ? new int[needed] : oldPrefix;
+            oldThreshold = viewThreshold;
+            oldPrefix = prefixHidden;
+            oldGroups = hiddenGroups;
+            oldHidden = totalHidden;
+            viewThreshold = threshold;
+            prefixHidden = prefix;
             hiddenGroups = 0;
             totalHidden = 0;
             for (int group = 0; group < groupCount; group++) {
@@ -1009,6 +1042,20 @@ public final class M3Grid extends JTable {
         @Override public void rowsDeleted(int first, int end) { rebuild(); }
         @Override public void rowsUpdated(int first, int end) { }
         @Override public void rowsUpdated(int first, int end, int column) { }
+    }
+
+    /** A sort event that answers from the sorter's previous projection. */
+    private static final class GroupSorterEvent extends RowSorterEvent {
+        private static final long serialVersionUID = 1L;
+
+        GroupSorterEvent(GroupRowSorter sorter) { super(sorter, Type.SORTED, null); }
+
+        @Override public int getPreviousRowCount() {
+            return ((GroupRowSorter) getSource()).previousRowCount();
+        }
+        @Override public int convertPreviousRowIndexToModel(int index) {
+            return ((GroupRowSorter) getSource()).previousModelRow(index);
+        }
     }
 
     /**
@@ -1235,7 +1282,10 @@ public final class M3Grid extends JTable {
             if (columnGroupOwners != null) Arrays.fill(columnGroupOwners, null);
         }
         if (groupLanes != null && (event == null || event.getFirstRow() == TableModelEvent.HEADER_ROW
-                || event.getType() == TableModelEvent.INSERT || event.getType() == TableModelEvent.DELETE)) {
+                || event.getType() == TableModelEvent.INSERT
+                || event.getType() == TableModelEvent.DELETE
+                // "all rows changed" may also have made the model shorter than the last group
+                || groupCount > 0 && groupLanes[groupCount * 3 - 2] > getModel().getRowCount())) {
             clearGroupsOnStructure();
         }
         super.tableChanged(event);
@@ -1527,6 +1577,7 @@ public final class M3Grid extends JTable {
             if (lastY >= firstY) {
                 int firstView = super.rowAtPoint(new Point(visible.x, firstY));
                 int lastView = super.rowAtPoint(new Point(visible.x, lastY));
+                if (lastView < 0) lastView = getRowCount() - 1; // lastY is below the rows
                 if (firstView >= 0 && lastView >= firstView) {
                     int startModel = convertRowIndexToModel(firstView);
                     int endModel = convertRowIndexToModel(lastView);
@@ -1619,9 +1670,10 @@ public final class M3Grid extends JTable {
         int firstY = dirty == null ? visible.y : Math.max(visible.y, dirty.y);
         int endY = dirty == null ? visible.y + visible.height : Math.min(visible.y + visible.height, dirty.y + dirty.height);
         if (firstY >= endY) return;
-        int first = rowAtPoint(new Point(visible.x, firstY));
+        // The rows of the scrolling body, not the pinned rows that cover some of them.
+        int first = super.rowAtPoint(new Point(visible.x, firstY));
         if (first < 0) return;
-        int last = rowAtPoint(new Point(visible.x, endY - 1));
+        int last = super.rowAtPoint(new Point(visible.x, endY - 1));
         if (last < first) last = getRowCount() - 1;
         if (frozenPainter == null) frozenPainter = new CellRendererPane();
         Graphics layer = g.create();
@@ -1822,10 +1874,11 @@ public final class M3Grid extends JTable {
         editor.setBounds(cell);
     }
 
-    /** Keep pinned top/bottom planes from being blitted along with a scrolling body. */
+    /** Keeps pinned rows, frozen columns and group titles from moving with a copied body. */
     private void synchronizeScrollMode() {
         JViewport viewport = getParent() instanceof JViewport current ? current : null;
-        boolean needed = viewport != null && (pinnedTopRows > 0 || pinnedBottomRows > 0);
+        boolean needed = viewport != null && (pinnedTopRows > 0 || pinnedBottomRows > 0
+                || frozenColumns > 0 || groupCount > 0);
         if (scrollModeViewport != null && (scrollModeViewport != viewport || !needed)) {
             if (scrollModeViewport.getScrollMode() == JViewport.SIMPLE_SCROLL_MODE && previousScrollMode >= 0) {
                 scrollModeViewport.setScrollMode(previousScrollMode);
@@ -1905,10 +1958,32 @@ public final class M3Grid extends JTable {
         private transient int focusedGroupModel = -1;
         private transient int focusedGroupLevel = -1;
         private transient boolean keyboardInstalled;
+        private transient JViewport headerViewport;
+        private transient int headerScrollMode;
 
         PinnedHeader(TableColumnModel columns) {
             super(columns);
             installInteractionBindings();
+        }
+
+        /** The frozen part of the header must not move with copied pixels either. */
+        @Override public void addNotify() {
+            super.addNotify();
+            if (headerViewport == null && getParent() instanceof JViewport viewport) {
+                headerViewport = viewport;
+                headerScrollMode = viewport.getScrollMode();
+                viewport.setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+            }
+        }
+
+        @Override public void removeNotify() {
+            if (headerViewport != null) {
+                if (headerViewport.getScrollMode() == JViewport.SIMPLE_SCROLL_MODE) {
+                    headerViewport.setScrollMode(headerScrollMode);
+                }
+                headerViewport = null;
+            }
+            super.removeNotify();
         }
 
         private void installInteractionBindings() {

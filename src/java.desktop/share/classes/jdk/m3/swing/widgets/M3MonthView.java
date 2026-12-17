@@ -241,6 +241,9 @@ public final class M3MonthView extends JPanel {
         private static final long serialVersionUID = 1L;
         @Override public Component getTableCellRendererComponent(JTable owner, Object value, boolean selectedCell,
                 boolean focused, int row, int column) {
+            // A colour set below for one day would stay the colour of every later day.
+            setBackground(null);
+            setForeground(null);
             super.getTableCellRendererComponent(owner, value, selectedCell, focused, row, column);
             setHorizontalAlignment(SwingConstants.CENTER);
             LocalDate date = dateAt(row, column);
