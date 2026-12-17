@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -42,19 +43,29 @@ public final class PmemSourceImageJUnitTest {
     }
     private static PmemBackend backend() { return PmemBackend.valueOf("FILE"); }
 
+    /** A name that is not ASCII, if file names can be: with LC_ALL=C they cannot on Linux. */
+    private static String fileName(String name, String ascii) {
+        try {
+            return Path.of(name).toString();
+        } catch (InvalidPathException onlyAscii) {
+            return ascii;
+        }
+    }
+
     @Test void roundTripExactNamesBytesSearchAndSealedCopies() throws Exception {
         Path repo = repository();
         byte[] bytes = {0, 13, 10, (byte) 0xff, 42, 0};
         Files.write(repo.resolve("z.java"), bytes);
-        Files.writeString(repo.resolve("α 雪.java"), "\uFEFFnaïve\r\n", StandardCharsets.UTF_8);
+        String last = fileName("α 雪.java", "~ snow.java");
+        Files.writeString(repo.resolve(last), "\uFEFFnaïve\r\n", StandardCharsets.UTF_8);
         Files.write(repo.resolve("empty"), new byte[0]);
         Path image = temp.resolve("image");
-        PmemSourceImage.pack(repo, List.of("α 雪.java", "z.java", "empty"), image, LIMITS);
+        PmemSourceImage.pack(repo, List.of(last, "z.java", "empty"), image, LIMITS);
         try (PmemSourceImage opened = PmemSourceImage.open(image, backend(), LIMITS)) {
             assertEquals(3, opened.fileCount());
             assertEquals("empty", opened.relativePathAt(0));
             assertEquals("z.java", opened.relativePathAt(1));
-            assertEquals("α 雪.java", opened.relativePathAt(2));
+            assertEquals(last, opened.relativePathAt(2));
             assertEquals(1, opened.fileIndexOf("z.java"));
             assertEquals(-1, opened.fileIndexOf("absent"));
             assertEquals(bytes.length, opened.lengthAt(1));
@@ -178,12 +189,13 @@ public final class PmemSourceImageJUnitTest {
     }
 
     @Test void nestedPathsSearchIsolationAndInvalidLimitCeilings() throws Exception {
-        Path repo = repository(); Files.createDirectories(repo.resolve("src/雪"));
-        Files.writeString(repo.resolve("a"), "abc"); Files.writeString(repo.resolve("src/雪/file.java"), "def");
+        String directory = "src/" + fileName("雪", "snow"), nested = directory + "/file.java";
+        Path repo = repository(); Files.createDirectories(repo.resolve(directory));
+        Files.writeString(repo.resolve("a"), "abc"); Files.writeString(repo.resolve(nested), "def");
         Path image = temp.resolve("nested");
-        PmemSourceImage.pack(repo, List.of("src/雪/file.java", "a"), image, LIMITS);
+        PmemSourceImage.pack(repo, List.of(nested, "a"), image, LIMITS);
         try (PmemSourceImage opened = PmemSourceImage.open(image, backend(), LIMITS)) {
-            assertEquals("src/雪/file.java", opened.relativePathAt(1));
+            assertEquals(nested, opened.relativePathAt(1));
             assertEquals(-1, opened.indexOf(0, new byte[]{'c', 'd'}));
             assertEquals(1, opened.indexOf(1, new byte[]{'e', 'f'}));
         }
@@ -192,8 +204,9 @@ public final class PmemSourceImageJUnitTest {
         assertThrows(IllegalArgumentException.class, () -> new PmemSourceImage.Limits(1, 0, 0, 16 * 1024 * 1024 + 1));
         assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of("x".repeat(4097)), temp.resolve("long"), LIMITS));
         if (linked(repo.resolve("linked-dir"), repo.resolve("src"))) {
+            String linked = nested.replace("src", "linked-dir");
             assertThrows(IOException.class, () -> PmemSourceImage.pack(
-                    repo, List.of("linked-dir/雪/file.java"), temp.resolve("linked"), LIMITS));
+                    repo, List.of(linked), temp.resolve("linked"), LIMITS));
         }
     }
 
