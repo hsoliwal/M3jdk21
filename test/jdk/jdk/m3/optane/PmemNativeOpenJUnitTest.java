@@ -1,5 +1,14 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A region is opened without following a link
+ * @modules jdk.m3.io/jdk.m3.optane
+ * @compile PmemNativeOpenContractTest.java PmemNativeOpenJUnitTest.java
+ * @run junit/othervm test.PmemNativeOpenJUnitTest
+ */
+
 package test;
 
 import jdk.m3.optane.PmemSdk;
