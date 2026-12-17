@@ -201,8 +201,23 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 		}
 	}
 
+    /** A click beside the button and its open menu closes the menu. */
+    @Override
+    public void pointer(int kind, int x, int y, int mods) {
+        if (kind == P_UP && pressed < 0 && mode == SPLIT && isMenuOpen() && hitTest(x, y) < 0
+                && !is(-1, DISABLED)) {
+            setMenuOpen(false);
+            return;
+        }
+        super.pointer(kind, x, y, mods);
+    }
+
 	@Override
 	protected void activate(int item) {
+        if (value[item] == DROPDOWN) {
+            setMenuOpen(!isMenuOpen()); // Enter and Space work it as a click does
+            return;
+        }
 		if (value[item] == TOGGLE) {
 			setState(item, CHECKED, !is(item, CHECKED));
 		}
