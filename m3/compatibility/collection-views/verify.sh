@@ -8,7 +8,7 @@ OUT="$1"
 [[ "$OUT" == /* && ! -e "$OUT" ]] || { echo 'require a new absolute output directory' >&2; exit 2; }
 mkdir -p "$OUT"
 (cd "$ROOT" && sha256sum -c <<'SEALS'
-d133235b8a8abcb503b54086cb3f67fa3aa2ad922719de1f0a0087971302d51d  src/java.base/share/classes/java/util/CollectionViews.java
+73f763d2719c15fd537b563ca1aca406c851c56b9fd6c940ea6a1850402f0b7e  src/java.base/share/classes/java/util/CollectionViews.java
 a6ea3101c0573d33808b5a25262e4bf26d72d2a8882ee544cfbbe3e693f7145d  m3/compatibility/collection-views/preimage/CollectionViews.java.txt
 f32eeb5079bcd6322e597303a937614931b7f33779a58d0ed03b53ae0a8302c6  test/jdk/java/util/CollectionViews/StoredRepresentativeOracle.java
 SEALS

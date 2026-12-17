@@ -212,7 +212,8 @@
       "after": "a96f49012368859f5bcd22673b3393b49f2e592520741c069ae5ee4bcde2fa1b",
       "superseded": [
         "a96f49012368859f5bcd22673b3393b49f2e592520741c069ae5ee4bcde2fa1b",
-        "9f1465922262b5002ff92869b93b2678b42ff93cb3130393941269a91feb2ccc"
+        "9f1465922262b5002ff92869b93b2678b42ff93cb3130393941269a91feb2ccc",
+        "60b6c0e8a377b832a68ec230186a3f5a5ff76b3bf585714a4737ba1b5b79eae0"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringSearchPrecompute.java": {
@@ -222,7 +223,8 @@
         "ce6ae17859adb67fefe5fe127db102f0327a99ed89796a1194d4caaf075c46b4",
         "eb34890dc50abe2f384f9522d82fc4fd2c9c8cfebaac6ecd154ed10f6669f6ba",
         "50b9e74dcc509092e40b893b99cd259deee8baf1d63aec2dd1a0881d31dc11a4",
-        "ff18f2ae7c138c5018b1e2b60a8298067b3c2cf73bd5f94e32899399ec37dce6"
+        "ff18f2ae7c138c5018b1e2b60a8298067b3c2cf73bd5f94e32899399ec37dce6",
+        "c3942c7191fb8edd8776b54ba0ef3803f2a73a704247db0d2bad9d14be95b539"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringTuple.java": {
@@ -240,7 +242,8 @@
         "eed88205feda9f64b03515603e5807e3f83961ddeb99dae4ef84bd2034d6f568",
         "5a6334431c2bf06a88914037e93a9739e507ed06f9b576699b59398723fde10a",
         "abd9604058045fd77cb5985a14f56487726b823f468990d5dc4277d6391de0cd",
-        "4d9c531d5958d699ee9d07ea601ef2edc15d92376bc39005d919074cdc84e106"
+        "4d9c531d5958d699ee9d07ea601ef2edc15d92376bc39005d919074cdc84e106",
+        "05c01081edda8e8805670d2263c205e096074943da0a032c1432ef0ddd06639e"
       ]
     },
     "src/java.base/share/classes/java/lang/StringConcatHelper.java": {
@@ -254,7 +257,8 @@
       "before": "c51b88b6dc193b6447441769e24e89ebdbc3482796889a7506064bf07a7a8020",
       "after": "4dcf8f1efbfe1b6ee1e9c5417fa3df50647bb55dc636411d783c844aa5e0847c",
       "superseded": [
-        "f0e5b1eb74591138c0e5ad89a2434990e2804e7f476579c3452e6b5a911f4211"
+        "f0e5b1eb74591138c0e5ad89a2434990e2804e7f476579c3452e6b5a911f4211",
+        "25abcad9f10ddd149aad4c09cc823c7a7799f90fcf86fd0ae09f5a0a19cf1bc7"
       ]
     },
     "src/java.base/share/classes/java/lang/invoke/StringConcatFactory.java": {
@@ -277,7 +281,8 @@
       "before": "7ae5ae6dc7f763c152c8f872af98551f74abf67cc2a53e331056287226e949ca",
       "after": "a8a095429d3acc9327fa75d73d4aaa87150e702976a04801af5df14baf965f78",
       "superseded": [
-        "071cdae1e9d909241d58174aea8656e6a2638a3edd5bd4a581765fa306942ce9"
+        "071cdae1e9d909241d58174aea8656e6a2638a3edd5bd4a581765fa306942ce9",
+        "48d0e19b68dc9ddb734132fb7b7eebf12a5acbf0593f4c31bc791f57d4822ce1"
       ]
     },
     "src/java.base/share/classes/java/util/regex/Pattern.java": {
@@ -292,7 +297,8 @@
       "before": "ccb649b92546459692c48b40ca75e960643e7ad234c8e1f43e1188504d3af29c",
       "after": "b096377681dbc135d90f26abc972769557ae7c271d48ad59d241e149658438e3",
       "superseded": [
-        "c727b928d289fce9820bdfda42f63257960f51f1dfa20bf721f5ba61312a38c4"
+        "c727b928d289fce9820bdfda42f63257960f51f1dfa20bf721f5ba61312a38c4",
+        "092e547fae8a2ee5b8decd2ada3dc1309aae2d6ea15c056cc9757e026386c875"
       ]
     },
     "src/java.base/share/classes/jdk/internal/mindex/M3Address28.java": {
