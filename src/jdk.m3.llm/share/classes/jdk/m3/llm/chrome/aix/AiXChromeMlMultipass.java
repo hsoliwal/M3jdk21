@@ -78,7 +78,7 @@ public final class AiXChromeMlMultipass {
         while (level.size() > 1) {
             List<Candidate> next = new ArrayList<>();
             for (int offset = 0; offset < level.size();) {
-                List<Candidate> children = nextChildren(level, offset, config.fanout());
+                List<Candidate> children = nextChildren(plan, level, offset, depth, config.fanout());
                 offset += children.size();
                 int start = children.getFirst().byteStart();
                 int end = children.getLast().byteEnd();
@@ -104,15 +104,15 @@ public final class AiXChromeMlMultipass {
     }
 
     /** At most fanout neighbours, fewer when their texts would not fit into one prompt. */
-    private static List<Candidate> nextChildren(List<Candidate> level, int offset, int fanout) {
-        int end = offset;
-        int chars = 1_024; // more than the fixed text of a reduction prompt
-        while (end < level.size() && end - offset < fanout) {
-            chars += level.get(end).text().length() + 128; // and of one child heading
-            if (end - offset >= 2 && chars > MAX_PROMPT_CHARS) { break; }
-            end++;
+    private static List<Candidate> nextChildren(
+            AiXMechanicalPlan.Plan plan, List<Candidate> level, int offset, int depth, int fanout) {
+        List<Candidate> children = level.subList(offset, Math.min(level.size(), offset + fanout));
+        String anyRoot = plan.sourceSha256(); // as long as the root of the children
+        while (children.size() > 2
+                && reductionPrompt(plan, children, depth, anyRoot).length() > MAX_PROMPT_CHARS) {
+            children = children.subList(0, children.size() - 1);
         }
-        return List.copyOf(level.subList(offset, end));
+        return List.copyOf(children);
     }
 
     private static Candidate invoke(

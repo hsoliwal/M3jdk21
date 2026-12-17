@@ -28,16 +28,25 @@ import jdk.m3.llm.chrome.aix.AiXSourceSnapshot;
 
 public class SummaryTreeFanoutTest {
     public static void main(String[] args) throws Exception {
-        Path source = Files.writeString(Path.of("source.txt"), "x".repeat(256 * 17));
-        AiXMechanicalPlan.Plan plan = AiXMechanicalPlan.build(
-                AiXSourceSnapshot.read(source), new AiXMechanicalPlan.Limits(256, 256));
+        Path source = Path.of("source.txt");
+        AiXMechanicalPlan.Plan plan = plan(source, 17);
 
         // Short texts: all eight neighbours are joined, 17 -> 3 -> 1.
         equal(List.of(17, 3, 1), levels(plan, new Config(8, 256, 2048), 20));
-        // The longest texts: seven fit into a prompt of 16,384 characters, eight do not.
+        // Eight texts that just fit into one prompt of 16,384 characters are not divided.
+        equal(List.of(17, 3, 1), levels(plan, new Config(8, 256, 2048), 1880));
+        equal(List.of(8, 1), levels(plan(source, 8), new Config(8, 256, 2048), 1880));
+        // The longest texts: seven fit into it, eight do not.
+        equal(List.of(8, 2, 1), levels(plan(source, 8), new Config(8, 256, 2048), 2048));
         equal(List.of(17, 3, 1), levels(plan, new Config(8, 256, 2048), 2048));
         equal(List.of(17, 3, 1), levels(plan, Config.defaults(), 2048));
         equal(List.of(17, 9, 5, 3, 2, 1), levels(plan, new Config(2, 256, 2048), 2048));
+    }
+
+    private static AiXMechanicalPlan.Plan plan(Path source, int chunks) throws Exception {
+        Files.writeString(source, "x".repeat(256 * chunks));
+        return AiXMechanicalPlan.build(
+                AiXSourceSnapshot.read(source), new AiXMechanicalPlan.Limits(256, 256));
     }
 
     private static List<Integer> levels(AiXMechanicalPlan.Plan plan, Config config, int chars)
