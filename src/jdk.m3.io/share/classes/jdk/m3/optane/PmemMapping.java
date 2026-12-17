@@ -6,10 +6,12 @@ import java.io.IOException;
 import java.io.EOFException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedChannelException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.LinkOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -44,7 +46,9 @@ final class PmemMapping implements PmemRegion {
     private final PmemBackend backend;
     private final PmemGranularity granularity;
     private long handle;
-    private final FileChannel fileChannel;
+    /** Replaced when the interrupt of a thread has closed it; null for a native mapping. */
+    private volatile FileChannel fileChannel;
+    private boolean fileClosed;
     private final FileIdentity fileIdentity;
 
     /** Provider identities are meaningful only within their captured filesystem. */
@@ -55,6 +59,13 @@ final class PmemMapping implements PmemRegion {
         if (!attributes.isRegularFile()) throw new IOException("PMem path is not a regular file");
         Object key = attributes.fileKey();
         return key == null ? null : new FileIdentity(path.getFileSystem(), key);
+    }
+
+    static FileChannel openChannel(Path path, PmemAccess access) throws IOException {
+        return access == PmemAccess.READ_WRITE
+                ? FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE,
+                        LinkOption.NOFOLLOW_LINKS)
+                : FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
     }
 
     /** Native/native paths do not depend on optional Java provider identity. */
@@ -95,12 +106,12 @@ final class PmemMapping implements PmemRegion {
     @Override public PmemGranularity persistenceGranularity() { return granularity; }
     @Override public boolean isOpen() {
         leases.readLock().lock();
-        try { return fileChannel != null ? fileChannel.isOpen() : handle != 0; }
+        try { return fileChannel != null ? !fileClosed : handle != 0; }
         finally { leases.readLock().unlock(); }
     }
 
     private long requireOpen() {
-        if (fileChannel != null ? !fileChannel.isOpen() : handle == 0)
+        if (fileChannel != null ? fileClosed : handle == 0)
             throw new IllegalStateException("PMem region is closed");
         return handle;
     }
@@ -134,7 +145,7 @@ final class PmemMapping implements PmemRegion {
         leases.writeLock().lock();
         try {
             long h=requireOpen(); writable();
-            if (fileChannel != null) { if (count != 0) fileChannel.force(true); }
+            if (fileChannel != null) { if (count != 0) useChannel(channel -> channel.force(true)); }
             else NativePmem.persist(h, index, count);
         }
         finally { leases.writeLock().unlock(); }
@@ -142,11 +153,42 @@ final class PmemMapping implements PmemRegion {
     @Override public void close() throws IOException {
         leases.writeLock().lock();
         try {
-            if (fileChannel != null) fileChannel.close();
+            if (fileChannel != null) { fileClosed = true; fileChannel.close(); }
             else if (handle != 0) { long owned = handle; handle = 0; NativePmem.close(owned); }
         }
         finally { leases.writeLock().unlock(); }
     }
+    private interface ChannelUse { void on(FileChannel channel) throws IOException; }
+
+    /**
+     * Runs one step that can be repeated. An interrupt closes the channel for all its users, while
+     * this region is open until close() and close() waits for the caller's lease. So a channel lost
+     * here is opened again, and the thread keeps its interrupt status.
+     */
+    private void useChannel(ChannelUse use) throws IOException {
+        boolean interrupted = Thread.interrupted();
+        try {
+            for (;;) {
+                FileChannel channel = fileChannel;
+                try { use.on(channel); return; }
+                catch (ClosedChannelException lost) {
+                    interrupted |= Thread.interrupted();
+                    reopen(channel);
+                }
+            }
+        } finally { if (interrupted) Thread.currentThread().interrupt(); }
+    }
+
+    private synchronized void reopen(FileChannel lost) throws IOException {
+        if (fileChannel != lost) return;
+        FileChannel channel = openChannel(path, access);
+        boolean same = false;
+        try { same = Objects.equals(fileIdentity, readFileIdentity(path)); }
+        finally { if (!same) channel.close(); }
+        if (!same) throw new IOException("PMem path identity changed while open");
+        fileChannel = channel;
+    }
+
     /** Positional I/O is private and is only called while this owner's lease is held. */
     private void readLeased(long index, byte[] target, int arrayOffset, int count) {
         if (fileChannel == null) { NativePmem.read(handle, index, target, arrayOffset, count); return; }
@@ -156,27 +198,29 @@ final class PmemMapping implements PmemRegion {
 
     /** The caller owns the read lease and may reuse this buffer across a batch. */
     private void readFileLeased(long index, ByteBuffer bytes) {
-        long position = offset + index;
+        long start = offset + index - bytes.position();
         try {
-            while (bytes.hasRemaining()) {
-                int n = fileChannel.read(bytes, position);
-                if (n < 0) throw new EOFException("PMem file was truncated during read");
-                if (n == 0) throw new IOException("PMem file read made no progress");
-                position += n;
-            }
+            useChannel(channel -> {
+                while (bytes.hasRemaining()) {
+                    int n = channel.read(bytes, start + bytes.position());
+                    if (n < 0) throw new EOFException("PMem file was truncated during read");
+                    if (n == 0) throw new IOException("PMem file read made no progress");
+                }
+            });
         } catch (IOException failure) { throw new UncheckedIOException(failure); }
     }
 
     private void writeLeased(long index, byte[] source, int arrayOffset, int count) {
         if (fileChannel == null) { NativePmem.write(handle, index, source, arrayOffset, count); return; }
         ByteBuffer bytes = ByteBuffer.wrap(source, arrayOffset, count);
-        long position = offset + index;
+        long start = offset + index - arrayOffset;
         try {
-            while (bytes.hasRemaining()) {
-                int n = fileChannel.write(bytes, position);
-                if (n <= 0) throw new IOException("PMem file write made no progress");
-                position += n;
-            }
+            useChannel(channel -> {
+                while (bytes.hasRemaining()) {
+                    int n = channel.write(bytes, start + bytes.position());
+                    if (n <= 0) throw new IOException("PMem file write made no progress");
+                }
+            });
         } catch (IOException failure) { throw new UncheckedIOException(failure); }
     }
     /** One owner lease spans shape-validated row reads, including every FILE window. */

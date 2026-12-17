@@ -4,10 +4,8 @@ package jdk.m3.optane;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.nio.file.LinkOption;
 import java.util.Objects;
 
 /** Low-level, fail-closed, file-backed mapping API. See docs/API_CONTRACT.md. */
@@ -54,9 +52,7 @@ public final class PmemSdk {
         }
         if (backend == PmemBackend.FILE) {
             PmemMapping.FileIdentity before = PmemMapping.readFileIdentity(path);
-            FileChannel channel = access == PmemAccess.READ_WRITE
-                    ? FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
-                    : FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+            FileChannel channel = PmemMapping.openChannel(path, access);
             try {
                 PmemMapping.FileIdentity after = PmemMapping.readFileIdentity(path);
                 if (!Objects.equals(before, after)) throw new IOException("PMem path identity changed while opening");
