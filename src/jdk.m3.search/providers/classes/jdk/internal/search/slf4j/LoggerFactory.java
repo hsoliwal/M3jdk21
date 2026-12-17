@@ -89,7 +89,7 @@ public final class LoggerFactory {
      *
      * @since 2.0.9
      */
-    static final public String PROVIDER_PROPERTY_KEY = "slf4j.provider";
+    static final public String PROVIDER_PROPERTY_KEY = "jdk.internal.search.slf4j.provider";
 
     static final int UNINITIALIZED = 0;
     static final int ONGOING_INITIALIZATION = 1;

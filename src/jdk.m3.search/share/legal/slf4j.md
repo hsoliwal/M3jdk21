@@ -10,6 +10,9 @@ under `m3/vendor/third_party/slf4j-api-2.0.12`. SLF4J is licensed under the MIT 
 
 - 46 sources relocated from `org.slf4j` to the concealed package `jdk.internal.search.slf4j`
   (package names in code and strings), for the use of Apache OpenNLP inside the module; not exported.
+- 2026-12-17: the system property `slf4j.provider` relocated as well, to
+  `jdk.internal.search.slf4j.provider`: the original name selects the provider of an application's
+  own SLF4J.
 - `@SuppressWarnings` added where the JDK build's lint reports a warning, documentation comments fixed where
   its doclint refuses them, and the JDK repository's whitespace rule applied. The compiled classes are
   identical to those of the relocated sources (`javap -p -c`).
