@@ -29,9 +29,9 @@ import java.util.regex.Pattern;
  */
 public final class ToStringShape {
     private static final Pattern JSON_KEY =
-            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"\\s*:");
+            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"\\s*:");
     private static final Pattern QUOTED =
-            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"");
+            Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"");
     private static final Pattern NUMBER =
             Pattern.compile("[-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?");
     private static final Pattern ASSIGNMENT_KEY =
