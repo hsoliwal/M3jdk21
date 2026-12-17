@@ -680,6 +680,13 @@ public class WidgetModelStateTest {
         same(0, model.focus(), "focus after the last alert went");
         model.key(KEY_ESCAPE, 0, 0);
         same(true, model.is(0, HIDDEN), "first alert went");
+        model.setFocus(1);
+        model.setState(1, HIDDEN, true);
+        same(1, model.focus(), "focus on a hidden alert");
+        int[] fired = {0};
+        model.setDelta((item, mask) -> fired[0]++);
+        same(true, model.key(KEY_ESCAPE, 0, 0), "Escape on an alert that has gone");
+        same(0, fired[0], "changes after Escape on an alert that has gone");
     }
 
     private static void draggedMap() {
