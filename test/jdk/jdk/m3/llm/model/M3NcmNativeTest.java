@@ -2,6 +2,17 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary The native quantizer gives the same results as the Java one
+ * @modules jdk.m3.llm/jdk.m3.llm.model:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmQuantizerTest.java M3NcmNativeTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.model.M3NcmNativeTest
+ */
+
 package jdk.m3.llm.model;
 
 import java.nio.file.Path;

@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright © 2026 Hitesh Soliwal and Contributors to the Synexia Project
+
+/*
+ * @test
+ * @summary The identity of a model input covers every UTF-16 unit and version
+ * @modules jdk.m3.llm/jdk.m3.llm.model:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3ModelInputTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.model.M3ModelInputTest
+ */
+
 package jdk.m3.llm.model;
 
 import static org.junit.jupiter.api.Assertions.*;

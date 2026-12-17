@@ -1,6 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // Modified for M3JDK: attributed package relocation and product module integration.
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary All adapters of the built-in browser model use one bounded task service
+ * @modules jdk.m3.llm/jdk.m3.llm.chrome:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          ChromeBuiltInAiAdaptersTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.chrome.ChromeBuiltInAiAdaptersTest
+ */
+
 package jdk.m3.llm.chrome;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

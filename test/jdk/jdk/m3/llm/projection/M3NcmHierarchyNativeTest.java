@@ -1,5 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The whole codec gives equal results in every available mode
+ * @modules jdk.m3.llm/jdk.m3.llm.projection:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmHierarchyNativeTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.projection.M3NcmHierarchyNativeTest
+ */
+
 package jdk.m3.llm.projection;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -257,9 +268,20 @@ final class M3NcmHierarchyNativeTest {
 
     @Test @Timeout(30) void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
         Path output = directory.resolve("java-defaults.log");
-        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Xlog:class+init=info", "-cp", System.getProperty("java.class.path"),
-                JavaDefaultsProbe.class.getName()).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        var command = new ArrayList<String>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.add("-Xlog:class+init=info");
+        String patch = System.getProperty("test.classes");
+        if (patch != null) {
+            // Under jtreg this class is a patch of the module, not on the class path.
+            command.add("--add-modules=jdk.m3.llm");
+            command.add("--patch-module=jdk.m3.llm=" + patch);
+        }
+        command.add("-cp");
+        command.add(System.getProperty("java.class.path"));
+        command.add(JavaDefaultsProbe.class.getName());
+        Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(output.toFile()).start();
         try {
             assertTrue(process.waitFor(20, TimeUnit.SECONDS), "default Java probe timed out");
             String log = Files.readString(output);
