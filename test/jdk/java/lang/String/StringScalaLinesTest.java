@@ -5,6 +5,8 @@
  * @test
  * @summary Scala-style String.linesWithSeparators retains exact CR/LF/CRLF and M3 ranges without changing lines()
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED StringScalaLinesTest
+ * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions
+ *      -XX:+UseM3StringStorage StringScalaLinesTest
  */
 
 import java.lang.reflect.Constructor;
@@ -102,7 +104,14 @@ public class StringScalaLinesTest {
         }
     }
 
-    /** Exercises the M3 path even when a stock test JVM cannot inject the M3 flag. */
+    /** Whether this VM runs with -XX:+UseM3StringStorage; without it no String has M3 storage. */
+    private static boolean storageOn() throws ReflectiveOperationException {
+        Method requested = String.class.getDeclaredMethod("m3StorageRequested");
+        requested.setAccessible(true);
+        return (boolean) requested.invoke(null);
+    }
+
+    /** The M3 path with the M3 flag; without it the composition and its lines are flat. */
     private static void forcedCanonicalComposition() throws ReflectiveOperationException {
         Class<?> storageClass = Class.forName("java.lang.M3String");
         Method admitArrays = storageClass.getDeclaredMethod("admitArrays", char[][].class);
@@ -117,12 +126,14 @@ public class StringScalaLinesTest {
         String composed = constructor.newInstance(storage);
         Method m3 = String.class.getDeclaredMethod("m3");
         m3.setAccessible(true);
-        if (m3.invoke(composed) == null) throw new AssertionError("composition not M3-backed");
+        if ((m3.invoke(composed) == null) == storageOn()) {
+            throw new AssertionError("composition M3 backing does not follow the M3 flag");
+        }
         List<String> pieces = composed.linesWithSeparators().toList();
         eq(List.of("a\r\n", "b\n", "x\r"), pieces);
         eq(List.of("a", "b", "x"), composed.lines().toList());
         for (String piece : pieces) {
-            if (m3.invoke(piece) == null) {
+            if ((m3.invoke(piece) == null) == storageOn()) {
                 throw new AssertionError("separator-preserving line lost canonical M3 owner");
             }
         }
