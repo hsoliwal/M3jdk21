@@ -1,4 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The one-probe remove(int, int) of IntIntHashMap agrees with the reference implementation
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open java.compiler
+ * @compile --patch-module jdk.m3.collections=${test.src}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED,java.compiler
+ *          IntIntHashMapConditionalRemoveDifferentialTest.java
+ * @comment resources is the folder of test resources that the Maven bridge m3/collections adds
+ * @run junit/othervm
+ *          --patch-module jdk.m3.collections=${test.classes}${path.separator}${test.src}/resources
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED,java.compiler
+ *          jdk.m3.collections.IntIntHashMapConditionalRemoveDifferentialTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
@@ -205,17 +224,24 @@ final class IntIntHashMapConditionalRemoveDifferentialTest {
         Path out = Files.createTempDirectory("m3-intint-preimage");
         JavaCompiler javac = javax.tools.ToolProvider.getSystemJavaCompiler();
         assertNotNull(javac, "a JDK compiler is required");
-        String classpath = Path.of(IntIntConsumer.class.getProtectionDomain().getCodeSource().getLocation().toURI())
-                .toString();
+        List<String> options = new ArrayList<>(List.of("-d", out.toString(), "-Xlint:all",
+                "-Werror", "-proc:none"));
+        Module owner = IntIntConsumer.class.getModule();
+        if (owner.isNamed()) {
+            // jtreg runs the owner from the JDK image. The Java 21 API of --release has no
+            // jdk.m3.collections, so compile against the running JDK.
+            options.addAll(List.of("--add-modules", owner.getName()));
+        } else {
+            options.addAll(List.of("-cp", Path.of(IntIntConsumer.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI()).toString(), "--release", "21"));
+        }
         JavaFileObject unit = new SimpleJavaFileObject(
                 URI.create("string:///" + PREIMAGE_PACKAGE.replace('.', '/') + "/IntIntHashMap.java"),
                 JavaFileObject.Kind.SOURCE) {
             @Override public CharSequence getCharContent(boolean ignoreEncodingErrors) { return rewritten; }
         };
         StringWriter diagnostics = new StringWriter();
-        Boolean ok = javac.getTask(diagnostics, null, null,
-                List.of("-d", out.toString(), "-cp", classpath, "--release", "21", "-Xlint:all", "-Werror", "-proc:none"),
-                null, List.of(unit)).call();
+        Boolean ok = javac.getTask(diagnostics, null, null, options, null, List.of(unit)).call();
         assertTrue(ok, diagnostics.toString());
         URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()}, IntIntHashMap.class.getClassLoader());
         Class<?> type = Class.forName(PREIMAGE_PACKAGE + ".IntIntHashMap", true, loader);
