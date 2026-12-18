@@ -19,11 +19,14 @@
 
 /*
  * @test
- * @summary A String method stays usable if its first use overflowed the stack
+ * @summary A String method stays usable if its first use overflowed the stack; the VM
+ *          also starts with M3 String storage and without compact strings
  * @run main/othervm -Xss512k StringAfterStackOverflow indexOf
  * @run main/othervm -Xss512k StringAfterStackOverflow lastIndexOf
  * @run main/othervm -Xss512k StringAfterStackOverflow builder
  * @run main/othervm -Xss512k StringAfterStackOverflow toCharArray
+ * @run main/othervm -Xss512k -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      -XX:-CompactStrings StringAfterStackOverflow indexOf
  */
 
 import java.util.function.IntSupplier;

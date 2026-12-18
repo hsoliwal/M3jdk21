@@ -7,6 +7,8 @@
  * geometry (M3LXIDX2), restored from unmerged M3JDK 21 commit ee826c01803a; the heap
  * buildExact path remains the fallback.
  * Modified 2026-12-18: copyBytesFromPath reports whether it copied a whole UTF-16 leaf.
+ * Modified 2026-12-18: LOCAL buckets are found without a lambda, so the VM also starts with
+ * M3 String storage and without compact strings.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -247,7 +249,7 @@ final class M3StringPool {
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -339,7 +341,7 @@ final class M3StringPool {
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -413,7 +415,7 @@ final class M3StringPool {
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -496,7 +498,7 @@ final class M3StringPool {
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -558,7 +560,7 @@ final class M3StringPool {
 
         expungeLocals();
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -750,6 +752,23 @@ final class M3StringPool {
         if (bucket.values.isEmpty() && TUPLES.remove(routeKey, bucket)) {
             bucket.retired = true;
         }
+    }
+
+    /**
+     * Returns the bucket of a fingerprint, made if absent, without a lambda: a String can
+     * be made here while java.lang.invoke is still being initialized, and a lambda would
+     * need it.
+     */
+    private static LocalBucket localBucket(Fingerprint fingerprint) {
+        LocalBucket bucket = LOCAL.get(fingerprint);
+        if (bucket == null) {
+            LocalBucket made = new LocalBucket();
+            bucket = LOCAL.putIfAbsent(fingerprint, made);
+            if (bucket == null) {
+                bucket = made;
+            }
+        }
+        return bucket;
     }
 
     private static void expungeLocals() {
