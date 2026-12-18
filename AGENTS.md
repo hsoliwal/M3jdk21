@@ -422,8 +422,11 @@ it does not show that every rule passes today.
 - A new module exports nothing until its API is admitted; internal packages use qualified
   exports. (STATED 4cc4c4b58b2, INFERRED from its qualified export for the second half;
   M3CanonicalApiBoundaryTest)
-- Changed lines of M3-owned Java: at most 100 columns, no tabs, names of at most 6 words.
-  (STATED 91a3aeb2f48; ChangedNameGate, M3-owned files only)
+- Changed lines of M3-owned Java: at most 100 columns and no tabs. A new method name has at most
+  6 words and 40 characters, a new type name at most 7 words and 48 characters, and a
+  `static final` field other than the serial fields is named as a constant (`UPPER_CASE`).
+  (STATED 91a3aeb2f48, `NameQuality.java:15-18` and `JdkStandardPlugin.java:220-228` in
+  `m3/compiler/jdk-standard`; ChangedNameGate, M3-owned files only)
 - java.base state that only a rare path uses, such as the exception for rejected text or byte
   array views, lives in a nested holder class, so a common call loads no class that JDK 21
   does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads)
@@ -471,6 +474,10 @@ it does not show that every rule passes today.
   storage or facts. Its M3 checks go in a second run with the flag, and its flat oracle
   Strings are built without M3 storage. (INFERRED c1903df6cd7, 43eebd6dab6;
   M3CharSearchRegisterTest, M3StringFactsAccessTest, StringScalaLinesTest)
+- Code that needs the search plan of a text prepares it itself
+  (`M3StringSearchPrecompute.prepare`). It does not count on a search to build one:
+  `String.indexOf` searches a long target directly first and builds a plan only when that
+  search gives up. (INFERRED 8362977e134, d39796a60ed; M3StringRegexReplacementTest)
 
 ### Collections, arrays, images and PMem
 
@@ -569,6 +576,11 @@ it does not show that every rule passes today.
   to import `M3TokenIndex`; the pinned seek proof script still compiles the path from before
   the move into java.base. Their jobs run only for changes to that folder or on dispatch.
   (INFERRED cb987c861b3, 046226b76c1; `m3/ports/regex-cursor/pom.xml`, checks-superset-06)
+- Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
+  test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
+  none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
+  36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c and seven more "Run ... with jtreg" commits; open:
+  686 JUnit files under the M3 test folders have no tag, 428 of them in `jdk/m3/collections`)
 
 ### Open questions for the owner
 
