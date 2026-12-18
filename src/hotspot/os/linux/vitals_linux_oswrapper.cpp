@@ -57,6 +57,7 @@ ALL_VALUES_DO(DEFINE_VARIABLE)
 #undef DEFINE_VARIABLE
 
 time_t OSWrapper::_last_update = 0;
+Lock OSWrapper::_lock("OSWrapperLock");
 
 static const int num_seconds_until_update = 1;
 
@@ -378,6 +379,17 @@ const char* CGroups::_file_slim = NULL;
 const char* CGroups::_file_kusg = NULL;
 
 void OSWrapper::update_if_needed() {
+  if (VMError::is_error_reported()) {
+    update_values();
+    return;
+  }
+  // A caller that finds the values current waits here until an update by
+  // another thread has refilled them.
+  AutoLock autolock(&_lock);
+  update_values();
+}
+
+void OSWrapper::update_values() {
 
   time_t t;
   time(&t);

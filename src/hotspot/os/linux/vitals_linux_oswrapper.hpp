@@ -28,13 +28,22 @@
 #define OS_LINUX_VITALS_LINUX_PROCFS_HPP
 
 #include "utilities/globalDefinitions.hpp"
+#include "utilities/vmError.hpp"
 #include "vitals/vitals_internals.hpp"
+#include "vitals/vitalsLocker.hpp"
 
 namespace sapmachine_vitals {
 
 class OSWrapper {
 
   static time_t _last_update;
+
+  // Held while the values are updated and while one of them is read, so that
+  // no reader sees the values reset at the start of an update. It is not taken
+  // while an error is reported, since the reporting thread may already hold it.
+  static Lock _lock;
+
+  static void update_values();
 
 #define ALL_VALUES_DO(f) \
 		f(syst_phys) \
@@ -84,7 +93,13 @@ ALL_VALUES_DO(DECLARE_VARIABLE)
 public:
 
 #define DEFINE_GETTER(name) \
-  static value_t name() { return _ ## name; }
+  static value_t name() { \
+    if (VMError::is_error_reported()) { \
+      return _ ## name; \
+    } \
+    AutoLock autolock(&_lock); \
+    return _ ## name; \
+  }
 
 ALL_VALUES_DO(DEFINE_GETTER)
 
