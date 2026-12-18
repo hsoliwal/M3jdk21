@@ -7,7 +7,15 @@
 > release name, the vendor and version strings or a date (see "Open before
 > release").
 >
-> - Checked against `master` at `7a03e465f752` (merge of #3525, 2026-12-04).
+> - Updated on 2026-12-18 for `master` at `b3bde0403bc` (merge of #3676,
+>   2026-12-18) and the changes of the pull request that carries this update.
+>   The entries that this update changed were checked against that code: the
+>   `String` renames under "New and changed API", item 17 of "Java 21
+>   incompatibilities", the SLF4J and graphics entries under "Other changes you
+>   may notice" and the Lucene, SPIRV-Cross and `jdk.m3.llm` entries under
+>   "Licensing facts".
+> - The rest was checked against `master` at `7a03e465f752` (merge of #3525,
+>   2026-12-04).
 >   #3557 was merged after that check (`eba3214343ca`, 09:32 UTC); it adds
 >   only documentation and archive files (see the 2026-12-01 to 2026-12-04
 >   section).
@@ -232,6 +240,16 @@ These owner decisions are open. Each one changes these notes.
     constructors, `HashMap.clone()` and `HashSet.clone()`, but not to copies of a
     `LinkedHashMap` or `LinkedHashSet`. A key whose hash code changed after
     insertion keeps its old hash in the copy; JDK 21 rehashes it.
+17. Earlier builds could stop parsing numbers after a `StackOverflowError` in
+    the first parse of a VM. Every later `new BigInteger(String)` and
+    `new BigDecimal(String)` then threw `NoClassDefFoundError`, also when the
+    first parse that failed was `Double.parseDouble`. A failed parse of a long
+    `BigInteger` or `BigDecimal` literal could do the same to
+    `Double.parseDouble` and `Float.parseFloat`. JDK 21 keeps parsing. Since
+    2026-12-18 no class initializer creates the fast parsers: each one is
+    created on its first use and kept. If a parser class failed to initialize,
+    the parser of JDK 21 gives the result
+    (`test/jdk/java/math/BigInteger/ParseAfterStackOverflow.java`).
 
 ## New and changed API
 
@@ -280,12 +298,19 @@ stock JDK 21.
   - substrings: `substringBefore`, `substringBetween`, `left`, `right`, `take`,
     `drop`, ...;
   - padding: `leftPad`, `center`, `padStart`, ...;
-  - splitting: `splitPreserveAllTokens`, `splitByCharacterType`, `partition`,
-    ...;
-  - replacement: `replaceIgnoreCase`, `replaceEach`, ...;
+  - splitting: `splitByWhitespace`, `splitPreserveAllTokens`,
+    `splitByCharacterType`, `partition`, ...;
+  - replacement: `replaceAtMost(String, String, int)`, `replaceIgnoreCase`,
+    `replaceEach`, ...;
   - case: `capitalize`, `swapCase`, `toCamelCase`, `caseFold`, ...;
   - escaping and encoding for Java, ECMAScript, JSON, CSV, XML, HTML, CSS,
     properties files, percent-encoding and URIs.
+  - Renamed on 2026-12-17: `split()` is now `splitByWhitespace()` and
+    `replace(String, String, int)` is now `replaceAtMost(String, String, int)`.
+    They are not overloads of `split` and `replace`, because a `split` without
+    arguments or a `replace` with three arguments can make a method reference
+    such as `string::split` or `string::replace` ambiguous that Java 21 accepts
+    (see item 3 of "Java 21 incompatibilities").
 - **`java.util`:**
   - new public classes `ChangeJournal`, `CollectionViews`, `Sorts` and
     `Strings`, and the enum `SortAlgorithm`;
@@ -433,6 +458,18 @@ stock JDK 21.
   `jdk.javadoc`: 18 files changed). One example:
   `-XX:FlightRecorderOptions=help` prints the option help and exits. The
   changes are not itemised here.
+- **SLF4J in `jdk.m3.search`** (2026-12-17): the copy of SLF4J inside the
+  module reads its provider from the system property
+  `jdk.internal.search.slf4j.provider` instead of `slf4j.provider`. That name
+  now selects only the provider of an application's own SLF4J (see
+  `slf4j.md`).
+- **The `jdk.m3.graphics` native library** (2026-12-18) is loaded from the
+  JDK, `bin` on Windows and `lib` elsewhere, or from the directory that
+  `-Dm3.graphics.library.path` names. `java.library.path` is searched only
+  with `-Dm3.graphics.loadFromLibraryPath=true`. If the JDK does not contain
+  the library, as in a build without Skia, loading throws
+  `UnsatisfiedLinkError` ("jdk.m3.graphics native library is not installed").
+  The older `skija.` property names still work.
 
 ## Changes merged 2026-12-01 to 2026-12-04
 
@@ -581,8 +618,11 @@ decision.
 - Third-party code ships in `java.base` and the new modules, with notices in
   each module's `legal/` directory:
   - `java.base`: FastDoubleParser, zero-allocation-hashing and shortstring,
-    and since #3545 Apache Harmony (the sequential-list rotation used by
-    `Collections.rotate`, notice in `apache-harmony-collections.md`);
+    since #3545 Apache Harmony (the sequential-list rotation used by
+    `Collections.rotate`, notice in `apache-harmony-collections.md`) and
+    Apache Lucene 9.10.0 (the finite automaton classes `M3Automaton`,
+    `M3AutomatonOps`, `M3RegExpCompiler` and `M3RunTable` of
+    `jdk.internal.mindex`, notice in `lucene-automaton.md` since 2026-12-17);
   - `jdk.m3.annotations`: JSpecify;
   - `jdk.m3.collections`: Eclipse Collections, Apache Commons Collections,
     Guava, HPPC, Roaring, JCTools, Disruptor, Vavr, Bifurcan, Capsule and
@@ -595,9 +635,15 @@ decision.
 - #3503 added the SPIRV-Cross sources together with their licence texts
   (`LICENSE` and `LICENSES/`) under
   `src/jdk.m3.graphics/share/native/libm3graphics/skia/third_party/externals/spirv-cross/`.
-  `src/jdk.m3.graphics/share/legal/skia.md` does not mention SPIRV-Cross.
+  Since 2026-12-17, `src/jdk.m3.graphics/share/legal/skia.md` carries these
+  licence texts and one header notice of the SPIRV-Cross sources for each
+  copyright holder.
 - `jdk.m3.function`, `jdk.m3.io`, `jdk.m3.llm`, `jdk.m3.logging`,
-  `jdk.m3.paradigm` and `jdk.m3.tornado` have no `legal/` directory.
+  `jdk.m3.paradigm` and `jdk.m3.tornado` have no `legal/` directory in the
+  source tree. For `jdk.m3.llm` the build copies the licence and notices of
+  `m3/llm` into the image's legal files; since 2026-12-17 the licence is
+  named `LICENSE-Apache-2.0`. Before, `jmod` kept the JDK's own `LICENSE` and
+  dropped the module's file of the same name.
 - The HotSpot Vitals code comes from SapMachine (#2929).
 
 ## Building from source
@@ -823,3 +869,6 @@ They remain in this file's Git history.
 The 2026-12-04 refresh adds "Changes merged 2026-12-01 to 2026-12-04" and
 notes in the sections those changes affect. Dated observations from earlier
 checks are kept as written.
+
+The 2026-12-18 update corrects or adds the entries named at the top of this
+file. It does not refresh the other sections.
