@@ -79,7 +79,7 @@ it does not qualify an implementation or satisfy a test gate.
 | Standard Java API | Preserve `java.*`, `javax.*` and the actual owning JDK module; preserve JVM/JNI descriptors | API/binary and behavioral checks on the candidate image |
 | Additive public M3 companion | Preserve the source-declared `jdk.m3.*` owner and separately reviewed public module export | Exact source hashes, matching package/path/type and module ownership, plus independent compatibility review |
 | Internal M3 implementation | Keep the existing mapped internal owner and visibility | Canonical map and exact source declaration checks; internal implementation is not a public replacement API |
-| Compatibility alias | Preserve the existing `toAdpater` spelling where the compatibility contract requires it | Caller and behavioral regression checks before any future deprecation |
+| Compatibility alias | None; `Object.toAdpater` was removed on 2026-12-18 | Release notes |
 | Migration queue | Keep stable mapping IDs, lineage and `QUEUED` state until the required proofs exist | Exact `name-mapping.json` Git blob in `name-plan.json`; no status promotion from test counts |
 
 The naming receiver ignores comments, strings and text blocks when checking
@@ -231,8 +231,8 @@ tag and branch together against the configured JDK version. Public Java SE
 owners retain their original names. Current additive companion packages use the
 source-declared `jdk.m3.*` namespace and separately reviewed module exports.
 Stable mapping IDs and historical donor symbols remain lineage data.
-Both `Object.toAdapter(Class<T>)` and the exact compatibility spelling
-`Object.toAdpater(Class<T>)` remain part of the current source contract.
+`Object.toAdapter(Class<T>)` remains part of the current source contract. The
+misspelled alias `Object.toAdpater(Class<T>)` was removed on 2026-12-18.
 
 ## Recipe ownership and product acceptance
 

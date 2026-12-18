@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 1999, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-18 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * Object no longer has the misspelled toAdpater alias.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -2428,7 +2430,7 @@ public class Resolve {
             Map.entry("java.io.Reader", Set.of("readMonitored", "transferToMonitored")),
             Map.entry("java.io.Writer", Set.of("writeMonitored")),
             Map.entry("java.lang.Iterable", Set.of("forEachMonitored")),
-            Map.entry("java.lang.Object", Set.of("toAdapter", "toAdpater")),
+            Map.entry("java.lang.Object", Set.of("toAdapter")),
             Map.entry("java.lang.Runnable", Set.of("progressMonitor", "runScoped")),
             Map.entry("java.lang.String",
                     Set.of("compare", "compareIgnoreCase", "defaultIfBlank", "defaultIfEmpty",

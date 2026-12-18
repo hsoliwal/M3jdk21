@@ -2,6 +2,8 @@
  * Copyright (c) 2015, 2022, Oracle and/or its affiliates. All rights reserved.
  * Modified 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
  * the expected completions list the exact M3JDK 21 API surface.
+ * Modified 2026-12-18 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * Object no longer has the misspelled toAdpater alias.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -73,11 +75,12 @@ public class CompletionSuggestionTest extends KullaTesting {
         assertEval("class Test { static void test() { } }");
         assertCompletion("Test.t|", "test()");
         assertEval("Test ccTestInstance = new Test();");
-        // M3JDK 21 fork surface: Object.toAdapter (#1082) and its toAdpater alias (#2320),
-        // locked by test/jdk/java/lang/Object/M3RuntimeCompatibilityHold.java.
-        assertCompletion("ccTestInstance.t|", "toAdapter(", "toAdpater(", "toString()");
+        // M3JDK 21 fork surface: Object.toAdapter (#1082), locked by
+        // test/jdk/java/lang/Object/M3RuntimeCompatibilityHold.java. The toAdpater alias
+        // (#2320) was removed on 2026-12-18.
+        assertCompletion("ccTestInstance.t|", "toAdapter(", "toString()");
         assertCompletion(" ccTe|", "ccTestInstance");
-        assertCompletion("String value = ccTestInstance.to|", "toAdapter(", "toAdpater(", "toString()");
+        assertCompletion("String value = ccTestInstance.to|", "toAdapter(", "toString()");
         // M3JDK 21 fork surface: the public java.util.CollectionViews class (#1551).
         assertCompletion("java.util.Coll|", "Collection", "CollectionViews", "Collections");
         assertCompletion("String.cla|", "class");

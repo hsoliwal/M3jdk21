@@ -55,8 +55,9 @@ baseline; the public-name guard compares the stated base and head. Passing one
 does not imply the other passes. Existing prefixed public types and duplicate
 source owners need an explicit compatibility and ownership decision. Do not
 reset the baseline to conceal those findings or rename an accepted API as a
-release cleanup. Both `Object.toAdapter(Class)` and `Object.toAdpater(Class)`
-remain part of the supported fork surface.
+release cleanup. `Object.toAdapter(Class)` remains part of the supported fork
+surface; the misspelled alias `Object.toAdpater(Class)` was removed by the
+owner's decision of 2026-12-18.
 
 Keep these proof scopes separate:
 

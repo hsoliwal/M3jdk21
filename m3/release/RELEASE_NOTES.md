@@ -142,11 +142,11 @@ These owner decisions are open. Each one changes these notes.
 
 **Found by tests of JDK 21:**
 
-4. Reflection: `Class.getMethods()` returns two more public methods on every
-   class (`toAdapter` and `toAdpater`). The JDK 21 form of
-   `DefaultStaticInvokeTest` expects 1 method and finds 3.
+4. Reflection: `Class.getMethods()` returns one more public method on every
+   class, `toAdapter`. The JDK 21 form of `DefaultStaticInvokeTest` expects 1
+   method and finds 2.
 5. jshell code completion lists the new members, such as `toAdapter(`,
-   `toAdpater(`, `progressMonitor()`, `runScoped(` and the `contains*` family
+   `progressMonitor()`, `runScoped(` and the `contains*` family
    (`CompletionSuggestionTest`).
 6. Module graph: `java.desktop` has 7 dependencies instead of 5 (`DotFileTest`),
    because it now `requires transitive java.management` (`cf0004bd251`).
@@ -179,15 +179,15 @@ These owner decisions are open. Each one changes these notes.
    `stripToNull(text)` means the method of `lib.Util` if that accepts the
    argument, also if the method of `String` has a more specific parameter type.
 
-9. `<T> T toAdapter(Class<T>)` and `<T> T toAdpater(Class<T>)` are public methods
-   of `Object`, so every type has them. A default method of an interface with the
+9. `<T> T toAdapter(Class<T>)` is a public method of `Object`, so every type
+   has it. A default method of an interface with the
    parameter `Class` that returns `Object` or a type variable, such as
    `default <T> T toAdapter(Class<T> type)`, therefore fails to compile here. If
    a JDK 21 compiled it, the interface loads, but a call runs the method of
    `Object`, which can return `null`, unless the class of the object or one of
    its superclasses declares the method too. A public instance method of a class
    with this signature overrides the method of `Object`.
-10. The methods in item 9, the new default methods on `Collection`, `List`, `Map`,
+10. The method in item 9, the new default methods on `Collection`, `List`, `Map`,
     `Iterable`, `Iterator`, `PrimitiveIterator`, `Spliterator`, `Stream`,
     `Executor`, `ExecutorService`, `ScheduledExecutorService`, `Runnable`,
     `Callable`, `Function`, `Supplier` and `Consumer`, and the new methods on
@@ -220,7 +220,7 @@ These owner decisions are open. Each one changes these notes.
     fail with `NoSuchMethodError` or `NoClassDefFoundError` on a stock JDK 21.
     Compile against a stock JDK 21 when the output must run there.
 14. The pages that `javadoc` writes for your classes list the added methods that
-    they inherit, such as `toAdapter`, `toAdpater`, the `...Monitored` methods
+    they inherit, such as `toAdapter`, the `...Monitored` methods
     and `copyRangeToArray`.
 15. `javadoc` copies the subdirectories of `doc-files` by default (JDK-8347112).
     JDK 21 does that only with `-docfilessubdirs`, so a build can now publish
@@ -238,16 +238,18 @@ These owner decisions are open. Each one changes these notes.
 None of the following exists in OpenJDK 21. Code that uses it will not run on a
 stock JDK 21.
 
-- **`java.lang.Object`:** two new public, overridable methods,
-  `<T> T toAdapter(Class<T>)` and `toAdpater(Class<T>)`, which delegates to
-  `toAdapter`.
+- **`java.lang.Object`:** a new public, overridable method,
+  `<T> T toAdapter(Class<T>)`.
   - `toAdapter` returns `this` when the object is an instance of the requested
     type. For the public, exported type `java.security.SHA256Adapter` it
     returns an adapter for a `String`, `byte[]` or `ByteBuffer`, and `null` for
     other objects. It also serves the package-private `java.lang.M3Object`. For
     any other type it returns `null`. A `null` argument throws
     `NullPointerException`.
-  - Every class therefore shows two more public methods through reflection.
+  - Every class therefore shows one more public method through reflection.
+  - `Object.toAdpater`, a misspelled alias of `toAdapter`, is removed. Code
+    compiled against an earlier build of this JDK that calls it gets
+    `NoSuchMethodError`; use `toAdapter`.
 - **Progress monitoring.** New types in `java.util.concurrent`:
   `ProgressMonitor`, `ProgressMonitors`, `ProgressJob`, `MonitoredRunnable` and
   `MonitoredCallable`. New methods:

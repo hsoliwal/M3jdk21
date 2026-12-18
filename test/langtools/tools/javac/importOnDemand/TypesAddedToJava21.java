@@ -446,7 +446,7 @@ public class TypesAddedToJava21 {
                         Supplier<ProgressMonitor> monitor = runnable::progressMonitor;
                         RESULTS.add(monitor.get() == task.monitor);
                         RESULTS.add(((Runnable) () -> { }).progressMonitor() != null);
-                        RESULTS.add(task.toAdpater(String.class));
+                        RESULTS.add(task.toAdapter(String.class));
                         RESULTS.add("text".toAdapter(CharSequence.class));
                     }
                 }

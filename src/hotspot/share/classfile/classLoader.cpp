@@ -26,6 +26,7 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: GPL-2.0-only
  * M3 modification (2026-10-18): reserve the Object.toAdapter virtual entry.
+ * M3 modification (2026-12-18): no entry for the removed Object.toAdpater alias.
  */
 
 #include "precompiled.hpp"
@@ -1553,9 +1554,9 @@ jlong ClassLoader::class_link_time_ms() {
 }
 
 int ClassLoader::compute_Object_vtable() {
-  // Five legacy virtual methods plus M3's non-final toAdapter and toAdpater.
+  // Object declares five legacy virtual methods and M3's non-final toAdapter.
   // This count must match java.lang.Object before array klasses are created.
-  const int Object_vtable_size = 7;
+  const int Object_vtable_size = 6;
   return Object_vtable_size * vtableEntry::size();
 }
 
