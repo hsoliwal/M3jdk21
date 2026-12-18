@@ -58,13 +58,43 @@ public class M3RuntimeCompatibilityHold {
                 }
             }
             """;
+    // Compiles with JDK 21, so it reaches Object.toAdapter by reflection where it exists.
     private static final String OPTIONAL_PROBE = """
             public final class OptionalAdapterProbe {
-                public static void main(String[] args) {
-                    if (!new OptionalAdapter().toAdapter(String.class).isEmpty()) {
+                public static void main(String[] args) throws Exception {
+                    OptionalAdapter adapter = new OptionalAdapter();
+                    if (!adapter.toAdapter(String.class).isEmpty()) {
                         throw new AssertionError("legacy Optional result changed");
                     }
-                    System.out.println("LEGACY_OPTIONAL_BINARY_PRESERVED");
+                    java.lang.reflect.Method objectMethod;
+                    try {
+                        objectMethod = Object.class.getMethod("toAdapter", Class.class);
+                    } catch (NoSuchMethodException stock) {
+                        System.out.println("LEGACY_OPTIONAL_BINARY_PRESERVED NO_OBJECT_METHOD");
+                        return;
+                    }
+                    if (objectMethod.invoke(adapter, OptionalAdapter.class) != adapter
+                            || objectMethod.invoke(adapter, String.class) != null) {
+                        throw new AssertionError("Object.toAdapter ran another method");
+                    }
+                    System.out.println("LEGACY_OPTIONAL_BINARY_PRESERVED OBJECT_METHOD_APART");
+                }
+            }
+            """;
+    // Compiles with this JDK only: its second and third calls name Object.toAdapter.
+    private static final String OPTIONAL_CALLS = """
+            public final class OptionalAdapterCalls {
+                public static void main(String[] args) {
+                    OptionalAdapter adapter = new OptionalAdapter();
+                    Object view = adapter;
+                    if (!adapter.toAdapter(String.class).isEmpty()) {
+                        throw new AssertionError("own call site left the own method");
+                    }
+                    if (view.toAdapter(OptionalAdapter.class) != adapter
+                            || view.toAdapter(String.class) != null) {
+                        throw new AssertionError("Object.toAdapter call site left Object");
+                    }
+                    System.out.println("CALL_SITES_APART");
                 }
             }
             """;
@@ -150,20 +180,43 @@ public class M3RuntimeCompatibilityHold {
         expectRun(output, "legacy-default-stock", stock, legacy, "LegacyDefaultProbe", "legacy", "LEGACY_INTERFACE_DEFAULT");
         expectRun(output, "legacy-default-current", current, legacy, "LegacyDefaultProbe", "receiver",
                 "OBJECT_METHOD_PREEMPTED_INTERFACE_DEFAULT");
-        expectRun(output, "legacy-optional-stock", stock, legacy, "OptionalAdapterProbe", "", "LEGACY_OPTIONAL_BINARY_PRESERVED");
-        expectRun(output, "legacy-optional-current", current, legacy, "OptionalAdapterProbe", "", "LEGACY_OPTIONAL_BINARY_PRESERVED");
+        expectRun(output, "legacy-optional-stock", stock, legacy, "OptionalAdapterProbe", "",
+                "LEGACY_OPTIONAL_BINARY_PRESERVED NO_OBJECT_METHOD");
+        expectRun(output, "legacy-optional-current", current, legacy, "OptionalAdapterProbe", "",
+                "LEGACY_OPTIONAL_BINARY_PRESERVED OBJECT_METHOD_APART");
         expectRun(output, "legacy-dual-stock", stock, legacy, "LegacyDualProbe", "", "LEGACY_RUNNABLE_CALLABLE_PRESERVED");
         expectRun(output, "legacy-dual-current", current, legacy, "LegacyDualProbe", "", "LEGACY_RUNNABLE_CALLABLE_PRESERVED");
 
         // Deliberately omit --release: the candidate compiler must inspect the actual candidate Object API.
+        // The one error that d411b5e48f2 keeps: the JVM never selects an interface default
+        // method with the descriptor of Object.toAdapter.
         Result defaultSource = command(output, "default-source-current", executable(current, "javac"),
                 "-proc:none", "-XDrawDiagnostics", "-d", currentClasses.toString(), legacyInterface.toString());
         require(defaultSource.exit != 0 && defaultSource.output.contains("compiler.err.default.overrides.object.member"),
                 "expected Object/interface-default source incompatibility was not observed: " + defaultSource.output);
-        Result optionalSource = command(output, "optional-source-current", executable(current, "javac"),
-                "-proc:none", "-XDrawDiagnostics", "-d", currentClasses.toString(), optional.toString());
-        require(optionalSource.exit != 0 && optionalSource.output.contains("compiler.err.override.incompatible.ret"),
-                "expected Optional return-type source incompatibility was not observed: " + optionalSource.output);
+        // Java 21 programs keep working (owner rule, AGENTS.md): since d411b5e48f2 javac compiles
+        // a Java 21 class whose toAdapter has another return type. That method does not override
+        // Object.toAdapter, so the class's own call sites run its method and calls of
+        // Object.toAdapter run Object's. TypesAddedToJava21 covers the other source cases,
+        // including the one error kept above (sameDescriptorInInterfaceFails).
+        Path optionalCalls = source(sources, "OptionalAdapterCalls.java", OPTIONAL_CALLS);
+        Result optionalSource = command(output, "optional-source-current",
+                executable(current, "javac"), "-proc:none", "-XDrawDiagnostics", "-Xlint:all",
+                "-Werror", "-d", currentClasses.toString(), optional.toString(),
+                optionalProbe.toString(), optionalCalls.toString());
+        require(optionalSource.exit == 0,
+                "a Java 21 class with toAdapter of another return type must compile: "
+                + optionalSource.output);
+        Result members = command(output, "optional-current-members", executable(current, "javap"),
+                "-p", "-classpath", currentClasses.toString(), "OptionalAdapter");
+        require(members.exit == 0
+                && members.output.lines().filter(line -> line.contains(" toAdapter(")).count() == 1
+                && members.output.contains(" java.util.Optional<T> toAdapter("),
+                "javac must not add a bridge to Object.toAdapter: " + members.output);
+        expectRun(output, "current-optional-current", current, currentClasses,
+                "OptionalAdapterProbe", "", "LEGACY_OPTIONAL_BINARY_PRESERVED OBJECT_METHOD_APART");
+        expectRun(output, "current-optional-calls", current, currentClasses,
+                "OptionalAdapterCalls", "", "CALL_SITES_APART");
         Result dualSource = command(output, "dual-source-current", executable(current, "javac"),
                 "-proc:none", "-Xlint:all", "-Werror", "-d", currentClasses.toString(), dual.toString());
         require(dualSource.exit == 0, "current dual Runnable/Callable source must remain valid: " + dualSource.output);
@@ -174,7 +227,8 @@ public class M3RuntimeCompatibilityHold {
                 + "universal_no_break\tFAIL_COUNTEREXAMPLES_OBSERVED\n"
                 + "legacy_interface_default_dispatch\tFAIL_OBSERVED\n"
                 + "interface_default_source\tFAIL_OBSERVED\n"
-                + "optional_return_source\tFAIL_OBSERVED\n"
+                + "optional_return_source\tPASS\n"
+                + "optional_return_dispatch\tPASS\n"
                 + "optional_return_binary\tPASS\n"
                 + "Runnable_Callable_source_and_binary\tPASS\n"
                 + "legacy_class_tree_sha256\t" + frozen + "\n"
