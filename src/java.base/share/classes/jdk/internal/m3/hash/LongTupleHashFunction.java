@@ -377,7 +377,7 @@ public abstract class LongTupleHashFunction implements Serializable {
      * store the results in the {@code result} array.
      *
      * <p>Default implementation delegates to {@link #hash(Object, Access, long, long, long[])}
-     * method using {@linkplain Access#unsafe() unsafe} {@code Access}.
+     * method using the byte array {@code Access}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest
@@ -438,7 +438,7 @@ public abstract class LongTupleHashFunction implements Serializable {
      * {@code ByteBuffer}.
      *
      * <p>Default implementation delegates to {@link #hash(Object, Access, long, long, long[])}
-     * method using {@linkplain Access#unsafe() unsafe} {@code Access}.
+     * method using the byte array {@code Access} of a heap buffer, or a buffer {@code Access}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest
@@ -496,9 +496,9 @@ public abstract class LongTupleHashFunction implements Serializable {
      * Computes the hash code for bytes of the specified subsequence of the given {@code String}'s
      * underlying {@code char} array or {@code byte} array.
      *
-     * <p>Default implementation could either delegate to
+     * <p>Default implementation delegates to
      * {@link #hash(Object, Access, long, long, long[])} using
-     * {@link Access#toNativeCharSequence()}, or to {@link #hashChars(char[], int, int, long[])}.
+     * {@link Access#toNativeCharSequence()}.
      *
      * <p>The {@code result} array should be always created by {@link #newResultArray} method. When
      * storing, the {@code result[0 .. newResultArray().length-1]} will be accessed, the rest

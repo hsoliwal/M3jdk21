@@ -20,7 +20,11 @@ public final class CpuToolImageCompiler {
 
     private CpuToolImageCompiler() {}
 
-    /** No shell invocation, no directory walk, no overwrites; input and output are explicit. */
+    /**
+     * No shell invocation, no directory walk, no overwrites; input and output are explicit.
+     *
+     * @throws IOException if the plan cannot be read, or the image cannot be written
+     */
     public static void main(String[] args) throws IOException {
         if (args.length != 2) {
             throw new IllegalArgumentException("usage: CpuToolImageCompiler <plan.tsv> <new-image-file>");

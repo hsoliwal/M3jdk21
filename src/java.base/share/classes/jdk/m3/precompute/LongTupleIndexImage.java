@@ -17,7 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 
-/** Deterministic OS-mappable image for {@link M3FrozenLongTupleIndex}. */
+/** Deterministic OS-mappable image for {@link FrozenLongTupleIndex}. */
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/0616288bfa7d91eb0abb754c7a29707f10318752/synexia-index-precompute/src/main/java/com/synexia/precompute/LongTupleIndexImage.java blob b47d2be30fc5; recipe m3/ports/precompute/recipe/planner-family-20261107/relocate.py v4
 public final class LongTupleIndexImage {
   private static final long MAGIC = 0x5359505455504c31L; // SYPTUPL1
@@ -69,6 +69,7 @@ public final class LongTupleIndexImage {
    * values with the stored root hash and to find every row by its tuple.
    *
    * @throws IllegalArgumentException if the image is damaged or is not a tuple image
+   * @throws IOException if the image cannot be read or has a size no tuple image has
    */
   public static LongTupleIndexView map(Path input) throws IOException {
     Objects.requireNonNull(input, "input");

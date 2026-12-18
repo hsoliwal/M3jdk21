@@ -7,12 +7,12 @@ import java.util.Objects;
 
 /**
  * Token-aware regex: a pattern over interned token ids, matched through a chunk cursor
- * ({@link M3TokenCursor}) by the same gates, lazy DFA and PikeVM as text.
+ * ({@link TokenCursor}) by the same gates, lazy DFA and PikeVM as text.
  *
  * <p>Because the alphabet is the token id, a match is always a whole token span: it cannot start
  * or end inside a token, cross a token boundary, or reach into a literal or comment token unless
  * the pattern names that token. Group spans are token coordinates. Notation and examples:
- * {@link M3TokenPatternParser}; e.g. {@code <#IDENT> <20> (<#IDENT>|<#NUMBER>) <!#COMMENT>*?
+ * {@link TokenPatternParser}; e.g. {@code <#IDENT> <20> (<#IDENT>|<#NUMBER>) <!#COMMENT>*?
  * <21>} with class table {@code IDENT -> ids, NUMBER -> ids, COMMENT -> ids}.</p>
  *
  * <p>Immutable and shareable; matchers are thread-confined. There is no stock engine for token

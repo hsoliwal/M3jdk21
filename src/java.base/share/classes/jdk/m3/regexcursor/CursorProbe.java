@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Process-wide counters for the cursor regex path; tests assert on them.
  *
  * <p>{@link #materializedUnits()} counts every symbol copied out of a cursor into a flat
- * {@code String}/{@code char[]} (only {@link M3CursorCharSequence#toString()} does that); the
+ * {@code String}/{@code char[]} (only {@link CursorCharSequence#toString()} does that); the
  * cursor path must keep it at zero.</p>
  */
 public final class CursorProbe {

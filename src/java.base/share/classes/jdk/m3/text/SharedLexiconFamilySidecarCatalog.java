@@ -137,7 +137,11 @@ public final class SharedLexiconFamilySidecarCatalog {
         this.rowCounts = Map.copyOf(rowCounts);
     }
 
-    /** Returns empty only for a completely legacy export with no family files. */
+    /**
+     * Returns empty only for a completely legacy export with no family files.
+     *
+     * @throws IOException if a family file cannot be read or does not validate
+     */
     public static Optional<SharedLexiconFamilySidecarCatalog> openOptional(Path directory) throws IOException {
         Objects.requireNonNull(directory, "directory");
         Path root = directory.toAbsolutePath().normalize();
@@ -146,7 +150,11 @@ public final class SharedLexiconFamilySidecarCatalog {
         return present ? Optional.of(open(root)) : Optional.empty();
     }
 
-    /** Opens and verifies one complete, checksummed family bundle. */
+    /**
+     * Opens and verifies one complete, checksummed family bundle.
+     *
+     * @throws IOException if a family file cannot be read or does not validate
+     */
     public static SharedLexiconFamilySidecarCatalog open(Path directory) throws IOException {
         Objects.requireNonNull(directory, "directory");
         Path root = directory.toAbsolutePath().normalize();

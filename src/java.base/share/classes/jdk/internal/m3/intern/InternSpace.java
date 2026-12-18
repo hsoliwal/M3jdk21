@@ -141,7 +141,11 @@ public final class InternSpace {
 
     public boolean isFrozen() { return frozen; }
 
-    /** Deterministic insertion-order archive; requires a frozen, stable snapshot. */
+    /**
+     * Deterministic insertion-order archive; requires a frozen, stable snapshot.
+     *
+     * @throws IOException if writing to {@code output} fails
+     */
     public synchronized void writeTo(DataOutput output) throws IOException {
         Objects.requireNonNull(output, "output");
         if (!frozen) throw new IllegalStateException("freeze before archiving");
@@ -153,7 +157,11 @@ public final class InternSpace {
         graphs.writeTo(output);
     }
 
-    /** Strict replay; rejects truncation, duplicates, out-of-order DAG edges and bad sizes. */
+    /**
+     * Strict replay; rejects truncation, duplicates, out-of-order DAG edges and bad sizes.
+     *
+     * @throws IOException if reading fails or the archive is not valid
+     */
     public static InternSpace readFrom(DataInput input) throws IOException {
         Objects.requireNonNull(input, "input");
         if (input.readInt() != MAGIC || input.readInt() != VERSION) {

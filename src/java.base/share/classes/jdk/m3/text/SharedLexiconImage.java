@@ -340,7 +340,11 @@ public final class SharedLexiconImage {
         }
         return Integer.compare(recordUnits, value.length());
     }
-    /** Copies and checks a record before it can become immutable local backing. */
+    /**
+     * Copies and checks a record before it can become immutable local backing.
+     *
+     * @throws IOException if the mapped record no longer matches its digest
+     */
     public LocalM3StringPiece copyRecord(int index, LocalM3Arena arena) throws IOException {
         Objects.requireNonNull(arena);
         ByteBuffer record = recordBytes(index);
@@ -353,7 +357,11 @@ public final class SharedLexiconImage {
         return arena.owned(owned, LocalM3StringPiece.Encoding.UTF16_LE);
     }
 
-    /** Writes a new image only; never truncates or overwrites a mapped file. */
+    /**
+     * Writes a new image only; never truncates or overwrites a mapped file.
+     *
+     * @throws IOException if the file exists already or cannot be written
+     */
     public static void create(Path target, List<String> words) throws IOException {
         ByteBuffer bytes = encode(words, 1);
         try (FileChannel out = FileChannel.open(target, StandardOpenOption.CREATE_NEW,

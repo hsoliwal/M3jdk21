@@ -4,7 +4,7 @@ package jdk.m3.regexcursor;
 
 /**
  * Proving-ground mirror of {@code java.lang.M3StringOwner}: a canonical owner node that is either
- * a scalar atom or a composition tuple. Text is never stored in {@link M3RopeString} itself.
+ * a scalar atom or a composition tuple. Text is never stored in {@link RopeString} itself.
  */
 public abstract sealed class RopeOwner permits RopeAtom, RopeTuple {
     /** Number of UTF-16 units owned. */

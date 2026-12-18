@@ -93,7 +93,11 @@ public final class SharedLexiconCatalog {
         this.recordCount = recordCount;
     }
 
-    /** Opens and validates the complete catalog before publishing it. */
+    /**
+     * Opens and validates the complete catalog before publishing it.
+     *
+     * @throws IOException if the catalog cannot be read or does not validate
+     */
     public static SharedLexiconCatalog open(Path exportDirectory) throws IOException {
         Objects.requireNonNull(exportDirectory);
         Path directory = exportDirectory.toAbsolutePath().normalize();
@@ -118,6 +122,8 @@ public final class SharedLexiconCatalog {
      * Opens and validates the manifest and sidecars without mapping any image.
      * A shard is opened, checked and published only when a lookup first needs it.
      * First-touch failures are not cached, so a repaired image can be retried.
+     *
+     * @throws IOException if the manifest or a sidecar cannot be read or does not validate
      */
     public static SharedLexiconCatalog openLazy(Path exportDirectory) throws IOException {
         Objects.requireNonNull(exportDirectory);

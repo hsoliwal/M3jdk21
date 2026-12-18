@@ -295,7 +295,11 @@ public final class M3BigString {
         return -1L;
     }
 
-    /** Stream UTF-16 chunks to an Appendable without building a contiguous String. */
+    /**
+     * Stream UTF-16 chunks to an Appendable without building a contiguous String.
+     *
+     * @throws IOException if {@code destination} throws it
+     */
     public void appendTo(Appendable destination) throws IOException {
         Objects.requireNonNull(destination, "destination");
         if (isEmpty()) return;

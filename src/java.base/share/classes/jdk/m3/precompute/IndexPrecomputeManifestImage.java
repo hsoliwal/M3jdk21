@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * Deterministic create-only mmap image for {@link M3IndexPrecomputeManifest}.
+ * Deterministic create-only mmap image for {@link IndexPrecomputeManifest}.
  *
  * <p>The canonical manifest text is the payload. Its SHA-256 is stored both in the fixed header and
  * footer. Opening verifies file geometry, header/footer equality, payload SHA-256 and canonical
