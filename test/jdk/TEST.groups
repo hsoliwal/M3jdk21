@@ -71,6 +71,7 @@ tier1_part3 = \
     jdk/m3/regexcursor/DeepNestingRefusalTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
+    m3/paradigm/DeepContextTreeTest.java \
     sun/nio/cs/ISO8859x.java
 
 # When adding tests to tier2, make sure they end up in one of the tier2_partX groups

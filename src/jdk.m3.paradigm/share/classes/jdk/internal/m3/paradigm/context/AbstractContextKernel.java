@@ -19,7 +19,9 @@ import jdk.internal.m3.collections.PlaceholderLogger;
 import jdk.internal.m3.paradigm.context.IContextMemento.ContextId;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -162,11 +164,33 @@ public abstract class AbstractContextKernel implements IContextKernel {
 
     @Override
     public int deleteTree(UUID contextId) {
-        List<IContextNode> childNodes = children(contextId);
-        int childCount = childNodes.stream()
-                .mapToInt(child -> deleteTree(child.id().id()))
-                .sum();
-        return childCount + (doDelete(contextId) ? 1 : 0);
+        // NFL: depth first without recursion, so a long fork chain needs no stack. Each context
+        // is deleted after its children, in the order of children(), as the recursion did; a
+        // child that is already on the path (data that loops) is not entered again.
+        List<UUID> path = new ArrayList<>();
+        List<Iterator<IContextNode>> pending = new ArrayList<>();
+        Set<UUID> onPath = new HashSet<>();
+        path.add(contextId);
+        pending.add(children(contextId).iterator());
+        onPath.add(contextId);
+        int deleted = 0;
+        while (!path.isEmpty()) {
+            int top = path.size() - 1;
+            Iterator<IContextNode> next = pending.get(top);
+            if (next.hasNext()) {
+                UUID child = next.next().id().id();
+                if (onPath.add(child)) {
+                    path.add(child);
+                    pending.add(children(child).iterator());
+                }
+            } else {
+                pending.remove(top);
+                UUID done = path.remove(top);
+                onPath.remove(done);
+                deleted += doDelete(done) ? 1 : 0;
+            }
+        }
+        return deleted;
     }
 
     @Override
