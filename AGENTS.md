@@ -450,8 +450,11 @@ it does not show that every rule passes today.
   7cddf96da15, and #793, "The final GA donor wins"; no check)
 - Names, keywords and commands are case-converted with `Locale.ROOT`, never by the rules of
   the default locale, and tests read output in a fixed locale. (INFERRED 45427228ef6,
-  4b17d2df9d9; no check; open: 12 `args[0].toLowerCase()` calls in
-  `jdk.internal.m3.collections` and `IPointer.java:330`)
+  4b17d2df9d9; 36d86191758 and fc58994ea2a repaired the 12 `args[0].toLowerCase()` calls in
+  `jdk.internal.m3.collections` and `IPointer.parse`, with OpsCommandLocaleTest and
+  PointerTextLocaleTest; no shared check; open: the absorbed OpenNLP code in `jdk.m3.search`
+  keeps its upstream default-locale calls, such as `TrainingParameters.java:566-572`, under
+  the open question on upstream behaviour)
 
 ### String
 
@@ -503,8 +506,9 @@ it does not show that every rule passes today.
 - Text that is hashed, digested, interned or stored keeps unpaired surrogates distinct: no
   digest of a plain `getBytes(UTF_8)`, which turns each of them into `?`. Digests of
   well-formed text stay as they were. (STATED bc09afbd557, INFERRED from c45642b92f4,
-  f4a2ea7db11 and other repairs; tests of those digests, no shared check; open: four digests
-  in `jdk.m3.collections`)
+  f4a2ea7db11 and other repairs; tests of those digests, no shared check. cc08b65ab37
+  repaired the digests of `DigestOps` and makes the signal image parsers refuse such text,
+  with UnpairedSurrogateTextTest; `SelectionDigest` hashes ASCII text only)
 - A data race in user code never crashes the VM or breaks String equality: reads of an M3
   builder are bounds-checked, and an absolute read uses no shared cursor. (INFERRED
   79b3be14a03, f23e4b4f719; CompositeBuilderRaceTest)
@@ -589,11 +593,15 @@ it does not show that every rule passes today.
   repairs; their tests)
 - A null file key (always on Windows) does not show that two paths name one file: compare
   them with `Files.isSameFile` or refuse. Size and times cannot replace the key. (STATED
-  a862cff1b57, d71dda25ccd; PmemFileBackendJUnitTest; open: five `Objects.equals` of two
-  keys in `jdk.m3.io` and `jdk.m3.llm` that pass when both are null)
+  a862cff1b57, d71dda25ccd; PmemFileBackendJUnitTest. Checked on 2026-12-18: the other
+  `Objects.equals` of two keys in `jdk.m3.io` and `jdk.m3.llm` that pass when both are null
+  are backed by a re-hash of the content or a null-key path; open:
+  `ChromeMlPathPolicy.requireUnchanged`, whose check after a run passes on Windows)
 - A file written for later reading is complete or absent: it is written under a temporary
-  name and moved, or deleted on failure. (INFERRED a35a21336e5; no check; nine other writers
-  not checked)
+  name and moved, or deleted on failure. (INFERRED a35a21336e5; a0066970980 and 6b302a0f08b
+  repaired five writers, with ImageWriteFailureTest and PoolAndSortWriteFailureTest; writers
+  whose readers refuse a partial file by its seal or record counts stay as they are; no
+  shared check)
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
@@ -688,12 +696,15 @@ it does not show that every rule passes today.
   some jobs count their reports; open: 17 workflow files pass
   `-Dsurefire.failIfNoSpecifiedTests=false`)
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
-  `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; open: 16
-  such lines in 10 workflow files, among them `checks-superset-04.yml:4495` and
-  `m3-jep474-zgc-equivalence.yml:117`)
+  `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
+  8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
+  their shard copies; an earlier count of 16 wrongly took in `checks-superset-05.yml:1006`,
+  which is a last command)
 - A workflow that runs on push or pull_request has the concurrency block of #2106, one group
-  per workflow and ref with cancel-in-progress. (STATED #2106, 442 workflows; open: 23
-  workflows added since then have none)
+  per workflow and ref with cancel-in-progress. (STATED #2106, 442 workflows; e709ed337ce
+  gave it to 21 of the 23 workflows added later; left out on purpose:
+  `m3-collections-installed-source-audit.yml`, whose bytes a receipt pins, and
+  `m3jdk-intlane-sparse-jmh-audit.yml`, which also starts on workflow_run)
 - A rename or move updates, in the same change, every place that names the file or class:
   workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names.
   (STATED #3669 for 106 filters in 36 jobs, #3671; JtregEntryPointBindingTest for `@run`
@@ -708,8 +719,10 @@ it does not show that every rule passes today.
   the test source imports the package. (STATED b1a98dcaaaa for `:+open`, INFERRED
   2fd49c7a0a6, 66c42df9d51, 2197800c4fc, ffb9d1e9d0a, 3b51df57b4d; no check)
 - A path check that refuses symbolic links also refuses Windows junctions, by testing
-  `isOther()` on each part's own attributes. (STATED 82e2999e88f; no check; open: five such
-  checks in `jdk.m3.collections`, `jdk.m3.io` and `jdk.m3.llm`)
+  `isOther()` on each part's own attributes. (STATED 82e2999e88f, dd8e1c79c18, which
+  repaired four more classes; their link tests, which make a junction on Windows only; no
+  shared check; `IntRowKernel.loadNative` checks only the library file, which
+  `isRegularFile(NOFOLLOW_LINKS)` already refuses)
 - A child process gets its arguments quoted on Windows and no secret of the fork in its
   environment. (INFERRED 5a13b0976b4, d4fea471f1a, c790c4fe68b; no check)
 - A VM feature of the fork that is switched off prints no section in hs_err files or
@@ -732,6 +745,11 @@ it does not show that every rule passes today.
   that fails at startup with 0 jobs. (INFERRED #3044, #2994; no check)
 - Records and pull request bodies state only counts that were counted. (STATED
   988df4fe057; review only)
+- A change prepared on an older commit is applied by a three-way merge from that commit,
+  never by copying its files onto a newer tip. 6b302a0f08b copied `ExternalLongPairSort` as
+  it was at ed76fbb0b5b and so took back the junction check of dd8e1c79c18; 36f355399b0 put
+  it back. A check of every commit since master found no other such loss. (INFERRED
+  6b302a0f08b, 36f355399b0; no check)
 
 ### Open questions for the owner
 
