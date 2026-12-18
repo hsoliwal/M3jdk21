@@ -140,6 +140,9 @@ public final class ChromeMlContextAdvisor implements AutoCloseable {
      * is separate from the requested exact-evidence UTF-8 budget (1..65536).
      * The native runner exposes no input token measurement: no context-quota proof
      * is claimed. Existing prompt byte/UTF-16 and native maxOutput bounds still apply.
+     *
+     * @throws Exception if the advisory task fails, or the evidence or the response is over its
+     *         limit
      */
     public EvidenceSelection selectEvidence(ChromeMlContextPacket packet, String task,
                                              Access access, int maxEvidenceBytes) throws Exception {

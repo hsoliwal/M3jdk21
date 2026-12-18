@@ -59,7 +59,11 @@ public final class SnapshotCodec {
         }
     }
 
-    /** Existing trusted directory only; equal content is idempotent, never overwritten. */
+    /**
+     * Existing trusted directory only; equal content is idempotent, never overwritten.
+     *
+     * @throws IOException if the snapshot cannot be written
+     */
     public static Path write(Path directory, InventorySnapshot snapshot) throws IOException {
         Path root = safe(directory);
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) throw new IOException("DIRECTORY_REQUIRED");
