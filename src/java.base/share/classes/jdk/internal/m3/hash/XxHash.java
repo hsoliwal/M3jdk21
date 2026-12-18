@@ -19,6 +19,8 @@
  * as jdk.internal.m3.hash; the changes are listed in src/java.base/share/legal/zero-allocation-hashing.md.
  * Changed by Synexia (2026-11-06): the stripe round, lane merge and tail of xxHash64 are package-private atoms
  * that M3XxHash64Streaming composes too (recipe m3/qualification/hash-xxhash64-streaming-20261106).
+ * Changed by Synexia (2026-12-17): hashVoid() of AsLongHashFunctionSeeded computes the hash of
+ * no input on each call instead of reading a transient field, which is 0 in a deserialized copy.
  */
 package jdk.internal.m3.hash;
 

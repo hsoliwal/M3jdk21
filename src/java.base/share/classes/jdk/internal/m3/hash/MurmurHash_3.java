@@ -17,6 +17,9 @@
 /*
  * Changed by Synexia (2026-10-31): zero-allocation-hashing 0.16 (Apache License 2.0) absorbed into java.base
  * as jdk.internal.m3.hash; the changes are listed in src/java.base/share/legal/zero-allocation-hashing.md.
+ * Changed by Synexia (2026-12-17): dualHashVoid(long[]) of AsLongTupleHashFunctionSeeded computes
+ * the hash of no input on each call instead of copying a transient array, which is null in a
+ * deserialized copy.
  */
 package jdk.internal.m3.hash;
 
