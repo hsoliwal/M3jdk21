@@ -3,9 +3,11 @@
 package jdk.m3.arrays;
 
 /**
- * Bridges the module's native library property to the relocated bit matrix owner and its oracles. {@link M3BitMatrix}
+ * Bridges the module's native library property to the
+ * relocated bit matrix owner and its oracles. {@link BitMatrix}
  * reads {@code m3.matmatrix.native.path} once, when the class initializes, and loads that library explicitly (no
- * fallback, no library search); the oracle {@link M3BitMatrixContract} reads {@code m3.bitmatrix.requireNative}. The
+ * fallback, no library search); the oracle {@link BitMatrixContract}
+ * reads {@code m3.bitmatrix.requireNative}. The
  * module's {@code native-linux} profile sets {@code m3.arrays.native.path} to {@code libm3_arrays.so}, which carries
  * the {@code Java_jdk_m3_arrays_M3BitMatrix_*} kernel since recipe bitmatrix-20261106 registered
  * {@code m3_bit_matrix.c}. The bridge must run before anything touches {@code M3BitMatrix}; without either property

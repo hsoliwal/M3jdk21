@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Gate 2 of the UTF-16 atom relocation: the donor proof main of {@link M3LcsPlanOracle} runs in the test phase (Java
+ * Gate 2 of the UTF-16 atom relocation: the donor proof main
+ * of {@link LcsPlanOracle} runs in the test phase (Java
  * mode, no JNI) and must reproduce the figures of the donor crate's PROOF_20261105.md: 47,614 admitted cases (14
  * directed, 1,600 exhaustive three-symbol pairs, 46,000 seeded pairs; the 4 refusals are counted separately) and the
  * SHA-256 answer digest shared by the crate's Java, JNI and interpreted-JNI runs.

@@ -26,7 +26,8 @@ import org.junit.jupiter.api.Test;
 
 //FLLDCIM: ORACLE - surefire entry of the relocated donor oracle M3MinCostFlowOracle (a main program, body byte for byte); recipe/mincost-flow-20261106 gate 2
 /**
- * Runs the relocated donor oracle {@link M3MinCostFlowOracle} once in the test phase and asserts the figure it
+ * Runs the relocated donor oracle {@link MinCostFlowOracle}
+ * once in the test phase and asserts the figure it
  * prints: 6,671 executable checks (exhaustive small networks: exact flow and cost against enumeration of every
  * integral flow, conservation, capacity, rerouting through reverse arcs, deterministic replay, detached results,
  * four refusals). The oracle keeps its check counter in a static field, so it runs once per JVM.

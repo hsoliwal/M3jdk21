@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
 
 //FLLDCIM: ORACLE - surefire entry of the relocated wave9 flow contract M3MinCostFlowWave9Contract (a main program); recipe m3/algorithms/recipe/census2-a5-20261106/relocate.py v1
 /**
- * Runs the relocated wave9 flow contract {@link M3MinCostFlowWave9Contract} once in the test phase and asserts the
+ * Runs the relocated wave9 flow contract
+ * {@link MinCostFlowWave9Contract} once in the test phase and asserts the
  * figure it prints: 3,100 seeded random networks compared with an exhaustive enumeration of every integral flow
  * (flow value and cost), the self-loop refusals of the instances that have one, input non-aliasing, one costed
  * reverse-arc reroute (census2 addition), the empty network and two refusals. The contract keeps its check counter

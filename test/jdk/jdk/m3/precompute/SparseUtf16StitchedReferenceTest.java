@@ -23,9 +23,11 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/utf16-stitch-20261106 in the test phase: the seeded corpus of
- * {@link M3SparseUtf16StitchedDump} runs through the relocated Shift-And batch, the sparse UTF-16 plan (single and
+ * {@link SparseUtf16StitchedDump} runs through the relocated
+ * Shift-And batch, the sparse UTF-16 plan (single and
  * batched regions) and the stitched scanner, and every first position must equal an independent brute-force UTF-16
- * scan (the dump aborts on the first drift). The oracle report is left to {@link M3SparseUtf16StitchedTest}.
+ * scan (the dump aborts on the first drift). The oracle
+ * report is left to {@link SparseUtf16StitchedTest}.
  */
 //FLLDCIM: TFG - JUnit wrapper from the module template M3LcsPlanProofTest (recipe utf16-atoms-20261106)
 final class SparseUtf16StitchedReferenceTest {

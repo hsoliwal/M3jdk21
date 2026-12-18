@@ -7,13 +7,15 @@ import java.util.Optional;
 import java.util.Random;
 
 /**
- * BigInteger reference model of {@link M3IntWidth} and {@link M3Lint} (recipe/lint-storage-20261107), independent of
+ * BigInteger reference model of {@link IntWidth} and
+ * {@link Lint} (recipe/lint-storage-20261107), independent of
  * both owners: bounds are powers of two computed in BigInteger, never long shifts or masks. Unsigned 64-bit values are
  * the raw bits of a {@code long} (read through {@link Long#toUnsignedString(long)}), so every long fits unsigned
  * INT64. An empty lint result means the owner must throw {@link ArithmeticException}.
  *
  * <p>{@link #randomValue} is the seeded value helper of the donor PackedIntArrayTest (blob 6be0a8a0f88d), which the
- * relocated {@link M3LintTest} reaches through the RELOCATION_MAP.tsv TYPE row PackedIntArrayTest -&gt;
+ * relocated {@link LintTest} reaches through the
+ * RELOCATION_MAP.tsv TYPE row PackedIntArrayTest -&gt;
  * M3LintStorageReference; the donor test class itself is held with its NEC owner.
  */
 //FLLDCIM: TFG - reference class of recipe m3/arrays/recipe/lint-storage-20261107 (template: the brute-force models of M3IntRingBufferDump)

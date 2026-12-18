@@ -22,7 +22,7 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated semantics oracle main {@link M3IntPostingIndexConvergenceContract}
+ * JUnit 5 wrapper of the relocated semantics oracle main {@link IntPostingIndexConvergenceContract}
  * (equalSelection and the selection algebra against any/all over zero, sparse and 16,384-row dense fixtures and
  * 1,024 seeded rounds), run in the module's test phase.
  */

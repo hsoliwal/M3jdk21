@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Gate 2 of the bit-parallel edit oracle relocation (census leaf L040): the donor proof main of
- * {@link M3EditDistancePlanOracle}, whose fast method is bound to {@link M3EditDistancePlan}, runs in the test
+ * {@link EditDistancePlanOracle}, whose fast method is
+ * bound to {@link EditDistancePlan}, runs in the test
  * phase (Java mode, no JNI) and must reproduce the receipt of the donor crate's own Java run: 46,960 differentials
  * (11 directed, 14,641 exhaustive tiny pairs over NUL / a / U+D800, 30,000 seeded pairs plus 2,308 swapped
  * orientations), the 5 null/oversize refusals and the SHA-256 digest of the reference distances. The digest is

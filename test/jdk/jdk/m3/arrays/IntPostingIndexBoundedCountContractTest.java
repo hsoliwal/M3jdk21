@@ -21,7 +21,8 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated bounded count oracle main {@link M3IntPostingIndexBoundedCountContract} in its
+ * JUnit 5 wrapper of the relocated bounded count oracle
+ * main {@link IntPostingIndexBoundedCountContract} in its
  * normal mode (exhaustive, random, guards and concurrent countAnyUpTo/countAllUpTo checks; raw kernel validation
  * when a library is loaded), run in the module's test phase.
  */

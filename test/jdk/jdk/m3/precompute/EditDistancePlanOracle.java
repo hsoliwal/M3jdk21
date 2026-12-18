@@ -31,7 +31,8 @@ public final class EditDistancePlanOracle {
 
     /**
      * The master owner under the proof domain of {@link #admit}: the shorter operand compiles to an
-     * {@link M3EditDistancePlan} (its single-word Myers lane, at most 63 units) and the longer operand is the
+     * {@link EditDistancePlan} (its single-word Myers
+     * lane, at most 63 units) and the longer operand is the
      * value; the swapped orientation (the owner's two-row DP lane) must return the same distance. Declared
      * binding of the crate's candidate Myers method to the owner; the owner's wider bounds are not refused here.
      */

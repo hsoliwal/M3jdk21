@@ -19,7 +19,8 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated CSR oracle main {@link M3CsrIndexContract}, so the module's test phase runs its
+ * JUnit 5 wrapper of the relocated CSR oracle main
+ * {@link CsrIndexContract}, so the module's test phase runs its
  * 7,329,532 assertions (direct owner-array construction against the staged Builder and an independent row oracle).
  * Direct run: {@code java -cp target/classes;target/test-classes jdk.m3.arrays.CsrIndexContract}.
  */

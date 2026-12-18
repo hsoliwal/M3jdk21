@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * JUnit 5 wrapper of the relocated native-required sparse union oracle main
- * {@link M3IntPostingIndexSparseUnionContract} (structured, randomized and raw sparse unions through the JNI
+ * {@link IntPostingIndexSparseUnionContract} (structured,
+ * randomized and raw sparse unions through the JNI
  * primitive-heap lane). It needs the posting kernel inside {@code libm3_arrays} ({@code m3.arrays.native.path},
  * native-linux profile) and is skipped without a library, as the module's other native-required tests are.
  */

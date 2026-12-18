@@ -23,9 +23,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/lint-storage-20261107 in the test phase: the seeded corpus of
- * {@link M3LintStorageDump} (383 edge values x 4 partners plus seeded values) runs through {@link M3IntWidth} and
- * {@link M3Lint}, and every width fact and lint result must equal the BigInteger model of
- * {@link M3LintStorageReference} (the dump aborts on the first drift).
+ * {@link LintStorageDump} (383 edge values x 4 partners
+ * plus seeded values) runs through {@link IntWidth} and
+ * {@link Lint}, and every width fact and lint result must equal the BigInteger model of
+ * {@link LintStorageReference} (the dump aborts on the first drift).
  */
 //FLLDCIM: TFG - JUnit wrapper from the module template M3IntRingBufferReferenceTest; recipe m3/arrays/recipe/lint-storage-20261107
 final class LintStorageReferenceTest {

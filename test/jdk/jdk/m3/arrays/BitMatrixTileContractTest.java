@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated native-required tile oracle main {@link M3BitMatrixTileContract} (dense and sparse
+ * JUnit 5 wrapper of the relocated native-required tile
+ * oracle main {@link BitMatrixTileContract} (dense and sparse
  * 64 x 64 tile transposes, raw JNI refusals, 8-thread concurrent native transposes against the Java result). It needs
  * the bit matrix kernel inside {@code libm3_arrays} ({@code m3.arrays.native.path}, native-linux profile) and is
  * skipped without a library, as the module's other native-required tests are; with a configured library that does not

@@ -23,8 +23,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/planner-family-20261107 in the test phase: the seeded corpus of
- * {@link M3IndexPrecomputePlannerDump} runs through {@link M3IndexPrecomputePlanner}, {@link M3FrozenLongTupleIndex},
- * {@link M3NativePrecomputeOps} (Java path), {@link M3JavaIndexPrecomputeAccelerator} and {@link M3PrecomputeHashes};
+ * {@link IndexPrecomputePlannerDump} runs through
+ * {@link IndexPrecomputePlanner}, {@link FrozenLongTupleIndex},
+ * {@link NativePrecomputeOps} (Java path),
+ * {@link JavaIndexPrecomputeAccelerator} and {@link PrecomputeHashes};
  * every recommendation, refusal, lookup and hash must equal the brute-force / HashMap / MessageDigest model of the
  * dump (it aborts on the first drift).
  */

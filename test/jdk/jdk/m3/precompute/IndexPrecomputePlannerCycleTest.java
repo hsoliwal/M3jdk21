@@ -28,8 +28,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * Cyclic dependencies in the greedy pass of {@link M3IndexPrecomputePlanner} (more than
- * {@link M3IndexPrecomputePlanner#EXACT_LIMIT} candidates), recipe planner-cycle-fix-20261107. Contract, taken from the
+ * Cyclic dependencies in the greedy pass of {@link IndexPrecomputePlanner} (more than
+ * {@link IndexPrecomputePlanner#EXACT_LIMIT} candidates),
+ * recipe planner-cycle-fix-20261107. Contract, taken from the
  * exact search: a capability is admitted only with all of its dependencies, so a dependency cycle is one
  * dependency-closed group. Before the recipe the greedy closure recursed without end on a cycle (StackOverflowError).
  */

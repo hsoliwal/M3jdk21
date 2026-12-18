@@ -19,9 +19,11 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated bit matrix oracle main {@link M3BitMatrixContract}: dimensional boundary cases,
+ * JUnit 5 wrapper of the relocated bit matrix oracle main
+ * {@link BitMatrixContract}: dimensional boundary cases,
  * 10 x 10 boundary shapes x 3 densities and 2,048 seeded shapes up to 128 x 128 against an independent
- * {@code boolean[][]} oracle (Java path; the JNI parity lane joins when {@link M3BitMatrixNativePath#bridge()} finds
+ * {@code boolean[][]} oracle (Java path; the JNI parity
+ * lane joins when {@link BitMatrixNativePath#bridge()} finds
  * the module library). The figures ({@code MAT_BIT_MATRIX_SCENARIOS}, {@code MAT_BIT_MATRIX_ASSERTIONS},
  * {@code MAT_BIT_MATRIX_BACKEND}, {@code MAT_BIT_MATRIX_RESULT}) are printed in the surefire output. Direct run:
  * {@code java -cp target/classes;target/test-classes jdk.m3.arrays.BitMatrixContract}.

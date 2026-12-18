@@ -24,8 +24,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/consumer-profiles-20261107 in the test phase: the seeded corpus of
- * {@link M3IndexPrecomputeConsumerProfilesDump} runs through {@link M3IndexPrecomputeConsumerProfiles},
- * {@link M3IndexPrecomputeCapability} and {@link M3IndexPrecomputeWorkload}; every profile, refusal and blended weight
+ * {@link IndexPrecomputeConsumerProfilesDump} runs through {@link IndexPrecomputeConsumerProfiles},
+ * {@link IndexPrecomputeCapability} and {@link IndexPrecomputeWorkload};
+ * every profile, refusal and blended weight
  * must equal the independent long-arithmetic model of the dump (it aborts on the first drift).
  */
 //FLLDCIM: TFG - JUnit wrapper from the module template M3IntRingBufferReferenceTest (m3/arrays); recipe m3/ports/precompute/recipe/consumer-profiles-20261107

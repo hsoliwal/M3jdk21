@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Gate 2 of the UTF-16 atom relocation: the donor proof main of {@link M3Utf16GlobOracle} runs in the test phase
+ * Gate 2 of the UTF-16 atom relocation: the donor proof main
+ * of {@link Utf16GlobOracle} runs in the test phase
  * (Java mode, no JNI) and must reproduce the figures of the donor crate's PROOF_20261105.md: 73,310 full-match
  * comparisons (49 directed, 41,261 exhaustive tiny text/pattern pairs, 32,000 seeded pairs), the 4 null/oversize
  * refusals, input immutability and the SHA-256 result root shared by the crate's Java, JNI and interpreted-JNI runs.

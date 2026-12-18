@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/int-ring-buffer-20261106 in the test phase: the seeded operation sequences of
- * {@link M3IntRingBufferDump} run through {@link M3IntRingBuffer}, and every result must equal an independent
+ * {@link IntRingBufferDump} run through {@link IntRingBuffer},
+ * and every result must equal an independent
  * brute-force model (a plain shifted int array bounded by the capacity; the dump aborts on the first drift).
  */
 //FLLDCIM: TFG - JUnit wrapper from the module template M3CsrIndexContractTest; recipe m3/arrays/recipe/int-ring-buffer-20261106

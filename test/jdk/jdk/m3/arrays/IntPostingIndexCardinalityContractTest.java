@@ -21,7 +21,8 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated count oracle main {@link M3IntPostingIndexCardinalityContract} in its normal
+ * JUnit 5 wrapper of the relocated count oracle main
+ * {@link IntPostingIndexCardinalityContract} in its normal
  * mode (exhaustive, random, guards, huge and concurrent countAny/countAll checks; the raw count kernels when a
  * library is loaded), run in the module's test phase.
  */

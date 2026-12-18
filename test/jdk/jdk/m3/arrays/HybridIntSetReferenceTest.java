@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Reference-model gate of recipe/hybrid-int-set-20261106 in the test phase: the seeded corpus of
- * {@link M3HybridIntSetDump} runs through {@link M3HybridIntSet}, and every toArray, size, contains probe and
+ * {@link HybridIntSetDump} runs through {@link HybridIntSet},
+ * and every toArray, size, contains probe and
  * union/intersect/xor/minus result must equal java.util.TreeSet (the dump aborts on the first drift).
  */
 //FLLDCIM: TFG - JUnit wrapper from the module template M3CsrIndexContractTest; recipe m3/arrays/recipe/hybrid-int-set-20261106

@@ -19,7 +19,8 @@ package jdk.m3.arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated oracle main {@link M3IntRingBufferContract}, so the module's test phase runs it
+ * JUnit 5 wrapper of the relocated oracle main
+ * {@link IntRingBufferContract}, so the module's test phase runs it
  * (26 capacities, 10,000 seeded operations each against java.util.ArrayDeque, crate m3-mat-ring-20261030). Direct run:
  * {@code java -cp target/classes;target/test-classes jdk.m3.arrays.IntRingBufferContract}.
  */

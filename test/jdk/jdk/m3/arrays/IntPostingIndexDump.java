@@ -12,9 +12,11 @@ import java.util.stream.IntStream;
 
 /**
  * Differential dump (gate 3 of the relocation, recipe/posting-index-20261106/differential.sh). Replays the oracle
- * fixtures of {@link M3IntPostingIndexContract} (the 1,024 public rounds with the same seed and pool),
- * {@link M3IntPostingIndexSkewContract} (the 65,536-row skew fixture) and
- * {@link M3IntPostingIndexConvergenceContract} (zero, sparse and 16,384-row dense fixtures), then 100,000 seeded
+ * fixtures of {@link IntPostingIndexContract} (the
+ * 1,024 public rounds with the same seed and pool),
+ * {@link IntPostingIndexSkewContract} (the 65,536-row skew fixture) and
+ * {@link IntPostingIndexConvergenceContract} (zero, sparse
+ * and 16,384-row dense fixtures), then 100,000 seeded
  * random posting lists, through the posting index class named by args[0], reached by reflection so that the donor
  * class and the relocated class run the same driver. For every input it prints the key directory, posting count,
  * payload bytes, and for every query the complete any/all row lanes (the first 256 rounds) or their length and

@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated native-required interval oracle main {@link M3IntPostingIndexIntervalContract}
+ * JUnit 5 wrapper of the relocated native-required interval
+ * oracle main {@link IntPostingIndexIntervalContract}
  * (deterministic, skewed and randomized intersections through the JNI kernel). It needs the posting kernel inside
  * {@code libm3_arrays} ({@code m3.arrays.native.path}, native-linux profile) and is skipped without a library, as
  * the module's other native-required tests are.

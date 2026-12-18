@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * G7r driver for the M3TQ general-pattern absence gate: over the frozen
- * {@link M3RegexOracleCorpus}, every {@code Pattern} search on a {@code String} (gated) must
+ * {@link RegexOracleCorpus}, every {@code Pattern} search on a {@code String} (gated) must
  * agree with the same search on a non-String {@code CharSequence} (the engine without the gate)
  * in result, spans, {@code hitEnd} and {@code requireEnd}; the digest of the ungated outcomes is
  * printed so a stock JDK run and a {@code --patch-module} run can be compared byte for byte.
