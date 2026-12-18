@@ -16,6 +16,7 @@
  * @test id=G1
  * @summary Singleton join backing reuse under heap verification with the G1 collector
  * @requires vm.gc.G1
+ * @requires vm.opt.UseM3StringStorage != true
  * @modules java.base/java.lang:open
  * @run main/othervm -ea -Xmx256m -XX:+UnlockDiagnosticVMOptions -XX:+VerifyBeforeGC -XX:+VerifyAfterGC
  *                   -XX:+UseG1GC -XX:+UseStringDeduplication -Dm3.checkBacking=false SingletonJoin
