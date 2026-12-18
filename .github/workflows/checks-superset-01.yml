@@ -3337,6 +3337,18 @@ jobs:
           -pl m3-import -am
           -Dtest=ImportPlanTest,ImporterTest,SeedSnapshotTest
           -Dsurefire.failIfNoSpecifiedTests=false test
+      # -am keeps failIfNoSpecifiedTests=false above, so a renamed class would run nothing and pass.
+      - name: Require a surefire report with tests for each focused class
+        shell: bash
+        run: |
+          reports=m3/m3-import/target/surefire-reports
+          for class in ImportPlanTest ImporterTest SeedSnapshotTest; do
+            report="$reports/TEST-jdk.m3.importer.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
       - name: Import module full verify and 99 percent coverage gate
         run: >
           mvn -B -ntp -f m3/pom.xml

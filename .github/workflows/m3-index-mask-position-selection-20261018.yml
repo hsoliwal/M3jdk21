@@ -72,6 +72,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/collections/pom.xml             -Dtest=M3IndexMaskCompactorTest,M3CountedBagTest             -Dsurefire.failIfNoSpecifiedTests=false test
+          # Both POMs are one module, no reactor: a -Dtest class that matches nothing must fail.
+          mvn -B -ntp -f m3/collections/pom.xml \
+            -Dtest=M3IndexMaskCompactorTest,M3CountedBagTest test
+          reports=m3/collections/target/surefire-reports
+          for class in M3IndexMaskCompactorTest M3CountedBagTest; do
+            report="$reports/TEST-jdk.m3.collections.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
-          mvn -B -ntp -f m3/collections/interop/pom.xml             -Dtest=M3CountedProviderContractTest             -Dsurefire.failIfNoSpecifiedTests=false test
+          mvn -B -ntp -f m3/collections/interop/pom.xml -Dtest=M3CountedProviderContractTest test
+          reports=m3/collections/interop/target/surefire-reports
+          for class in M3CountedProviderContractTest; do
+            report="$reports/TEST-jdk.m3.collections.interop.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
