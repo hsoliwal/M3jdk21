@@ -111,16 +111,22 @@ public class FloatingDecimal{
         // a null or any input it rejects takes the original path, so results and exceptions stay exactly the JDK's
         if (s != null) {
             try {
-                return Double.longBitsToDouble(M3_DOUBLE.parseFloatingPointLiteral(s, 0, s.length()));
+                return Double.longBitsToDouble(new M3JavaDoubleBitsFromCharSequence()
+                        .parseFloatingPointLiteral(s, 0, s.length()));
             } catch (IllegalArgumentException rejected) {
                 // NumberFormatException included: the original converter decides and reports
+            } catch (NoClassDefFoundError unavailable) {
+                // a parser class failed to initialize: the original converter decides
             }
         }
         return readJavaFormatString(s).doubleValue();
     }
 
-    private static final M3JavaDoubleBitsFromCharSequence M3_DOUBLE = new M3JavaDoubleBitsFromCharSequence();
-    private static final M3JavaFloatBitsFromCharSequence M3_FLOAT = new M3JavaFloatBitsFromCharSequence();
+    /*
+     * The fast parsers are made on use, not by this class's initializer: a parser class whose
+     * initializer failed, as one can with StackOverflowError on the first call, would otherwise
+     * make every later use of this class throw NoClassDefFoundError.
+     */
 
     /**
      * Converts a <code>String</code> to a single precision floating point value.
@@ -134,9 +140,12 @@ public class FloatingDecimal{
         //FLLDCIM: M3 - same fast path as parseDouble (M3JavaFloatBitsFromCharSequence); rejection -> original path
         if (s != null) {
             try {
-                return Float.intBitsToFloat((int) M3_FLOAT.parseFloatingPointLiteral(s, 0, s.length()));
+                return Float.intBitsToFloat((int) new M3JavaFloatBitsFromCharSequence()
+                        .parseFloatingPointLiteral(s, 0, s.length()));
             } catch (IllegalArgumentException rejected) {
                 // NumberFormatException included: the original converter decides and reports
+            } catch (NoClassDefFoundError unavailable) {
+                // a parser class failed to initialize: the original converter decides
             }
         }
         return readJavaFormatString(s).floatValue();

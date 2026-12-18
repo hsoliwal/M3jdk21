@@ -30,11 +30,12 @@ public final class M3BigNumbers {
     /** The radix of the literals this class parses. */
     public static final int DECIMAL_RADIX = 10;
 
-    /** Stateless, so one instance serves every thread. */
-    private static final M3JavaBigIntegerFromCharSequence BIG_INTEGER = new M3JavaBigIntegerFromCharSequence();
-
-    /** Stateless, so one instance serves every thread. */
-    private static final M3JavaBigDecimalFromCharArray BIG_DECIMAL = new M3JavaBigDecimalFromCharArray();
+    /*
+     * This class has no static initializer and makes its parsers on use, so that BigInteger and
+     * BigDecimal do not depend on it initializing: a class initializer that failed, as one can
+     * with StackOverflowError on the first call, would make every later call throw
+     * NoClassDefFoundError. A parser class in that state makes the JDK parser decide.
+     */
 
     private M3BigNumbers() {
     }
@@ -50,9 +51,12 @@ public final class M3BigNumbers {
             return null;
         }
         try {
-            return BIG_INTEGER.parseBigIntegerString(literal, 0, literal.length(), DECIMAL_RADIX);
+            return new M3JavaBigIntegerFromCharSequence()
+                    .parseBigIntegerString(literal, 0, literal.length(), DECIMAL_RADIX);
         } catch (RuntimeException rejected) {
             return null; // NumberFormatException or ArithmeticException: the JDK parser decides and reports
+        } catch (NoClassDefFoundError unavailable) {
+            return null;
         }
     }
 
@@ -69,9 +73,11 @@ public final class M3BigNumbers {
             return null;
         }
         try {
-            return BIG_DECIMAL.parseBigDecimalString(in, offset, len);
+            return new M3JavaBigDecimalFromCharArray().parseBigDecimalString(in, offset, len);
         } catch (RuntimeException rejected) {
             return null; // NumberFormatException or ArithmeticException: the JDK parser decides and reports
+        } catch (NoClassDefFoundError unavailable) {
+            return null;
         }
     }
 }
