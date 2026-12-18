@@ -79,6 +79,11 @@ public final class MethodSignalImage {
                 || text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             throw new IllegalArgumentException("unsupported or oversized method signal image");
         }
+        // The sidecar is UTF-8, which turns an unpaired surrogate into '?': the seal and the
+        // stored names would then be those of another text.
+        if (!StandardCharsets.UTF_8.newEncoder().canEncode(text)) {
+            throw new IllegalArgumentException("method signal image has an unpaired surrogate");
+        }
         int at = text.lastIndexOf(TRAILER);
         if (at < HEADER.length() || at == 0 || text.charAt(at - 1) != '\n'
                 || text.length() != at + TRAILER.length() + 65) {
