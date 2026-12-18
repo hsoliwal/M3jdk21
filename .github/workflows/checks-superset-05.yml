@@ -4863,8 +4863,14 @@ jobs:
           file=src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java
           grep -F 'long[] evaluated' "$file"
           grep -F 'Double.compare(a, b)' "$file"
-          ! grep -F 'System.loadLibrary(' "$file"
-          ! grep -F 'java.lang.reflect.' "$file"
+          if grep -F 'System.loadLibrary(' "$file"; then
+            echo "$file loads a native library" >&2
+            exit 1
+          fi
+          if grep -F 'java.lang.reflect.' "$file"; then
+            echo "$file uses java.lang.reflect" >&2
+            exit 1
+          fi
           ! grep -F 'com.synexia.' "$file"
 
   m3-public-fork-wave2-receiver-20261018__java21-source-sealed-receiving:
@@ -5636,7 +5642,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ! grep -E '(^|[[:space:]])native[[:space:]]' src/java.base/share/classes/java/util/CollectionViews.java
+          views=src/java.base/share/classes/java/util/CollectionViews.java
+          if grep -E '(^|[[:space:]])native[[:space:]]' "$views"; then
+            echo "$views has a native declaration; the receiver adds no JNI symbols" >&2
+            exit 1
+          fi
           test -f m3/collections/receiving/collectionviews-onepass-cow-20261023.json
           test -f m3/collections/receiving/collectionviews-sorted-meta-20261023.json
 

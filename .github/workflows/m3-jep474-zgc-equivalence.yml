@@ -114,7 +114,10 @@ jobs:
         run: |
           set -euo pipefail
           grep -F 'product(bool, ZGenerational, false,'             src/hotspot/share/gc/shared/gc_globals.hpp
-          ! grep -F '{ "ZGenerational",' src/hotspot/share/runtime/arguments.cpp
+          if grep -F '{ "ZGenerational",' src/hotspot/share/runtime/arguments.cpp; then
+            echo "arguments.cpp lists ZGenerational as a deprecated or obsolete flag" >&2
+            exit 1
+          fi
           grep -F 'Using legacy single-generation mode'             src/hotspot/share/gc/x/xInitialize.cpp
 
       - name: Install OpenJDK build prerequisites
@@ -150,7 +153,10 @@ jobs:
           set -euo pipefail
           "$M3_JAVA" -XX:+UseZGC -XX:+ZGenerational -XX:+PrintFlagsFinal -Xlog:gc+init -version             > target/jep474-generational.log 2>&1
           grep -E 'bool[[:space:]]+ZGenerational[[:space:]]*=[[:space:]]*true'             target/jep474-generational.log
-          ! grep -F 'Using legacy single-generation mode' target/jep474-generational.log
+          if grep -F 'Using legacy single-generation mode' target/jep474-generational.log; then
+            echo "-XX:+ZGenerational still started legacy single-generation ZGC" >&2
+            exit 1
+          fi
           ! grep -F 'Option ZGenerational was deprecated' target/jep474-generational.log
 
       - name: Prove non-generational ZGC remains explicitly available
