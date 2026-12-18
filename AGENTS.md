@@ -391,8 +391,14 @@ it does not show that every rule passes today.
 
 - Text lives once, as interned OS-mapped byte arrays in the lexicons. A String's `value` is a
   JNI read-only copy of them: `String(M3String)` sets `value = materialize()`. Never build
-  `value` outside the lexicon; every String holds its own bytes. (STATED owner 2026-12-18,
-  e2b90599b6d; M3StringOwnBytesTest, no check yet for where `value` is built)
+  `value` outside the lexicon; every String holds its own bytes. (STATED owner 2026-12-18;
+  e2b90599b6d made the results of concatenation, `join`, `repeat`, `substring` and the strip
+  methods pair their storage with bytes laid out from the operands, and 92615107f32 makes
+  them by `String(M3String)` again; M3StringOwnBytesTest, no check yet for where `value` is
+  built. Open: constructors that lay out bytes first, such as `String(byte[], byte)`, the
+  `Charset` decoders, the deprecated `hibyte` constructor and the late admission of
+  `ensureM3()`, keep the private bytes they built and admit a copy of them, so the String's
+  `value` and its storage hold the same text but `value` is not copied from the storage)
 - `Object.toAdapter` stays and its misspelled twin `Object.toAdpater` is removed, a deliberate
   exception to "public API only grows". (STATED owner 2026-12-18, 8443409ef03,
   `doc/m3jdk-invariants.md:58-60`; ObjectToAdpaterLegacyBinaryTest, TypesAddedToJava21)
@@ -766,20 +772,30 @@ it does not show that every rule passes today.
 - A workflow that reads a fixed past commit checks out full history or fetches that commit; it
   never takes the moving pull request base as that baseline. (INFERRED b3de4ad0792,
   f13ac186c5d; no check; open: the indexed-snapshot job, `checks-superset-04.yml:6027`, reads
-  a4415af418a with `fetch-depth: 25`, and compiles classes that exist only as archived copies)
+  a4415af418a with `fetch-depth: 25` and compiles the October names of four classes that
+  d188963e9aa and 86161fde738 renamed (`IndexPathMasks`, `IndexMaskCompactor`,
+  `IndexedListSnapshot`, `IndexedSnapshotSingleOwnerProof`); its ABI step compares the
+  `com.m3` class of a4415af418a with the renamed `jdk.m3` class, so it cannot pass and guards
+  nothing. The proof it ran is a `main` with no jtreg tag)
 - A test tolerates only the failure it expects and never swallows a broad exception type.
   (INFERRED 8ba721be71e; review only)
 - A release is a single fork commit on a separate release branch, while master stays
   append-only; that policy changes only on an explicit owner unlock. (STATED
   `m3/release/release-contract.json:8-10`, which #2116 tried to change; the contract file)
 - A tree-wide rewrite runs on the whole tree, never on a sparse checkout, and keeps each
-  file's line endings. (INFERRED #2216, which redid #2201; no check; open: 23 files mix CRLF
-  and LF lines, most of them kept bytes, but `doc/collection-invariants.md` and the
-  `module-info.java.extra` of `jdk.m3.search` look like edit artifacts)
+  file's line endings. (INFERRED #2216, which redid #2201; no check. Of the 23 files that
+  mixed CRLF and LF lines, 1fe1bdbf892 gave the 21 LF lines that a4dc241ccd4 added to
+  `doc/collection-invariants.md` the file's CRLF endings. The others keep their bytes: proof
+  captures, vendored Skia files, the upstream `skia.md`, and the `module-info.java.extra` of
+  `jdk.m3.search`, whose CRLF lines 393376bcfa5 restored on purpose after 9c263401db7
+  rewrote them)
 - A gate step never has `continue-on-error`; only a step named as a report may. (INFERRED from
   an agent comment on #416; holds at five uses, all reports or upstream; no check)
-- A tool that edits YAML or JSON finds keys by parsing, not by spelling. (INFERRED from a
-  review comment on #2106; no check; open: `m3/tools/ci/add_workflow_concurrency.py:18`)
+- A tool that edits YAML or JSON finds keys by parsing, not by spelling. (INFERRED from agent
+  review comments on #2106; no check; open: `m3/tools/ci/add_workflow_concurrency.py:18`
+  writes a second top-level `concurrency` key for `concurrency :` or a quoted key, and a
+  column-zero `jobs:` inside a quoted string stops it. The tool rewrites workflows, so by the
+  rule above its fix goes to the convergence workspace, as those comments say, not here)
 
 ### Open questions for the owner
 
@@ -820,3 +836,10 @@ it does not show that every rule passes today.
 - An agent comment on #2234 reports a "Chrome rule", a user decision of 2026-10-31: new
   production classes go through Chrome local AI, one call per file. No record holds it. Is it
   still in force?
+- Lexicon copy: should a String that lays out its own bytes before admission (see the owner
+  rule on text living once) take `value = materialize()` after admission, at the cost of one
+  more copy per admitted String, or is a `value` with the same text as its storage enough?
+- Growth cost: since 92615107f32 a String that grows by a different unit at each step copies
+  every leaf of its composition, and 4,000 such steps take 24.5 s of CPU time in M3 mode
+  (1.8 s before, 52 ms on stock JDK 21). Merging short pieces into larger leaves would remove
+  most of it but changes the canonical identity of a composition, which four DAG tests pin.
