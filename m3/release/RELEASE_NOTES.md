@@ -225,6 +225,13 @@ These owner decisions are open. Each one changes these notes.
 15. `javadoc` copies the subdirectories of `doc-files` by default (JDK-8347112).
     JDK 21 does that only with `-docfilessubdirs`, so a build can now publish
     more files. `-excludedocfilessubdir '*'` gives the JDK 21 result.
+16. Copying a map whose class is exactly `HashMap`, or an unmodifiable view of
+    one, reuses the stored key hashes and does not call `hashCode()` on the keys
+    (JDK-8368292, taken from mainline OpenJDK, `3311c6a63e4`; `jdk21u` does not
+    have it). This applies to `putAll`, the `HashMap` and `LinkedHashMap` copy
+    constructors, `HashMap.clone()` and `HashSet.clone()`, but not to copies of a
+    `LinkedHashMap` or `LinkedHashSet`. A key whose hash code changed after
+    insertion keeps its old hash in the copy; JDK 21 rehashes it.
 
 ## New and changed API
 
