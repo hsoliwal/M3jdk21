@@ -310,7 +310,8 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
         try {
             M3Stats.onNativeCall();
             int res = _nIsAnimated(_ptr);
-            return res == 0 ? true : res == 1 ? false : null;
+            // Boolean operands: a boolean one would unbox the null of kUnknown and throw.
+            return res == 0 ? Boolean.TRUE : res == 1 ? Boolean.FALSE : null;
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
         }
