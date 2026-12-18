@@ -90,16 +90,37 @@ public final class M3TreeRows extends AbstractLayoutCache {
 
 	/** Cached {@code TreePath} of {@code key}. */
 	public TreePath pathOfKey (int key) {
-		int slot = key & (CACHE - 1);
-		TreePath p = pathCache [slot];
-		if (p != null && pathKey [slot] == key) return p;
-		int parentKey = model.parentKeyOf (key);
-		Object node = model.proxy (key);
-		p = parentKey < 0 ? new TreePath (node) : pathOfKey (parentKey).pathByAddingChild (node);
-		pathsCreated++;
-		pathCache [slot] = p;
-		pathKey [slot] = key;
-		return p;
+        // Up to a cached path or the root, then down: a tree may be deeper than the stack. The
+        // model calls and cache writes keep the order of the recursion this loop replaced.
+        int [] keys = new int [16];
+        Object [] nodes = new Object [16];
+        int count = 0;
+        TreePath p = null;
+        for (int k = key; ; ) {
+            int slot = k & (CACHE - 1);
+            TreePath cached = pathCache [slot];
+            if (cached != null && pathKey [slot] == k) {
+                p = cached;
+                break;
+            }
+            int parentKey = model.parentKeyOf (k);
+            if (count == keys.length) {
+                keys = java.util.Arrays.copyOf (keys, 2 * count);
+                nodes = java.util.Arrays.copyOf (nodes, 2 * count);
+            }
+            keys [count] = k;
+            nodes [count++] = model.proxy (k);
+            if (parentKey < 0) break;
+            k = parentKey;
+        }
+        while (count > 0) {
+            count--;
+            p = p == null ? new TreePath (nodes [count]) : p.pathByAddingChild (nodes [count]);
+            pathsCreated++;
+            pathCache [keys [count] & (CACHE - 1)] = p;
+            pathKey [keys [count] & (CACHE - 1)] = keys [count];
+        }
+        return p;
 	}
 
 	private int keyOf (TreePath path) {

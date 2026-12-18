@@ -71,6 +71,7 @@ tier1_part3 = \
     jdk/m3/os/HostPageGeometry.java \
     jdk/m3/regexcursor/DeepNestingRefusalTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
+    jdk/m3/swing/viewport/DeepTreeRowsTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
     m3/paradigm/DeepContextTreeTest.java \
     sun/nio/cs/ISO8859x.java
