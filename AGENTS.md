@@ -541,8 +541,13 @@ it does not show that every rule passes today.
   repaired the digests of `DigestOps` and makes the signal image parsers refuse such text,
   with UnpairedSurrogateTextTest; `SelectionDigest` hashes ASCII text only)
 - A data race in user code never crashes the VM or breaks String equality: reads of an M3
-  builder are bounds-checked, and an absolute read uses no shared cursor. (INFERRED
-  79b3be14a03, f23e4b4f719; CompositeBuilderRaceTest)
+  builder are bounds-checked, and an absolute read uses no shared cursor. A value that is
+  both stored and hashed comes from one read of its source: 95e43ae4786 copied the units of
+  a source that another thread may still edit, such as the live array of a builder, and then
+  hashed the source again, so 127 of 300 Strings made while another thread edited the
+  builder had a hashCode that is not the hash of their chars; 46b42f58258 hashes each copied
+  window. (INFERRED 79b3be14a03, f23e4b4f719, 46b42f58258; CompositeBuilderRaceTest,
+  M3StringRacingSourceHashTest)
 - An allocation in the VM that has its own fallback is retryable, so it runs no
   out-of-memory action: no ExitOnOutOfMemoryError, heap dump or JVMTI ResourceExhausted.
   (INFERRED 39af67bf917; its test)
