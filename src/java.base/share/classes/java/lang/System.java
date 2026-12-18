@@ -2273,7 +2273,9 @@ public final class System {
         // If the first use were in a thread with too little stack left, the method
         // would fail with a NoClassDefFoundError from then on.
         Unsafe.getUnsafe().ensureClassInitialized(M3StringSearchPrecompute.class);
-        "".toCharArray();
+        // A new String, not a literal: an archived literal may already hold its chars, and
+        // then its toCharArray() would not initialize String$ConstChars.
+        new String(new char[] {'0'}).toCharArray();
 
         // Emit a warning if java.io.tmpdir is set via the command line
         // to a directory that doesn't exist
