@@ -459,6 +459,50 @@ final class M3StringAtom extends M3StringOwner {
         }
     }
 
+    /**
+     * Widens checked one-byte units into the UTF-16 bytes of the destination range, in place:
+     * one copy puts the units in the upper half of the range, and each is then widened downward.
+     * Unit {@code i} is read from byte {@code count + i} before bytes {@code 2i} and
+     * {@code 2i + 1} are written, so no unread unit is overwritten and no byte outside the range
+     * is touched.
+     */
+    private void inflateNarrowUnits(int start, int count, byte[] destination, int target) {
+        long base = (long) target << 1;
+        UNSAFE.copyMemory(null, address + start,
+                destination, Unsafe.ARRAY_BYTE_BASE_OFFSET + base + count, count);
+        int low = UNSAFE.isBigEndian() ? 1 : 0;
+        for (int index = 0, at = (int) base; index < count; index++, at += 2) {
+            byte unit = destination[at - index + count];
+            destination[at + low] = unit;
+            destination[at + 1 - low] = 0;
+        }
+    }
+
+    /**
+     * Narrows checked two-byte units into the Latin-1 bytes of the destination range, in place,
+     * keeping the low byte as {@code (byte) unit}. The unwritten rest of the range is the
+     * buffer: half of the remaining units are copied into it and their low bytes moved down, so
+     * the payload is read in about log2(count) copies and no byte outside the range is touched.
+     */
+    private void keepLowBytes(int start, int count, byte[] destination, int target) {
+        int low = bigEndian ? 1 : 0;
+        while (count > 1) {
+            int half = count >> 1;
+            UNSAFE.copyMemory(null, address + ((long) start << 1),
+                    destination, Unsafe.ARRAY_BYTE_BASE_OFFSET + (long) target, (long) half << 1);
+            for (int index = 0; index < half; index++) {
+                destination[target + index] = destination[target + (index << 1) + low];
+            }
+            start += half;
+            target += half;
+            count -= half;
+        }
+        if (count == 1) {
+            UNSAFE.copyMemory(null, address + ((long) start << 1) + low,
+                    destination, Unsafe.ARRAY_BYTE_BASE_OFFSET + (long) target, 1L);
+        }
+    }
+
     /** Copy checked, equal-width UTF-16 units to a heap array in native byte order. */
     private void copyWideUnits(int start, int count, Object destination, long target) {
         long source = address + ((long) start << 1);
@@ -516,6 +560,9 @@ final class M3StringAtom extends M3StringOwner {
         int count = end - start;
         checkByteDestination(destination, destinationStart, count, destinationCoder);
 
+        // A range of at least BULK_COPY_THRESHOLD units is copied out of the payload in bulk: in
+        // one copy when the widths agree, else straight into the destination and widened or
+        // narrowed there, so no other heap copy of the payload is made.
         try {
             if (storageWidth == 1 && destinationCoder == String.LATIN1) {
                 long source = address + start;
@@ -533,6 +580,15 @@ final class M3StringAtom extends M3StringOwner {
             if (storageWidth == 2 && destinationCoder == String.UTF16 && count >= BULK_COPY_THRESHOLD) {
                 long target = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) destinationStart << 1);
                 copyWideUnits(start, count, destination, target);
+                return;
+            }
+
+            if (count >= BULK_COPY_THRESHOLD) {
+                if (storageWidth == 1) {
+                    inflateNarrowUnits(start, count, destination, destinationStart);
+                } else {
+                    keepLowBytes(start, count, destination, destinationStart);
+                }
                 return;
             }
 

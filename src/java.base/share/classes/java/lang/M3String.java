@@ -1494,8 +1494,15 @@ final class M3String implements CharSequence {
         }
         byte[] utf16 = StringUTF16.newBytesFor(length);
         if (length == 0) return utf16;
-        getBytes(utf16, 0, 0, String.UTF16, length);
-        if (!String.COMPACT_STRINGS || prepared != null) return utf16;
+        // A whole UTF-16 owner holds a unit above Latin-1, as owners keep the canonical coder.
+        boolean wide;
+        if (owner instanceof M3StringTuple) {
+            wide = M3StringPool.copyBytesFromPath(owner, start(), end(), utf16, 0, String.UTF16);
+        } else {
+            getBytes(utf16, 0, 0, String.UTF16, length);
+            wide = owner.coder == String.UTF16 && isWholeOwner();
+        }
+        if (!String.COMPACT_STRINGS || prepared != null || wide) return utf16;
         byte[] latin1 = new byte[length];
         return StringUTF16.compress(utf16, 0, latin1, 0, length) == length ? latin1 : utf16;
     }

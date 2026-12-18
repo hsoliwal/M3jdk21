@@ -6,6 +6,7 @@
  * Modified 2026-12-05: admit M3LEX001 version 3 and reuse its verified mapped direct-index
  * geometry (M3LXIDX2), restored from unmerged M3JDK 21 commit ee826c01803a; the heap
  * buildExact path remains the fallback.
+ * Modified 2026-12-18: copyBytesFromPath reports whether it copied a whole UTF-16 leaf.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -1045,17 +1046,26 @@ final class M3StringPool {
         }
     }
 
-    static void copyBytesFromPath(M3StringOwner root, int from, int end,
+    /**
+     * {@link #copyCharsFromPath} for bytes in {@code coder}. Returns whether a whole UTF-16
+     * scalar owner was copied: owners have the canonical coder, so the text then holds a unit
+     * above Latin-1.
+     */
+    static boolean copyBytesFromPath(M3StringOwner root, int from, int end,
             byte[] destination, int destinationStart, byte coder) {
-        if (from == end) return;
+        if (from == end) return false;
         M3StringLeafCursor path = new M3StringLeafCursor(root, from, end - from, true);
         int target = destinationStart;
+        boolean wide = false;
         while (path.next()) {
             int count = path.length();
             path.owner().getBytes(path.start(), Math.addExact(path.start(), count),
                     destination, target, coder);
+            wide |= path.owner().coder == String.UTF16 && path.start() == 0
+                    && count == path.owner().length;
             target = Math.addExact(target, count);
         }
+        return wide;
     }
 
     private static final class TupleBucket {
