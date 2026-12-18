@@ -126,6 +126,12 @@ public final class BacktrackingAlgorithms {
         }
     }
 
+    /**
+     * Depth-first search with an explicit stack, in the order of the recursive search it
+     * replaced: a combination may hold every value, so its length is not bounded by the stack.
+     * {@code next[d]} is the next index level {@code d} tries; level {@code d + 1} starts after
+     * the index level {@code d} chose.
+     */
     private static void combine(
             int[] values,
             int remaining,
@@ -139,16 +145,37 @@ public final class BacktrackingAlgorithms {
             monitor.worked(1);
             return;
         }
-        for (int index = start; index < values.length; index++) {
-            if (index > start && values[index] == values[index - 1]) {
+        int[] next = new int[Math.min(values.length + 1, 16)];
+        next[0] = start;
+        int depth = 0;
+        while (depth >= 0) {
+            int first = depth == 0 ? start : next[depth - 1];
+            int index = next[depth];
+            while (index < values.length && index > first && values[index] == values[index - 1]) {
+                index++;
+            }
+            if (index >= values.length || values[index] > remaining) {
+                if (--depth >= 0) {
+                    current.removeLast();
+                    remaining += values[next[depth] - 1];
+                }
                 continue;
             }
-            if (values[index] > remaining) {
-                break;
-            }
+            next[depth] = index + 1;
             current.add(values[index]);
-            combine(values, remaining - values[index], index + 1, current, result, monitor);
-            current.removeLast();
+            remaining -= values[index];
+            monitor.checkCanceled();
+            if (remaining == 0) {
+                result.add(List.copyOf(current));
+                monitor.worked(1);
+                current.removeLast();
+                remaining += values[index];
+                continue;
+            }
+            if (++depth == next.length) {
+                next = Arrays.copyOf(next, (int) Math.min(values.length + 1L, 2L * next.length));
+            }
+            next[depth] = index + 1;
         }
     }
 
@@ -280,6 +307,10 @@ public final class BacktrackingAlgorithms {
         return solveSudoku(board, empty, count, 0, rowMask, columnMask, boxMask);
     }
 
+    /**
+     * Lexicographic walk without recursion, so {@code k} may exceed the stack: {@code path[d]}
+     * is the value level {@code d} tries now, in the order of the recursive search it replaced.
+     */
     //FLLDCIM: FOLD db414577380e PrimitiveBacktrackingAlgorithms.combine
     private static void combine(
             int start,
@@ -291,13 +322,26 @@ public final class BacktrackingAlgorithms {
             output.add(path.clone());
             return;
         }
-        int remaining = path.length - depth;
-        for (int value = start; value <= n - remaining + 1; value++) {
-            path[depth] = value;
-            combine(value + 1, n, depth + 1, path, output);
+        int level = depth;
+        path[level] = start;
+        while (level >= depth) {
+            if (path[level] > n - (path.length - level) + 1) {
+                if (--level >= depth) path[level]++;
+            } else if (level + 1 == path.length) {
+                output.add(path.clone());
+                path[level]++;
+            } else {
+                path[level + 1] = path[level] + 1;
+                level++;
+            }
         }
     }
 
+    /**
+     * Depth-first search with an explicit stack, in the order of the recursive search it
+     * replaced: a sum of {@code target} ones is {@code target} levels deep. {@code chosen[d]} is
+     * the candidate index level {@code d} tries; level {@code d + 1} starts at that index.
+     */
     //FLLDCIM: FOLD db414577380e PrimitiveBacktrackingAlgorithms.combinationSum
     private static void combinationSum(
             int[] candidates,
@@ -310,12 +354,30 @@ public final class BacktrackingAlgorithms {
             output.add(Arrays.copyOf(path, depth));
             return;
         }
-        for (int i = start; i < candidates.length; i++) {
-            if (i > start && candidates[i] == candidates[i - 1]) continue;
-            int value = candidates[i];
-            if (value > remaining) break;
-            path[depth] = value;
-            combinationSum(candidates, remaining - value, i, path, depth + 1, output);
+        int[] chosen = new int[path.length + 1];
+        int level = depth;
+        chosen[level] = start;
+        while (level >= depth) {
+            int first = level == depth ? start : chosen[level - 1];
+            int i = chosen[level];
+            while (i < candidates.length && i > first && candidates[i] == candidates[i - 1]) i++;
+            if (i >= candidates.length || candidates[i] > remaining) {
+                if (--level >= depth) {
+                    remaining += path[level];
+                    chosen[level]++;
+                }
+                continue;
+            }
+            chosen[level] = i;
+            path[level] = candidates[i];
+            remaining -= candidates[i];
+            if (remaining == 0) {
+                output.add(Arrays.copyOf(path, level + 1));
+                remaining += candidates[i];
+                chosen[level] = i + 1;
+                continue;
+            }
+            chosen[++level] = i;
         }
     }
 

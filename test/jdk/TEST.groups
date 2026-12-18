@@ -63,6 +63,7 @@ tier1_part3 = \
     java/nio/file/Path/ResolveVarargsContract.java \
     com/sun/crypto/provider/Cipher \
     jdk/classfile \
+    jdk/m3/algorithm/DeepBacktrackingTest.java \
     jdk/m3/collections/GuavaCancellationPropertyTest.java \
     jdk/m3/collections/HppcSeedPropertyTest.java \
     jdk/m3/collections/JctoolsPropertyTest.java \
