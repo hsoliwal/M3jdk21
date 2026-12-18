@@ -19,6 +19,7 @@ import jdk.internal.m3.paradigm.annotation.ISpec;
 import jdk.internal.m3.paradigm.annotation.Model;
 import jdk.internal.m3.paradigm.annotation.Stability;
 
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -327,7 +328,7 @@ public sealed interface IPointer<Self extends IPointer<Self>>
         if (s == null || s.isBlank() || s.trim().equals(IdentityPointer.NULL.toCanonical())) {
             return IdentityPointer.NULL;
         }
-        String normalized = s.trim().toLowerCase();
+        String normalized = s.trim().toLowerCase(Locale.ROOT);
         if (normalized.startsWith(PREFIX)) {
             return new SequencePointer(parseHex(normalized.substring(PREFIX.length())));
         }
