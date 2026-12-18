@@ -187,41 +187,45 @@ final class M3StringAtom extends M3StringOwner {
 
     /**
      * Stores the {@code length} units of a String value that start at unit {@code offset} in
-     * their own {@code coder}, and returns their String hash code.
+     * their own {@code coder}, and returns their String hash code. Each unit is read once, into
+     * a window that is hashed and then stored, so the hash is the one of the stored units even
+     * if another thread changes the source meanwhile (the value of a StringBuilder).
      */
     private static int storeSameCoder(
             byte[] source, int offset, int length, byte coder, long address) {
-        storeUnits(source, Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) offset << coder),
-                (long) length << coder, coder, address);
-        if (coder == String.LATIN1) {
-            return ArraysSupport.vectorizedHashCode(
-                    source, offset, length, 0, ArraysSupport.T_BOOLEAN);
-        }
-        return wideHash(source, offset, length);
-    }
-
-    /**
-     * The String hash code of {@code length} two-byte units of a String value from unit
-     * {@code offset} on. The units are copied to a char window a chunk at a time, so the hash
-     * loop reads chars instead of making a call for each unit.
-     */
-    private static int wideHash(byte[] source, int offset, int length) {
-        char[] window = new char[Math.min(length, COPY_CHUNK_BYTES >> 1)];
+        int units = COPY_CHUNK_BYTES >> coder;
+        boolean wide = coder == String.UTF16;
+        int capacity = Math.min(length, units);
+        Object window = wide ? new char[capacity] : new byte[capacity];
+        long base = wide ? Unsafe.ARRAY_CHAR_BASE_OFFSET : Unsafe.ARRAY_BYTE_BASE_OFFSET;
+        int type = wide ? ArraysSupport.T_CHAR : ArraysSupport.T_BOOLEAN;
         int hash = 0;
         for (int index = 0, size; index < length; index += size) {
-            size = Math.min(window.length, length - index);
-            long at = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) (offset + index) << 1);
-            UNSAFE.copyMemory(source, at, window, Unsafe.ARRAY_CHAR_BASE_OFFSET, (long) size << 1);
-            hash = ArraysSupport.vectorizedHashCode(window, 0, size, hash, ArraysSupport.T_CHAR);
+            size = Math.min(units, length - index);
+            long bytes = (long) size << coder;
+            long at = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) (offset + index) << coder);
+            UNSAFE.copyMemory(source, at, window, base, bytes);
+            hash = ArraysSupport.vectorizedHashCode(window, 0, size, hash, type);
+            storeUnits(window, base, bytes, coder, address + ((long) index << coder));
         }
         return hash;
     }
 
-    /** Stores {@code length} chars from {@code offset} on as two-byte units; returns their hash. */
+    /**
+     * Stores {@code length} chars from {@code offset} on as two-byte units and returns their
+     * hash; like storeSameCoder, it reads each char once, into a window it hashes and stores.
+     */
     private static int storeWideChars(char[] source, int offset, int length, long address) {
-        storeUnits(source, Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) offset << 1),
-                (long) length << 1, 1, address);
-        return ArraysSupport.vectorizedHashCode(source, offset, length, 0, ArraysSupport.T_CHAR);
+        char[] window = new char[Math.min(length, COPY_CHUNK_BYTES >> 1)];
+        int hash = 0;
+        for (int index = 0, size; index < length; index += size) {
+            size = Math.min(window.length, length - index);
+            System.arraycopy(source, offset + index, window, 0, size);
+            hash = ArraysSupport.vectorizedHashCode(window, 0, size, hash, ArraysSupport.T_CHAR);
+            storeUnits(window, Unsafe.ARRAY_CHAR_BASE_OFFSET, (long) size << 1, 1,
+                    address + ((long) index << 1));
+        }
+        return hash;
     }
 
     static M3StringAtom localCompactBytes(
