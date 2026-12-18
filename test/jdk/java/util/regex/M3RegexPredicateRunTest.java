@@ -25,7 +25,10 @@ public class M3RegexPredicateRunTest {
         return field.get(target);
     }
     private static void planes(Pattern pattern) throws Exception {
-        Object plan = read(pattern, "m3BooleanPlan");
+        // The plan a full match uses; Pattern derives it on first use, not in compile().
+        Method derive = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        derive.setAccessible(true);
+        Object plan = derive.invoke(pattern);
         check(plan != null, "plan absent");
         Object[] atoms = (Object[]) read(plan, "atoms");
         boolean[] repeated = (boolean[]) read(plan, "repeated");

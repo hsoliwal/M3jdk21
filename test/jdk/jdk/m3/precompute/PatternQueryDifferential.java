@@ -11,7 +11,7 @@
 
 package jdk.m3.precompute;
 
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -35,12 +35,13 @@ public final class PatternQueryDifferential {
     public static void main(String[] args) throws Exception {
         List<String> expressions = RegexOracleCorpus.expressions();
         List<String> inputs = RegexOracleCorpus.strings();
-        Field queryField = null;
+        // Pattern derives its query on first use (m3Tq()), not in compile().
+        Method queryOf = null;
         try {
-            queryField = Pattern.class.getDeclaredField("m3Tq");
-            queryField.setAccessible(true);
+            queryOf = Pattern.class.getDeclaredMethod("m3Tq");
+            queryOf.setAccessible(true);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
-            queryField = null;
+            queryOf = null;
         }
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long checks = 0;
@@ -49,7 +50,7 @@ public final class PatternQueryDifferential {
         long found = 0;
         for (String regex : expressions) {
             Pattern pattern = Pattern.compile(regex);
-            Object query = queryField == null ? null : queryField.get(pattern);
+            Object query = queryOf == null ? null : queryOf.invoke(pattern);
             boolean hasQuery = query != null && (boolean) query.getClass().getMethod("hasConstraints").invoke(query);
             if (hasQuery) {
                 constrained++;
@@ -86,7 +87,7 @@ public final class PatternQueryDifferential {
         }
         System.out.println("M3_PATTERN_QUERY_DIFFERENTIAL pairs=" + ((long) expressions.size() * inputs.size())
                 + " checks=" + checks + " found=" + found + " ungatedDigest=" + hex
-                + " gate=" + (queryField == null ? "ABSENT" : "PRESENT")
+                + " gate=" + (queryOf == null ? "ABSENT" : "PRESENT")
                 + " constrainedPatterns=" + constrained + " prunedSearches=" + pruned);
     }
 

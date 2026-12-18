@@ -8,6 +8,7 @@
  */
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Matcher;
@@ -16,6 +17,8 @@ import jdk.internal.mindex.M3TQ;
 
 public final class M3RegexShortCircuitTest {
     private static final Field QUERY;
+    // Pattern.m3Tq() derives the query on its first call; compile() does not.
+    private static final Method DERIVED_QUERY;
     // 954fcf1234bc (merge-loss leaf 71) removed Matcher.m3TqScanQuery: the Boolean scan verdict now lives in the
     // Facts stamp slots while no Facts are retained (from = allowed ? regionStart : ~regionStart, to = regionEnd).
     private static final Field STAMP_FROM;
@@ -27,6 +30,8 @@ public final class M3RegexShortCircuitTest {
         try {
             QUERY = Pattern.class.getDeclaredField("m3Tq");
             QUERY.setAccessible(true);
+            DERIVED_QUERY = Pattern.class.getDeclaredMethod("m3Tq");
+            DERIVED_QUERY.setAccessible(true);
             STAMP_FROM = Matcher.class.getDeclaredField("m3TqFactsFrom");
             STAMP_FROM.setAccessible(true);
             STAMP_TO = Matcher.class.getDeclaredField("m3TqFactsTo");
@@ -91,8 +96,9 @@ public final class M3RegexShortCircuitTest {
         for (String regex : patterns) {
             Pattern gated = Pattern.compile(regex);
             Pattern baseline = Pattern.compile(regex);
+            DERIVED_QUERY.invoke(baseline); // derived once, so the null below stays
             QUERY.set(baseline, null); // exact same compiled JDK engine, prefilter disabled
-            M3TQ compiled = (M3TQ) QUERY.get(gated);
+            M3TQ compiled = (M3TQ) DERIVED_QUERY.invoke(gated);
             if (compiled != null && compiled.hasScanPlan()) admitted++;
             for (int sample = 0; sample < 500; sample++) {
                 int len = random.nextInt(40);
@@ -149,6 +155,20 @@ public final class M3RegexShortCircuitTest {
         literal.usePattern(Pattern.compile("abc", Pattern.LITERAL));
         if (!literal.find() || CACHED_FACTS.get(literal) != facts) {
             throw new AssertionError("literal facts were not shared across queries");
+        }
+        // Pattern.compile derives neither the query nor the Boolean plan; first use does.
+        Pattern lazy = Pattern.compile("abcd");
+        Field plan = Pattern.class.getDeclaredField("m3BooleanPlan");
+        plan.setAccessible(true);
+        Pattern star = Pattern.compile("c*a*b");
+        if (QUERY.get(lazy) != null || plan.get(star) != null) {
+            throw new AssertionError("Pattern.compile derived the query or the Boolean plan");
+        }
+        if (!lazy.matcher("xabcd").find() || QUERY.get(lazy) == null) {
+            throw new AssertionError("the first search did not derive the query");
+        }
+        if (!star.asMatchPredicate().test("aab") || plan.get(star) == null) {
+            throw new AssertionError("the first full match did not derive the Boolean plan");
         }
         System.out.println("PASS product JDK matcher comparisons=" + comparisons);
     }

@@ -6,7 +6,7 @@
  * @modules java.base/java.util.regex:open
  * @run main/othervm M3RegexUnicodeFrontierTest
  */
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
@@ -29,9 +29,10 @@ public final class M3RegexUnicodeFrontierTest {
     }
     private static Pattern admitted(String expression, int flags) throws Exception {
         Pattern p = Pattern.compile(expression, flags);
-        Field f = Pattern.class.getDeclaredField("m3BooleanPlan");
-        f.setAccessible(true);
-        check(f.get(p) != null, "missing admitted plan: " + expression);
+        // The plan a full match uses; Pattern derives it on first use, not in compile().
+        Method m = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        m.setAccessible(true);
+        check(m.invoke(p) != null, "missing admitted plan: " + expression);
         return p;
     }
     private static void compare(Pattern p, String s) {

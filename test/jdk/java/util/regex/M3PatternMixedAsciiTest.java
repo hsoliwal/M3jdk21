@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
 import java.util.function.IntPredicate;
 
 public final class M3PatternMixedAsciiTest {
-    private static final Field PLAN = field(Pattern.class, "m3BooleanPlan");
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
+    private static final Method PLAN = method(Pattern.class, "m3BooleanPlan");
     private static final Class<?> PLAN_CLASS = type("java.util.regex.M3PatternQuery$BooleanPlan");
     private static final Class<?> PREDICATE = type("java.util.regex.Pattern$CharPredicate");
     private static final Class<?> PREDICATE_ARRAY = Array.newInstance(PREDICATE, 0).getClass();
@@ -103,7 +104,7 @@ public final class M3PatternMixedAsciiTest {
     private static void reuse() throws Exception {
         for (int count : new int[] {63, 64, 127, 128, 255, 256}) {
             Pattern pattern = Pattern.compile("é*" + "a*".repeat(count - 2) + "b");
-            Object plan = PLAN.get(pattern);
+            Object plan = PLAN.invoke(pattern);
             check(plan != null, "missing admitted plan " + count);
             long[] masks = (long[]) ASCII.get(plan);
             check(masks != null, "missing prepared masks " + count);
@@ -145,7 +146,7 @@ public final class M3PatternMixedAsciiTest {
                 "original structure mismatch " + pattern);
         check(pattern.asMatchPredicate().test(flat) == expected, "flat mismatch " + pattern);
         check(pattern.asMatchPredicate().test(joined) == expected, "composite mismatch " + pattern);
-        Object plan = PLAN.get(pattern);
+        Object plan = PLAN.invoke(pattern);
         if (plan != null) check(invoke(plan, joined) == (expected ? 1 : 0),
                 "plan mismatch " + pattern);
         if ((pairs & 63) == 0 && pattern.flags() == 0) {
@@ -273,7 +274,7 @@ public final class M3PatternMixedAsciiTest {
         constructor.setAccessible(true);
         for (int count : new int[] {2, 63, 64, 128, 256}) {
             Pattern pattern = Pattern.compile("é*" + "a*".repeat(count - 2) + "b");
-            Object original = PLAN.get(pattern);
+            Object original = PLAN.invoke(pattern);
             Object[] atoms = ((Object[]) ATOMS.get(original)).clone();
             Calls calls = new Calls();
             for (int i = 0; i < atoms.length; i++) atoms[i] = calls.observe(atoms[i]);

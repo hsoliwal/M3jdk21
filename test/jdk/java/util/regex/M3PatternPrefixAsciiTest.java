@@ -58,7 +58,10 @@ public final class M3PatternPrefixAsciiTest {
     private static void compare(int count, String regex, int flags, String text,
                                 boolean expected, boolean reuse, int split) throws Exception {
         Pattern p = Pattern.compile(regex, flags);
-        Object plan = field(Pattern.class, "m3BooleanPlan").get(p);
+        // The plan a full match uses; Pattern derives it on first use, not in compile().
+        Method derive = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        derive.setAccessible(true);
+        Object plan = derive.invoke(p);
         check(plan != null, "missing admitted plan");
         Class<?> owner = plan.getClass();
         Object[] atoms = (Object[]) field(owner, "atoms").get(plan);

@@ -1786,7 +1786,7 @@ public final class Matcher implements MatchResult {
      * the end of the previous match.
      */
     private boolean m3TqAllowsSearch() {
-        M3TQ query = parentPattern.m3Tq;
+        M3TQ query = parentPattern.m3Tq();
         if (query == null || !query.hasConstraints() || !(text instanceof String)) {
             return true;
         }
