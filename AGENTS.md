@@ -834,10 +834,11 @@ it does not show that every rule passes today.
   their copies in checks-superset-05 and -09, to
   `src/jdk.m3.collections/share/classes/jdk/m3/collections/M3*.java`, a path no ref ever held,
   so they stop before Maven and their 12 fixture tests run nowhere. Test selectors still name
-  9 classes by the names they had before e75aa23906b, 0a4bd1dea3e and 86161fde738; none of
-  the selected classes was lost. Of the `{@link}` targets, 3d6f6b3e6fb repaired eight in
-  product code and 34946f51249 62 in tests; the last, in a preimage fixture whose bytes
-  FIXTURE_SHA256 pins, stays)
+  47 classes by the names they had before 86161fde738 (40), e75aa23906b (4) and 0a4bd1dea3e
+  (3), in 106 places; none of the selected classes was lost, and each such step fails with
+  "No tests matching" rather than passing empty. Of the `{@link}` targets, 3d6f6b3e6fb
+  repaired eight in product code and 34946f51249 62 in tests; the last, in a preimage fixture
+  whose bytes FIXTURE_SHA256 pins, stays)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
