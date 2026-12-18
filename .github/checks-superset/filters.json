@@ -1948,9 +1948,14 @@
      "src/java.base/share/classes/jdk/internal/m3/**",
      "src/java.base/share/classes/jdk/m3/**",
      "src/java.base/share/native/libm3*/**",
+     "src/java.base/share/classes/java/util/concurrent/ProgressMonitor.java",
+     "src/java.base/share/classes/java/util/concurrent/ProgressMonitors.java",
+     "src/java.base/share/classes/java/util/concurrent/ProgressJob.java",
+     "src/java.base/share/classes/java/util/concurrent/MonitoredCallable.java",
      "test/jdk/jdk/internal/m3/**",
      "test/jdk/jdk/m3/db/**",
      "make/m3/**",
+     "m3/ports/indexstring/src/main/java/jdk/m3/text/compat/M3Text.java",
      ".github/workflows/m3-java-base-internals.yml"
     ]
    },
@@ -1962,9 +1967,14 @@
      "src/java.base/share/classes/jdk/internal/m3/**",
      "src/java.base/share/classes/jdk/m3/**",
      "src/java.base/share/native/libm3*/**",
+     "src/java.base/share/classes/java/util/concurrent/ProgressMonitor.java",
+     "src/java.base/share/classes/java/util/concurrent/ProgressMonitors.java",
+     "src/java.base/share/classes/java/util/concurrent/ProgressJob.java",
+     "src/java.base/share/classes/java/util/concurrent/MonitoredCallable.java",
      "test/jdk/jdk/internal/m3/**",
      "test/jdk/jdk/m3/db/**",
-     "make/m3/**"
+     "make/m3/**",
+     "m3/ports/indexstring/src/main/java/jdk/m3/text/compat/M3Text.java"
     ]
    },
    "workflow_dispatch": {
