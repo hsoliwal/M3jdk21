@@ -15,6 +15,9 @@ The changes were mechanical. The tool that made them, its parameters and its pro
 
 - the packages `com.google.common` and `com.google.thirdparty` are named `jdk.m3.collections.guava` and
   `jdk.m3.collections.guava.thirdparty`;
+- 2026-12-18: the system property `guava.concurrent.generate_cancellation_cause` relocated as well,
+  to `jdk.m3.collections.guava.concurrent.generate_cancellation_cause`: the original name turns on
+  the cancellation causes of an application's own Guava;
 - the annotations of JSpecify (4,483 uses, 451 imports), of Error Prone and of J2ObjC (1,493 uses, 470 imports) were
   removed. They are nullness declarations and hints for tools; no instruction depends on them. A program that reads
   them by reflection finds none;
