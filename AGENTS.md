@@ -430,6 +430,28 @@ it does not show that every rule passes today.
 - java.base state that only a rare path uses, such as the exception for rejected text or byte
   array views, lives in a nested holder class, so a common call loads no class that JDK 21
   does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads)
+- A fork class that a JDK 21 method reaches makes no parser or other state in its class
+  initializer, and when such a class failed to initialize the JDK's own code decides: a
+  StackOverflowError in a first call must not leave the method throwing NoClassDefFoundError
+  for the rest of the VM. Classes that common String methods need are initialized in
+  `System.initPhase3`. (STATED 4d90a284628, fa0efda9c17, 43dc1755c1d; StringAfterStackOverflow,
+  ParseAfterStackOverflow; no check for other fork classes)
+- A change to the virtual methods of `Object` changes `Object_vtable_size` in HotSpot's
+  `classLoader.cpp` in the same commit. (STATED 8443409ef03; ObjectVtableInventoryTest)
+- A fast path of a JDK method keeps Java 21 behaviour: no new exception, never stricter than
+  the JDK, user callbacks in stock order. (STATED #2703, "no new exceptions, never stricter
+  than the JDK"; the tests of each path)
+- A fast path that relies on how a class behaves applies to that exact class only; a subclass
+  gets the general path. (STATED #3673 for `DefaultComboBoxModel`, 7cddf96da15 for
+  `HashMap`, INFERRED c5dcbb63c02; no check)
+- A backport from a later JDK keeps the specified Java 21 behaviour, or it is taken out or
+  listed as an incompatibility in the release notes. A backported file is taken at its final
+  GA state. (STATED #3673, which took JDK-8325730 out because Java 21 promises a new `String`,
+  7cddf96da15, and #793, "The final GA donor wins"; no check)
+- Names, keywords and commands are case-converted with `Locale.ROOT`, never by the rules of
+  the default locale, and tests read output in a fixed locale. (INFERRED 45427228ef6,
+  4b17d2df9d9; no check; open: 12 `args[0].toLowerCase()` calls in
+  `jdk.internal.m3.collections` and `IPointer.java:330`)
 
 ### String
 
@@ -478,6 +500,20 @@ it does not show that every rule passes today.
   (`M3StringSearchPrecompute.prepare`). It does not count on a search to build one:
   `String.indexOf` searches a long target directly first and builds a plan only when that
   search gives up. (INFERRED 8362977e134, d39796a60ed; M3StringRegexReplacementTest)
+- Text that is hashed, digested, interned or stored keeps unpaired surrogates distinct: no
+  digest of a plain `getBytes(UTF_8)`, which turns each of them into `?`. Digests of
+  well-formed text stay as they were. (STATED bc09afbd557, INFERRED from c45642b92f4,
+  f4a2ea7db11 and other repairs; tests of those digests, no shared check; open: four digests
+  in `jdk.m3.collections`)
+- A data race in user code never crashes the VM or breaks String equality: reads of an M3
+  builder are bounds-checked, and an absolute read uses no shared cursor. (INFERRED
+  79b3be14a03, f23e4b4f719; CompositeBuilderRaceTest)
+- An allocation in the VM that has its own fallback is retryable, so it runs no
+  out-of-memory action: no ExitOnOutOfMemoryError, heap dump or JVMTI ResourceExhausted.
+  (INFERRED 39af67bf917; its test)
+- M3 string assembly applies the stock String length limits, with the same OutOfMemoryError,
+  before it builds M3 storage. (STATED #2911; holds in `StringConcatHelper.m3Concat`, other
+  paths not checked)
 
 ### Collections, arrays, images and PMem
 
@@ -519,6 +555,64 @@ it does not show that every rule passes today.
   `m3/ports/swing-viewport/webwidgets/gen/templates/` are still here (open question). (STATED
   #3195 for the regeneration, INFERRED from #2178, 9b08da3638b and the clean output rule;
   no check)
+- Classes that keep data in several arrays allocate everything first, then change the
+  fields, so a failed allocation leaves them as they were; counters change only after the
+  store succeeded. (INFERRED #3672 for 52 owners, f56fc5b8de3, cd38bbcfb5d; GrowthFailureTest
+  and their tests)
+- A method added to an interface gets an override, with its lock or snapshot, in every class
+  that promises thread safety. (INFERRED fb7638b1797, bcbd56eb8f1; their tests)
+- A class that native code looks up while a library loads does not load that library from
+  its static initializer. (INFERRED 9e2c6059e70; its test)
+- A native call that passes the native memory of a Java object is followed by a reachability
+  fence for that object. (INFERRED 81198b42c82; NativePointerFences, for `jdk.m3.graphics`)
+- Native file code takes a path in the encoding of the platform. (INFERRED 6f520aa3a0e; its
+  test)
+- Native code keeps large scratch arrays off the thread stack: the VM guarantees native code
+  only the shadow zone, 32 KB on Windows x64. (STATED 8c7e95a50d2, 8a9cfc302d5;
+  AdaptivePackedDeepStackTest for those coders; open: about 72 KB per frame in
+  `m3_packed_codec_jni.c:60-61,97-98`, held for a hash pin)
+- Recursion whose depth depends on the input is iterative or bounded, with a stated refusal
+  instead of a StackOverflowError. (INFERRED 1b409ac6d87, b51e0bd1055, c45642b92f4,
+  c835b09c690; tests of those places only)
+- Sizes, offsets and counts near the int or long limit never wrap: long or `*Exact`
+  arithmetic, growth that refuses, and untrusted counts bounded before allocation.
+  (INFERRED 4b59edb93e3, 99f37fb201d, c535abda119 and about ten more; tests of those places)
+- A limit is the same where it is checked and where it is used: a grammar production that
+  compiles at the right-hand-side limit also parses. (INFERRED ed76fbb0b5b;
+  GrammarSpecificationLimitsTest)
+- A timed wait returns at its timeout: it cancels or abandons the work and never joins it
+  (closing an executor joins), and the caller keeps its interrupt status. (INFERRED
+  86feb412658, 4d5e5407e73; TimedWaitTest)
+- An interrupt of one thread does not close a resource that other threads share. It closes a
+  FileChannel for all of them, so the owner opens the same file again, checks that it is the
+  same file, and the thread keeps its interrupt status. (INFERRED 78ac1f653fa and four more
+  repairs; their tests)
+- A null file key (always on Windows) does not show that two paths name one file: compare
+  them with `Files.isSameFile` or refuse. Size and times cannot replace the key. (STATED
+  a862cff1b57, d71dda25ccd; PmemFileBackendJUnitTest; open: five `Objects.equals` of two
+  keys in `jdk.m3.io` and `jdk.m3.llm` that pass when both are null)
+- A file written for later reading is complete or absent: it is written under a temporary
+  name and moved, or deleted on failure. (INFERRED a35a21336e5; no check; nine other writers
+  not checked)
+- What a module loads at run time ships in the image and is declared: native libraries, data
+  files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
+  (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
+  test; no check for `uses`)
+- A bundled third-party library is relocated completely: it reads no system property meant
+  for the original library, and its messages name the JDK module. (STATED #3214, "SLF4J is
+  never shadowed, even with the module added", 632d97a031b, f7518bfcc07; no check)
+- A view decides membership as its owner does (comparator, identity) and tests the stored
+  element. Its spliterator never claims SIZED or SUBSIZED for a filtered view, keeps
+  DISTINCT and SORTED with the owner's comparator, and never calls the predicate to answer
+  metadata. (STATED #1789, #1068, 1a1130df856; CollectionViewsParityTest, CollectionViews
+  only)
+- Copies of one class are repaired together: a `jdk.m3` copy of a `java.util` class gets
+  every repair of the original. (INFERRED dce4f1d325d, #3672; CollectionViewsParityTest for
+  that pair only; other copies not checked)
+- An empty or removed object slot holds a private static final sentinel, never null, and the
+  sentinel never escapes. (STATED owner 2026-11-17 in #3291, 947fc77f133; their tests)
+- Native mappings never use `MAP_FIXED`, which replaces what is mapped there. (STATED #1553;
+  holds in `M3PrimitiveFixedArena.c`)
 
 ### java.desktop
 
@@ -579,8 +673,9 @@ it does not show that every rule passes today.
 - Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
-  36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c and seven more "Run ... with jtreg" commits; open:
-  686 JUnit files under the M3 test folders have no tag, 428 of them in `jdk/m3/collections`)
+  36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c, c8a9846efee and more "Run ... with jtreg" commits;
+  open: 664 JUnit files under the M3 test folders have no tag, 428 of them in
+  `jdk/m3/collections`)
 - A patch of java.base built by hand for a test or a measurement is compiled with the build's
   javac flags, above all `-XDstringConcat=inline` (`make/modules/java.base/Java.gmk:30`; also
   set for jdk.compiler, jdk.jartool, jdk.jfr and jdk.internal.vm.ci). Without it javac uses
@@ -588,6 +683,55 @@ it does not show that every rule passes today.
   `-Xint`, `String.indent` allocated 7,450 B per call as the build compiles it and 5,051 B
   without the flag. (STATED for the build, and for patches by
   `make/m3/spec-supply/tests/verify_java_base_integration.py:52`; no check for other patches)
+- A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
+  an unmet precondition fails it. (STATED #3666, "refuses an empty test list", f967a732826;
+  some jobs count their reports; open: 17 workflow files pass
+  `-Dsurefire.failIfNoSpecifiedTests=false`)
+- A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
+  `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; open: 16
+  such lines in 10 workflow files, among them `checks-superset-04.yml:4495` and
+  `m3-jep474-zgc-equivalence.yml:117`)
+- A workflow that runs on push or pull_request has the concurrency block of #2106, one group
+  per workflow and ref with cancel-in-progress. (STATED #2106, 442 workflows; open: 23
+  workflows added since then have none)
+- A rename or move updates, in the same change, every place that names the file or class:
+  workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names.
+  (STATED #3669 for 106 filters in 36 jobs, #3671; JtregEntryPointBindingTest for `@run`
+  only)
+- A rename never changes a wire or data identity, such as a protocol literal, system property
+  or schema id, without its readers, and never renames attribution, donor identities or
+  proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
+  #2991, 58ca79a3e6b, INFERRED #2782; no check that the list is complete)
+- Tests run on every supported platform and locale: ASCII file names or a requirement for
+  them, one mapped test image per test in the scratch directory, `@requires` for native
+  variants where they are built, pixels compared at UI scale 1, and `@modules ...:+open` when
+  the test source imports the package. (STATED b1a98dcaaaa for `:+open`, INFERRED
+  2fd49c7a0a6, 66c42df9d51, 2197800c4fc, ffb9d1e9d0a, 3b51df57b4d; no check)
+- A path check that refuses symbolic links also refuses Windows junctions, by testing
+  `isOther()` on each part's own attributes. (STATED 82e2999e88f; no check; open: five such
+  checks in `jdk.m3.collections`, `jdk.m3.io` and `jdk.m3.llm`)
+- A child process gets its arguments quoted on Windows and no secret of the fork in its
+  environment. (INFERRED 5a13b0976b4, d4fea471f1a, c790c4fe68b; no check)
+- A VM feature of the fork that is switched off prints no section in hs_err files or
+  `VM.info`. Vitals is on by default (`EnableVitals`, `globals.hpp:521`). (STATED
+  47af08acd02; TestVitalsOffOutput; open: `VM.vitals` stays registered with Vitals off)
+- A stacked pull request merges into master or into a base that is still open, and once its
+  base merges it is retargeted to master. Pull requests merged into an already merged branch
+  never reached master: #3090 and #3091 (restored by #3667), #3521 and #3554 (#3668).
+  (STATED #3668; no check)
+- An upstream jdk21u merge is reviewed beyond its conflict hunks: a clean auto-merge of
+  8311906 broke the fork's `compress(...) != null` check in `String.java`. (STATED #1502;
+  no check)
+- A performance change is adopted only if it behaves identically and meets thresholds set in
+  advance, and an allocation saving does not overrule a CPU veto. (STATED #2597, "adopt only
+  if the idea is behaviour-identical, its target cells' geometric mean is <= 0.85x base on
+  every CPU set, and no affected cell is more than 5% slower", #1652; no check)
+- Changed atoms have at least 90% line and branch coverage, or a reviewed exemption that
+  names path and line. (STATED #2931, coordinator decision; no check for newer atoms)
+- A merge or edit leaves data and workflow files valid: no duplicate JSON keys, no workflow
+  that fails at startup with 0 jobs. (INFERRED #3044, #2994; no check)
+- Records and pull request bodies state only counts that were counted. (STATED
+  988df4fe057; review only)
 
 ### Open questions for the owner
 
@@ -610,3 +754,15 @@ it does not show that every rule passes today.
   checks only M3-owned files.
 - Does an upstream behaviour change in an absorbed library need an owner decision? No commit
   or document found says so; it was cited to #3238 and e282e89c3fd.
+- Post-21 API: #127 and #173 say that public SE API after Java 21 is never a default Java 21
+  feature and that Stream Gatherers are opt-in, but 26320a320fe made
+  `java.util.stream.Gatherer` (`@since 24`) and `Stream.gather` public by default, and they
+  still are.
+- Stubs: #1385 marks unfinished code with `M3NotYetReceived`, while #3672 repaired classes
+  whose every method threw; `AddressedBits` in the exported package `jdk.m3.arrays` still
+  only throws.
+- Standalone: #2236 records the user rule that M3JDK builds, tests, gates and releases without
+  com.synexia, while verifier pins need their recipes qualified there again.
+- Recipe first: October pull requests fix the recipe and never the output (#1050, #1184),
+  while the clean output rule of 2026-11-14 and the December repairs edit the product
+  directly.
