@@ -13,9 +13,15 @@ import java.util.regex.Pattern;
  * Parser of the {@code java.util.regex} subset the cursor engines prove equal to the stock engine
  * (see m3/docs/regex-cursor/DESIGN.md section 4). Input patterns have already compiled with the
  * stock {@code Pattern}; anything outside the subset throws {@link M3RegexRefusal}.
+ *
+ * <p>Groups nest at most {@link #MAX_NESTING} deep, so this parser and the recursive walks of its
+ * tree ({@link RegexAst#nullable}, {@link RegexLiterals}, {@link CursorNfa}) use a bounded part
+ * of the stack; a deeper pattern is refused as {@code "nesting"} and runs on the stock engine.</p>
  */
 final class RegexSubsetParser {
     static final int MAX_COUNT = 1000;
+    /** Deepest group nesting; the bound of {@code EbnfGrammar} as well. */
+    static final int MAX_NESTING = 96;
     private static final String QUOTE = "\\" + "Q";
     private static final String UNQUOTE = "\\" + "E";
 
@@ -23,6 +29,7 @@ final class RegexSubsetParser {
     private final RegexAst ast = new RegexAst(0xFFFF);
     private final boolean dotAll;
     private int pos;
+    private int depth;
 
     private RegexSubsetParser(String text, boolean dotAll) {
         this.text = text;
@@ -151,6 +158,7 @@ final class RegexSubsetParser {
     }
 
     private int group() {
+        if (++depth > MAX_NESTING) throw new RegexRefusal("nesting");
         int index = 0;
         if (peek('?')) {
             if (!text.startsWith("?:", pos)) throw new RegexRefusal("group kind");
@@ -161,6 +169,7 @@ final class RegexSubsetParser {
         int body = alternation();
         if (!peek(')')) throw new RegexRefusal("unclosed group");
         pos++;
+        depth--;
         if (index != 0) return ast.group(body, index);
         // (?:(x)) stays distinct from (x): stock quantifies them with different capture rules.
         return ast.op[body] == RegexAst.GROUP ? ast.node(RegexAst.CONCAT, body) : body;

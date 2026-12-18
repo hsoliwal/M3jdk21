@@ -20,13 +20,20 @@ import java.util.Map;
  * </pre>
  *
  * <p>Whitespace is ignored. {@code ^}/{@code $} are the lane start/end. Quantifiers over a
- * pattern that can match no token are rejected (no defined iteration semantics).</p>
+ * pattern that can match no token are rejected (no defined iteration semantics). Groups, and the
+ * negations of one token class, nest at most {@link #MAX_NESTING} deep; deeper notation is an
+ * {@link IllegalArgumentException}, not a {@link StackOverflowError}.</p>
  */
 final class TokenPatternParser {
+    /** Deepest nesting of groups and of negations; the bound of {@code RegexSubsetParser}. */
+    static final int MAX_NESTING = RegexSubsetParser.MAX_NESTING;
+
     private final String text;
     private final Map<String, int[]> classes;
     private final RegexAst ast = new RegexAst(Integer.MAX_VALUE);
     private int pos;
+    private int depth;
+    private int negations;
 
     private TokenPatternParser(String text, Map<String, int[]> classes) {
         this.text = text;
@@ -85,6 +92,7 @@ final class TokenPatternParser {
     }
 
     private int group() {
+        if (++depth > MAX_NESTING) throw error("more than " + MAX_NESTING + " nested groups");
         int index = 0;
         if (text.startsWith("?:", pos)) {
             pos += 2;
@@ -93,13 +101,21 @@ final class TokenPatternParser {
         }
         int body = alternation();
         expect(')');
+        depth--;
         if (index != 0) return ast.group(body, index);
         return ast.op[body] == RegexAst.GROUP ? ast.node(RegexAst.CONCAT, body) : body;
     }
 
     private int[] spec() {
         skipSpace();
-        if (take('!')) return complement(spec());
+        if (take('!')) {
+            if (++negations > MAX_NESTING) {
+                throw error("more than " + MAX_NESTING + " nested negations");
+            }
+            int[] negated = spec();
+            negations--;
+            return complement(negated);
+        }
         if (take('.')) return new int[] {0, Integer.MAX_VALUE};
         if (take('#')) return named();
         int[] pairs = new int[8];
