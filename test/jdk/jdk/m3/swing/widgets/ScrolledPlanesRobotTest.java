@@ -12,7 +12,7 @@
  *          follows its table
  * @modules java.desktop/jdk.m3.swing.viewport
  *          java.desktop/jdk.m3.swing.widgets
- * @run main/othervm ScrolledPlanesRobotTest
+ * @run main/othervm -Dsun.java2d.uiScale=1 ScrolledPlanesRobotTest
  */
 
 import java.awt.BorderLayout;
