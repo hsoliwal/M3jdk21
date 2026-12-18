@@ -19,7 +19,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class M3StringFactsScanWindowTest {
@@ -35,6 +37,9 @@ public class M3StringFactsScanWindowTest {
     private static Method scan;
     private static Method compose;
     private static List<Field> fields;
+    private static final Map<String, Field> FIELDS = new HashMap<>();
+    /** The facts of the atom of each single unit, made once: they depend on the unit alone. */
+    private static final Object[] UNIT_FACTS = new Object[Character.MAX_VALUE + 1];
     private static Object emptyFacts;
 
     public static void main(String[] args) throws Exception {
@@ -60,6 +65,7 @@ public class M3StringFactsScanWindowTest {
                 check(field.getType().isPrimitive(), "facts stay primitive: " + field);
                 field.setAccessible(true);
                 fields.add(field);
+                FIELDS.put(field.getName(), field);
             }
         }
         Field window = factsClass.getDeclaredField("SCAN_WINDOW");
@@ -189,46 +195,72 @@ public class M3StringFactsScanWindowTest {
     private static void sameFacts(Object scanned, String spelling, String label) throws Exception {
         Object folded = emptyFacts;
         for (int index = 0; index < spelling.length(); index++) {
-            folded = compose.invoke(null, folded, facts.invoke(atom(spelling.substring(index, index + 1))));
+            folded = compose.invoke(null, folded, unitFacts(spelling.charAt(index)));
         }
         for (Field field : fields) {
             Object left = field.get(scanned);
             Object right = field.get(folded);
-            check(left.equals(right), label + " field=" + field.getName() + " scanned=" + left + " folded=" + right);
+            if (failed(left.equals(right))) {
+                throw new AssertionError(label + " field=" + field.getName()
+                        + " scanned=" + left + " folded=" + right);
+            }
         }
         int length = spelling.length();
-        check(get(scanned, "utf16Length").equals(length), label + " utf16Length");
-        check(get(scanned, "javaHash").equals(spelling.hashCode()), label + " javaHash");
-        check(get(scanned, "codePointCount").equals(spelling.codePointCount(0, length)), label + " codePointCount");
-        check(get(scanned, "utf8Length").equals(spelling.getBytes(StandardCharsets.UTF_8).length), label + " utf8Length");
-        check(get(scanned, "ascii").equals(spelling.chars().allMatch(c -> c <= 0x7f)), label + " ascii");
-        check(get(scanned, "latin1").equals(spelling.chars().allMatch(c -> c <= 0xff)), label + " latin1");
-        check(get(scanned, "firstUtf16Unit").equals(length == 0 ? (char) 0 : spelling.charAt(0)), label + " first");
-        check(get(scanned, "lastUtf16Unit").equals(length == 0 ? (char) 0 : spelling.charAt(length - 1)), label + " last");
-        check(get(scanned, "hash31Power").equals(pow31(length)), label + " hash31Power");
-        check(get(scanned, "asciiUpperHash").equals(asciiHash(spelling, true, false)), label + " asciiUpperHash");
-        check(get(scanned, "asciiLowerHash").equals(asciiHash(spelling, false, false)), label + " asciiLowerHash");
-        check(get(scanned, "asciiTitleHash").equals(asciiHash(spelling, false, true)), label + " asciiTitleHash");
-        check(get(scanned, "prefix4").equals(prefix4(spelling)), label + " prefix4");
-        check(get(scanned, "suffix4").equals(suffix4(spelling)), label + " suffix4");
-        check(get(scanned, "unpairedSurrogateCount").equals(unpaired(spelling)), label + " unpaired");
+        int widest = 0;
+        for (int index = 0; index < length; index++) {
+            widest = Math.max(widest, spelling.charAt(index));
+        }
+        same(scanned, "utf16Length", length, label);
+        same(scanned, "javaHash", spelling.hashCode(), label);
+        same(scanned, "codePointCount", spelling.codePointCount(0, length), label);
+        same(scanned, "utf8Length", spelling.getBytes(StandardCharsets.UTF_8).length, label);
+        same(scanned, "ascii", widest <= 0x7f, label);
+        same(scanned, "latin1", widest <= 0xff, label);
+        char first = length == 0 ? 0 : spelling.charAt(0);
+        char last = length == 0 ? 0 : spelling.charAt(length - 1);
+        same(scanned, "firstUtf16Unit", first, label);
+        same(scanned, "lastUtf16Unit", last, label);
+        same(scanned, "hash31Power", pow31(length), label);
+        same(scanned, "asciiUpperHash", asciiHash(spelling, true, false), label);
+        same(scanned, "asciiLowerHash", asciiHash(spelling, false, false), label);
+        same(scanned, "asciiTitleHash", asciiHash(spelling, false, true), label);
+        same(scanned, "prefix4", prefix4(spelling), label);
+        same(scanned, "suffix4", suffix4(spelling), label);
+        same(scanned, "unpairedSurrogateCount", unpaired(spelling), label);
         int stripStart = length - spelling.stripLeading().length();
         int stripEnd = spelling.isBlank() ? 0 : spelling.stripTrailing().length();
-        check(get(scanned, "stripStart").equals(stripStart), label + " stripStart");
-        check(get(scanned, "stripEnd").equals(stripEnd), label + " stripEnd");
+        same(scanned, "stripStart", stripStart, label);
+        same(scanned, "stripEnd", stripEnd, label);
         int trimStart = 0;
         while (trimStart < length && spelling.charAt(trimStart) <= ' ') trimStart++;
         int trimEnd = trimStart == length ? 0 : length;
         while (trimEnd > trimStart && spelling.charAt(trimEnd - 1) <= ' ') trimEnd--;
-        check(get(scanned, "trimStart").equals(trimStart), label + " trimStart");
-        check(get(scanned, "trimEnd").equals(trimEnd), label + " trimEnd");
+        same(scanned, "trimStart", trimStart, label);
+        same(scanned, "trimEnd", trimEnd, label);
     }
 
-    private static Object get(Object prepared, String name) throws Exception {
-        for (Field field : fields) {
-            if (field.getName().equals(name)) return field.get(prepared);
+    /** The facts of the atom of {@code unit}, from the pool the first time. */
+    private static Object unitFacts(char unit) throws Exception {
+        Object known = UNIT_FACTS[unit];
+        if (known == null) {
+            known = facts.invoke(atom(String.valueOf(unit)));
+            UNIT_FACTS[unit] = known;
         }
-        throw new AssertionError("no field " + name);
+        return known;
+    }
+
+    /**
+     * Checks one field against its public definition. The message is made only on a failure:
+     * in the interpreted M3 run, making it for every check cost more than the checks.
+     */
+    private static void same(Object prepared, String name, Object expected, String label)
+            throws Exception {
+        Field field = FIELDS.get(name);
+        if (field == null) throw new AssertionError("no field " + name);
+        Object actual = field.get(prepared);
+        if (failed(actual.equals(expected))) {
+            throw new AssertionError(label + " " + name + "=" + actual + ", expected " + expected);
+        }
     }
 
     private static int pow31(int length) {
@@ -306,7 +338,11 @@ public class M3StringFactsScanWindowTest {
     }
 
     private static void check(boolean ok, String message) {
+        if (failed(ok)) throw new AssertionError(message);
+    }
+
+    private static boolean failed(boolean ok) {
         checks++;
-        if (!ok) throw new AssertionError(message);
+        return !ok;
     }
 }
