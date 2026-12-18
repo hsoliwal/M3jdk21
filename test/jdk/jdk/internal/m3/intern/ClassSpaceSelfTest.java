@@ -3,18 +3,25 @@
 package jdk.internal.m3.intern;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Stream;
 import javax.tools.DiagnosticCollector;
 import javax.tools.FileObject;
 import javax.tools.ForwardingJavaFileManager;
@@ -193,6 +200,12 @@ public final class ClassSpaceSelfTest {
     }
 
     private static byte[] inMemoryCompile(String className, String source) throws Exception {
+        if (ClassSpaceSelfTest.class.getClassLoader() == null) {
+            byte[] bytes = compileWithJavacTool(className, source);
+            check(bytes.length > 4 && bytes[0] == (byte) 0xca && bytes[1] == (byte) 0xfe,
+                    "compiler emitted a classfile image");
+            return bytes;
+        }
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         check(compiler != null, "JDK JavaCompiler required");
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
@@ -214,6 +227,37 @@ public final class ClassSpaceSelfTest {
             check(bytes.length > 4 && bytes[0] == (byte) 0xca && bytes[1] == (byte) 0xfe,
                     "compiler emitted a classfile image");
             return bytes;
+        }
+    }
+
+    /**
+     * Compiles with the javac tool of java.util.spi when the boot loader defined this class
+     * (jtreg patches it into java.base): that loader cannot see javax.tools, which is in
+     * java.compiler. The options are the same; the class file is read from a temporary directory.
+     */
+    private static byte[] compileWithJavacTool(String className, String source)
+            throws IOException {
+        java.util.spi.ToolProvider javac =
+                java.util.spi.ToolProvider.findFirst("javac").orElse(null);
+        check(javac != null, "JDK JavaCompiler required");
+        Path dir = Files.createTempDirectory("m3-class-space");
+        try {
+            Path input = dir.resolve(className.substring(className.lastIndexOf('.') + 1)
+                    + ".java");
+            Files.writeString(input, source);
+            StringWriter log = new StringWriter();
+            PrintWriter out = new PrintWriter(log);
+            int status = javac.run(out, out, "--release", "21", "-proc:none", "-Xlint:all",
+                    "-Werror", "-d", dir.toString(), input.toString());
+            out.flush();
+            check(status == 0, "javac failed: " + log);
+            return Files.readAllBytes(dir.resolve(className.replace('.', '/') + ".class"));
+        } finally {
+            try (Stream<Path> files = Files.walk(dir)) {
+                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(file);
+                }
+            }
         }
     }
 
