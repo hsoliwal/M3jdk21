@@ -43,6 +43,8 @@ import sun.nio.cs.ArrayEncoder;
 final class M3String implements CharSequence {
     private static final int SPAN_SHIFT = Integer.SIZE;
     private static final long SPAN_MASK = 0xffff_ffffL;
+    /** Units of the UTF-16 window through which {@link #narrowShadow(int)} reads a text. */
+    private static final int SHADOW_WINDOW = 1 << 13;
 
     private static final M3StringAtom EMPTY_OWNER =
             new M3StringAtom(
@@ -1492,19 +1494,46 @@ final class M3String implements CharSequence {
             if (length != 0) getBytes(latin1, 0, 0, String.LATIN1, length);
             return latin1;
         }
+        // A whole UTF-16 owner holds a unit above Latin-1, as owners keep the canonical coder.
+        boolean tuple = owner instanceof M3StringTuple;
+        boolean wide = !tuple && owner.coder == String.UTF16 && isWholeOwner();
+        // A long Latin-1 text of a UTF-16 owner is laid out in Latin-1 only, as on the stock
+        // path: no UTF-16 copy of the whole text, and no UTF-16 length limit.
+        if (String.COMPACT_STRINGS && prepared == null && !wide && length > SHADOW_WINDOW) {
+            byte[] latin1 = narrowShadow(length);
+            if (latin1 != null) return latin1;
+            wide = true;
+        }
         byte[] utf16 = StringUTF16.newBytesFor(length);
         if (length == 0) return utf16;
-        // A whole UTF-16 owner holds a unit above Latin-1, as owners keep the canonical coder.
-        boolean wide;
-        if (owner instanceof M3StringTuple) {
-            wide = M3StringPool.copyBytesFromPath(owner, start(), end(), utf16, 0, String.UTF16);
+        if (tuple) {
+            wide |= M3StringPool.copyBytesFromPath(owner, start(), end(), utf16, 0, String.UTF16);
         } else {
             getBytes(utf16, 0, 0, String.UTF16, length);
-            wide = owner.coder == String.UTF16 && isWholeOwner();
         }
         if (!String.COMPACT_STRINGS || prepared != null || wide) return utf16;
         byte[] latin1 = new byte[length];
         return StringUTF16.compress(utf16, 0, latin1, 0, length) == length ? latin1 : utf16;
+    }
+
+    /**
+     * The Latin-1 shadow of a text longer than {@link #SHADOW_WINDOW} units, read through a
+     * UTF-16 window of that size, or {@code null} once a unit above Latin-1 is read. The first
+     * window is read before the shadow is allocated, so a UTF-16 text rarely allocates it.
+     */
+    private byte[] narrowShadow(int length) {
+        byte[] window = StringUTF16.newBytesFor(SHADOW_WINDOW);
+        byte[] head = new byte[SHADOW_WINDOW];
+        getBytes(window, 0, 0, String.UTF16, SHADOW_WINDOW);
+        if (StringUTF16.compress(window, 0, head, 0, SHADOW_WINDOW) != SHADOW_WINDOW) return null;
+        byte[] latin1 = new byte[length];
+        System.arraycopy(head, 0, latin1, 0, SHADOW_WINDOW);
+        for (int at = SHADOW_WINDOW; at < length; at += SHADOW_WINDOW) {
+            int count = Math.min(SHADOW_WINDOW, length - at);
+            getBytes(window, at, 0, String.UTF16, count);
+            if (StringUTF16.compress(window, 0, latin1, at, count) != count) return null;
+        }
+        return latin1;
     }
 
     /** Fresh UTF-16 array shadow, filled in Java by the owners' bulk reads. */
