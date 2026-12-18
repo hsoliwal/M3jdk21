@@ -42,8 +42,6 @@ final class M3StringBuilderLane {
     static final int PIN_RATIO = 8;
     /** Upper bound on transient UTF-16 scratch and each copied immutable edit/reverse chunk. */
     private static final int COPY_CHUNK_UNITS = 1024;
-    /** Needles up to this length are compared at each place of a copied window of the text. */
-    private static final int WINDOW_NEEDLE_UNITS = 32;
 
     /** Some piece is UTF16-coded (its content may still be Latin-1 when it is a range). */
     private static final int UTF16_PIECE = 1;
@@ -345,31 +343,7 @@ final class M3StringBuilderLane {
         }
         byte resultCoder = logicalCoder(flatCoder);
         byte[] result = resultCoder == LATIN1 ? new byte[size] : StringUTF16.newBytesFor(size);
-        int out = 0;
-        while (from < end) {
-            byte[] source = flat;
-            byte sourceCoder = flatCoder;
-            int offset = from - units;
-            int limit = end;
-            if (piece < pieces) {
-                packed = span[piece];
-                pieceEnd = logicalEnd[piece];
-                pieceStart = pieceEnd - (int) packed;
-                if (from < pieceStart) {
-                    offset = flatAt[piece] - (pieceStart - from);
-                    limit = Math.min(end, pieceStart);
-                } else {
-                    String owner = text[piece++];
-                    source = owner.value();
-                    sourceCoder = owner.coder();
-                    offset = (int) (packed >>> 32) + (from - pieceStart);
-                    limit = Math.min(end, pieceEnd);
-                }
-            }
-            out = copyFlat(source, sourceCoder, offset, offset + (limit - from),
-                    result, out, resultCoder);
-            from = limit;
-        }
+        copyLogical(flat, flatCoder, from, end, result, resultCoder);
         if (String.COMPACT_STRINGS && resultCoder == UTF16) {
             byte[] compressed = new byte[size];
             if (StringUTF16.compress(result, 0, compressed, 0, size) == size) {
@@ -424,10 +398,12 @@ final class M3StringBuilderLane {
     }
 
     /**
-     * Exact UTF-16 search without changing the builder. An existing composed owner uses the
-     * canonical search/precompute owner. Otherwise a short needle is searched in copied windows
-     * of the text, and two-way matching needs constant scratch for the longer ones, including
-     * those too large for bounded precompute. Admission refusal is immaterial.
+     * Exact UTF-16 search without changing the builder. The facts of an existing composed owner
+     * may prove that the needle is absent; otherwise an exact search decides. The String search
+     * looks at the places inside a long flat chunk or piece in its own bytes, and at the other
+     * places in bounded copies of the text. A needle longer than such a copy keeps the two-way
+     * search, which needs constant scratch, also for needles too large for bounded precompute.
+     * Admission refusal is immaterial.
      */
     int indexOf(byte[] flat, byte flatCoder, int flatCount, String needle, int fromIndex,
             boolean backwards) {
@@ -444,16 +420,13 @@ final class M3StringBuilderLane {
             if (start > length - needleLength) return -1;
         }
         M3String cached = composed;
-        if (cached != null && composedFlat == flatCount && composedPieces == pieces) {
-            return backwards
-                    ? M3StringPrecomputeBridge.lastIndexOf(cached, needle, start)
-                    : M3StringPrecomputeBridge.indexOf(cached, needle, start, length);
+        if (cached != null && composedFlat == flatCount && composedPieces == pieces
+                && M3StringPrecomputeBridge.provesAbsent(cached, needle)) {
+            return -1;
         }
-        if (needleLength <= WINDOW_NEEDLE_UNITS) {
-            char[] wanted = new char[needleLength];
-            copyChars(needle.value(), needle.coder(), 0, needleLength, wanted, 0);
-            return backwards ? windowLastIndexOf(flat, flatCoder, wanted, start)
-                    : windowIndexOf(flat, flatCoder, length, wanted, start);
+        if (needleLength <= COPY_CHUNK_UNITS) {
+            return backwards ? lastIndexOfSpans(flat, flatCoder, length, needle, start)
+                    : indexOfSpans(flat, flatCoder, length, needle, start);
         }
         int first = backwards ? length - needleLength - start : start;
         int found = M3StringSearchPrecompute.twoWay(
@@ -461,46 +434,170 @@ final class M3StringBuilderLane {
         return found < 0 || !backwards ? found : length - needleLength - found;
     }
 
-    /** The first place from {@code at} on; the windows grow, as a match may be near. */
-    private int windowIndexOf(byte[] flat, byte flatCoder, int length, char[] needle, int at) {
-        char[] window = new char[Math.min(COPY_CHUNK_UNITS, length - at)];
-        int size = 2 * WINDOW_NEEDLE_UNITS;
-        for (; at <= length - needle.length; size = Math.min(2 * size, COPY_CHUNK_UNITS)) {
-            int count = Math.min(Math.min(size, window.length), length - at);
-            getChars(flat, flatCoder, at, at + count, window, 0);
-            int places = count - needle.length + 1;
-            for (int index = 0; index < places; index++) {
-                if (window[index] == needle[0] && matches(window, index, needle)) return at + index;
-            }
-            at += places;
+    // Span k is the flat chunk before piece k / 2 when k is even (the last chunk when k is
+    // 2 * pieces), and piece k / 2 when k is odd. Its units are logical [spanStart, spanEnd).
+
+    private int spanStart(int k) {
+        int i = k >> 1;
+        if ((k & 1) != 0) return logicalEnd[i] - (int) span[i];
+        return i == 0 ? 0 : logicalEnd[i - 1];
+    }
+
+    private int spanEnd(int k, int length) {
+        int i = k >> 1;
+        if ((k & 1) != 0) return logicalEnd[i];
+        return i < pieces ? logicalEnd[i] - (int) span[i] : length;
+    }
+
+    /** The index in its bytes of the first unit of span k. */
+    private int spanOrigin(int k) {
+        int i = k >> 1;
+        if ((k & 1) != 0) return (int) (span[i] >>> 32);
+        return i == 0 ? 0 : flatAt[i - 1];
+    }
+
+    private byte[] spanBytes(int k, byte[] flat) {
+        return (k & 1) == 0 ? flat : text[k >> 1].value();
+    }
+
+    private byte spanCoder(int k, byte flatCoder) {
+        return (k & 1) == 0 ? flatCoder : text[k >> 1].coder();
+    }
+
+    /** The span that holds unit {@code at}, or span 0 when {@code at} is negative. */
+    private int spanHolding(int at) {
+        int i = firstPieceEndingAfter(at);
+        return i < pieces && logicalEnd[i] - (int) span[i] <= at ? 2 * i + 1 : 2 * i;
+    }
+
+    /**
+     * The first place from {@code next} on. The places are searched in copies, at first of a few
+     * places and then of more, as a match may be near. A copy reaches to the end of the span that
+     * holds its last unit, as the spans before that one are shorter than a copy. When that span
+     * has more than COPY_CHUNK_UNITS places inside it, the copy stops before it and the span is
+     * searched in its bytes. Each place is looked at once and in order.
+     */
+    private int indexOfSpans(byte[] flat, byte flatCoder, int length, String needle, int next) {
+        int size = needle.length();
+        int chunk = Math.max(64, size); // places for the next copy
+        while (next <= length - size) {
+            int k = spanHolding(next + Math.min(chunk + size - 2, length - 1 - next));
+            int begin = Math.max(next, spanStart(k));
+            int end = spanEnd(k, length);
+            boolean inPlace = end - begin - size >= COPY_CHUNK_UNITS;
+            int high = inPlace ? begin - 1 : end - size;
+            int found = next <= high ? copiedIndexOf(flat, flatCoder, needle, next, high) : -1;
+            if (found < 0 && inPlace) found = firstInSpan(k, flat, flatCoder, needle, begin, end);
+            if (found >= 0) return found;
+            next = Math.max(next + 1, end - size + 1); // moves on also when an edit raced
+            chunk = Math.min(2 * chunk, COPY_CHUNK_UNITS);
         }
         return -1;
     }
 
-    /** The last place up to {@code at}, which the caller has bounded by the text. */
-    private int windowLastIndexOf(byte[] flat, byte flatCoder, char[] needle, int at) {
-        char[] window = new char[(int) Math.min(COPY_CHUNK_UNITS, (long) at + needle.length)];
-        int size = 2 * WINDOW_NEEDLE_UNITS;
-        for (; at >= 0; size = Math.min(2 * size, COPY_CHUNK_UNITS)) {
-            int places = (int) Math.min(
-                    Math.min(size, window.length) - needle.length + 1L, at + 1L);
-            int start = at + 1 - places;
-            getChars(flat, flatCoder, start, at + needle.length, window, 0);
-            for (int index = places - 1; index >= 0; index--) {
-                if (window[index] == needle[0] && matches(window, index, needle)) {
-                    return start + index;
-                }
-            }
-            at = start - 1;
+    /**
+     * The last place up to {@code next}, like indexOfSpans from the other end. The String
+     * search has no lower bound and may also look at the units before a span, so a long span is
+     * searched in its bytes only when the units before it there are at most an eighth of its
+     * places.
+     */
+    private int lastIndexOfSpans(byte[] flat, byte flatCoder, int length, String needle, int next) {
+        int size = needle.length();
+        int chunk = Math.max(64, size); // places for the next copy
+        while (next >= 0) {
+            int k = spanHolding(next - chunk + 1);
+            int begin = spanStart(k);
+            int top = Math.min(next, spanEnd(k, length) - size);
+            boolean inPlace = top - begin >= COPY_CHUNK_UNITS && spanOrigin(k) <= (top - begin) / 8;
+            int low = inPlace ? top + 1 : begin;
+            int found = low <= next ? copiedLastIndexOf(flat, flatCoder, needle, low, next) : -1;
+            if (found < 0 && inPlace) found = lastInSpan(k, flat, flatCoder, needle, begin, top);
+            if (found >= 0) return found;
+            next = Math.min(next - 1, begin - 1); // moves on also when an edit raced
+            chunk = Math.min(2 * chunk, COPY_CHUNK_UNITS);
         }
         return -1;
     }
 
-    private static boolean matches(char[] units, int from, char[] needle) {
-        for (int index = 1; index < needle.length; index++) {
-            if (units[from + index] != needle[index]) return false;
+    /** The first place of [begin, end - needle length] in the bytes of span k. */
+    private int firstInSpan(int k, byte[] flat, byte flatCoder, String needle, int begin, int end) {
+        byte[] bytes = spanBytes(k, flat);
+        byte coder = spanCoder(k, flatCoder);
+        int shift = checkedShift(k, bytes, coder, begin, end);
+        int found = String.indexOf(bytes, coder, end + shift, needle, begin + shift);
+        return found < 0 ? -1 : found - shift;
+    }
+
+    /** The last place of [begin, top] in the bytes of span k. */
+    private int lastInSpan(int k, byte[] flat, byte flatCoder, String needle, int begin, int top) {
+        byte[] bytes = spanBytes(k, flat);
+        byte coder = spanCoder(k, flatCoder);
+        int end = top + needle.length();
+        int shift = checkedShift(k, bytes, coder, begin, end);
+        int found = String.lastIndexOf(bytes, coder, end + shift, needle, top + shift);
+        return found < begin + shift ? -1 : found - shift; // it may find a place before the span
+    }
+
+    /** What to add to a logical index of span k to get its index in the span's bytes. */
+    private int checkedShift(int k, byte[] bytes, byte coder, int begin, int end) {
+        int shift = spanOrigin(k) - spanStart(k);
+        // Compiled String searches do not check their reads, and a racing edit may move a span.
+        String.checkBoundsBeginEnd(begin + shift, end + shift, bytes.length >> coder);
+        return shift;
+    }
+
+    /** The first place in [low, high], searched in copies of up to COPY_CHUNK_UNITS places. */
+    private int copiedIndexOf(byte[] flat, byte flatCoder, String needle, int low, int high) {
+        byte coder = logicalCoder(flatCoder);
+        int size = needle.length();
+        byte[] copy = new byte[(Math.min(COPY_CHUNK_UNITS, high - low + 1) + size - 1) << coder];
+        for (int at = low, places; at <= high; at += places) {
+            places = Math.min(COPY_CHUNK_UNITS, high - at + 1);
+            copyLogical(flat, flatCoder, at, at + places + size - 1, copy, coder);
+            int found = String.indexOf(copy, coder, places + size - 1, needle, 0);
+            if (found >= 0) return at + found;
         }
-        return true;
+        return -1;
+    }
+
+    /** The last place in [low, high], searched in copies of up to COPY_CHUNK_UNITS places. */
+    private int copiedLastIndexOf(byte[] flat, byte flatCoder, String needle, int low, int high) {
+        byte coder = logicalCoder(flatCoder);
+        int size = needle.length();
+        byte[] copy = new byte[(Math.min(COPY_CHUNK_UNITS, high - low + 1) + size - 1) << coder];
+        for (int top = high, at; top >= low; top = at - 1) {
+            at = Math.max(low, top - COPY_CHUNK_UNITS + 1);
+            copyLogical(flat, flatCoder, at, top + size, copy, coder);
+            int found = String.lastIndexOf(copy, coder, top + size - at, needle, top - at);
+            if (found >= 0) return at + found;
+        }
+        return -1;
+    }
+
+    /** Copies the logical units [from, end) to the start of dst, in the coder dstCoder. */
+    private void copyLogical(byte[] flat, byte flatCoder, int from, int end, byte[] dst,
+            byte dstCoder) {
+        int out = 0;
+        for (int i = firstPieceEndingAfter(from); from < end; i++) {
+            int start = i < pieces ? logicalEnd[i] - (int) span[i] : end; // where piece i starts
+            if (from < start) { // the flat units [from, stop) before piece i
+                int stop = end < start ? end : start;
+                int at = i < pieces ? flatAt[i] - (start - from) : from - units;
+                out = copyFlat(flat, flatCoder, at, at + stop - from, dst, out, dstCoder);
+                from = stop;
+            }
+            if (from < end) { // the units [from, stop) of piece i
+                int stop = end < logicalEnd[i] ? end : logicalEnd[i];
+                out = copyPiece(i, from - start, stop - from, dst, out, dstCoder);
+                from = stop;
+            }
+        }
+    }
+
+    /** Copies count units of piece i, from its unit offset on, to dst at out; the new out. */
+    private int copyPiece(int i, int offset, int count, byte[] dst, int out, byte dstCoder) {
+        int at = (int) (span[i] >>> 32) + offset;
+        return copyFlat(text[i].value(), text[i].coder(), at, at + count, dst, out, dstCoder);
     }
 
     /**
