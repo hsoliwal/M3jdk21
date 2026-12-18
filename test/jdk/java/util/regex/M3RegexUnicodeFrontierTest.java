@@ -52,8 +52,9 @@ public final class M3RegexUnicodeFrontierTest {
         literal("a*\u03b2*", "", true);
         literal("a*\u03b2*", "aaa\u03b2", true);
         literal("[a-z]*", "\ud83d\ude00aaaa", false);
-        literal(".*z", "\ud83d\ude00z", true);
-        literal(".*z", "\ud83d\ude00q", false);
+        // A lone dot-star before a literal has no plan (M3RegexDotStarPlanTest); two keep one.
+        literal(".*.*z", "\ud83d\ude00z", true);
+        literal(".*.*z", "\ud83d\ude00q", false);
         literal("a*.*", "\ud83d\ude00", true);
         literal("[a-z]*.*z", "\ud800z", true);
         literal("[a-z]*.*z", "\udc00z", true);
