@@ -12,6 +12,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 
 /** Explicit build-time compiler of bounded CPU tool DAG TSVs into sealed M3 binary plans. */
 public final class CpuToolImageCompiler {
@@ -35,7 +36,16 @@ public final class CpuToolImageCompiler {
         if (plan.length > MAX_TSV_BYTES) throw new IllegalArgumentException("plan TSV size");
         var compiled = compileTsv(decodeStrict(plan));
         byte[] image = CpuToolImage.encode(compiled);
-        Files.write(output, image, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        // The output name appears only once the whole image is there: a partial image under it
+        // would make every later run refuse the name.
+        Path part = output.resolveSibling(
+                output.getFileName() + "." + UUID.randomUUID() + ".part");
+        try {
+            Files.write(part, image, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            Files.move(part, output);
+        } finally {
+            Files.deleteIfExists(part);
+        }
         System.out.println(compiled.sha256() + "\t" + compiled.stages());
     }
 

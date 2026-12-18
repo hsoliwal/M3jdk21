@@ -364,10 +364,19 @@ public final class SharedLexiconImage {
      */
     public static void create(Path target, List<String> words) throws IOException {
         ByteBuffer bytes = encode(words, 1);
-        try (FileChannel out = FileChannel.open(target, StandardOpenOption.CREATE_NEW,
-                StandardOpenOption.WRITE)) {
-            while (bytes.hasRemaining()) out.write(bytes);
-            out.force(true);
+        // The target name appears only once the whole image is there: a partial image under it
+        // would make every later create refuse the name. The part file is never mapped.
+        Path part = target.resolveSibling(
+                target.getFileName() + "." + UUID.randomUUID() + ".part");
+        try {
+            try (FileChannel out = FileChannel.open(part, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE)) {
+                while (bytes.hasRemaining()) out.write(bytes);
+                out.force(true);
+            }
+            Files.move(part, target);
+        } finally {
+            Files.deleteIfExists(part);
         }
     }
 

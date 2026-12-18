@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -213,12 +214,18 @@ public final class M3LanguageCorpusManifest {
         .toAbsolutePath().normalize();
     Files.createDirectories(targetDirectory);
     Path output = targetDirectory.resolve("corpus-" + root + ".m3corpus");
+    // The final name appears only once the whole manifest is there: a partial manifest under it
+    // would be a root collision for every later write, or be read as a shorter manifest.
+    Path part = targetDirectory.resolve(output.getFileName() + "." + UUID.randomUUID() + ".part");
     try {
-      Files.write(output, canonicalBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+      Files.write(part, canonicalBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+      Files.move(part, output);
     } catch (java.nio.file.FileAlreadyExistsException race) {
       if (!java.util.Arrays.equals(Files.readAllBytes(output), canonicalBytes)) {
         throw new IOException("corpus manifest root collision", race);
       }
+    } finally {
+      Files.deleteIfExists(part);
     }
     return output;
   }
