@@ -16,12 +16,14 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 
 /**
- * Decoder agreement oracle of the decoder leaf: the donor decoder pair ({@link M3Lz4RawBlockDecoder},
- * {@link M3SnappyRawDecoder}, reached by class name so the same driver replays the donor classes) against the strict
- * reference decoders of {@link M3CompressionSpecDecoders}, which share no code with them.
+ * Decoder agreement oracle of the decoder leaf: the donor decoder pair ({@link Lz4RawBlockDecoder},
+ * {@link SnappyRawDecoder}, reached by class name so the
+ * same driver replays the donor classes) against the strict
+ * reference decoders of {@link CompressionSpecDecoders}, which share no code with them.
  *
  * <ol>
- *   <li>VALID: the format oracle's {@value M3CompressionFormatOracle#DEFAULT_INPUTS} seeded inputs encoded by the
+ *   <li>VALID: the format oracle's {@value CompressionFormatOracle#DEFAULT_INPUTS}
+ *       seeded inputs encoded by the
  *       relocated encoders (one LZ4 block and one Snappy stream each), plus {@value #GRAMMAR} hand-built streams per
  *       codec carrying what neither encoder emits (Snappy COPY_1 / COPY_4 tags and wide literal headers, LZ4 long
  *       extension runs and overlapping offsets 1..4): both decoders accept and return the input.</li>
