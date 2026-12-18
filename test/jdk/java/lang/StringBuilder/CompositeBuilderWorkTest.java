@@ -24,6 +24,7 @@
 /*
  * @test
  * @summary Appends that alternate with another operation must not copy the whole builder each
+ *          time, appends between toString() calls must not add a leaf to the composition each
  *          time, and an operation that only reads a builder must not change it
  * @modules java.base/java.lang:+open
  *          java.management
@@ -36,6 +37,7 @@
 
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.CharBuffer;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -49,6 +51,11 @@ public class CompositeBuilderWorkTest {
     private static final String[] PIECES = new String[4];
     private static Field lane;
     private static Field value;
+    private static Field composed;
+    private static Method storageOwner;
+    private static Class<?> tuple;
+    private static Field left;
+    private static Field right;
 
     public static void main(String[] args) throws Exception {
         Class<?> owner = Class.forName("java.lang.AbstractStringBuilder");
@@ -56,9 +63,19 @@ public class CompositeBuilderWorkTest {
         lane.setAccessible(true);
         value = owner.getDeclaredField("value");
         value.setAccessible(true);
+        composed = Class.forName("java.lang.M3StringBuilderLane").getDeclaredField("composed");
+        composed.setAccessible(true);
+        storageOwner = Class.forName("java.lang.M3String").getDeclaredMethod("owner");
+        storageOwner.setAccessible(true);
+        tuple = Class.forName("java.lang.M3StringTuple");
+        left = tuple.getDeclaredField("left");
+        left.setAccessible(true);
+        right = tuple.getDeclaredField("right");
+        right.setAccessible(true);
         for (int i = 0; i < PIECES.length; i++) {
             PIECES[i] = text(PIECE_UNITS, i, 'q');
         }
+        appendsBetweenToStrings();
         tailOperations();
         flatteningOperations();
         middleEdits();
@@ -67,6 +84,42 @@ public class CompositeBuilderWorkTest {
         for (int seed = 0; seed < 12; seed++) {
             randomOperations(seed);
         }
+    }
+
+    /**
+     * A unit appended between two toString() calls joins the last flat chunk of the composition,
+     * so the composition does not get one more leaf for each call.
+     */
+    private static void appendsBetweenToStrings() throws Exception {
+        StringBuilder subject = composite(2_000);
+        StringBuilder stock = flat(2_000);
+        check(subject.toString().equals(stock.toString()), "toString before the appends");
+        Object pieces = lane.get(subject);
+        if (pieces == null || composed.get(pieces) == null) {
+            System.out.println("no composition without M3 storage; leaf count not checked");
+            return;
+        }
+        int before = leaves(composed.get(pieces));
+        int calls = 1_500;
+        for (int i = 0; i < calls; i++) {
+            char unit = (char) ('a' + i % 26);
+            subject.append(unit);
+            stock.append(unit);
+            String text = subject.toString();
+            if (i % 100 == 99) {
+                check(text.equals(stock.toString()), "toString after " + (i + 1) + " appends");
+            }
+        }
+        int after = leaves(composed.get(lane.get(subject)));
+        check(after <= before + 3, calls + " appends between toString() calls took the composition"
+                + " from " + before + " to " + after + " leaves");
+        same(subject, stock, "appends between toString() calls");
+    }
+
+    /** Leaves of the owners of a composition. */
+    private static int leaves(Object storage) throws Exception {
+        Object owner = storageOwner.invoke(storage);
+        return tuple.isInstance(owner) ? leaves(left.get(owner)) + leaves(right.get(owner)) : 1;
     }
 
     /** A cut at the end or a longer length moves no text: the steps allocate next to nothing. */

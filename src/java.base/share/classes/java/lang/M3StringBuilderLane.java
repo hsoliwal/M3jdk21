@@ -63,6 +63,8 @@ final class M3StringBuilderLane {
     private M3String composed;
     private int composedFlat;
     private int composedPieces;
+    /** Flat offset where the last flat chunk of the composition starts, if it ends with one. */
+    private int composedTail;
     /** Only this thread keeps a composition: one by a racing reader may have missed an edit. */
     private final long maker = Thread.currentThread().threadId();
 
@@ -775,7 +777,9 @@ final class M3StringBuilderLane {
      * The balanced composition of flat chunks and pieces, or {@code null} when admission is off
      * or the pool refuses a chunk or a piece (the caller then takes the flat path). A piece
      * without M3 storage, such as a reversed one, is admitted here. Text that was appended since
-     * the last composition is added to that one.
+     * the last composition is added to that one. Flat text appended after its last flat chunk
+     * replaces that chunk with a longer one while it stays within {@code COPY_CHUNK_UNITS}, so
+     * that appends between compositions do not add a leaf each time.
      */
     M3String compose(byte[] flat, byte flatCoder, int flatCount) {
         boolean keeps = Thread.currentThread().threadId() == maker;
@@ -786,8 +790,21 @@ final class M3StringBuilderLane {
         if (!jdk.internal.misc.VM.isBooted() || !M3String.admissionEnabled()) {
             return null;
         }
+        if (cached != null && (flatCount < composedFlat || pieces < composedPieces)) {
+            cached = null; // a shorter text: compose it again
+        }
         int first = cached == null ? 0 : composedPieces;
         int from = cached == null ? 0 : composedFlat;
+        if (cached != null && first == pieces && flatCount - composedTail <= COPY_CHUNK_UNITS) {
+            int tail = composedTail;
+            M3String chunk = M3String.admitCompactBytes(flat, tail, flatCount - tail, flatCoder);
+            if (chunk == null) return null;
+            M3String result = M3StringPool.concat(
+                    cached.slice(0, cached.length() - (from - tail)), chunk);
+            composed = result;
+            composedFlat = flatCount;
+            return result;
+        }
         M3String[] parts = new M3String[((pieces - first) << 1) + 1];
         int n = 0;
         for (int i = first; i < pieces; i++) {
@@ -822,6 +839,7 @@ final class M3StringBuilderLane {
             composed = result;
             composedFlat = flatCount;
             composedPieces = pieces;
+            composedTail = from; // flatCount when the composition ends with a piece
         }
         return result;
     }
