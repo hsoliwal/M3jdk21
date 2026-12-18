@@ -27,6 +27,14 @@ import jdk.internal.vm.parallel.BulkScheduler;
 import jdk.internal.vm.parallel.BulkTask;
 
 public class BulkProviderSelectionTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(10);
+
     private static final String ROOT = "0".repeat(64);
     private static final BulkTask TASK = new BulkTask("int-add", 3, 0,
             List.of("a", "b"), List.of("c"));
@@ -108,17 +116,17 @@ public class BulkProviderSelectionTest {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
             Future<BulkExecution> running = worker.submit(() -> firstSelection.execute(TASK, inputs()));
-            check(first.entered.await(10, TimeUnit.SECONDS), "first provider did not start");
+            check(first.entered.await(WAIT, TimeUnit.SECONDS), "first provider did not start");
             BulkScheduler secondSelection = firstSelection.withProvider("second");
             result(secondSelection.execute(TASK, inputs()), "second");
             first.release.countDown();
-            result(running.get(10, TimeUnit.SECONDS), "first");
+            result(running.get(WAIT, TimeUnit.SECONDS), "first");
             check(firstSelection.select(TASK) == first, "existing selection was mutated");
             check(secondSelection.select(TASK) == second, "new selection was lost");
         } finally {
             first.release.countDown();
             worker.shutdownNow();
-            check(worker.awaitTermination(10, TimeUnit.SECONDS), "worker did not terminate");
+            check(worker.awaitTermination(WAIT, TimeUnit.SECONDS), "worker did not terminate");
         }
     }
 
@@ -178,7 +186,7 @@ public class BulkProviderSelectionTest {
             if (entered != null) {
                 entered.countDown();
                 try {
-                    check(release.await(10, TimeUnit.SECONDS), "provider release timed out");
+                    check(release.await(WAIT, TimeUnit.SECONDS), "provider release timed out");
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     throw new AssertionError(interrupted);

@@ -22,14 +22,21 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 
 /** Java 21 differential semantics for token-kind/atom/mask/UTF-16 tape matching. */
 final class TokenRegexTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static TokenRegex.Tape code() {
         // x="x";x : the quoted x is ONE string-literal token, not an identifier.
         return new TokenRegex.Tape("x=\"x\";x", 7,
@@ -115,7 +122,7 @@ final class TokenRegexTest {
         assertThrows(IndexOutOfBoundsException.class, () -> TokenRegex.compile("").find(empty, 1));
     }
 
-    @Test @Timeout(12)
+    @Test
     void ambiguousRepetitionIsBoundedNfaRatherThanExponentialBacktracking() {
         int n = 60_000;
         int[] kind = new int[n + 1];
@@ -129,8 +136,10 @@ final class TokenRegexTest {
         }
         var tape = TokenRegex.Tape.ofKinds(new Object(), kind.length, kind, start, end);
         var plan = TokenRegex.compile("^([kind=1]|[kind=1][kind=1])*[kind=2]$");
-        assertTrue(plan.matches(tape));
-        assertEquals(new TokenRegex.Span(0, n + 1, 0, n + 1), plan.find(tape));
+        assertTimeoutPreemptively(Duration.ofSeconds(seconds(12)), () -> {
+            assertTrue(plan.matches(tape));
+            assertEquals(new TokenRegex.Span(0, n + 1, 0, n + 1), plan.find(tape));
+        });
     }
 
     @Test

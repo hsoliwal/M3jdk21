@@ -28,6 +28,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 public final class M3RuntimeProgressFacade {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(10);
+
     private static final Runtime RUNTIME = Runtime.getRuntime();
     private static final AtomicInteger CHECKS = new AtomicInteger();
 
@@ -92,8 +100,9 @@ public final class M3RuntimeProgressFacade {
             Thread thread = new Thread(() -> observed.complete(RUNTIME.progressMonitor()),
                     "m3-runtime-unbound-observer");
             thread.start();
-            check(observed.get(10, TimeUnit.SECONDS) == global, "lexical binding is not inherited");
-            thread.join(10_000);
+            check(observed.get(WAIT, TimeUnit.SECONDS) == global,
+                    "lexical binding is not inherited");
+            thread.join(TimeUnit.SECONDS.toMillis(WAIT));
             check(!thread.isAlive(), "observer terminated");
         }
         check(providerCalls.get() == 3, "only the unbound thread evaluated the provider");
@@ -235,7 +244,9 @@ public final class M3RuntimeProgressFacade {
             try (ProgressMonitors.Scope scope = ProgressMonitors.bind(parent)) {
                 pool.executeWithProgress(() -> {
                     try {
-                        if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("release timeout");
+                        if (!release.await(WAIT, TimeUnit.SECONDS)) {
+                            throw new AssertionError("release timeout");
+                        }
                         selected.complete(RUNTIME.progressMonitor());
                     } catch (Throwable failed) {
                         selected.completeExceptionally(failed);
@@ -244,8 +255,10 @@ public final class M3RuntimeProgressFacade {
             }
             ProgressMonitors.setSystem(() -> fallback);
             release.countDown();
-            check(selected.get(10, TimeUnit.SECONDS) == parent, "executor captures monitor at submission");
-            check(pool.submit((Callable<ProgressMonitor>) RUNTIME::progressMonitor).get(10, TimeUnit.SECONDS)
+            check(selected.get(WAIT, TimeUnit.SECONDS) == parent,
+                    "executor captures monitor at submission");
+            check(pool.submit((Callable<ProgressMonitor>) RUNTIME::progressMonitor)
+                    .get(WAIT, TimeUnit.SECONDS)
                     == fallback, "plain submission observes worker fallback after restoration");
             ProgressMonitor child;
             try (ProgressMonitors.Scope scope = ProgressMonitors.bind(parent)) {
@@ -256,22 +269,24 @@ public final class M3RuntimeProgressFacade {
                 RUNTIME.progressMonitor().worked(1);
                 return 42;
             }, child);
-            check(answer.get(10, TimeUnit.SECONDS) == 42 && parent.work.get() == 4,
+            check(answer.get(WAIT, TimeUnit.SECONDS) == 42 && parent.work.get() == 4,
                     "monitored result and weighted child report");
             check(parent.completions.get() == 0, "executor borrows parent lifecycle");
             child.done();
             check(parent.work.get() == 12 && parent.completions.get() == 0, "caller completes child only");
             Exception bodyFailure = new Exception("checked task failure");
             Future<Integer> failed = pool.submitMonitored((Callable<Integer>) () -> { throw bodyFailure; }, parent);
-            Throwable wrapped = failure(ExecutionException.class, () -> failed.get(10, TimeUnit.SECONDS));
+            Throwable wrapped = failure(ExecutionException.class,
+                    () -> failed.get(WAIT, TimeUnit.SECONDS));
             check(wrapped.getCause() == bodyFailure, "existing Future checked-failure cause identity");
-            check(pool.submit((Callable<ProgressMonitor>) RUNTIME::progressMonitor).get(10, TimeUnit.SECONDS)
+            check(pool.submit((Callable<ProgressMonitor>) RUNTIME::progressMonitor)
+                    .get(WAIT, TimeUnit.SECONDS)
                     == fallback, "worker scope restored after task failure");
             check(parent.completions.get() == 0, "failed executor task leaves borrowed completion to owner");
         } finally {
             release.countDown();
             pool.shutdownNow();
-            check(pool.awaitTermination(10, TimeUnit.SECONDS), "executor terminated");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "executor terminated");
             ProgressMonitors.resetSystem();
         }
     }
@@ -291,7 +306,7 @@ public final class M3RuntimeProgressFacade {
                     for (int step = 0; step < 750; step++) child.worked(1);
                 }));
             }
-            for (Future<?> completed : work) completed.get(10, TimeUnit.SECONDS);
+            for (Future<?> completed : work) completed.get(WAIT, TimeUnit.SECONDS);
             child.done();
             child.done();
             check(parent.work.get() == 30_000, "concurrent updates credit exactly the bounded budget");
@@ -300,7 +315,7 @@ public final class M3RuntimeProgressFacade {
             check(parent.work.get() == 30_000, "negative work after completion retains factory refusal");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(10, TimeUnit.SECONDS), "concurrent pool terminated");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "concurrent pool terminated");
         }
     }
 

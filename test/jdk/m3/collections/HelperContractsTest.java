@@ -31,6 +31,12 @@ import jdk.internal.m3.collections.Ops;
 import jdk.m3.collections.ObjectStream;
 
 public class HelperContractsTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final Duration LONG = Duration.ofHours(1);
 
     public static void main(String[] args) throws Exception {
@@ -65,7 +71,7 @@ public class HelperContractsTest {
             });
             caller.setDaemon(true);
             caller.start();
-            caller.join(20_000);
+            caller.join(seconds(20) * 1_000L);
             Throwable failure = seen.get();
             check(caller.isAlive(), false, "still waiting after " + thrown);
             check(failure == thrown || failure != null && failure.getCause() == thrown, true,

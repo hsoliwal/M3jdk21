@@ -23,6 +23,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Package-private JNI preflight and canonical read-lease contract tests. */
 public final class PmemFloatRowsContractTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private PmemFloatRowsContractTest() {}
 
     @FunctionalInterface private interface Action { void run() throws Exception; }
@@ -33,7 +39,9 @@ public final class PmemFloatRowsContractTest {
 
     private static void await(CountDownLatch latch) {
         try {
-            if (!latch.await(5, TimeUnit.SECONDS)) throw new AssertionError("lease latch timeout");
+            if (!latch.await(seconds(5), TimeUnit.SECONDS)) {
+                throw new AssertionError("lease latch timeout");
+            }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new AssertionError(interrupted);
@@ -120,8 +128,8 @@ public final class PmemFloatRowsContractTest {
             await(closeStarted);
             try { check(!closeReturned.await(70, TimeUnit.MILLISECONDS), "close bypassed read lease"); }
             finally { release.countDown(); }
-            reader.join(5_000);
-            closer.join(5_000);
+            reader.join(TimeUnit.SECONDS.toMillis(seconds(5)));
+            closer.join(TimeUnit.SECONDS.toMillis(seconds(5)));
             check(!reader.isAlive() && !closer.isAlive(), "lease threads did not exit");
             check(failure.get() == null, "lease failure: " + failure.get());
             check(!region.isOpen(), "close did not complete");

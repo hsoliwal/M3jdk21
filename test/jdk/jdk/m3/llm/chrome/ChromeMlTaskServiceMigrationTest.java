@@ -32,6 +32,12 @@ import org.junit.jupiter.api.Test;
 
 /** Receiving-boundary tests; the exact same compiled tests also run against the original owner. */
 class ChromeMlTaskServiceMigrationTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static ChromeMlTaskService.Request request(ChromeMlTaskService.Kind kind,
             String source, String option, int budget) {
         return new ChromeMlTaskService.Request(kind, source, option, budget, 1024, Duration.ofSeconds(5));
@@ -189,7 +195,9 @@ class ChromeMlTaskServiceMigrationTest {
         var service = new ChromeMlTaskService((r,s) -> {
             if (calls.getAndIncrement() == 0) {
                 entered.countDown();
-                if (!release.await(5, TimeUnit.SECONDS)) throw new IOException("fixture timed out");
+                if (!release.await(seconds(5), TimeUnit.SECONDS)) {
+                    throw new IOException("fixture timed out");
+                }
                 throw new IOException("fixture failure");
             }
             return terminal("ok");
@@ -199,9 +207,9 @@ class ChromeMlTaskServiceMigrationTest {
             try { service.execute(task); } catch (Throwable failure) { workerFailure.set(failure); }
         });
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            assertTrue(entered.await(seconds(5), TimeUnit.SECONDS));
             assertEquals("TASK_BUSY", assertThrows(IOException.class, () -> service.execute(task)).getMessage());
-        } finally { release.countDown(); worker.join(5000); }
+        } finally { release.countDown(); worker.join(TimeUnit.SECONDS.toMillis(seconds(5))); }
         assertFalse(worker.isAlive());
         assertInstanceOf(IOException.class, workerFailure.get());
         assertEquals("fixture failure", workerFailure.get().getMessage());

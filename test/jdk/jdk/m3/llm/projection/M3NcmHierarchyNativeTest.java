@@ -29,11 +29,16 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Whole-codec proofs for the declared FP32 profile and its selected primitive backend. */
 final class M3NcmHierarchyNativeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final Budget DEFAULT = M3NcmOps.DEFAULT_BUDGET;
 
     @Test void requestedNativeModeIsObservableAndCannotSilentlyFallback() {
@@ -242,7 +247,7 @@ final class M3NcmHierarchyNativeTest {
                 () -> toy().encode(new float[]{0,0,0,0}, 1, (Mode) null));
     }
 
-    @Test @Timeout(30) void concurrentCallsShareNoMutableLedgerOrResultStorage() throws Exception {
+    @Test void concurrentCallsShareNoMutableLedgerOrResultStorage() throws Exception {
         M3NcmHierarchy hierarchy = toy();
         float[] source = {0,0,2,2};
         for (Mode mode : controlledModes()) {
@@ -260,13 +265,14 @@ final class M3NcmHierarchyNativeTest {
                     return null;
                 }));
                 start.countDown();
-                for (Future<Void> task : tasks) task.get(10, TimeUnit.SECONDS);
+                for (Future<Void> task : tasks) task.get(seconds(10), TimeUnit.SECONDS);
             }
         }
         assertBits(new float[]{0,0,2,2}, source);
     }
 
-    @Test @Timeout(30) void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
+    @Test
+    void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
         Path output = directory.resolve("java-defaults.log");
         var command = new ArrayList<String>();
         command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
@@ -283,7 +289,8 @@ final class M3NcmHierarchyNativeTest {
         Process process = new ProcessBuilder(command).redirectErrorStream(true)
                 .redirectOutput(output.toFile()).start();
         try {
-            assertTrue(process.waitFor(20, TimeUnit.SECONDS), "default Java probe timed out");
+            assertTrue(process.waitFor(seconds(20), TimeUnit.SECONDS),
+                    "default Java probe timed out");
             String log = Files.readString(output);
             assertEquals(0, process.exitValue(), log);
             assertTrue(log.contains("JAVA_DEFAULTS_COMPLETE"), log);

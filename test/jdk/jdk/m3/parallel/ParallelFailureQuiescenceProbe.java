@@ -27,6 +27,12 @@ import jdk.m3.parallel.Transfer;
 
 /** Fault fixture: the blocked work-item is released by the observing thread, not the launcher. */
 public final class ParallelFailureQuiescenceProbe {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final int SIZE = 96;
     private static final RuntimeException FAILURE = new IllegalStateException("injected failure");
     private static final Error FATAL = new AssertionError("injected error");
@@ -50,7 +56,7 @@ public final class ParallelFailureQuiescenceProbe {
 
     private static void await(CountDownLatch latch, String where) {
         try {
-            if (!latch.await(15, TimeUnit.SECONDS)) {
+            if (!latch.await(seconds(15), TimeUnit.SECONDS)) {
                 throw new AssertionError("timeout: " + where);
             }
         } catch (InterruptedException error) {
@@ -121,7 +127,7 @@ public final class ParallelFailureQuiescenceProbe {
             }
             await(wrote, "worker completion");
             await(returned, "launch return");
-            launcher.join(15000);
+            launcher.join(seconds(15) * 1_000L);
             if (launcher.isAlive()) throw new AssertionError("launcher still alive");
             System.out.println("lateWrites=" + lateWrites.get());
             if (escaped || lateWrites.get() != 0) {

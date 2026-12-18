@@ -26,6 +26,7 @@ import java.util.Hashtable;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import javax.swing.JEditorPane;
 import javax.swing.JFrame;
@@ -114,18 +115,16 @@ public class M3AnimatedImageViewHiddenTest {
                 frame.setSize(200, 120);
                 frame.setVisible(true);
             });
-            Thread.sleep(800);
-            check(source.frames.get() > 0, "the image animates while shown");
+            check(eventually(() -> source.frames.get() > 0), "the image animates while shown");
 
             SwingUtilities.invokeAndWait(() -> panel.setVisible(false));
             Thread.sleep(300);
             source.frames.set(0);
             Thread.sleep(400);
-            checkHidden(source.frames.get(), "while an ancestor is hidden");
+            checkHidden(source.frames, "while an ancestor is hidden");
 
             SwingUtilities.invokeAndWait(() -> panel.setVisible(true));
-            Thread.sleep(600);
-            check(source.frames.get() > 0, "the image animates again when shown");
+            check(eventually(() -> source.frames.get() > 0), "the image animates again when shown");
 
             if (Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.ICONIFIED)) {
                 SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.ICONIFIED));
@@ -133,10 +132,10 @@ public class M3AnimatedImageViewHiddenTest {
                 source.frames.set(0);
                 Thread.sleep(400);
                 if ((frame.getExtendedState() & Frame.ICONIFIED) != 0) {
-                    checkHidden(source.frames.get(), "while iconified");
+                    checkHidden(source.frames, "while iconified");
                     SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
-                    Thread.sleep(600);
-                    check(source.frames.get() > 0, "the image animates again after deiconify");
+                    check(eventually(() -> source.frames.get() > 0),
+                            "the image animates again after deiconify");
                     System.out.println("iconify: checked");
                 } else {
                     System.out.println("iconify: the frame did not iconify, not checked");
@@ -154,12 +153,23 @@ public class M3AnimatedImageViewHiddenTest {
     }
 
     /* with the viewport switch a hidden image takes no frame; JDK 21 hands it every frame */
-    static void checkHidden(int frames, String when) {
+    static void checkHidden(AtomicInteger frames, String when) throws InterruptedException {
         if (VIEWPORT) {
-            check(frames == 0, "no frame " + when + ", got " + frames);
+            int count = frames.get();
+            check(count == 0, "no frame " + when + ", got " + count);
         } else {
-            check(frames > 0, "frames " + when + ", as in JDK 21");
+            check(eventually(() -> frames.get() > 0), "frames " + when + ", as in JDK 21");
         }
+    }
+
+    /** Waits for the condition, at most ten seconds times the timeout factor of jtreg. */
+    static boolean eventually(BooleanSupplier condition) throws InterruptedException {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        long end = System.nanoTime() + Math.round(10e9 * Double.parseDouble(factor));
+        while (!condition.getAsBoolean() && System.nanoTime() - end < 0) {
+            Thread.sleep(50);
+        }
+        return condition.getAsBoolean();
     }
 
     static void check(boolean condition, String message) {

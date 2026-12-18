@@ -20,6 +20,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class MonitoredScheduledDefaults {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(5);
+
     private static final class Monitor implements ProgressMonitor {
         final AtomicInteger completions = new AtomicInteger();
         volatile boolean cancelled;
@@ -42,7 +50,7 @@ public class MonitoredScheduledDefaults {
     }
 
     private static void await(CountDownLatch latch) throws Exception {
-        check(latch.await(5, TimeUnit.SECONDS), "timed out waiting for task");
+        check(latch.await(WAIT, TimeUnit.SECONDS), "timed out waiting for task");
     }
 
     private static void expectNpe(Runnable action) {
@@ -64,14 +72,14 @@ public class MonitoredScheduledDefaults {
                 check(ProgressMonitors.current() == monitor, "runnable monitor");
                 oneShot.incrementAndGet();
             }, 0, TimeUnit.MILLISECONDS, monitor);
-            check(runnable.get(5, TimeUnit.SECONDS) == null, "runnable result");
+            check(runnable.get(WAIT, TimeUnit.SECONDS) == null, "runnable result");
             check(oneShot.get() == 1, "runnable count");
 
             ScheduledFuture<Integer> callable = pool.scheduleMonitored(() -> {
                 check(ProgressMonitors.current() == monitor, "callable monitor");
                 return 41;
             }, 0, TimeUnit.MILLISECONDS, monitor);
-            check(callable.get(5, TimeUnit.SECONDS) == 41, "callable result");
+            check(callable.get(WAIT, TimeUnit.SECONDS) == 41, "callable result");
 
             CountDownLatch rates = new CountDownLatch(3);
             ScheduledFuture<?> rate = pool.scheduleAtFixedRateMonitored(() -> {
@@ -95,7 +103,7 @@ public class MonitoredScheduledDefaults {
                     () -> { skipped.incrementAndGet(); },
                     0, TimeUnit.MILLISECONDS, monitor);
             try {
-                cancelled.get(5, TimeUnit.SECONDS);
+                cancelled.get(WAIT, TimeUnit.SECONDS);
                 throw new AssertionError("expected cooperative cancellation");
             } catch (ExecutionException expected) {
                 check(expected.getCause() instanceof CancellationException,
@@ -121,7 +129,7 @@ public class MonitoredScheduledDefaults {
             check(ProgressMonitors.current() == original, "caller scope changed");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(5, TimeUnit.SECONDS), "pool shutdown");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "pool shutdown");
         }
     }
 }

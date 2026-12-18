@@ -58,6 +58,7 @@
 
 import jdk.test.lib.process.OutputAnalyzer;
 import jdk.test.lib.process.ProcessTools;
+import jdk.test.lib.Utils;
 
 import java.io.File;
 import java.io.IOException;
@@ -67,6 +68,10 @@ public class TestHiMemReport {
     // Match the output file suffix we generate with the HiMemReportFacility
     // (xxx_pid<pid>_<year>_<month>_<day>_<hour>_<minute>_<second>.yyy)
     static final String patterFileSuffix = "_pid\\d+_\\d+_\\d+_\\d+_\\d+_\\d+_\\d+";
+
+    // Seconds the reporter thread has to run the jcmds of HiMemReportExec,
+    // longer by the timeout factor of jtreg on a slow machine
+    static final String execSeconds = String.valueOf(Utils.adjustTimeout(60));
 
     // These tests are very simple. We start the VM with a footprint (rss) higher than
     // what we set as HiMemReportMax. Therefore, the HiMem reporter should genereate a
@@ -158,7 +163,8 @@ public class TestHiMemReport {
                 "-XX:NativeMemoryTracking=summary",
                 "-Xmx128m", "-Xms128m", "-XX:+AlwaysPreTouch",
                 TestHiMemReport.class.getName(),
-                "sleep", "60" // num seconds to sleep to give the reporter thread time to generate output
+                // num seconds to sleep to give the reporter thread time to generate output
+                "sleep", execSeconds
         );
 
         OutputAnalyzer output = new OutputAnalyzer(pb.start());
@@ -265,7 +271,8 @@ public class TestHiMemReport {
                 "-XX:NativeMemoryTracking=summary",
                 "-Xmx128m", "-Xms128m", "-XX:+AlwaysPreTouch",
                 TestHiMemReport.class.getName(),
-                "sleep", "60" // num seconds to sleep to give the reporter thread time to generate output
+                // num seconds to sleep to give the reporter thread time to generate output
+                "sleep", execSeconds
         );
 
         OutputAnalyzer output = new OutputAnalyzer(pb.start());

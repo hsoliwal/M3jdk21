@@ -27,6 +27,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public class AndroidProcessRuntimeChecks {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final String SHELL = Files.isExecutable(Path.of("/system/bin/sh"))
             ? "/system/bin/sh" : "/bin/sh";
     private static int checks;
@@ -41,7 +47,7 @@ public class AndroidProcessRuntimeChecks {
     // Waits before any stream is read, so the timeout bounds a hung child. Every child here
     // writes far less than a pipe buffer, so it cannot block on a full pipe while it runs.
     private static int finish(Process process) throws Exception {
-        if (!process.waitFor(20, TimeUnit.SECONDS)) {
+        if (!process.waitFor(seconds(20), TimeUnit.SECONDS)) {
             process.destroyForcibly();
             throw new AssertionError("Child process did not finish");
         }

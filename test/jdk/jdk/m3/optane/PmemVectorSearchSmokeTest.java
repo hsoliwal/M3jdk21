@@ -24,6 +24,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Independent full-sort cosine oracle; the production kernel retains only top-k rows. */
 public final class PmemVectorSearchSmokeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static int assertions;
     private PmemVectorSearchSmokeTest() { }
     private static void check(boolean value, String name) {
@@ -193,8 +199,8 @@ public final class PmemVectorSearchSmokeTest {
         Thread scan = new Thread(() -> {
             try { PmemSearch.topKCosineFloatLE(region, 0, 2, new float[] {1, 0}, 1, done -> {
                 if (done == 0) { entered.countDown();
-                    try { if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError(
-                            "release timeout"); }
+                    try { if (!release.await(seconds(10), TimeUnit.SECONDS))
+                            throw new AssertionError("release timeout"); }
                     catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new
                             AssertionError(e); }
                 }
@@ -207,12 +213,13 @@ public final class PmemVectorSearchSmokeTest {
         }, "pmem-vector-close");
         scan.setDaemon(true); closer.setDaemon(true);
         try {
-            scan.start(); check(entered.await(10, TimeUnit.SECONDS), "read lease entered");
-            closer.start(); check(closeStarted.await(10, TimeUnit.SECONDS), "closer started");
+            scan.start(); check(entered.await(seconds(10), TimeUnit.SECONDS), "read lease entered");
+            closer.start();
+            check(closeStarted.await(seconds(10), TimeUnit.SECONDS), "closer started");
             check(!closed.await(100, TimeUnit.MILLISECONDS), "close waits for full scan read lease")
                     ;
         } finally {
-            release.countDown(); scan.join(10_000); closer.join(10_000);
+            release.countDown(); scan.join(seconds(10) * 1_000L); closer.join(seconds(10) * 1_000L);
             if (scan.isAlive() || closer.isAlive()) throw new AssertionError(
                     "bounded close completion failed");
             region.close(); Files.deleteIfExists(path);

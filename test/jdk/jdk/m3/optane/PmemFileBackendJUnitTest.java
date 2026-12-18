@@ -36,6 +36,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Independent array/ByteBuffer oracles for the ordinary-file backend. */
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/36827ee8a798ef6ce07f6fc55a2ac371b1382c06/m3-pmem-sdk/src/junit/java/test/PmemFileBackendJUnitTest.java blob 5d8fef1dd7f6; recipe m3/optane/recipe/pmem-region-core-20261106/relocate.py v2
 public final class PmemFileBackendJUnitTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     /** The library of POSIX is built for Linux on x64 only; elsewhere FILE takes its place. */
     private static final PmemBackend POSIX_OR_FILE =
             System.getProperty("os.name").equals("Linux")
@@ -283,7 +289,9 @@ public final class PmemFileBackendJUnitTest {
                 catch(IllegalStateException closed){ /* close is allowed to win */ }
                 catch(Throwable t){error.compareAndSet(null,t);}};
             Thread t1=new Thread(forward),t2=new Thread(backward);t1.start();t2.start();start.countDown();
-            a.close();t1.join(TimeUnit.SECONDS.toMillis(10));t2.join(TimeUnit.SECONDS.toMillis(10));
+            a.close();
+            t1.join(TimeUnit.SECONDS.toMillis(seconds(10)));
+            t2.join(TimeUnit.SECONDS.toMillis(seconds(10)));
             assertFalse(t1.isAlive());assertFalse(t2.isAlive());assertNull(error.get());
             assertThrows(IllegalStateException.class,()->PmemTransfer.copy(a,0,b,0,0));
         } finally { Files.deleteIfExists(p); Files.deleteIfExists(q); }

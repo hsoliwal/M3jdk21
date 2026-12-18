@@ -45,6 +45,12 @@ import java.util.function.IntUnaryOperator;
  * identity and check counts are independent of the earlier unpublished test.
  */
 public class M3NativeStringIoTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final char[] ALPHABET = {
         0, 'a', '\u00ff', '\u0100', '\uffff', '\ud800', '\udc00', '\ud83d', '\ude42'
     };
@@ -479,7 +485,7 @@ public class M3NativeStringIoTest {
         try {
             synchronized (writerMonitor) {
                 worker.start();
-                long deadline = System.nanoTime() + 10_000_000_000L;
+                long deadline = System.nanoTime() + seconds(10) * 1_000_000_000L;
                 ThreadInfo blocked = null;
                 while (System.nanoTime() < deadline) {
                     ThreadInfo info = threads.getThreadInfo(new long[] {worker.threadId()}, true, true)[0];
@@ -498,7 +504,7 @@ public class M3NativeStringIoTest {
                 reader.close();
             }
         } finally {
-            worker.join(10000);
+            worker.join(seconds(10) * 1_000L);
         }
         check(!worker.isAlive(), "blocked transfer terminates after close");
         check(failure.get() instanceof IOException, "next read observes concurrent close");

@@ -16,6 +16,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class M3RegexUnicodeFrontierTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final AtomicLong CHECKS = new AtomicLong();
     private static void check(boolean value, String why) {
         CHECKS.incrementAndGet();
@@ -91,7 +97,7 @@ public final class M3RegexUnicodeFrontierTest {
             var tasks = new java.util.ArrayList<java.util.concurrent.Future<?>>();
             for (int worker = 0; worker < 2; worker++) tasks.add(pool.submit(() -> {
                 ready.countDown();
-                try { if (!go.await(30, TimeUnit.SECONDS))
+                try { if (!go.await(seconds(30), TimeUnit.SECONDS))
                         throw new AssertionError("start timeout"); }
                 catch (InterruptedException ex) { throw new AssertionError(ex); }
                 for (int n = 0; n < 1000; n++) {
@@ -99,8 +105,8 @@ public final class M3RegexUnicodeFrontierTest {
                     check(shared.asMatchPredicate().test("aaa\u03b2"), "shared reuse");
                 }
             }));
-            check(ready.await(30, TimeUnit.SECONDS), "workers ready"); go.countDown();
-            for (var future : tasks) future.get(30, TimeUnit.SECONDS);
+            check(ready.await(seconds(30), TimeUnit.SECONDS), "workers ready"); go.countDown();
+            for (var future : tasks) future.get(seconds(30), TimeUnit.SECONDS);
         }
         System.out.println("UNICODE_FRONTIER_PASS checks=" + CHECKS.get());
     }

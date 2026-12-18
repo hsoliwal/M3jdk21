@@ -140,8 +140,10 @@ public class M3AnimatedIconHiddenTest {
         awaitFrame(buttonFrames, message);
     }
 
+    /* at most ten seconds times the timeout factor of jtreg */
     static void awaitFrame(AtomicInteger frames, String message) throws InterruptedException {
-        long end = System.nanoTime() + 10_000_000_000L;
+        String factor = System.getProperty("test.timeout.factor", "1");
+        long end = System.nanoTime() + Math.round(10e9 * Double.parseDouble(factor));
         while (frames.get() == 0) {
             check(System.nanoTime() < end, message);
             Thread.sleep(50);

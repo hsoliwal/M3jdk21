@@ -29,7 +29,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class M3ScheduledProgressHooks {
-    private static final long TIMEOUT_SECONDS = 10;
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long TIMEOUT_SECONDS = seconds(10);
     private static final AtomicInteger CHECKS = new AtomicInteger();
 
     @FunctionalInterface
