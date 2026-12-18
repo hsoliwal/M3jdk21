@@ -94,6 +94,7 @@ import javax.swing.plaf.ComponentUI;
 
 import sun.awt.AWTAccessor;
 import sun.awt.SunToolkit;
+import sun.security.action.GetBooleanAction;
 import sun.swing.SwingAccessor;
 import sun.swing.SwingUtilities2;
 
@@ -452,14 +453,24 @@ public abstract class JComponent extends Container implements Serializable,
     }
 
     /*
+     * Whether -Dm3.swing.viewport=true is set. Only with it does the package stop
+     * work for a component that cannot be seen beyond what JDK 21 stops.
+     */
+    static final boolean VIEWPORT_SWITCH =
+            GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
+
+    /*
      * True when an image observer must stop taking animation frames because
-     * nobody can see the component: it is not showing, or its frame is
-     * iconified (isShowing() still answers true for an iconified frame).
-     * Painting the component again re-registers the observer.
+     * nobody can see the component: it is not showing or, with the viewport
+     * switch, its frame is iconified (isShowing() still answers true for an
+     * iconified frame). Painting the component again re-registers the observer.
      */
     static boolean isImageObserverHidden(Component c) {
         if (!c.isShowing()) {
             return true;
+        }
+        if (!VIEWPORT_SWITCH) {
+            return false;
         }
         Window window = SwingUtilities.getWindowAncestor(c);
         return window instanceof Frame frame //FLLDCIM: MARK — every-widget animated icon H

@@ -6,10 +6,13 @@
 /*
  * @test
  * @key headful
- * @summary Highlight changes of a text component that is not showing, or whose
- *          frame is iconified, run no damageRange (modelToView and repaint per
- *          range); a showing component is damaged as before (every-widget H).
- * @run main M3HighlightDamageHiddenTest
+ * @summary With -Dm3.swing.viewport=true highlight changes of a text component
+ *          that is not showing, or whose frame is iconified, run no damageRange
+ *          (modelToView and repaint per range); a showing component is damaged
+ *          as before (every-widget H). Without the switch every change is
+ *          damaged, as in JDK 21.
+ * @run main/othervm M3HighlightDamageHiddenTest
+ * @run main/othervm -Dm3.swing.viewport=true M3HighlightDamageHiddenTest
  */
 
 import java.awt.Frame;
@@ -26,6 +29,7 @@ import javax.swing.text.JTextComponent;
 
 public class M3HighlightDamageHiddenTest {
 
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
     static final AtomicInteger damaged = new AtomicInteger();
     static JFrame frame;
     static JPanel panel;
@@ -54,7 +58,7 @@ public class M3HighlightDamageHiddenTest {
             check(highlight() > 0, "a showing text component is damaged for a new highlight");
 
             SwingUtilities.invokeAndWait(() -> panel.setVisible(false));
-            check(highlight() == 0, "a hidden text component takes no highlight damage, got " + damaged.get());
+            checkHidden(highlight(), "a hidden text component");
             SwingUtilities.invokeAndWait(() -> panel.setVisible(true));
             check(highlight() > 0, "the shown text component is damaged again");
 
@@ -62,7 +66,7 @@ public class M3HighlightDamageHiddenTest {
                 SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.ICONIFIED));
                 Thread.sleep(500);
                 if ((frame.getExtendedState() & Frame.ICONIFIED) != 0) {
-                    check(highlight() == 0, "an iconified text component takes no highlight damage, got " + damaged.get());
+                    checkHidden(highlight(), "an iconified text component");
                     System.out.println("iconify: checked");
                 } else {
                     System.out.println("iconify: the frame did not iconify, not checked");
@@ -95,6 +99,15 @@ public class M3HighlightDamageHiddenTest {
         SwingUtilities.invokeAndWait(() -> { });
         SwingUtilities.invokeAndWait(() -> { });
         return damaged.get();
+    }
+
+    /* with the viewport switch a hidden component takes no damage; JDK 21 damages it */
+    static void checkHidden(int calls, String what) {
+        if (VIEWPORT) {
+            check(calls == 0, what + " takes no highlight damage, got " + calls);
+        } else {
+            check(calls > 0, what + " is damaged as in JDK 21");
+        }
     }
 
     static void check(boolean condition, String message) {

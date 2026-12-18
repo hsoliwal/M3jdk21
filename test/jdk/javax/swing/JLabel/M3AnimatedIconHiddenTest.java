@@ -6,10 +6,13 @@
 /*
  * @test
  * @key headful
- * @summary Animated icons of a JLabel and a JButton take no frame while their
- *          frame is iconified or an ancestor is hidden, and animate again when
- *          shown (every-widget H).
- * @run main M3AnimatedIconHiddenTest
+ * @summary With -Dm3.swing.viewport=true animated icons of a JLabel and a
+ *          JButton take no frame while their frame is iconified or an ancestor
+ *          is hidden, and animate again when shown (every-widget H). Without
+ *          the switch they behave as in JDK 21: only the label stops while an
+ *          ancestor is hidden, and both animate while the frame is iconified.
+ * @run main/othervm M3AnimatedIconHiddenTest
+ * @run main/othervm -Dm3.swing.viewport=true M3AnimatedIconHiddenTest
  */
 
 import java.awt.Frame;
@@ -28,6 +31,7 @@ import javax.swing.SwingUtilities;
 public class M3AnimatedIconHiddenTest {
 
     static final int SIDE = 16;
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
     static final AtomicInteger labelFrames = new AtomicInteger(), buttonFrames = new AtomicInteger();
     static volatile boolean running = true;
     static JFrame frame;
@@ -80,28 +84,25 @@ public class M3AnimatedIconHiddenTest {
                 frame.pack();
                 frame.setVisible(true);
             });
-            Thread.sleep(600);
-            check(labelFrames.get() > 0 && buttonFrames.get() > 0, "the icons animate while shown");
+            awaitFrames("the icons animate while shown");
             SwingUtilities.invokeAndWait(() -> panel.setVisible(false));
             Thread.sleep(300);
             reset();
             Thread.sleep(400);
             check(labelFrames.get() == 0, "label: no frame while an ancestor is hidden, got " + labelFrames.get());
-            check(buttonFrames.get() == 0, "button: no frame while an ancestor is hidden, got " + buttonFrames.get());
+            checkHidden(buttonFrames, "button", "while an ancestor is hidden");
             SwingUtilities.invokeAndWait(() -> panel.setVisible(true));
-            Thread.sleep(600);
-            check(labelFrames.get() > 0 && buttonFrames.get() > 0, "the icons animate again when shown");
+            awaitFrames("the icons animate again when shown");
             if (Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.ICONIFIED)) {
                 SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.ICONIFIED));
                 Thread.sleep(500);
                 reset();
                 Thread.sleep(400);
                 if ((frame.getExtendedState() & Frame.ICONIFIED) != 0) {
-                    check(labelFrames.get() == 0, "label: no frame while iconified, got " + labelFrames.get());
-                    check(buttonFrames.get() == 0, "button: no frame while iconified, got " + buttonFrames.get());
+                    checkHidden(labelFrames, "label", "while iconified");
+                    checkHidden(buttonFrames, "button", "while iconified");
                     SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
-                    Thread.sleep(600);
-                    check(labelFrames.get() > 0 && buttonFrames.get() > 0, "the icons animate again after deiconify");
+                    awaitFrames("the icons animate again after deiconify");
                     System.out.println("iconify: checked");
                 } else {
                     System.out.println("iconify: the frame did not iconify, not checked");
@@ -121,6 +122,30 @@ public class M3AnimatedIconHiddenTest {
     static void reset() {
         labelFrames.set(0);
         buttonFrames.set(0);
+    }
+
+    /* with the viewport switch a hidden icon takes no frame; JDK 21 hands it the frames */
+    static void checkHidden(AtomicInteger frames, String icon, String when)
+            throws InterruptedException {
+        if (VIEWPORT) {
+            check(frames.get() == 0, icon + ": no frame " + when + ", got " + frames.get());
+        } else {
+            awaitFrame(frames, icon + ": frames " + when + ", as in JDK 21");
+        }
+    }
+
+    /* a loaded machine may need seconds for the first frame */
+    static void awaitFrames(String message) throws InterruptedException {
+        awaitFrame(labelFrames, message);
+        awaitFrame(buttonFrames, message);
+    }
+
+    static void awaitFrame(AtomicInteger frames, String message) throws InterruptedException {
+        long end = System.nanoTime() + 10_000_000_000L;
+        while (frames.get() == 0) {
+            check(System.nanoTime() < end, message);
+            Thread.sleep(50);
+        }
     }
 
     static void check(boolean condition, String message) {

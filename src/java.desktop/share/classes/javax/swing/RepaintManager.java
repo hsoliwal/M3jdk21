@@ -922,7 +922,9 @@ public class RepaintManager
                 //FLLDCIM: L3 - M3: a root that stopped showing paints nothing (paintImmediately
                 // and the heavyweight branch both test isShowing); skip it before building the
                 // access-control context, unless a repaint root is waiting to be serviced.
-                if (repaintRoot == null && !dirtyComponent.isShowing()) {
+                // Only with -Dm3.swing.viewport=true: JDK 21 calls paintImmediately also then.
+                if (repaintRoot == null && JComponent.VIEWPORT_SWITCH
+                        && !dirtyComponent.isShowing()) {
                     continue;
                 }
                 @SuppressWarnings("removal")

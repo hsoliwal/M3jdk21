@@ -6,10 +6,12 @@
 /*
  * @test
  * @key headful
- * @summary An animated <img> of a JEditorPane stops taking frames while an
- *          ancestor is hidden or its frame is iconified, and animates again
- *          when shown (every-widget H).
- * @run main M3AnimatedImageViewHiddenTest
+ * @summary With -Dm3.swing.viewport=true an animated <img> of a JEditorPane
+ *          stops taking frames while an ancestor is hidden or its frame is
+ *          iconified, and animates again when shown (every-widget H). Without
+ *          the switch it takes every frame, as in JDK 21.
+ * @run main/othervm M3AnimatedImageViewHiddenTest
+ * @run main/othervm -Dm3.swing.viewport=true M3AnimatedImageViewHiddenTest
  */
 
 import java.awt.Frame;
@@ -35,6 +37,7 @@ import javax.swing.text.html.HTMLEditorKit;
 public class M3AnimatedImageViewHiddenTest {
 
     static final int SIDE = 16;
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
     static volatile boolean running = true;
     static JFrame frame;
     static JPanel panel;
@@ -118,7 +121,7 @@ public class M3AnimatedImageViewHiddenTest {
             Thread.sleep(300);
             source.frames.set(0);
             Thread.sleep(400);
-            check(source.frames.get() == 0, "no frame while an ancestor is hidden, got " + source.frames.get());
+            checkHidden(source.frames.get(), "while an ancestor is hidden");
 
             SwingUtilities.invokeAndWait(() -> panel.setVisible(true));
             Thread.sleep(600);
@@ -130,7 +133,7 @@ public class M3AnimatedImageViewHiddenTest {
                 source.frames.set(0);
                 Thread.sleep(400);
                 if ((frame.getExtendedState() & Frame.ICONIFIED) != 0) {
-                    check(source.frames.get() == 0, "no frame while iconified, got " + source.frames.get());
+                    checkHidden(source.frames.get(), "while iconified");
                     SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
                     Thread.sleep(600);
                     check(source.frames.get() > 0, "the image animates again after deiconify");
@@ -147,6 +150,15 @@ public class M3AnimatedImageViewHiddenTest {
                     frame.dispose();
                 }
             });
+        }
+    }
+
+    /* with the viewport switch a hidden image takes no frame; JDK 21 hands it every frame */
+    static void checkHidden(int frames, String when) {
+        if (VIEWPORT) {
+            check(frames == 0, "no frame " + when + ", got " + frames);
+        } else {
+            check(frames > 0, "frames " + when + ", as in JDK 21");
         }
     }
 

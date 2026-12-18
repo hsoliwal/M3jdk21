@@ -63,6 +63,8 @@ import javax.swing.text.BadLocationException;
 
 import javax.swing.event.DocumentEvent;
 
+import sun.security.action.GetBooleanAction;
+
 /**
  * View of an Image, intended to support the HTML &lt;IMG&gt; tag.
  * Supports scaling via the HEIGHT and WIDTH attributes of the tag.
@@ -114,6 +116,13 @@ public class ImageView extends View {
      * Default border to use if one is not specified.
      */
     private static final int DEFAULT_BORDER = 2;
+
+    /**
+     * Whether -Dm3.swing.viewport=true is set: then an animated image that
+     * nobody can see takes no frames.
+     */
+    private static final boolean VIEWPORT_SWITCH =
+            GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
 
     // Bitmask values
     private static final int LOADING_FLAG = 1;
@@ -359,11 +368,12 @@ public class ImageView extends View {
     /**
      * Returns true when the host component is not showing or its frame is
      * iconified (an iconified frame is still showing), so animation frames
-     * would only be repainted for nobody.
+     * would only be repainted for nobody. Without -Dm3.swing.viewport=true it
+     * is false, and the frames go on as in JDK 21.
      */
     private boolean isHostHidden() {
         Container host = container;
-        if (host == null) {
+        if (!VIEWPORT_SWITCH || host == null) {
             return false;
         }
         if (!host.isShowing()) {
