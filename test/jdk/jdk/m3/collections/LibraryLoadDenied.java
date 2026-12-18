@@ -35,6 +35,7 @@ import jdk.m3.collections.IndexPathMasks;
 import jdk.m3.collections.SpanIndex;
 
 public class LibraryLoadDenied {
+    @SuppressWarnings("removal")
     public static void main(String[] args) {
         System.setSecurityManager(new SecurityManager() {
             @Override
