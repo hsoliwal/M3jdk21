@@ -279,7 +279,11 @@ public final class M3ASTPC implements Plugin {
         return live.session.context;
     }
 
-    /** Public API delegation; one existing event projection owns the detached result. */
+    /**
+     * Public API delegation; one existing event projection owns the detached result.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.BuildFacts buildFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");
@@ -324,7 +328,11 @@ public final class M3ASTPC implements Plugin {
         return null;
     }
 
-    /** Public API delegation through the existing event-owned projection cache. */
+    /**
+     * Public API delegation through the existing event-owned projection cache.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.MethodFacts methodFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");
@@ -729,7 +737,11 @@ public final class M3ASTPC implements Plugin {
         }
     }
 
-    /** Shared positive relationship projection from the original attributed tree. */
+    /**
+     * Shared positive relationship projection from the original attributed tree.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.RelationshipFacts relationshipFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");

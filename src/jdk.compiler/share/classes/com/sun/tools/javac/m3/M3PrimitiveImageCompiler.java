@@ -213,6 +213,9 @@ public final class M3PrimitiveImageCompiler {
      * Publication requires a successful Task.call() COMPILATION event; closing
      * a parse/analyze-only session does not authorize a partial image.
      * Ordinary M3 consumers must finish successfully before image publication.
+     *
+     * @throws IOException if an output path is a symbolic link or a junction, or exists as the
+     *         wrong kind of file, or if the image and sidecar outputs overlap
      */
     public static M3AST.Consumer consumer(Path out, Path slots,
                                          boolean foldExpressions) throws IOException {
