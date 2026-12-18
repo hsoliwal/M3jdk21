@@ -5,11 +5,15 @@
 
 /*
  * @test
- * @summary A selection change of a JComboBox does not make its popup list
- *          measure every cell again; the list keeps the same cell bounds
- *          (every-widget D). The list is painted again, and measured again
- *          when the renderer gives the selected item another size.
+ * @summary With -Dm3.swing.viewport=true a selection change of a JComboBox
+ *          does not make its popup list measure every cell again; the list
+ *          keeps the same cell bounds (every-widget D). The list is painted
+ *          again, and measured again when the renderer gives the selected item
+ *          another size. Without the switch the list measures every cell
+ *          again, as in JDK 21, also an item that was changed in place.
  * @run main/othervm -Djava.awt.headless=true M3ComboPopupListSelectionTest
+ * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true
+ *      M3ComboPopupListSelectionTest
  */
 
 import java.awt.Component;
@@ -26,6 +30,8 @@ import javax.swing.plaf.basic.ComboPopup;
 public class M3ComboPopupListSelectionTest {
 
     static final int ITEMS = 20_000;
+
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
 
     /* counts the renderer calls of the popup list (cell indexes; the combo's display size asks with -1) */
     static final class Counting extends DefaultListCellRenderer {
@@ -60,7 +66,14 @@ public class M3ComboPopupListSelectionTest {
             System.out.println("popup list renderer calls for a selection change: " + renderer.calls);
             check(list.getSelectedIndex() == 17, "the popup list follows the selection");
             check(before.equals(after), "the cell bounds are unchanged: " + before + " / " + after);
-            check(renderer.calls < 100, "a selection change measures no list cell again, got " + renderer.calls);
+            if (VIEWPORT) {
+                check(renderer.calls < 100,
+                        "a selection change measures no list cell again, got " + renderer.calls);
+            } else {
+                check(renderer.calls >= ITEMS,
+                        "a selection change measures every cell again, got " + renderer.calls);
+                checkChangedInPlace();
+            }
 
             // a real content change still measures again
             renderer.calls = 0;
@@ -71,6 +84,19 @@ public class M3ComboPopupListSelectionTest {
             checkShortSelectedItem();
         });
         System.out.println("PASSED");
+    }
+
+    /* as in JDK 21, an item changed in place is measured again at the next selection change */
+    static void checkChangedInPlace() {
+        StringBuilder[] items = {new StringBuilder("a"), new StringBuilder("b"),
+                new StringBuilder("c")};
+        DefaultComboBoxModel<StringBuilder> model = new DefaultComboBoxModel<>(items);
+        JList<StringBuilder> list = new JList<>(model);
+        int width = list.getPreferredSize().width;
+        items[2].append(" is now much wider than the others");
+        model.setSelectedItem(items[1]);
+        int after = list.getPreferredSize().width;
+        check(after > width, "an item changed in place is measured again: " + after);
     }
 
     /* shows the selected item of the model larger than the others */

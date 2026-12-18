@@ -5,12 +5,15 @@
 
 /*
  * @test
- * @summary A selection change of a non-editable JComboBox keeps the cached
- *          display size: the next baseline query measures no item, and the
- *          size equals a fresh measurement (every-widget D). A renderer that
- *          shows the selected item in another way gets its baseline measured
- *          again.
+ * @summary With -Dm3.swing.viewport=true a selection change of a non-editable
+ *          JComboBox keeps the cached display size: the next baseline query
+ *          measures no item, and the size equals a fresh measurement
+ *          (every-widget D). A renderer that shows the selected item in another
+ *          way gets its baseline measured again. Without the switch every item
+ *          is measured again, as in JDK 21, also an item changed in place.
  * @run main/othervm -Djava.awt.headless=true M3ComboSelectionKeepsDisplaySizeTest
+ * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true
+ *      M3ComboSelectionKeepsDisplaySizeTest
  */
 
 import java.awt.Component;
@@ -27,6 +30,8 @@ import javax.swing.plaf.basic.BasicComboBoxUI;
 public class M3ComboSelectionKeepsDisplaySizeTest {
 
     static final int ITEMS = 20_000;
+
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
 
     /* counts the renderer calls of the display size (index -1; the popup list asks with real indexes) */
     static final class Counting extends DefaultListCellRenderer {
@@ -60,7 +65,14 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
             int after = combo.getBaseline(combo.getWidth(), combo.getHeight());
             System.out.println("renderer calls for the baseline after a selection change: " + renderer.calls);
             check(after == baseline, "the baseline is unchanged");
-            check(renderer.calls < 10, "a selection change measures no item again, got " + renderer.calls + " calls");
+            if (VIEWPORT) {
+                check(renderer.calls < 10,
+                        "a selection change measures no item again, got " + renderer.calls);
+            } else {
+                check(renderer.calls >= ITEMS,
+                        "a selection change measures every item again, got " + renderer.calls);
+                checkChangedInPlace();
+            }
 
             // the kept size equals a fresh measurement of the same items
             JComboBox<String> fresh = new JComboBox<>(items);
@@ -80,6 +92,20 @@ public class M3ComboSelectionKeepsDisplaySizeTest {
             checkRemovedEditor();
         });
         System.out.println("PASSED");
+    }
+
+    /* as in JDK 21, an item changed in place is measured again after a selection change */
+    static void checkChangedInPlace() {
+        StringBuilder[] items = {new StringBuilder("a"), new StringBuilder("b"),
+                new StringBuilder("c")};
+        JComboBox<StringBuilder> combo = new JComboBox<>(new DefaultComboBoxModel<>(items));
+        DisplaySize ui = new DisplaySize();
+        combo.setUI(ui);
+        int width = ui.getDisplaySize().width;
+        items[2].append(" is now much wider than the others");
+        combo.setSelectedIndex(1);
+        int after = ui.getDisplaySize().width;
+        check(after > width, "an item changed in place is measured again: " + after);
     }
 
     /* gives the selected item of the model more space above its text than the others */

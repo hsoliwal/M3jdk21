@@ -1466,7 +1466,9 @@ public class BasicListUI extends ListUI
     }
 
     private static int indexOfSelectedItem(ListModel<Object> model) {
-        if (model.getClass() != DefaultComboBoxModel.class) {
+        // Only a selection change that measures no cell needs it; JDK 21 does not search.
+        if (!sun.swing.list.M3ListRows.ENABLED
+                || model.getClass() != DefaultComboBoxModel.class) {
             return -1;
         }
         DefaultComboBoxModel<Object> combo = (DefaultComboBoxModel<Object>) model;

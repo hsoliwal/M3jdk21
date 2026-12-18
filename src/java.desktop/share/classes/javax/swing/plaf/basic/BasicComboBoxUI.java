@@ -677,9 +677,12 @@ public class BasicComboBoxUI extends ComboBoxUI {
     /**
      * Returns whether {@code e} only reports a new selection: {@code DefaultComboBoxModel} sends
      * -1..-1 for nothing else. Another model may also send it after it replaced its items.
+     * Without {@code -Dm3.swing.viewport=true} it is false: as in JDK 21, a selection change
+     * measures every item again, also an item that was changed in place.
      */
     static boolean isSelectionChangeOnly(ListDataEvent e) {
-        return e.getIndex0() == -1 && e.getIndex1() == -1
+        return sun.swing.list.M3ListRows.ENABLED
+                && e.getIndex0() == -1 && e.getIndex1() == -1
                 && e.getSource().getClass() == DefaultComboBoxModel.class;
     }
 
@@ -1580,7 +1583,9 @@ public class BasicComboBoxUI extends ComboBoxUI {
     }
 
     private static int indexOfSelectedItem(ComboBoxModel<Object> model) {
-        if (model.getClass() != DefaultComboBoxModel.class) {
+        // Only a selection change that measures no item needs it; JDK 21 does not search.
+        if (!sun.swing.list.M3ListRows.ENABLED
+                || model.getClass() != DefaultComboBoxModel.class) {
             return -1;
         }
         return ((DefaultComboBoxModel<Object>) model).getIndexOf(model.getSelectedItem());
