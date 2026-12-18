@@ -394,11 +394,13 @@ it does not show that every rule passes today.
   `value` outside the lexicon; every String holds its own bytes. (STATED owner 2026-12-18,
   e2b90599b6d; M3StringOwnBytesTest, no check yet for where `value` is built)
 - `Object.toAdapter` stays and its misspelled twin `Object.toAdpater` is removed, a deliberate
-  exception to "public API only grows". (STATED owner 2026-12-18)
+  exception to "public API only grows". (STATED owner 2026-12-18, 8443409ef03,
+  `doc/m3jdk-invariants.md:58-60`; ObjectToAdpaterLegacyBinaryTest, TypesAddedToJava21)
 - Java 21 programs keep working; M3-only additions need not run on stock JDK 21. (STATED this
   file, #3673; jtreg tier1)
-- No new packages; the package layout baseline only shrinks. (STATED owner 2026-11-08, #3555;
-  `package_gate.py`)
+- No new packages; the package layout baseline only shrinks. (STATED owner 2026-11-08,
+  `doc/m3jdk-invariants.md:21` (#3238); `package_gate.py`, which fails a pull request only for
+  the violations it adds (#3555))
 - The absorbed collections libraries live under `jdk.m3.collections.*`. (STATED owner
   2026-10-24, #3138 #3149 #3157; no check) See the open questions for the upstream-package line.
 
@@ -407,16 +409,19 @@ it does not show that every rule passes today.
 - Types and members added to Java 21 classes go in javac's Resolve lists. (STATED 645a71bc3be;
   TypesAddedToJava21)
 - An overload added to a Java 21 method gets its own name, so method references stay exact.
-  (STATED 727a67c6d3d, #3584; M3StringMethodRefExactnessCompat, String only)
-- A Serializable Java 21 class that gains members keeps its JDK 21 serialVersionUID, and new
-  fields are transient. (STATED 3167b3c3bea; its SerialVersionTest)
+  (STATED 727a67c6d3d, #3584; M3StringMethodRefExactnessCompat for String,
+  M3MethodRefExactnessCompat for six functional interfaces)
+- A Serializable Java 21 class that gains members keeps its JDK 21 serialVersionUID and its
+  serialized fields. (STATED 3167b3c3bea for the UID, INFERRED for the fields from its "The
+  serialized fields are the same"; SerialVersionTest, 13 classes)
 - Interfaces gain default methods only. (STATED `doc/m3jdk-invariants.md`; no check here)
 - Accepted API is not renamed or removed as a cleanup. (STATED `doc/m3jdk-invariants.md`;
   review only)
 - A pull request lists its new public members; no public `M3*` types under java or javax.
   (STATED `doc/m3jdk-invariants.md`, 2e1559904b1; `check_public_names.py`, names and paths)
 - A new module exports nothing until its API is admitted; internal packages use qualified
-  exports. (STATED 4cc4c4b58b2, 1a300d1c3a9; M3CanonicalApiBoundaryTest)
+  exports. (STATED 4cc4c4b58b2, INFERRED from its qualified export for the second half;
+  M3CanonicalApiBoundaryTest)
 - Changed lines of M3-owned Java: at most 100 columns, no tabs, names of at most 6 words.
   (STATED 91a3aeb2f48; ChangedNameGate, M3-owned files only)
 
@@ -427,7 +432,8 @@ it does not show that every rule passes today.
 - M3String has two fields: owner and packed coordinate. The pool keeps text only in mapped
   lexicons or weak native atoms. (STATED #1536; `check-m3string-invariants.py`)
 - Admission order is lexicon, immediate, native atom; a refusal returns null and the String
-  stays flat. (STATED #3596; no check)
+  stays flat. (INFERRED from `M3StringPool.internCodePoints`, `M3StringPool.java:220-281`,
+  its sibling intern methods and `String.maybeAdmit`; no check)
 - M3LEX001 v2 records are contiguous and their dimensions are bounded before use. (STATED #3403
   #3638; the V2 reader tests)
 - `value` holds the text from construction in the canonical coder, and `coder()` is value's.
@@ -438,11 +444,13 @@ it does not show that every rule passes today.
   M3StringValue*Test, M3StringFactsCompositionTest)
 - `chValue` is lazy, set once by CAS and never handed out. It and all precompute are derived,
   never a second spelling store, and no String keeps a permanent secondary store. (STATED
-  f3a24409b0b, #3597, #1552; StringConstCharsOnceTest, Invariant6Test)
+  f3a24409b0b, #3597, #1552; StringConstCharsOnceTest, M3StringPositionInvariant6Test)
 - GetStringCritical pins `chValue` and deduplication may swap it; do not "repair" that.
   (STATED #3597; not verified)
 - The regex trigram gate serves `find()` only, never `matches()` or `lookingAt()`, and fails
-  open when out of memory. (STATED; `check-m3string-invariants.py`)
+  open when out of memory. (STATED
+  `m3/runtime-integration/check-m3string-invariants.py:763-765,790-793`, 60e681a0006;
+  that checker)
 - M3 storage exists only with `-XX:+UseM3StringStorage`. (STATED HANDOVER 4b; no check)
 
 ### Collections, arrays, images and PMem
@@ -456,15 +464,18 @@ it does not show that every rule passes today.
   EclipseFactoryLookupTest)
 - Native libraries are optional and Java is the oracle; UnsatisfiedLinkError or
   SecurityException means absent. (STATED eee92181f2e; its tests)
-- JDK libraries load by explicit path or from the image, through one loader, never from
-  `java.library.path`. (STATED #3209 #3670, INFERRED for the library path; the library tests)
+- JDK libraries load by explicit path or from the image, through one loader. (STATED #3209
+  #3670; the library tests) Whether they may also come from `java.library.path` is open: 22
+  `System.loadLibrary` calls in `jdk.m3.collections` can still reach it, and
+  `jdk.m3.graphics` only with an opt-in property.
 - JNI keeps no heap address and uses the copy it checked. Library names match the Java loads,
   headers come from `javac -h`, and only JNI symbols are exported. (STATED ab0b87e59e1, #2884;
   NativeSecondReadRace, the export census)
 - Data lives in array lanes, with no Entry or Node per element; a `Map.Entry` is a fresh
   projection per request. (STATED #3238; the per-class tests)
-- Rewrites keep serial form, iteration order and members; an upstream behaviour change in an
-  absorbed library needs an owner decision. (STATED #3238, e282e89c3fd; review only)
+- Rewrites keep serial form, iteration order and members. (STATED for LinkedHashMultimap in
+  `doc/collection-invariants.md:34` (#3237), INFERRED for the rest from
+  `doc/m3jdk-invariants.md:34` and e282e89c3fd; differential tests, review)
 - Strategy containers use their strategy everywhere and refuse serialization; fail-fast
   iteration goes through the owner's modCount. (STATED e282e89c3fd, 8c4145debb1; their tests)
 - Memory pressure evicts only derived data and keeps in-use projections; the heap is sampled
@@ -473,8 +484,11 @@ it does not show that every rule passes today.
 - Snapshot arrays are complete before publication. (STATED a445cff10eb; no check)
 - Mapped images are checked by root hash and refused if damaged. PMem capabilities are not
   hardware proof, and a missing PMDK fails closed. (STATED f336677f29b, `m3/optane`; tests)
-- A fix to a generated source also goes into its template, kept in the convergence workspace;
-  nothing here regenerates these sources. (INFERRED #2178, #3195, the clean output rule;
+- A fix to a generated source also goes into its template; nothing regenerates these sources
+  automatically. Templates belong in the convergence workspace, but the 384 Eclipse templates
+  under `m3/collections/implementations/` and the 104 web widget templates under
+  `m3/ports/swing-viewport/webwidgets/gen/templates/` are still here (open question). (STATED
+  #3195 for the regeneration, INFERRED from #2178, 9b08da3638b and the clean output rule;
   no check)
 
 ### java.desktop
@@ -490,26 +504,30 @@ it does not show that every rule passes today.
   #3165; partly by code gates)
 - No per-row objects, only objects the API returns, from small caches. Paint never loads data;
   resident rows are the visible rows plus overscan. (STATED #3301, #3449; port tests)
-- The component stays the one control, with no wrapper or extra scroller. (STATED #2482;
-  no check)
+- The component stays the one control, with no wrapper or extra scroller. (STATED
+  `m3/docs/m3-swing-awt-viewport.md:95`, #2482 for the scroller; no check)
 - Stock TreePath identity, and removed nodes are freed. (STATED 8a5d541a267; RowPathIdentityTest)
 - Swing state changes only on the EDT, in stock listener and event order; full events stay
   full, with no inferred deltas; accepted damage is never lost. (STATED #1715, #1476, #2126,
   #3667; requireEdt, port tests, SuspendedRedrawTest)
-- `jdk.m3.swing` builds with `--release 21` on public API. (STATED #3073; `run-tests.sh`)
-- java.desktop stays GPLv2 with the Classpath exception; SwingX and Nebula are reference only.
-  (STATED #3301; no check)
+- `jdk.m3.swing` builds with `--release 21` on public API. (STATED 1a300d1c3a9,
+  `m3/ports/swing-viewport/run-tests.sh:4`; that script)
+- java.desktop stays GPLv2 with the Classpath exception. No SwingX (LGPL-2.1) or Nebula
+  (EPL-2.0) source is copied; Nebula is a behavioural donor, SwingX an optional dependency.
+  (STATED `m3/docs/m3-swing-awt-viewport.md:15-17`, #3301; no check)
 
 ### Process, checks and legal
 
-- A third-party edit adds a "Changed by" line to the file header and a dated section to
+- A third-party edit is recorded in the file header, as a "Modified 2026 by ..." line, and in
   `share/legal/<lib>.md`. (STATED `doc/m3jdk-invariants.md`, #3238; review only)
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   (STATED #3666, #3676; the pin jobs)
 - Workflow edits go in the member file plus `filters.json`, then `generate.py build`. (STATED
   7ac2e359f06; `generate.py check`, which no hosted job runs)
-- Merge commits only; never rebase, squash or force-push. A pull request says what ran and what
-  did not, as PASS, FAIL or NOT_RUN. (STATED `doc/m3jdk-invariants.md`; review only)
+- Merge commits only; history on shared branches is never rewritten (no rebase, squash or
+  force-push). Commit messages say what was checked and what was not run, as PASS, FAIL, HOLD
+  or NOT_RUN. (STATED `doc/m3jdk-invariants.md:47-48`, and for the four results the code-entry
+  invariant of this file; review only)
 - No new `m3/` files, receipts or recipes here. Template, register and generator changes go to
   the convergence workspace. (STATED owner 2026-11-14; recipe paths only)
 
@@ -524,9 +542,13 @@ it does not show that every rule passes today.
 - The clean output rule bans receipts, while the collections chain and runtime seals still grow
   under the 2026-12-07 decisions.
 - String history: "no char[] backing field" against `chValue`; "JNI read-only copy" against
-  shadows filled in Java (HANDOVER decision 50); the October sentinel design against decision
-  47; OptimizeStringConcat off in HANDOVER against the stock default in decision 51.
-- HANDOVER asks for no AI co-author trailers; commits since 2026-12-05 carry one.
+  shadows filled in Java (decision 50: `doc/m3/string-lane/STRING_LAYOUT_INVARIANT.md:17,53`,
+  085dc06fa25, 2bef6c5e77a); the October sentinel design against decision 47;
+  OptimizeStringConcat off in HANDOVER against the stock default in decision 51.
+- HANDOVER asks for no AI co-author trailers (`doc/m3/string-lane/HANDOVER.md:180,726`);
+  commits carry them since 2026-10-07.
 - Decision 41 keeps pattern marks out of product code; String.java has 16 FLLDCIM anchors.
 - The 100-column rule covers all changed Java lines in `doc/m3jdk-invariants.md`, but the gate
   checks only M3-owned files.
+- Does an upstream behaviour change in an absorbed library need an owner decision? No commit
+  or document found says so; it was cited to #3238 and e282e89c3fd.
