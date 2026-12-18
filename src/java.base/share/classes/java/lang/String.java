@@ -1624,8 +1624,8 @@ public final class String
      */
     @Override
     public boolean isEmpty() {
-        M3String storage = m3();
-        return storage == null ? value.length == 0 : storage.length() == 0;
+        // Every String, M3-backed or not, holds its text in value.
+        return value.length == 0;
     }
 
     /**
@@ -1956,7 +1956,7 @@ public final class String
      */
     public byte[] getBytes(Charset charset) {
         if (charset == null) throw new NullPointerException();
-        M3String storage = m3;
+        M3String storage = m3();
         if (storage != null) storage = M3StringPrecomputeBridge.encodingSource(storage, charset);
         return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
      }
@@ -13436,7 +13436,8 @@ public final class String
         if (indexOf('\t') < 0) {
             return this;
         }
-        M3String storage = M3String.canonicalize(this);
+        // The pool admits the text only with M3 String storage on: no String has storage without.
+        M3String storage = M3_JOINED_STRINGS ? M3String.canonicalize(this) : null;
         if (storage != null) {
             return new String(storage.expandTabs(tabSize));
         }
@@ -14513,13 +14514,17 @@ public final class String
         return new String(m3.slice(beginIndex, endIndex), bytes);
     }
 
+    /**
+     * The M3 storage of this String, or {@code null}. Without M3 String storage no String has
+     * any, and the JIT folds this to {@code null}: no call pays for the volatile read.
+     */
     M3String m3() {
-        return m3;
+        return M3_JOINED_STRINGS ? m3 : null;
     }
 
     /** {@link #m3} when its facts are prepared: one call does not pay for measuring the text. */
     private M3String m3Prepared() {
-        M3String storage = m3;
+        M3String storage = m3();
         return storage != null && storage.factsIfPrepared() != null ? storage : null;
     }
 

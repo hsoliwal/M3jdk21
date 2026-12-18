@@ -17,6 +17,8 @@
  * @run main/othervm -Xcomp -XX:-TieredCompilation M3StringValueReadsTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
  *      M3StringValueReadsTest
+ * @run main/othervm -Xcomp -XX:-TieredCompilation -XX:+UnlockExperimentalVMOptions
+ *      -XX:+UseM3StringStorage M3StringValueReadsTest
  */
 
 import java.lang.reflect.Constructor;
