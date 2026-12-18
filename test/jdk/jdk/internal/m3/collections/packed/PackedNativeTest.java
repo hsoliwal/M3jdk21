@@ -54,7 +54,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void all64BitPatternsAreValidInEitherInterpretation() {
+    void width64AcceptsEveryBitPattern() {
         long[] values = {Long.MIN_VALUE, Long.MAX_VALUE, -1L, 0L, 1L,
                 0x0123456789abcdefL, 0xfedcba9876543210L};
         for (boolean signed : new boolean[] {false, true}) {
@@ -69,7 +69,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void publicValidationIsIndependentOfNativePreference() {
+    void validationIgnoresNativePreference() {
         for (boolean preferNative : new boolean[] {false, true}) {
             for (int width : new int[] {Integer.MIN_VALUE, -1, 0, 65, Integer.MAX_VALUE}) {
                 assertThrows(IllegalArgumentException.class,
@@ -84,14 +84,16 @@ class PackedNativeTest {
             assertThrows(IllegalArgumentException.class,
                     () -> PackedNative.unpack(new long[0], -1, 1, false, preferNative));
             assertThrows(IllegalArgumentException.class,
-                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 64, false, preferNative));
+                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 64, false,
+                            preferNative));
             assertThrows(IllegalArgumentException.class,
-                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 1, false, preferNative));
+                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 1, false,
+                            preferNative));
         }
     }
 
     @Test
-    void everyNarrowWidthRejectsOutOfRangeValuesWithoutChangingInput() {
+    void narrowWidthRangeRefusalKeepsInput() {
         IntStream.rangeClosed(1, 63).forEach(width -> {
             long unsignedOverflow = 1L << width;
             long signedBoundary = 1L << (width - 1);
@@ -105,7 +107,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void exactWordCountAndTailAreRequired() {
+    void requiresExactWordCountAndTail() {
         for (boolean preferNative : new boolean[] {false, true}) {
             assertThrows(IllegalArgumentException.class,
                     () -> PackedNative.unpack(new long[] {0}, 0, 1, false, preferNative));
@@ -124,12 +126,13 @@ class PackedNativeTest {
     }
 
     @Test
-    void nativeEntrypointsDefendAgainstBypassedJavaChecks() {
+    void nativeEntrypointsCheckTheirArguments() {
         requireNative();
         assertThrows(NullPointerException.class, () -> directPack(null, 0, false));
         assertThrows(NullPointerException.class, () -> directUnpack(null, -1, 0, false));
         for (int width : new int[] {Integer.MIN_VALUE, -1, 0, 65, Integer.MAX_VALUE}) {
-            assertThrows(IllegalArgumentException.class, () -> directPack(new long[0], width, false));
+            assertThrows(IllegalArgumentException.class,
+                    () -> directPack(new long[0], width, false));
             assertThrows(IllegalArgumentException.class,
                     () -> directUnpack(new long[0], -1, width, false));
         }
@@ -158,7 +161,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void independentNativeCallsDoNotShareMutableStorage() throws Exception {
+    void nativeCallsShareNoMutableStorage() throws Exception {
         requireNative();
         try (var executor = Executors.newFixedThreadPool(4)) {
             var jobs = IntStream.range(0, 256).mapToObj(job -> (Callable<Boolean>) () -> {
@@ -174,14 +177,15 @@ class PackedNativeTest {
     }
 
     @Test
-    void missingLibraryFallsBackInAnIndependentJvm() throws Exception {
+    void childJvmWithoutLibraryFallsBack() throws Exception {
         String classPath = System.getProperty("surefire.test.class.path",
                 System.getProperty("java.class.path"));
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         String absentPath = Path.of(System.getProperty("java.io.tmpdir"),
                 "m3-packed-no-library-20261029").toString();
-        Process process = new ProcessBuilder(java, "-Xcheck:jni", "-Djava.library.path=" + absentPath,
-                "-cp", classPath, FallbackProbe.class.getName()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(java, "-Xcheck:jni",
+                "-Djava.library.path=" + absentPath, "-cp", classPath,
+                FallbackProbe.class.getName()).redirectErrorStream(true).start();
         boolean finished = process.waitFor(30, TimeUnit.SECONDS);
         if (!finished) {
             process.destroyForcibly();
@@ -219,7 +223,8 @@ class PackedNativeTest {
     }
 
     private static long[] values(int width, boolean signed, int count) {
-        SplittableRandom random = new SplittableRandom(0x13c7e5a9L ^ width ^ (signed ? 0x4000L : 0L));
+        SplittableRandom random =
+                new SplittableRandom(0x13c7e5a9L ^ width ^ (signed ? 0x4000L : 0L));
         long mask = width == 64 ? -1L : (1L << width) - 1L;
         long[] values = IntStream.range(0, count).mapToLong(index -> {
             long raw = random.nextLong() & mask;
@@ -264,7 +269,8 @@ class PackedNativeTest {
     }
 
     private static long[] directUnpack(long[] words, int count, int width, boolean signed) {
-        return invoke("unpackNative", new Class<?>[] {long[].class, int.class, int.class, boolean.class},
+        return invoke("unpackNative",
+                new Class<?>[] {long[].class, int.class, int.class, boolean.class},
                 words, count, width, signed);
     }
 
