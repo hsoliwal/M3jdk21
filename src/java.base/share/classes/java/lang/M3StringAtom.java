@@ -172,6 +172,58 @@ final class M3StringAtom extends M3StringOwner {
         }
     }
 
+    /**
+     * Copies {@code bytes} bytes of units, read from {@code from} in {@code source}, to the
+     * payload at {@code address} in one copy. Two-byte units ({@code scale} 1) are stored high
+     * byte first, so on a little-endian machine the two bytes of each unit are swapped.
+     */
+    private static void storeUnits(Object source, long from, long bytes, int scale, long address) {
+        if (scale == 0 || UNSAFE.isBigEndian()) {
+            UNSAFE.copyMemory(source, from, null, address, bytes);
+        } else {
+            UNSAFE.copySwapMemory(source, from, null, address, bytes, 2L);
+        }
+    }
+
+    /**
+     * Stores the {@code length} units of a String value that start at unit {@code offset} in
+     * their own {@code coder}, and returns their String hash code.
+     */
+    private static int storeSameCoder(
+            byte[] source, int offset, int length, byte coder, long address) {
+        storeUnits(source, Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) offset << coder),
+                (long) length << coder, coder, address);
+        if (coder == String.LATIN1) {
+            return ArraysSupport.vectorizedHashCode(
+                    source, offset, length, 0, ArraysSupport.T_BOOLEAN);
+        }
+        return wideHash(source, offset, length);
+    }
+
+    /**
+     * The String hash code of {@code length} two-byte units of a String value from unit
+     * {@code offset} on. The units are copied to a char window a chunk at a time, so the hash
+     * loop reads chars instead of making a call for each unit.
+     */
+    private static int wideHash(byte[] source, int offset, int length) {
+        char[] window = new char[Math.min(length, COPY_CHUNK_BYTES >> 1)];
+        int hash = 0;
+        for (int index = 0, size; index < length; index += size) {
+            size = Math.min(window.length, length - index);
+            long at = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) (offset + index) << 1);
+            UNSAFE.copyMemory(source, at, window, Unsafe.ARRAY_CHAR_BASE_OFFSET, (long) size << 1);
+            hash = ArraysSupport.vectorizedHashCode(window, 0, size, hash, ArraysSupport.T_CHAR);
+        }
+        return hash;
+    }
+
+    /** Stores {@code length} chars from {@code offset} on as two-byte units; returns their hash. */
+    private static int storeWideChars(char[] source, int offset, int length, long address) {
+        storeUnits(source, Unsafe.ARRAY_CHAR_BASE_OFFSET + ((long) offset << 1),
+                (long) length << 1, 1, address);
+        return ArraysSupport.vectorizedHashCode(source, offset, length, 0, ArraysSupport.T_CHAR);
+    }
+
     static M3StringAtom localCompactBytes(
             byte[] source,
             int sourceOffset,
@@ -194,27 +246,31 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
-            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
-            long target = address;
-            int used = 0;
             int javaHash = 0;
-            for (int index = 0; index < length; index++) {
-                char unit =
-                        sourceCoder == String.LATIN1
-                                ? (char) (source[sourceOffset + index] & 0xff)
-                                : StringUTF16.getChar(source, sourceOffset + index);
-                if (targetCoder == String.LATIN1 && unit > 0xff) {
-                    throw new IllegalArgumentException("Latin1 unit out of range");
+            if (sourceCoder == targetCoder) {
+                javaHash = storeSameCoder(source, sourceOffset, length, sourceCoder, address);
+            } else {
+                byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+                long target = address;
+                int used = 0;
+                for (int index = 0; index < length; index++) {
+                    char unit =
+                            sourceCoder == String.LATIN1
+                                    ? (char) (source[sourceOffset + index] & 0xff)
+                                    : StringUTF16.getChar(source, sourceOffset + index);
+                    if (targetCoder == String.LATIN1 && unit > 0xff) {
+                        throw new IllegalArgumentException("Latin1 unit out of range");
+                    }
+                    javaHash = 31 * javaHash + unit;
+                    if (used == chunk.length) {
+                        target = copyOut(chunk, used, target);
+                        used = 0;
+                    }
+                    if (width != 1) chunk[used++] = (byte) (unit >>> 8);
+                    chunk[used++] = (byte) unit;
                 }
-                javaHash = 31 * javaHash + unit;
-                if (used == chunk.length) {
-                    target = copyOut(chunk, used, target);
-                    used = 0;
-                }
-                if (width != 1) chunk[used++] = (byte) (unit >>> 8);
-                chunk[used++] = (byte) unit;
+                copyOut(chunk, used, target);
             }
-            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
@@ -298,24 +354,27 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
-            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
-            long target = address;
-            int used = 0;
             int javaHash = 0;
-            for (int index = 0; index < length; index++) {
-                char unit = source[offset + index];
-                if (coder == String.LATIN1 && unit > 0xff) {
-                    throw new IllegalArgumentException("Latin1 unit out of range");
+            if (coder == String.UTF16) {
+                javaHash = storeWideChars(source, offset, length, address);
+            } else {
+                byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+                long target = address;
+                int used = 0;
+                for (int index = 0; index < length; index++) {
+                    char unit = source[offset + index];
+                    if (unit > 0xff) {
+                        throw new IllegalArgumentException("Latin1 unit out of range");
+                    }
+                    javaHash = 31 * javaHash + unit;
+                    if (used == chunk.length) {
+                        target = copyOut(chunk, used, target);
+                        used = 0;
+                    }
+                    chunk[used++] = (byte) unit;
                 }
-                javaHash = 31 * javaHash + unit;
-                if (used == chunk.length) {
-                    target = copyOut(chunk, used, target);
-                    used = 0;
-                }
-                if (width != 1) chunk[used++] = (byte) (unit >>> 8);
-                chunk[used++] = (byte) unit;
+                copyOut(chunk, used, target);
             }
-            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
