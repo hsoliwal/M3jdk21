@@ -54,7 +54,15 @@ public class LongRegionFacts {
                     boolean found = builder.find();
                     check(string.find() == found, message);
                     check(!found || string.start() == builder.start(), message + ", start");
-                    check(facts.get(string) == null, message + ": facts of a long region");
+                    // A matcher that searched the whole of an M3-backed String may keep that
+                    // String's own facts, built once per canonical owner and shared, across
+                    // region(); it must not build facts of its own for a long region.
+                    Object held = facts.get(string);
+                    if (held != null) {
+                        Matcher whole = pattern.matcher(text);
+                        whole.find();
+                        check(facts.get(whole) == held, message + ": facts of a long region");
+                    }
                 }
             }
         }
