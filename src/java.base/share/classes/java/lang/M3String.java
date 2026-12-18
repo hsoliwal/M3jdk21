@@ -1954,12 +1954,31 @@ final class M3String implements CharSequence {
      * refuses the replacement (the caller takes the Pattern path).
      */
     String replaceLiteralRegex(String original, String regex, String replacement, boolean firstOnly) {
-        int found = original.indexOf(regex);
+        int found = indexOfPlanned(original, regex);
         if (found < 0) return original;
         M3String admitted = canonicalize(replacement);
         if (admitted == null) return null;
         // A match must produce a String even when composition aliases an input descriptor.
         return new String(replaceMatches(null, original, regex, admitted, found, firstOnly));
+    }
+
+    /**
+     * {@code original.indexOf(regex)}. For an admitted regex of more than eight units that the
+     * source may contain, the search plan of the regex is prepared first: a literal regex is
+     * usually replaced again, and the direct search hands a hard text over to that plan.
+     */
+    private static int indexOfPlanned(String original, String regex) {
+        M3String body = regex.m3();
+        if (body == null || regex.length() <= 8) {
+            return original.indexOf(regex);
+        }
+        M3String source = original.m3();
+        if (source != null && M3StringPrecomputeBridge.provesAbsent(source, regex)) {
+            return -1;
+        }
+        M3StringSearchPrecompute.prepare(body);
+        // The rest of original.indexOf(regex), without its absence check again.
+        return String.indexOf(original.value(), original.coder(), original.length(), regex, 0);
     }
 
     /** Replaces every occurrence of a non-empty M3 target from its first match {@code found}. */
