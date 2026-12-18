@@ -25,11 +25,17 @@
  * @run main/othervm -Xss512k StringAfterStackOverflow lastIndexOf
  * @run main/othervm -Xss512k StringAfterStackOverflow builder
  * @run main/othervm -Xss512k StringAfterStackOverflow toCharArray
+ * @run main/othervm -Xss512k StringAfterStackOverflow split
+ * @run main/othervm -Xss512k StringAfterStackOverflow matches
+ * @run main/othervm -Xss512k StringAfterStackOverflow replaceAll
  * @run main/othervm -Xss512k -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
  *      -XX:-CompactStrings StringAfterStackOverflow indexOf
+ * @run main/othervm -Xss512k -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      StringAfterStackOverflow split
  */
 
 import java.util.function.IntSupplier;
+import java.util.regex.Pattern;
 
 public class StringAfterStackOverflow {
     private static final String TEXT = "0123456789 jumps over the lazy dog 0123456789";
@@ -43,6 +49,19 @@ public class StringAfterStackOverflow {
             case "lastIndexOf" -> test(() -> TEXT.lastIndexOf(WORDS), 11);
             case "builder" -> test(() -> BUILDER.indexOf(WORDS), 11);
             case "toCharArray" -> test(() -> TEXT.toCharArray().length, 45);
+            // Pattern is in use before each regex case, so the case checks what String adds.
+            case "split" -> {
+                Pattern.compile(" +").split(TEXT);
+                test(() -> TEXT.split(" +").length, 7);
+            }
+            case "matches" -> {
+                Pattern.matches("0.*9", TEXT);
+                test(() -> TEXT.matches("0.*9") ? 1 : 0, 1);
+            }
+            case "replaceAll" -> {
+                Pattern.compile(" +").matcher(TEXT).replaceAll("_");
+                test(() -> TEXT.replaceAll(" +", "_").indexOf("jumps_over"), 11);
+            }
             default -> throw new IllegalArgumentException(args[0]);
         }
     }
