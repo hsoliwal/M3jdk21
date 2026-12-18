@@ -202,10 +202,15 @@ abstract sealed class AbstractStringBuilder implements Appendable, CharSequence
                           : StringUTF16.compareToLatin1(val1, val2, count1, count2);
     }
 
-    /** {@link #compareTo} of composite builders: a comparison does not change either of them. */
+    /**
+     * {@link #compareTo} of composite builders: a comparison does not change either of them.
+     * The other builder is read without its lock, as the flat path reads it: a StringBuffer
+     * compares under its own lock only, and taking the other lock as well could deadlock.
+     */
     private int m3CompareTo(AbstractStringBuilder another) {
         int count1 = length();
-        int count2 = another.length();
+        M3StringBuilderLane lane2 = another.m3Lane;
+        int count2 = lane2 == null ? another.count : another.count + lane2.units;
         int limit = Math.min(count1, count2);
         char[] chars1 = new char[Math.min(M3_COMPARE_UNITS, limit)];
         char[] chars2 = new char[chars1.length];
