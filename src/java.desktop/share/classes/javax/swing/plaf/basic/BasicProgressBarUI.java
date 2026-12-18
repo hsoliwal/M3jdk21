@@ -74,6 +74,13 @@ public class BasicProgressBarUI extends ProgressBarUI {
     private Window parkedWindow;
     private WindowStateListener deiconify;
 
+    /*
+     * Whether -Dm3.swing.viewport=true is set. Without it the animation never
+     * parks and takes every frame, as in JDK 21.
+     */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
+
     /**
      * The current state of the indeterminate animation's cycle.
      * 0, the initial value, means paint the first frame.
@@ -1215,6 +1222,9 @@ public class BasicProgressBarUI extends ProgressBarUI {
      * animation and parks it; returns true when parked.
      */
     private boolean parkAnimation() {
+        if (!VIEWPORT_SWITCH) {
+            return false;
+        }
         Window window = SwingUtilities.getWindowAncestor(progressBar);
         if (window == null || SwingUtilities.getAncestorOfClass(
                 CellRendererPane.class, progressBar) != null) {
@@ -1371,7 +1381,8 @@ public class BasicProgressBarUI extends ProgressBarUI {
                 lastCall = time;
             }
 
-            if (!hasIconifiedState(SwingUtilities.getWindowAncestor(progressBar))) {
+            if (!VIEWPORT_SWITCH
+                    || !hasIconifiedState(SwingUtilities.getWindowAncestor(progressBar))) {
                 incrementAnimationIndex(); //paint next frame
             }
         }

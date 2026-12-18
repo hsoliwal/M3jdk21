@@ -6,12 +6,15 @@
 /*
  * @test
  * @key headful
- * @summary An indeterminate JProgressBar paints no animation frame while it
- *          cannot be seen (an ancestor hidden, or its frame iconified) and
- *          animates again when it is shown, also in a frame that was given the
- *          iconified state before it was shown (every-widget H). A bar that is
- *          removed from an iconified frame leaves no listener on the frame.
- * @run main M3IndeterminateHiddenTest
+ * @summary With -Dm3.swing.viewport=true an indeterminate JProgressBar paints
+ *          no animation frame while it cannot be seen (an ancestor hidden, or
+ *          its frame iconified) and animates again when it is shown, also in a
+ *          frame that was given the iconified state before it was shown
+ *          (every-widget H). Without the switch it animates also then, as in
+ *          JDK 21. A bar that is removed from an iconified frame leaves no
+ *          listener on the frame.
+ * @run main/othervm M3IndeterminateHiddenTest
+ * @run main/othervm -Dm3.swing.viewport=true M3IndeterminateHiddenTest
  */
 
 import java.awt.Frame;
@@ -26,6 +29,7 @@ import javax.swing.SwingUtilities;
 
 public class M3IndeterminateHiddenTest {
 
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
     static final AtomicInteger frames = new AtomicInteger();
     static JFrame frame;
     static JPanel panel;
@@ -55,7 +59,7 @@ public class M3IndeterminateHiddenTest {
             Thread.sleep(300);
             frames.set(0);
             Thread.sleep(500);
-            check(frames.get() == 0, "no frame while an ancestor is hidden, got " + frames.get());
+            checkHidden(frames.get(), "while an ancestor is hidden");
             SwingUtilities.invokeAndWait(() -> panel.setVisible(true));
             Thread.sleep(500);
             check(frames.get() > 0, "the bar animates again when shown");
@@ -66,7 +70,7 @@ public class M3IndeterminateHiddenTest {
                 Thread.sleep(500);
                 boolean iconified = (frame.getExtendedState() & Frame.ICONIFIED) != 0;
                 if (iconified) {
-                    check(frames.get() == 0, "no frame while the frame is iconified, got " + frames.get());
+                    checkHidden(frames.get(), "while the frame is iconified");
                     SwingUtilities.invokeAndWait(() -> frame.setExtendedState(Frame.NORMAL));
                     Thread.sleep(500);
                     check(frames.get() > 0, "the bar animates again after deiconify");
@@ -123,6 +127,15 @@ public class M3IndeterminateHiddenTest {
             Thread.sleep(50);
         }
         check(frames.get() >= 3, "the bar of a cell renderer animates");
+    }
+
+    /* with the viewport switch a bar nobody can see paints no frame; JDK 21 paints them */
+    static void checkHidden(int count, String when) {
+        if (VIEWPORT) {
+            check(count == 0, "no frame " + when + ", got " + count);
+        } else {
+            check(count > 0, "frames " + when + ", as in JDK 21");
+        }
     }
 
     static void check(boolean condition, String message) {
