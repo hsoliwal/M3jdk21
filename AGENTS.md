@@ -452,6 +452,11 @@ it does not show that every rule passes today.
   `m3/runtime-integration/check-m3string-invariants.py:763-765,790-793`, 60e681a0006;
   that checker)
 - M3 storage exists only with `-XX:+UseM3StringStorage`. (STATED HANDOVER 4b; no check)
+- With the flag off, `String` reads no M3 state: `m3()` tests a constant that HotSpot sets as
+  it sets `COMPACT_STRINGS`, so the JIT folds it, and no method admits text to the pool.
+  (INFERRED a2e8616163b; M3StringValueReadsTest, StringExpandTabsTest)
+- Code that holds the lock of a `StringBuffer` reads another builder without calling its
+  synchronized methods, as JDK 21 does. (INFERRED f967a732826; CompareToLockTest)
 
 ### Collections, arrays, images and PMem
 
@@ -499,6 +504,10 @@ it does not show that every rule passes today.
 - An unconditional change to a stock Swing or AWT class is only a backport or a registered
   upstream defect; hidden-component savings are gated by the switch. (STATED #1471, INFERRED
   #3667 and this change; tests)
+- Without the switch, a Swing class also costs what it costs in stock JDK 21: no M3 row
+  objects, client properties that act only with the switch, and no extra work for each row.
+  (INFERRED da7bae770e9, b341deb7ba3, a072ecd9ac5; SuspendedRedrawDifferential,
+  ListMeasureRendererResidencyTest, TreeRendererPaneEventsTest)
 - Hooks sit in the original owners, with no new public API, and subclasses keep stock
   behaviour; new Swing API is additive and marked as not Java SE 21. (STATED #1404 #3448
   #3165; partly by code gates)
