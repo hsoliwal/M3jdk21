@@ -39,8 +39,7 @@ public class M3Library {
         // FindClass during native initialization can initialize another graphics class.
         // Preserve the original reentrant bootstrap behavior.
         if (_loaded || loading) return;
-        String loadFromLibraryPath = property("loadFromLibraryPath");
-        if ("true".equals(loadFromLibraryPath)) {
+        if ("true".equals(property("loadFromLibraryPath"))) {
             _loadFromLibraryPath();
             return;
         }
@@ -52,13 +51,10 @@ public class M3Library {
         File runtimeDir = new File(System.getProperty("java.home"),
                 M3OperatingSystem.CURRENT == M3OperatingSystem.WINDOWS ? "bin" : "lib");
         File installed = new File(runtimeDir, System.mapLibraryName(NATIVE_LIBRARY_NAME));
-        if (installed.isFile()) {
-            _loadFromFile(installed);
-        } else if (!"false".equals(loadFromLibraryPath)) {
-            loadNative(() -> System.loadLibrary(NATIVE_LIBRARY_NAME));
-        } else {
+        if (!installed.isFile()) {
             throw new UnsatisfiedLinkError("jdk.m3.graphics native library is not installed: " + installed);
         }
+        _loadFromFile(installed);
     }
 
     public static void _loadFromLibraryPath() {
