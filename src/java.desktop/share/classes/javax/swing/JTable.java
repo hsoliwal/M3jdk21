@@ -2943,7 +2943,10 @@ public class JTable extends JComponent implements TableModelListener, Scrollable
      */
     public int rowAtPoint(Point point) {
         int y = point.y;
-        if (y < 0 && !SwingUtilities2.isRowDragged(this)) {
+        // Only with the viewport switch is a point above the table in no row, except for a
+        // drag; JDK 21 finds the first row within one row height above it, or with row
+        // heights of their own from everywhere above it.
+        if (y < 0 && m3Sizes && !SwingUtilities2.isRowDragged(this)) {
             return -1;
         }
         int result = (rowModel == null) ?  y/getRowHeight() : rowModel.getIndex(y);
