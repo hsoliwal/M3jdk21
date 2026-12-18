@@ -83,6 +83,10 @@ public class BasicSliderUI extends SliderUI{
     // Old actions forward to an instance of this.
     private static final Actions SHARED_ACTION = new Actions();
 
+    /** Whether -Dm3.swing.viewport=true is set: then a tick column is painted once. */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
+
     /** Positive scroll */
     public static final int POSITIVE_SCROLL = +1;
     /** Negative scroll */
@@ -1402,11 +1406,13 @@ public class BasicSliderUI extends SliderUI{
      * Returns the position at which no further tick is needed after one was
      * painted at {@code position}. Ticks of a translucent color add up, as do
      * ticks painted with another composite or with antialiasing, so for them
-     * there is none.
+     * there is none. Without -Dm3.swing.viewport=true there is none either:
+     * every tick value is painted, as in JDK 21.
      */
     private static int getCoveredPosition(Graphics g, int position) {
         Color color = g.getColor();
-        boolean covered = (color == null || color.getAlpha() == 255)
+        boolean covered = VIEWPORT_SWITCH
+                && (color == null || color.getAlpha() == 255)
                 && g instanceof Graphics2D g2
                 && AlphaComposite.SrcOver.equals(g2.getComposite())
                 && g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING)
