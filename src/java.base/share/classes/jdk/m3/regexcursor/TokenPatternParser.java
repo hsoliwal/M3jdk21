@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.Map;
 
 /**
- * Parser of the token pattern notation into {@link M3RegexAst} over the token-id alphabet
+ * Parser of the token pattern notation into {@link RegexAst} over the token-id alphabet
  * {@code [0, Integer.MAX_VALUE]}. Notation: NLTK {@code TokenSearcher} angle brackets with the
  * square/t-rex algebra.
  *

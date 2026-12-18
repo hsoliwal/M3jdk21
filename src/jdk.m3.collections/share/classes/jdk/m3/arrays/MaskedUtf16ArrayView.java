@@ -6,7 +6,7 @@ import java.nio.CharBuffer;
 
 /**
  * M3 SDK scaffold of {@code jdk.internal.m3.indexstring.MIndexMaskedUtf16ArrayView}: declarations received, atoms not yet received.
- * Every member body throws {@link M3NotYetReceived}.
+ * Every member body throws {@link NotYetReceived}.
  *
  * <p>Lineage: Synexia {@code m3-indexstring/src/main/java/jdk/internal/m3/indexstring/MIndexMaskedUtf16ArrayView.java}
  * blob {@code da3f2413cd27c52a77c79060ee0a1514af64b4ca} at develop {@code 11c94feb18155a53cc213708c353791132edc4a7},

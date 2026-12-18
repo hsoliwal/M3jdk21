@@ -9,7 +9,7 @@ package jdk.m3.regexcursor;
 public abstract sealed class RopeOwner permits RopeAtom, RopeTuple {
     /** Number of UTF-16 units owned. */
     final int length;
-    /** OR-composed unit-presence set (see {@link M3CursorFacts#unitPresenceMask()}). */
+    /** OR-composed unit-presence set (see {@link CursorFacts#unitPresenceMask()}). */
     final long presence;
 
     RopeOwner(int length, long presence) {

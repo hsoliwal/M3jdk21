@@ -5,7 +5,7 @@ package jdk.m3.regexcursor;
 import java.util.Arrays;
 
 /**
- * Thompson NFA in int lanes, built from {@link M3RegexAst} by continuation passing.
+ * Thompson NFA in int lanes, built from {@link RegexAst} by continuation passing.
  *
  * <p>Lanes: {@code op}, {@code out}, {@code out2} (second split target), {@code arg} (class id,
  * capture slot or assertion kind). SPLIT prefers {@code out}: greedy repeats prefer the body,

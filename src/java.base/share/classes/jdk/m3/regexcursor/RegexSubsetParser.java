@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /**
  * Parser of the {@code java.util.regex} subset the cursor engines prove equal to the stock engine
  * (see m3/docs/regex-cursor/DESIGN.md section 4). Input patterns have already compiled with the
- * stock {@code Pattern}; anything outside the subset throws {@link M3RegexRefusal}.
+ * stock {@code Pattern}; anything outside the subset throws {@link RegexRefusal}.
  *
  * <p>Groups nest at most {@link #MAX_NESTING} deep, so this parser and the recursive walks of its
  * tree ({@link RegexAst#nullable}, {@link RegexLiterals}, {@link CursorNfa}) use a bounded part

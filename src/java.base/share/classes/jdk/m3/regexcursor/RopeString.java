@@ -66,7 +66,7 @@ public final class RopeString {
         return owner instanceof RopeTuple tuple ? tuple.height : 0;
     }
 
-    /** Presence facts: exact for whole-owner views, {@link M3CursorFacts#UNKNOWN} for slices. */
+    /** Presence facts: exact for whole-owner views, {@link CursorFacts#UNKNOWN} for slices. */
     long presence() {
         return start() == 0 && length() == owner.length ? owner.presence : CursorFacts.UNKNOWN;
     }
