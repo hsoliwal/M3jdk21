@@ -3,6 +3,8 @@
 // Modified 2026-11-15: account for unrelated M3 owners and fill the actual native lane.
 // Modified 2026-12-16: let atoms that died earlier return their bytes before the replacement
 // readings.
+// Modified 2026-12-19: hold every atom that a window's first reading counts, and every atom of the
+// exhausted budget, so that a collection inside the window cannot free bytes the reading counted.
 /*
  * @test
  * @summary Pool bounds: the VM-local native byte budget is reserved at admission and released
@@ -28,9 +30,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 public class M3StringPoolBoundsTest {
@@ -70,6 +75,8 @@ public class M3StringPoolBoundsTest {
     /** Strong holds that must not live in any test frame (the back-pressure proof drops them). */
     private static Object hold;
     private static final List<Object> HOLDS = new ArrayList<>();
+    /** Every atom counted by the last pinned reading, held so that no collection can free it. */
+    private static final Set<Object> PINNED = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public static void main(String[] args) throws Exception {
         bind();
@@ -142,7 +149,7 @@ public class M3StringPoolBoundsTest {
 
     /** Bytes are accounted exactly per admitted atom and come back through the reference queue. */
     private static void accounting() throws Exception {
-        long baseline = bytes();
+        long baseline = pinnedBytes();
         long latin1 = 100_000L;
         Object first = intern(latin1Chars(0x4c31, (int) latin1));
         check(first != null, "latin1 admission");
@@ -163,19 +170,22 @@ public class M3StringPoolBoundsTest {
         unit = null;
         check(gcUntil(() -> bytesQuiet() <= baseline + (flagOn ? NOISE : 0L)),
                 "reclaimed blocks return their bytes through the local queue: " + bytesQuiet() + " vs " + baseline);
+        PINNED.clear();
     }
 
     /** Exhaustion: refusal without OutOfMemoryError, the hold-off, and the GC-assisted retry. */
     private static void refusal() throws Exception {
         settle();
-        long headroom = maxLocalBytes - bytes();
+        long before = pinnedBytes();
+        long headroom = maxLocalBytes - before;
         if (headroom > REFUSAL_HEADROOM_LIMIT) {
+            PINNED.clear();
             System.out.println("refusal: skipped, headroom " + headroom + " bytes exceeds the proof budget");
             return;
         }
         check(headroom >= MIB, "refusal proof needs at least 1 MiB of headroom, found " + headroom);
         int length = (int) (headroom / 2L + 1L);
-        long before = bytes();
+        System.gc(); // a collection inside the window: the bytes counted in before stay pinned
         hold = intern(latin1Chars(0x5231, length));
         check(hold != null, "first half of the headroom is admitted");
         checkDelta(bytes() - before, length, "first half accounted");
@@ -207,6 +217,7 @@ public class M3StringPoolBoundsTest {
         checkDelta(bytes() - before, length, "the reclaimed bytes were handed to the new atom");
         admitted = null;
         check(gcUntil(() -> bytesQuiet() <= before + (flagOn ? NOISE : 0L)), "refusal proof cleaned up");
+        PINNED.clear();
     }
 
     /**
@@ -421,12 +432,23 @@ public class M3StringPoolBoundsTest {
                 "replaceAll literal lane under refusal");
         check(bytes() == filled, "refused consumers reserve nothing");
         HOLDS.clear();
+        PINNED.clear();
         check(gcUntil(() -> bytesQuiet() <= before + (flagOn ? NOISE : 0L)), "refusal fallback cleaned up");
     }
 
-    /** Fills the budget with held junk atoms of shrinking sizes until fewer than four bytes remain. */
+    /**
+     * Fills the budget with held junk atoms of shrinking sizes until fewer than four bytes remain
+     * in a pinned reading: no atom it counts can die later and give its bytes back.
+     */
     private static void exhaust() throws Exception {
         int seed = 0x6000;
+        for (int round = 0; round < 8 && maxLocalBytes - pinnedBytes() >= 4L; round++) {
+            seed = fill(seed);
+        }
+    }
+
+    /** One exhaust pass: holds new junk atoms of shrinking sizes; returns the next seed. */
+    private static int fill(int seed) throws Exception {
         for (int size : new int[] {1 << 20, 1 << 16, 1 << 12, 256, 16, 4}) {
             for (int attempts = 0; attempts < 64; attempts++) {
                 // Short Latin-1 text is immediate and reserves no native bytes.
@@ -441,6 +463,7 @@ public class M3StringPoolBoundsTest {
                 HOLDS.add(junk);
             }
         }
+        return seed;
     }
 
     /** Lets earlier garbage atoms return their bytes so headroom is measured on live atoms only. */
@@ -450,6 +473,44 @@ public class M3StringPoolBoundsTest {
             Thread.sleep(10L);
             bytes();
         }
+    }
+
+    /**
+     * Reads the native bytes once every atom they count is held in PINNED and none of them has
+     * died yet, so a collection later in the window cannot free bytes this reading counted.
+     */
+    private static long pinnedBytes() throws Exception {
+        long[] reading = new long[1];
+        check(gcUntil(() -> pinCounted(reading)), "every counted atom is live and pinned");
+        return reading[0];
+    }
+
+    /** One pass of pinnedBytes: false while a counted atom is dead or the bytes move. */
+    private static boolean pinCounted(long[] reading) {
+        try {
+            long before = bytes();
+            long[] sum = new long[1];
+            boolean live = true;
+            for (Object bucket : localOwners.values()) live &= pinBucket(bucket, sum);
+            reading[0] = before;
+            return live && sum[0] == before && bytes() == before;
+        } catch (Exception failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
+    /** Pins the live atoms of one bucket and adds their counted bytes; false if one has died. */
+    private static boolean pinBucket(Object bucket, long[] sum) throws Exception {
+        boolean live = true;
+        synchronized (bucket) {
+            for (Object entry : (List<?>) bucketValues.get(bucket)) {
+                if (released.getBoolean(entry)) continue;
+                Object atom = ((Reference<?>) entry).get();
+                if (atom == null) live = false; else PINNED.add(atom);
+                sum[0] += retainedBytes.getLong(entry);
+            }
+        }
+        return live;
     }
 
     private static char[] emptyTargetOracle(char[] content, char insert) {
