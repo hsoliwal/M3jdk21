@@ -24,8 +24,10 @@
 /*
  * @test
  * @summary The end of a suspended redraw repaints all that was asked for meanwhile, also after a
- *          request with the largest width, and a request that meets the end is not kept back
- * @run main/othervm -Djava.awt.headless=true SuspendedRedrawTest
+ *          request with the largest width, and a request that meets the end is not kept back.
+ *          The property suspends only with -Dm3.swing.viewport=true; SuspendedRedrawDifferential
+ *          checks that it is an ordinary client property without the switch.
+ * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true SuspendedRedrawTest
  */
 
 import java.awt.Rectangle;

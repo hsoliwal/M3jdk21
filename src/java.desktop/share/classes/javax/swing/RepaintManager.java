@@ -508,8 +508,9 @@ public class RepaintManager
             delegate.addDirtyRegion(c, x, y, w, h);
             return;
         }
-        //FLLDCIM: L6 - M3 redraw-suspend construction flag; one atomic read when unused
-        if (M3_SUSPENDED.get() != 0 && m3Defer(c, x, y, w, h)) {
+        //FLLDCIM: L6 - M3 redraw-suspend construction flag, only with -Dm3.swing.viewport=true
+        // (then one atomic read when unused); without the switch this is the JDK 21 method.
+        if (JComponent.VIEWPORT_SWITCH && M3_SUSPENDED.get() != 0 && m3Defer(c, x, y, w, h)) {
             return;
         }
         addDirtyRegion0(c, x, y, w, h);
@@ -522,6 +523,8 @@ public class RepaintManager
      * {@code addDirtyRegion(JComponent, ...)} for it or a descendant is unioned into
      * one rectangle in its coordinates; clearing the property repaints that union once.
      * Damage from the window system ({@code nativeAddDirtyRegion}) is not suspended.
+     * Only with {@code -Dm3.swing.viewport=true}: without it the key is an ordinary
+     * client property, as in JDK 21, and nothing is suspended.
      */
     static final String M3_REDRAW_SUSPENDED = "m3.redrawSuspended";
     private static final AtomicInteger M3_SUSPENDED = new AtomicInteger();

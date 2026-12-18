@@ -4210,8 +4210,9 @@ public abstract class JComponent extends Container implements Serializable,
             }
         }
         clientPropertyChanged(key, oldValue, value);
-        //FLLDCIM: L6 - M3 redraw-suspend construction flag (TARGET_OWNED_PORT)
-        if (RepaintManager.M3_REDRAW_SUSPENDED.equals(key)) {
+        //FLLDCIM: L6 - M3 redraw-suspend construction flag (TARGET_OWNED_PORT). Only with
+        // -Dm3.swing.viewport=true; without it the key is an ordinary client property.
+        if (VIEWPORT_SWITCH && RepaintManager.M3_REDRAW_SUSPENDED.equals(key)) {
             RepaintManager.m3RedrawChanged(this, oldValue, value);
         }
         firePropertyChange(key.toString(), oldValue, value);
