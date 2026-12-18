@@ -252,7 +252,7 @@ public final class FormatOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "bytes" -> {

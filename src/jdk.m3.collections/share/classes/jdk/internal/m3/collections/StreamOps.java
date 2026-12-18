@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -266,7 +267,7 @@ public final class StreamOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "coalesce" -> {

@@ -14,6 +14,7 @@
  *******************************************************************************/
 package jdk.internal.m3.collections;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -339,7 +340,7 @@ public final class LambdaOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "compose" -> {

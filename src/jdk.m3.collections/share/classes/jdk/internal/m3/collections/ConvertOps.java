@@ -115,7 +115,7 @@ public final class ConvertOps {
     // --- CLI ---
     public static void main(String[] args) {
         if (args.length == 0) { log.info("ConvertOps CLI: int|long|double|bool|hex|binary|list"); System.exit(1); }
-        try { switch (args[0].toLowerCase()) {
+        try { switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> log.info("Ops: toInt, toLong, toDouble, toBool, toHex, fromHex, toBinary, fromBinary, toList, toSet, cast");
             case "int" -> log.info("toInt({}): {}", args[1], toInt(args[1]));
             case "long" -> log.info("toLong({}): {}", args[1], toLong(args[1]));
