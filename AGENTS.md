@@ -424,6 +424,9 @@ it does not show that every rule passes today.
   M3CanonicalApiBoundaryTest)
 - Changed lines of M3-owned Java: at most 100 columns, no tabs, names of at most 6 words.
   (STATED 91a3aeb2f48; ChangedNameGate, M3-owned files only)
+- java.base state that only a rare path uses, such as the exception for rejected text or byte
+  array views, lives in a nested holder class, so a common call loads no class that JDK 21
+  does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads)
 
 ### String
 
@@ -464,6 +467,10 @@ it does not show that every rule passes today.
 - Startup work does the same with and without the CDS archive. A call that is there to
   initialize a class does not use an archived object, such as a literal, which may already
   hold its state. (INFERRED 1cc9879847b; StringAfterStackOverflow on an image with an archive)
+- A test's run without `-XX:+UseM3StringStorage` checks that contract: no String carries M3
+  storage or facts. Its M3 checks go in a second run with the flag, and its flat oracle
+  Strings are built without M3 storage. (INFERRED c1903df6cd7, 43eebd6dab6;
+  M3CharSearchRegisterTest, M3StringFactsAccessTest, StringScalaLinesTest)
 
 ### Collections, arrays, images and PMem
 
@@ -476,6 +483,9 @@ it does not show that every rule passes today.
   EclipseFactoryLookupTest)
 - Native libraries are optional and Java is the oracle; UnsatisfiedLinkError or
   SecurityException means absent. (STATED eee92181f2e; its tests)
+- A test of a native library does not pass without running its native part: its run line
+  gives it the library of the tested JDK where that library is built. (INFERRED f4bc0e153b0;
+  M3NcmNativeTest, PmemAcceleratorJUnitTest)
 - JDK libraries load by explicit path or from the image, through one loader. (STATED #3209
   #3670; the library tests) Whether they may also come from `java.library.path` is open: 22
   `System.loadLibrary` calls in `jdk.m3.collections` can still reach it, and
@@ -551,6 +561,14 @@ it does not show that every rule passes today.
   off on the run line with `junit.jupiter.execution.timeout.mode=disabled`, and declaration
   lines stay as they were. (INFERRED f1b09852404, 021d1a6766e; TokenRegexTest,
   M3NcmHierarchyNativeTest)
+- Tests that a Maven bridge also compiles build under its `-Xlint:all,-module -Werror` flags.
+  (INFERRED f5a92d8343c, 7e39f1455ee; LibraryLoadDenied, NcmLibraryLoadDenied)
+- A change that moves code a Maven bridge or a pinned proof script compiles, or gives that
+  code a new dependency, updates the bridge or script in the same change. The regex-cursor
+  bridge compiles only `jdk/m3/regexcursor` and has stopped at compile since that code began
+  to import `M3TokenIndex`; the pinned seek proof script still compiles the path from before
+  the move into java.base. Their jobs run only for changes to that folder or on dispatch.
+  (INFERRED cb987c861b3, 046226b76c1; `m3/ports/regex-cursor/pom.xml`, checks-superset-06)
 
 ### Open questions for the owner
 
