@@ -39,7 +39,7 @@ jobs:
       - name: Compile and run real M3 owner and core counted JUnit contracts
         run: |
           set -eu
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3CountedBagTest test
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=CountedBagTest test
       - name: Build current M3 core without bypassing warning gates
         run: mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
       - name: Compile against real Guava and Apache jars and execute provider differential
@@ -58,4 +58,4 @@ jobs:
             -o "$NATIVE/libm3_collections_mask.so"
           java -Xcheck:jni -Djava.library.path="$NATIVE" \
             -cp m3/collections/target/classes:m3/collections/target/test-classes \
-            jdk.m3.collections.M3CountedBagSelfTest
+            jdk.m3.collections.CountedBagSelfTest

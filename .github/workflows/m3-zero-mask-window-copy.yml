@@ -73,10 +73,10 @@ jobs:
             --module-path "proof/core:proof/m3-arrays.jar" \
             --patch-module jdk.m3.collections=test/jdk \
             -d proof/core \
-            test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
           java -Xmx512m -Djava.library.path="$PWD/proof/empty" \
             --module-path "proof/core:proof/m3-arrays.jar" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexMaskCompactorSelfTest
+            --module jdk.m3.collections/jdk.m3.collections.IndexMaskCompactorSelfTest
       - name: Count state reads and reject original implementation
         run: |
           set -euxo pipefail
@@ -94,7 +94,7 @@ jobs:
           UBSAN_OPTIONS=halt_on_error=1 java -Xmx512m -Xcheck:jni \
             -Djava.library.path="$PWD/proof/native" \
             --module-path "proof/core:proof/m3-arrays.jar" \
-            --module jdk.m3.collections/jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
+            --module jdk.m3.collections/jdk.m3.collections.IndexMaskCompactorSelfTest --native
           python3 -I -S -B m3/collections/qualification/zero-mask-window-successor-20261031/verify_source_v2.py --product . --original-checkout old-zero-mask-20261017
           git diff --exit-code
       - name: Execute independently named Java and required-JNI JUnit atoms
@@ -103,20 +103,22 @@ jobs:
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
           UBSAN_OPTIONS=halt_on_error=1 mvn -B -ntp -f m3/collections/pom.xml \
             "-DargLine=-Xcheck:jni -Djava.library.path=$PWD/proof/native" \
-            -Dtest=M3ZeroMaskSuccessorTest,M3ZeroMaskSuccessorIT \
+            -Dtest=ZeroMaskSuccessorTest,ZeroMaskSuccessorIT \
             -Dsurefire.failIfNoSpecifiedTests=true test
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
           root=Path("m3/collections/target/surefire-reports")
           expected={
-              "jdk.m3.collections.M3ZeroMaskSuccessorTest#intWindowsJavaAreDetachedAndByteStateIndependent",
-              "jdk.m3.collections.M3ZeroMaskSuccessorTest#longWindowsJavaPreserveSignedExtremesAndDuplicates",
-              "jdk.m3.collections.M3ZeroMaskSuccessorIT#intZeroMaskRealJniWindows",
-              "jdk.m3.collections.M3ZeroMaskSuccessorIT#longZeroMaskRealJniWindows",
+              "jdk.m3.collections.ZeroMaskSuccessorTest"
+              "#intWindowsJavaAreDetachedAndByteStateIndependent",
+              "jdk.m3.collections.ZeroMaskSuccessorTest"
+              "#longWindowsJavaPreserveSignedExtremesAndDuplicates",
+              "jdk.m3.collections.ZeroMaskSuccessorIT#intZeroMaskRealJniWindows",
+              "jdk.m3.collections.ZeroMaskSuccessorIT#longZeroMaskRealJniWindows",
           }
           actual=set()
-          for file in root.glob("TEST-jdk.m3.collections.M3ZeroMaskSuccessor*.xml"):
+          for file in root.glob("TEST-jdk.m3.collections.ZeroMaskSuccessor*.xml"):
               doc=ET.parse(file).getroot()
               if doc.tag!="testsuite" or any(int(doc.get(k,"-1"))!=0 for k in ("errors","failures","skipped")):
                   raise ValueError("unqualified zero-mask JUnit suite")

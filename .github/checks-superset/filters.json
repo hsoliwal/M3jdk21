@@ -4077,8 +4077,8 @@
    "key": "m3-counted-sdk-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3CountedBag.java",
-     "test/jdk/jdk/m3/collections/M3CountedBag*",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/CountedBag.java",
+     "test/jdk/jdk/m3/collections/CountedBag*",
      "m3/collections/interop/src/main/java/jdk/m3/collections/interop/M3GuavaMultiset.java",
      "m3/collections/interop/src/main/java/jdk/m3/collections/interop/M3ApacheMultiSet.java",
      "m3/collections/interop/src/test/java/jdk/m3/collections/interop/M3CountedProviderContractTest.java",
@@ -4710,7 +4710,7 @@
    "key": "m3-counted-bag-iterator-remove",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3CountedBag.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/CountedBag.java",
      "m3/collections/qualification/counted-bag-iterator-remove-20261018/**",
      "m3/collections/recipe/counted-bag-iterator-remove-20261018/**",
      ".github/workflows/m3-counted-bag-iterator-remove.yml"
@@ -9553,11 +9553,11 @@
    "key": "m3-collections-mask-receiver",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayList.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongArrayDeque.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayList.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/LongArrayDeque.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java",
+     "test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java",
      "m3/collections/qualification/mask-selection-postimages-20261016.tsv",
      ".github/workflows/m3-collections-mask-receiver.yml"
     ]
@@ -9829,12 +9829,12 @@
    "key": "m3-index-mask-window-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskWindow.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskWindow.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_window.c",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3IndexMaskWindow*.java",
-     "test/jdk/jdk/m3/collections/M3MaskSpansContract.java",
+     "test/jdk/jdk/m3/collections/IndexMaskWindow*.java",
+     "test/jdk/jdk/m3/collections/MaskSpansContract.java",
      "m3/collections/qualification/m3-index-mask-window-20261017/**",
      "m3/collections/pom-m3-index-mask-window-20261017.xml",
      "m3/tooling/migration-recipes/src/main/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-index-mask-window-20261017/**",
@@ -9885,9 +9885,9 @@
    "key": "m3-index-window-recovery-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3IndexMaskWindowRecovery*",
+     "test/jdk/jdk/m3/collections/IndexMaskWindowRecovery*",
      "m3/collections/qualification/window-recovery-20261017/**",
      ".github/workflows/m3-index-window-recovery-20261017.yml"
     ]
@@ -11400,12 +11400,12 @@
    "pull_request": {
     "paths": [
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java",
+     "test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java",
      "m3/collections/recipe/zero-mask-window-copy-20261017/**",
      "m3/collections/qualification/zero-mask-window-copy-20261017/**",
      "m3/collections/qualification/zero-mask-window-successor-20261031/**",
-     "test/jdk/jdk/m3/collections/M3ZeroMaskSuccessorTest.java",
-     "test/jdk/jdk/m3/collections/M3ZeroMaskSuccessorIT.java",
+     "test/jdk/jdk/m3/collections/ZeroMaskSuccessorTest.java",
+     "test/jdk/jdk/m3/collections/ZeroMaskSuccessorIT.java",
      ".github/workflows/m3-zero-mask-window-copy.yml"
     ]
    }
