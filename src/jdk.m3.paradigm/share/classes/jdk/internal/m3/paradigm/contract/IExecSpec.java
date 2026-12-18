@@ -46,12 +46,13 @@ import java.lang.annotation.Target;
  *
  * <pre>{@code
  * // From: @IExecSpec(mode = VIRTUAL, timeout = 30000)
- * // Generates:
+ * // Generates: at the timeout the task is interrupted and join() throws a
+ * // CompletionException caused by a TimeoutException.
  *
  * public Result process(Request req) {
- *     return Executors.newVirtualThreadPerTaskExecutor()
- *         .submit(() -> doProcess(req))
- *         .get(30, TimeUnit.SECONDS);
+ *     return IVirtualExecutor.withTimeout(Duration.ofSeconds(30))
+ *         .supplyAsync(() -> doProcess(req))
+ *         .join();
  * }
  *
  * // From: @IExecSpec(mode = PARALLEL, parallelism = 4)
