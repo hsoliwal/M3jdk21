@@ -2,6 +2,22 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary The algorithm shapes for ranges, persistence, ranks, quantiles, text indexes, graphs and
+ *          flows are selected and work
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          AdvancedAlgorithmShapesTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.AdvancedAlgorithmShapesTest
+ */
+
 package jdk.internal.m3.collections;
 
 import jdk.internal.m3.collections.bits.FrozenRankSelect;

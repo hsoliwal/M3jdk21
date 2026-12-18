@@ -1,4 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The packed int prefix index finds logical offsets and refuses bad lengths and
+ *          coordinates
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.packed:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PackedIntPrefixIndexTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.packed.PackedIntPrefixIndexTest
+ */
+
 package jdk.internal.m3.collections.packed;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

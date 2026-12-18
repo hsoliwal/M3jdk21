@@ -12,6 +12,22 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+
+/*
+ * @test
+ * @summary Roaring int set decoding agrees with the master, for full and empty chunks and at the
+ *          edges
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.mat:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          RoaringReference.java RoaringIntSetDecodeTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.mat.RoaringIntSetDecodeTest
+ */
+
 package jdk.internal.m3.collections.mat;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

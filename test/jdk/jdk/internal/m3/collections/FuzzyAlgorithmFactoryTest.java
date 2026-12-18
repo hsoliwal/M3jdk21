@@ -1,3 +1,18 @@
+/*
+ * @test
+ * @summary The fuzzy algorithm factory selects the kernels that its weights and requirements call
+ *          for
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          FuzzyAlgorithmFactoryTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.FuzzyAlgorithmFactoryTest
+ */
+
 package jdk.internal.m3.collections;
 
 import jdk.internal.m3.collections.graph.IntLongBellmanFord;
