@@ -408,6 +408,8 @@ public interface IBulkhead {
                 Thread.currentThread().interrupt();
                 rejectedCalls.incrementAndGet();
                 throw new BulkheadFullException("Interrupted");
+            } catch (BulkheadFullException e) {
+                throw e; // no permit: the documented exception, not a failed execution
             } catch (Exception e) {
                 throw new RuntimeException("Bulkhead execution failed", e);
             }
