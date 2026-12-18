@@ -4,7 +4,8 @@ package jdk.m3.collections.jctools.util;
 @InternalAPI
 public class SpscLookAheadUtil
 {
-    public static final int MAX_LOOK_AHEAD_STEP = Integer.getInteger("jctools.spsc.max.lookahead.step", 4096);
+    public static final int MAX_LOOK_AHEAD_STEP =
+            Integer.getInteger("jdk.m3.collections.jctools.spsc.max.lookahead.step", 4096);
 
     public static int computeLookAheadStep(int actualCapacity)
     {

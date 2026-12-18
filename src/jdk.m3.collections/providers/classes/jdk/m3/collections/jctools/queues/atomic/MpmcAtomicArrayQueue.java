@@ -190,7 +190,8 @@ abstract class MpmcAtomicArrayQueueL3Pad<E> extends MpmcAtomicArrayQueueConsumer
 @SuppressWarnings("this-escape")
 public class MpmcAtomicArrayQueue<E> extends MpmcAtomicArrayQueueL3Pad<E>
 {
-    public static final int MAX_LOOK_AHEAD_STEP = Integer.getInteger("jctools.mpmc.max.lookahead.step", 4096);
+    public static final int MAX_LOOK_AHEAD_STEP =
+            Integer.getInteger("jdk.m3.collections.jctools.mpmc.max.lookahead.step", 4096);
     private final int lookAheadStep;
 
     public MpmcAtomicArrayQueue(final int capacity)

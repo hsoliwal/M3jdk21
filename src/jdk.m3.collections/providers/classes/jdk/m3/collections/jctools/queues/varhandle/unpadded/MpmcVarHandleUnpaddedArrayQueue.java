@@ -155,7 +155,8 @@ abstract class MpmcVarHandleUnpaddedArrayQueueL3Pad<E> extends MpmcVarHandleUnpa
 @SuppressWarnings("this-escape")
 public class MpmcVarHandleUnpaddedArrayQueue<E> extends MpmcVarHandleUnpaddedArrayQueueL3Pad<E>
 {
-    public static final int MAX_LOOK_AHEAD_STEP = Integer.getInteger("jctools.mpmc.max.lookahead.step", 4096);
+    public static final int MAX_LOOK_AHEAD_STEP =
+            Integer.getInteger("jdk.m3.collections.jctools.mpmc.max.lookahead.step", 4096);
     private final int lookAheadStep;
 
     public MpmcVarHandleUnpaddedArrayQueue(final int capacity)

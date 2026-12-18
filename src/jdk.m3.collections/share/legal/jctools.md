@@ -52,6 +52,11 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 `provider_pipeline.sh`):
 
 - the package `org.jctools` is named `jdk.m3.collections.jctools`;
+- 2026-12-18: the system properties `jctools.mpmc.max.lookahead.step`,
+  `jctools.spsc.max.lookahead.step` and `jctools.cacheLineSize` relocated as well, to
+  `jdk.m3.collections.jctools.mpmc.max.lookahead.step`,
+  `jdk.m3.collections.jctools.spsc.max.lookahead.step` and
+  `jdk.m3.collections.jctools.cacheLineSize`: the original names tune an application's own JCTools;
 - two package-private classes of `counters` have other names, because this repository's gate for names refuses a
   file name that ends in a version: `FixedSizeStripedLongCounterV6` is `FixedSizeStripedLongCounterCompareAndSwap`
   and `FixedSizeStripedLongCounterV8` is `FixedSizeStripedLongCounterGetAndAdd` (named after the `Unsafe`
