@@ -448,6 +448,11 @@ it does not show that every rule passes today.
   listed as an incompatibility in the release notes. A backported file is taken at its final
   GA state. (STATED #3673, which took JDK-8325730 out because Java 21 promises a new `String`,
   7cddf96da15, and #793, "The final GA donor wins"; no check)
+- A member added to a Java 21 class does not take the name of a popular Kotlin, Groovy or
+  Scala extension of that class, unless it behaves the same or is listed as a Java 21
+  incompatibility: such a member can take over calls that resolve to the extension today.
+  (INFERRED from agent comments on #3254 and #3350; no check; open: `String.capitalize()` and
+  `uncapitalize()`, `String.java:8728,8746`, added by 8a9f925f28f, an owner question)
 - Names, keywords and commands are case-converted with `Locale.ROOT`, never by the rules of
   the default locale, and tests read output in a fixed locale. (INFERRED 45427228ef6,
   4b17d2df9d9; 36d86191758 and fc58994ea2a repaired the 12 `args[0].toLowerCase()` calls in
@@ -606,6 +611,12 @@ it does not show that every rule passes today.
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
   test; no check for `uses`)
+- An object that keeps caller-supplied mutable data, such as arrays or BitSets, keeps a private
+  copy, made without calling a subclass's `clone()`. (INFERRED b6c8a1b713a, 117f9ab5e2d; its
+  test; not checked beyond `LongBitmapFilterPlan`)
+- A user callback or codec that throws, an Error included, leaves its owner in the state it
+  had before the transition: no slot stays in a passing state such as SWAPPING, and no later
+  call spins. (INFERRED 17aab27f4f1, #2614; its tests; not checked beyond `ObjectResidency`)
 - A bundled third-party library is relocated completely: it reads no system property meant
   for the original library, and its messages name the JDK module. (STATED #3214, "SLF4J is
   never shadowed, even with the module added", 632d97a031b, f7518bfcc07; no check)
@@ -683,7 +694,8 @@ it does not show that every rule passes today.
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
   36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c, c8a9846efee and more "Run ... with jtreg" commits;
   open: 664 JUnit files under the M3 test folders have no tag, 428 of them in
-  `jdk/m3/collections`)
+  `jdk/m3/collections`; checked on 2026-12-18, 239 of the 413 test files changed after master
+  b3bde0403bc run in no workflow job, among them all 26 in `test/jdk/m3/paradigm`)
 - A patch of java.base built by hand for a test or a measurement is compiled with the build's
   javac flags, above all `-XDstringConcat=inline` (`make/modules/java.base/Java.gmk:30`; also
   set for jdk.compiler, jdk.jartool, jdk.jfr and jdk.internal.vm.ci). Without it javac uses
@@ -748,8 +760,26 @@ it does not show that every rule passes today.
 - A change prepared on an older commit is applied by a three-way merge from that commit,
   never by copying its files onto a newer tip. 6b302a0f08b copied `ExternalLongPairSort` as
   it was at ed76fbb0b5b and so took back the junction check of dd8e1c79c18; 36f355399b0 put
-  it back. A check of every commit since master found no other such loss. (INFERRED
-  6b302a0f08b, 36f355399b0; no check)
+  it back. A check of the 282 first-parent commits up to 6b302a0f08b found no other such
+  loss; the branch's one merge, b7ee838554a, is the clean automatic merge of its parents, and
+  its two side commits start from master. (INFERRED 6b302a0f08b, 36f355399b0; no check)
+- A workflow that reads a fixed past commit checks out full history or fetches that commit; it
+  never takes the moving pull request base as that baseline. (INFERRED b3de4ad0792,
+  f13ac186c5d; no check; open: the indexed-snapshot job, `checks-superset-04.yml:6027`, reads
+  a4415af418a with `fetch-depth: 25`, and compiles classes that exist only as archived copies)
+- A test tolerates only the failure it expects and never swallows a broad exception type.
+  (INFERRED 8ba721be71e; review only)
+- A release is a single fork commit on a separate release branch, while master stays
+  append-only; that policy changes only on an explicit owner unlock. (STATED
+  `m3/release/release-contract.json:8-10`, which #2116 tried to change; the contract file)
+- A tree-wide rewrite runs on the whole tree, never on a sparse checkout, and keeps each
+  file's line endings. (INFERRED #2216, which redid #2201; no check; open: 23 files mix CRLF
+  and LF lines, most of them kept bytes, but `doc/collection-invariants.md` and the
+  `module-info.java.extra` of `jdk.m3.search` look like edit artifacts)
+- A gate step never has `continue-on-error`; only a step named as a report may. (INFERRED from
+  an agent comment on #416; holds at five uses, all reports or upstream; no check)
+- A tool that edits YAML or JSON finds keys by parsing, not by spelling. (INFERRED from a
+  review comment on #2106; no check; open: `m3/tools/ci/add_workflow_concurrency.py:18`)
 
 ### Open questions for the owner
 
@@ -784,3 +814,9 @@ it does not show that every rule passes today.
 - Recipe first: October pull requests fix the recipe and never the output (#1050, #1184),
   while the clean output rule of 2026-11-14 and the December repairs edit the product
   directly.
+- Kotlin and Groovy: `String.capitalize()` and `uncapitalize()` (8a9f925f28f) take the names
+  of Kotlin and Groovy extensions of `String`. Rename them, or list the clash as a Java 21
+  incompatibility?
+- An agent comment on #2234 reports a "Chrome rule", a user decision of 2026-10-31: new
+  production classes go through Chrome local AI, one call per file. No record holds it. Is it
+  still in force?
