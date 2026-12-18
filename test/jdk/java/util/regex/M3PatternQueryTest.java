@@ -45,14 +45,14 @@ public class M3PatternQueryTest {
             "x" + "abcd".repeat(50));
 
     // The query a search uses; Pattern derives it on first use, not in compile().
-    private static Method M3TQ_OF;
+    private static Method m3TqOf;
     private static long checks;
     private static long constrained;
     private static long pruned;
 
     public static void main(String[] args) throws Exception {
-        M3TQ_OF = Pattern.class.getDeclaredMethod("m3Tq");
-        M3TQ_OF.setAccessible(true);
+        m3TqOf = Pattern.class.getDeclaredMethod("m3Tq");
+        m3TqOf.setAccessible(true);
         designPins();
         List<String> inputs = strings();
         List<String> expressions = expressions();
@@ -94,7 +94,7 @@ public class M3PatternQueryTest {
     }
 
     private static M3TQ queryOf(Pattern pattern) throws Exception {
-        return (M3TQ) M3TQ_OF.invoke(pattern);
+        return (M3TQ) m3TqOf.invoke(pattern);
     }
 
     private static void differential(Pattern pattern, List<String> inputs) throws Exception {
