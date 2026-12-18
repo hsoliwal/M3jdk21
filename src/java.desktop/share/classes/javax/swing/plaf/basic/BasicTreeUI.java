@@ -3228,10 +3228,13 @@ public class BasicTreeUI extends TreeUI
                      false);
                 if(tree != null) {
                     // Upstream JDK-6507038: remove the previously added components to prevent
-                    // a leak, then add the component the renderer returned now
-                    rendererPane.removeAll();
-                    // Only ever removed when UI changes, this is OK!
-                    rendererPane.add(aComponent);
+                    // a leak, then add the component the renderer returned now. When the pane
+                    // holds only that component it stays, as in JDK 21, without events.
+                    if (rendererPane.getComponentCount() != 1
+                            || rendererPane.getComponent(0) != aComponent) {
+                        rendererPane.removeAll();
+                        rendererPane.add(aComponent);
+                    }
                     aComponent.validate();
                 }
                 Dimension        prefSize = aComponent.getPreferredSize();
