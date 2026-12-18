@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Objects;
@@ -228,8 +229,18 @@ public final class ExternalLongPairSort {
         Objects.requireNonNull(path, "path");
         if (!path.isAbsolute() || !path.normalize().equals(path)) throw new IOException("absolute normalized path required");
         for (Path at = path; at != null; at = at.getParent())
-            if (Files.isSymbolicLink(at)) throw new IOException("symlink path refused");
+            if (isLinkOrJunction(at)) throw new IOException("symlink path refused");
         return path;
+    }
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
     private static final class Readers implements AutoCloseable {
         final LongPairRun.Reader[] readers;

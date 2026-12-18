@@ -17,6 +17,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -130,9 +131,20 @@ public final class SnapshotCodec {
     private static Path safe(Path path) throws IOException {
         Path absolute = path.toAbsolutePath().normalize();
         for (Path part = absolute; part != null; part = part.getParent()) {
-            if (Files.isSymbolicLink(part)) throw new IOException("SYMLINK_REJECTED");
+            if (isLinkOrJunction(part)) throw new IOException("SYMLINK_REJECTED");
         }
         return absolute;
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
 
     private static void string(DataOutputStream out, String value) throws IOException {
