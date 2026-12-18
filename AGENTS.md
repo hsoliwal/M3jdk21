@@ -435,12 +435,15 @@ it does not show that every rule passes today.
   `m3/compiler/jdk-standard`; ChangedNameGate, M3-owned files only)
 - java.base state that only a rare path uses, such as the exception for rejected text or byte
   array views, lives in a nested holder class, so a common call loads no class that JDK 21
-  does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads)
+  does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads. The test fails
+  at master b3bde0403bc: the initializer of `M3FastDoubleSwar` from d51b01e296e builds four
+  byte array views, and b5e42c70218 moves them into a holder)
 - A fork class that a JDK 21 method reaches makes no parser or other state in its class
   initializer, and when such a class failed to initialize the JDK's own code decides: a
   StackOverflowError in a first call must not leave the method throwing NoClassDefFoundError
   for the rest of the VM. Classes that common String methods need are initialized in
-  `System.initPhase3`. (STATED 4d90a284628, fa0efda9c17, 43dc1755c1d; StringAfterStackOverflow,
+  `System.initPhase3`, as 5b61d81d8d6 does for `String$RegexMemo`, which a2fe4d96a7f added.
+  (STATED 4d90a284628, fa0efda9c17, 43dc1755c1d; StringAfterStackOverflow,
   ParseAfterStackOverflow; no check for other fork classes)
 - A change to the virtual methods of `Object` changes `Object_vtable_size` in HotSpot's
   `classLoader.cpp` in the same commit. (STATED 8443409ef03; ObjectVtableInventoryTest)
@@ -494,9 +497,14 @@ it does not show that every rule passes today.
   `m3/runtime-integration/check-m3string-invariants.py:763-765,790-793`, 60e681a0006;
   that checker)
 - M3 storage exists only with `-XX:+UseM3StringStorage`. (STATED HANDOVER 4b; no check)
-- With the flag off, `String` reads no M3 state: `m3()` tests a constant that HotSpot sets as
-  it sets `COMPACT_STRINGS`, so the JIT folds it, and no method admits text to the pool.
-  (INFERRED a2e8616163b; M3StringValueReadsTest, StringExpandTabsTest)
+- With the flag off, `String` keeps no M3 storage: `m3()` tests a constant that HotSpot sets
+  as it sets `COMPACT_STRINGS`, so the JIT folds it, and no method admits text to the pool.
+  (INFERRED a2e8616163b; M3StringValueReadsTest, StringExpandTabsTest. Some M3 code still
+  runs with the flag off, as found on 2026-12-19: `valueOf(char)` reads `M3String.ready`
+  (26320a320fe), so `M3String` initializes at startup; the literal lane of `split`
+  (c2eca9406b5, pinned by M3StringSplitDelimiterOwnerTest), the two-way fallback of `indexOf`
+  (43dc1755c1d), the trigram gate of `Matcher` (60e681a0006) and the `liftable` test of
+  builder appends run too, and HotSpot loads the storage field. See the open questions)
 - Code that holds the lock of a `StringBuffer` reads another builder without calling its
   synchronized methods, as JDK 21 does. (INFERRED f967a732826; CompareToLockTest)
 - String and pool code that can run while the VM starts uses no lambdas or method
@@ -532,9 +540,14 @@ it does not show that every rule passes today.
 - Text goes into and out of storage by bulk copies. A payload whose coder matches the storage
   is stored with one `copyMemory`, or for UTF-16 one `copySwapMemory`, as `copyWideUnits`
   reads it out; a loop per unit needs a reason, such as a coder conversion or a refusal.
-  (INFERRED from the owner rule on text living once, b465ddea325 and 95e43ae4786;
-  AtomBulkStoreTest. Open: the mixed-coder conversions, `localLatin1Bytes`,
-  `localCodePoints` and the fingerprint loop of `M3StringPool` still go unit by unit)
+  A copy out of storage allocates one value in the coder of the result, with at most a
+  bounded window more, and keeps the stock limits and order of OutOfMemoryError: 7250c96f96c
+  narrows the Latin-1 text of a UTF-16 owner through a window of 8192 units, where
+  92615107f32 allocated three times the text and threw the UTF-16 length error.
+  (INFERRED from the owner rule on text living once, b465ddea325, 95e43ae4786 and 7250c96f96c;
+  AtomBulkStoreTest, M3StringNarrowShadowTest. Open: the mixed-coder conversions,
+  `localLatin1Bytes`, `localCodePoints` and the fingerprint loop of `M3StringPool` still go
+  unit by unit)
 
 ### Collections, arrays, images and PMem
 
@@ -562,6 +575,13 @@ it does not show that every rule passes today.
 - Rewrites keep serial form, iteration order and members. (STATED for LinkedHashMultimap in
   `doc/collection-invariants.md:34` (#3237), INFERRED for the rest from
   `doc/m3jdk-invariants.md:34` and e282e89c3fd; differential tests, review)
+- Provider tests run in a JVM with `-XX:-OmitStackTraceInFastThrow`, so the JIT does not drop
+  the exception messages an oracle compares. The original tests and oracles are not rewritten,
+  and a provider does not throw an exception without a message to match a dropped one: #3428
+  did that in three `BitSet` paths, the oracle failed again, and 24d07bcd9b7 restored the
+  original `BitSet`. (STATED 015ababcaf6,
+  `m3/collections/qualification/VAVR_BITSET_FASTTHROW_ORACLE_PARITY.md`; the object stream
+  proof job checks the flag in `make/m3/collections/test-provider-junit.sh`)
 - Strategy containers use their strategy everywhere and refuse serialization; fail-fast
   iteration goes through the owner's modCount. (STATED e282e89c3fd, 8c4145debb1; their tests)
 - Memory pressure evicts only derived data and keeps in-use projections; the heap is sampled
@@ -603,7 +623,11 @@ it does not show that every rule passes today.
   fc181c4236d walk the combinations of `BacktrackingAlgorithms` and `M3TreeRows.pathOfKey`
   without recursion, with the same calls in the same order; DeepBacktrackingTest and
   DeepTreeRowsTest. Open after a sweep of 502 recursive sites on 2026-12-19: `TreeList` merge
-  and split, which chosen insertion indexes make deep, held for a hash pin)
+  and split, which chosen insertion indexes make deep, held for a hash pin. Not open: depth
+  bounded by a result that cannot fit in memory. The subsets, permutations, parentheses and
+  n-queens methods of `BacktrackingAlgorithms` overflow the default stack only from n of
+  about 2,800 up, where the result has more than 10^1700 entries; in 700 MB the largest n
+  that fits is 22 or less, as measured on 2026-12-19)
 - A work budget that fails closed comes from a reason the work must end, so it refuses only
   runs that never end, and all forms of one API apply the same budget. Work shown to be empty
   is skipped, not paid for. (INFERRED 63b29289df1, which replaced the budgets of 046226b76c1:
@@ -698,7 +722,10 @@ it does not show that every rule passes today.
 - A third-party edit is recorded in the file header, as a "Modified 2026 by ..." line, and in
   `share/legal/<lib>.md`. (STATED `doc/m3jdk-invariants.md`, #3238; review only)
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
-  (STATED #3666, #3676; the pin jobs)
+  An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
+  change are searched for hash pins before it is committed: 20 of 426 collections tests that
+  were to get a jtreg tag on 2026-12-19 are pinned by checks. (STATED #3666, #3676; the pin
+  jobs)
 - Workflow edits go in the member file plus `filters.json`, then `generate.py build`. (STATED
   7ac2e359f06; `generate.py check`, which no hosted job runs)
 - Merge commits only; history on shared branches is never rewritten (no rebase, squash or
@@ -738,6 +765,11 @@ it does not show that every rule passes today.
   `make/m3/spec-supply/tests/verify_java_base_integration.py:52`; no check for other patches.
   A test that only adds its own classes to java.base with `@compile --patch-module` needs no
   flag, as the upstream ReferencedKeyTest; 147 such lines were checked on 2026-12-19)
+- A patch given to jtreg through `-javaoptions` does not reach a child JVM that a test starts
+  with `ProcessTools.createLimitedTestJavaProcessBuilder`, which drops `test.java.opts`. Such
+  a test counts as evidence only on an image built with the change, or when its children get
+  the patch: AcceptedTextLoads failed in a patched run on 2026-12-19 and passes when its
+  children get the patch. (INFERRED from that run; no check)
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
   an unmet precondition fails it. (STATED #3666, "refuses an empty test list", f967a732826;
   some jobs count their reports; open: 17 workflow files pass
@@ -891,3 +923,7 @@ it does not show that every rule passes today.
   Java under the moved roots: the absorbed provider classes, their legal files and the C files
   of `libm3arrays` and `libm3collections`. Give the chain a mapping for them, or keep them
   outside it?
+- Flag off: with `-XX:-UseM3StringStorage` no String keeps M3 storage, but `M3String`
+  initializes at startup and the paths listed under the flag-off rule run M3 code. Should each
+  of them test the flag first, so the flag-off VM runs the code of JDK 21, or is keeping no M3
+  storage enough?
