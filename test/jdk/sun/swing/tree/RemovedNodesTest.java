@@ -7,19 +7,24 @@
  * @test
  * @summary The layout caches let go of removed tree nodes, also after many changes, and a renderer
  *          may ask the tree for another path while rows are measured. Nodes that are equal by
- *          their names may change these
+ *          their names may change these. The paths handed out for a large node leave the cache
+ *          once nobody holds them
+ * @modules java.desktop/sun.swing.tree:+open
  * @run main/othervm -Djava.awt.headless=true RemovedNodesTest
  * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true RemovedNodesTest
  */
 
 import java.awt.Component;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicTreeUI;
+import javax.swing.tree.AbstractLayoutCache;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.DefaultTreeModel;
@@ -39,6 +44,7 @@ public class RemovedNodesTest {
         }
         if (Boolean.getBoolean("m3.swing.viewport")) {
             droppedPathsAreFree();
+            scrolledPathsLeave();
         }
         SwingUtilities.invokeAndWait(RemovedNodesTest::rendererMayAskBack);
     }
@@ -119,6 +125,57 @@ public class RemovedNodesTest {
         });
         int kept = live(paths);
         same(true, kept < paths.size() / 2, kept + " of " + paths.size() + " paths kept");
+    }
+
+    /** A scroll over a large node must not leave one reference per child in the layout cache. */
+    private static void scrolledPathsLeave() throws Exception {
+        CacheUI ui = new CacheUI();
+        SwingUtilities.invokeAndWait(() -> scrollLargeNode(ui));
+        int kept = Integer.MAX_VALUE;
+        for (int i = 1; i <= 50 && kept >= 5000; i++) {
+            System.gc();
+            Thread.sleep(20);
+            int row = i;
+            // the next path handed out takes the ones nobody holds out of the cache
+            SwingUtilities.invokeAndWait(() -> tree.getPathForRow(row));
+            kept = handedPaths(ui.cache());
+        }
+        same(true, kept < 5000, kept + " references to paths of 100000 children kept");
+    }
+
+    private static void scrollLargeNode(CacheUI ui) {
+        root = new DefaultMutableTreeNode("root");
+        for (int i = 0; i < 100_000; i++) {
+            root.add(new DefaultMutableTreeNode("c" + i));
+        }
+        model = new DefaultTreeModel(root);
+        tree = new JTree(model);
+        tree.setUI(ui);
+        tree.setRowHeight(0);
+        tree.setSize(300, 400);
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            tree.getPathForRow(row);
+        }
+    }
+
+    /** Counts the references the layout cache keeps to the paths it handed out. */
+    private static int handedPaths(Object cache) throws ReflectiveOperationException {
+        Field field = cache.getClass().getDeclaredField("held");
+        field.setAccessible(true);
+        int kept = 0;
+        for (Object[] lane : (Object[][]) field.get(cache)) {
+            for (int i = 0; lane != null && i < lane.length; i++) {
+                kept += lane[i] == null ? 0 : 1;
+            }
+        }
+        return kept;
+    }
+
+    /** Lets the test see the layout cache of its tree. */
+    private static final class CacheUI extends BasicTreeUI {
+        AbstractLayoutCache cache() {
+            return treeState;
+        }
     }
 
     private static void readAllRows() {

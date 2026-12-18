@@ -32,6 +32,7 @@
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
@@ -75,6 +76,7 @@ public class RowPathIdentityTest {
                 }
                 leadRowIsActive(large);
                 pathSurvivesManyOthers(large);
+                childrenOfOneObject(large);
             }
         });
     }
@@ -139,6 +141,7 @@ public class RowPathIdentityTest {
             }
             Rectangle bounds = tree.getRowBounds(row);
             return result + " again " + number(tree.getPathForRow(row))
+                    + " row of path " + tree.getRowForPath(path)
                     + " nearest " + number(tree.getClosestPathForLocation(bounds.x, bounds.y))
                     + " lead " + (path == tree.getLeadSelectionPath())
                     + " expanded " + expandedBelow(path) + ' ' + statesAt(bounds);
@@ -276,5 +279,42 @@ public class RowPathIdentityTest {
         }
         same(!large, first == wide.tree.getPathForRow(1),
                 "same path after " + MANY + " others, large model " + large);
+    }
+
+    /** Rows whose child objects are one and the same object still have a path object each. */
+    private static void childrenOfOneObject(boolean large) {
+        DefaultTreeModel model = new DefaultTreeModel(new DefaultMutableTreeNode("root")) {
+            @Override
+            public Object getChild(Object parent, int index) {
+                return "child";
+            }
+
+            @Override
+            public int getChildCount(Object parent) {
+                return parent == getRoot() ? 3 : 0;
+            }
+
+            @Override
+            public int getIndexOfChild(Object parent, Object child) {
+                return parent == getRoot() && "child".equals(child) ? 0 : -1;
+            }
+
+            @Override
+            public boolean isLeaf(Object node) {
+                return node != getRoot();
+            }
+        };
+        Tree expected = new Tree(model, new StockTreeUI(), large, 18);
+        Tree actual = new Tree(model, new BasicTreeUI(), large, 18);
+        for (int select = 0; select < 2; select++) {
+            for (int row = 0; row < 4; row++) {
+                same(expected.describe(row), actual.describe(row),
+                        "children of one object, large model " + large);
+            }
+            same(Arrays.toString(expected.tree.getSelectionRows()),
+                    Arrays.toString(actual.tree.getSelectionRows()), "selected rows");
+            expected.tree.setSelectionRow(2);
+            actual.tree.setSelectionRow(2);
+        }
     }
 }
