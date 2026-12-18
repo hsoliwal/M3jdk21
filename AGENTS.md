@@ -457,6 +457,13 @@ it does not show that every rule passes today.
   (INFERRED a2e8616163b; M3StringValueReadsTest, StringExpandTabsTest)
 - Code that holds the lock of a `StringBuffer` reads another builder without calling its
   synchronized methods, as JDK 21 does. (INFERRED f967a732826; CompareToLockTest)
+- String and pool code that can run while the VM starts uses no lambdas or method
+  references: `java.lang.invoke` makes Strings while its own classes initialize, so such a
+  lambda can meet a class that is not ready. On the default module boot of a jlinked image
+  this stopped the VM. (INFERRED fea764f90a8; StringAfterStackOverflow)
+- Startup work does the same with and without the CDS archive. A call that is there to
+  initialize a class does not use an archived object, such as a literal, which may already
+  hold its state. (INFERRED 1cc9879847b; StringAfterStackOverflow on an image with an archive)
 
 ### Collections, arrays, images and PMem
 
@@ -539,6 +546,11 @@ it does not show that every rule passes today.
   invariant of this file; review only)
 - No new `m3/` files, receipts or recipes here. Template, register and generator changes go to
   the convergence workspace. (STATED owner 2026-11-14; recipe paths only)
+- Waits and time limits in tests grow with the jtreg timeout factor (`test.timeout.factor`),
+  so a slow or busy runner does not fail a correct test. A fixed JUnit `@Timeout` is turned
+  off on the run line with `junit.jupiter.execution.timeout.mode=disabled`, and declaration
+  lines stay as they were. (INFERRED f1b09852404, 021d1a6766e; TokenRegexTest,
+  M3NcmHierarchyNativeTest)
 
 ### Open questions for the owner
 
