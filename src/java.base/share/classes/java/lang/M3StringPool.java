@@ -9,6 +9,7 @@
  * Modified 2026-12-18: copyBytesFromPath reports whether it copied a whole UTF-16 leaf.
  * Modified 2026-12-18: LOCAL buckets are found without a lambda, so the VM also starts with
  * M3 String storage and without compact strings.
+ * Modified 2026-12-18: copyBytesFromPath copies the repeated half of a high tuple once.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -88,6 +89,8 @@ final class M3StringPool {
     /** Bits.reserveMemory uses 9 (about 0.5 s); String admission refuses after 1+2+4+8 ms. */
     private static final int MAX_SLEEPS = 4;
     private static final long SLOW_RESERVE_HOLDOFF_NANOS = 1_000_000_000L;
+    /** A range of a tuple this high is copied half by half; the leaf cursor copies lower ones. */
+    private static final int HALVES_MIN_HEIGHT = 4;
 
     private static final AtomicLong NEXT_LOCAL_ID = new AtomicLong(1L);
     private static final AtomicLong NEXT_TUPLE_ID = new AtomicLong(1L << 40);
@@ -1073,6 +1076,10 @@ final class M3StringPool {
     static boolean copyBytesFromPath(M3StringOwner root, int from, int end,
             byte[] destination, int destinationStart, byte coder) {
         if (from == end) return false;
+        if (root instanceof M3StringTuple tuple && (from == 0 && end == tuple.length
+                || tuple.height >= HALVES_MIN_HEIGHT)) {
+            return copyBytesByHalves(tuple, from, end, destination, destinationStart, coder);
+        }
         M3StringLeafCursor path = new M3StringLeafCursor(root, from, end - from, true);
         int target = destinationStart;
         boolean wide = false;
@@ -1085,6 +1092,48 @@ final class M3StringPool {
             target = Math.addExact(target, count);
         }
         return wide;
+    }
+
+    /**
+     * {@link #copyBytesFromPath} of a whole tuple, or of a range of a high one, one half at a
+     * time. When both halves are one coordinate, the right half is a copy of the text just
+     * copied for the left one, and is copied from {@code destination}: its leaves are not
+     * walked again. repeat() builds such tuples, and runs of equal pieces share one canonical
+     * tuple. The calls nest as deep as the tuple is high, which is logarithmic in its leaves;
+     * a leaf is copied without a cursor.
+     */
+    private static boolean copyBytesByHalves(M3StringTuple tuple, int from, int end,
+            byte[] destination, int destinationStart, byte coder) {
+        M3String left = tuple.left;
+        int split = left.length();
+        if (end <= split) {
+            return copyBytesOfPart(left, from, end, destination, destinationStart, coder);
+        }
+        M3String right = tuple.right;
+        if (from >= split) {
+            return copyBytesOfPart(right, from - split, end - split,
+                    destination, destinationStart, coder);
+        }
+        boolean wide = copyBytesOfPart(left, from, split, destination, destinationStart, coder);
+        int target = destinationStart + split - from;
+        if (from == 0 && left.sameCoordinate(right)) {
+            System.arraycopy(destination, destinationStart << coder,
+                    destination, target << coder, (end - split) << coder);
+            return wide;
+        }
+        return copyBytesOfPart(right, 0, end - split, destination, target, coder) | wide;
+    }
+
+    /** Units [from, end) of a child of a tuple, to {@code destination} at {@code target}. */
+    private static boolean copyBytesOfPart(M3String part, int from, int end,
+            byte[] destination, int target, byte coder) {
+        M3StringOwner owner = part.owner();
+        int start = part.start();
+        if (owner instanceof M3StringTuple) {
+            return copyBytesFromPath(owner, start + from, start + end, destination, target, coder);
+        }
+        owner.getBytes(start + from, start + end, destination, target, coder);
+        return owner.coder == String.UTF16 && start + from == 0 && start + end == owner.length;
     }
 
     private static final class TupleBucket {

@@ -3213,9 +3213,6 @@ public final class String
             return "";
         }
         M3String storage = m3();
-        if (storage != null && storage.owner() instanceof M3StringTuple) {
-            return m3Range(beginIndex, endIndex);
-        }
         if (storage != null) {
             return M3StringPrecomputeBridge.substring(storage, beginIndex, endIndex);
         }
@@ -12884,6 +12881,9 @@ public final class String
         // null: the pool refused a flat piece (budget); the String below stays flat.
         M3String storage = joined
                 ? M3String.joinDesignated(prefix, suffix, delimiter, elements, size) : null;
+        if (storage != null) {
+            return new String(storage); // the value is a copy of the storage
+        }
         byte[] value = StringConcatHelper.newArray(len);
 
         int off = 0;
@@ -12900,7 +12900,7 @@ public final class String
         suffix.getBytes(value, off, coder);
         // assert off + suffix.length() == value.length >> coder;
 
-        return storage != null ? new String(storage, value) : new String(value, coder);
+        return new String(value, coder);
     }
 
     /**
@@ -14254,7 +14254,12 @@ public final class String
             throw new OutOfMemoryError("Required length exceeds implementation limit");
         }
         final int limit = len * count;
-        if (len == 1 && m3() == null) {
+        M3String storage = m3();
+        // At the UTF-16 ceiling, use the ordinary array allocation and its VM diagnostic.
+        if (storage != null && (isLatin1() || (limit >>> 1) < StringUTF16.MAX_LENGTH)) {
+            return new String(storage.repeat(count)); // the value is a copy of the storage
+        }
+        if (len == 1) {
             final byte[] single = new byte[count];
             Arrays.fill(single, currentValue[0]);
             return new String(single, coder);
@@ -14262,9 +14267,7 @@ public final class String
         final byte[] multiple = new byte[limit];
         System.arraycopy(currentValue, 0, multiple, 0, len);
         repeatCopyRest(multiple, 0, limit, len);
-        M3String storage = m3();
-        return storage != null ? new String(storage.repeat(count), multiple)
-                               : new String(multiple, coder);
+        return new String(multiple, coder);
     }
 
     /**
@@ -14482,36 +14485,16 @@ public final class String
                 : null;
     }
 
-    /** Trusted constructor for one canonical M3String storage body. */
+    /**
+     * Trusted constructor for one canonical M3String storage body. It is the only constructor
+     * that makes a String of an M3String: the value is a copy of the storage, never bytes that
+     * a caller laid out, so value and storage always hold the same text.
+     */
     String(M3String storage) {
         M3String checked = Objects.requireNonNull(storage, "storage");
         this.value = checked.materialize();
         this.coder = shadowCoder(this.value, checked.length());
         this.m3 = checked;
-    }
-
-    /**
-     * A String of {@code storage} whose text the caller has laid out in {@code bytes}, in the
-     * canonical coder: the owners are not walked for it.
-     */
-    String(M3String storage, byte[] bytes) {
-        this.value = bytes;
-        this.coder = shadowCoder(bytes, storage.length());
-        this.m3 = storage;
-    }
-
-    /** A nonempty range of an M3-backed String: a slice of its storage, a copy of its bytes. */
-    String m3Range(int beginIndex, int endIndex) {
-        int length = endIndex - beginIndex;
-        byte[] bytes;
-        if (isLatin1()) {
-            bytes = Arrays.copyOfRange(value, beginIndex, endIndex);
-        } else if (COMPACT_STRINGS) {
-            bytes = StringUTF16.compress(value, beginIndex, length);
-        } else {
-            bytes = Arrays.copyOfRange(value, beginIndex << 1, endIndex << 1);
-        }
-        return new String(m3.slice(beginIndex, endIndex), bytes);
     }
 
     /**
@@ -14610,18 +14593,10 @@ public final class String
         }
         long indexCoder = StringConcatHelper.mix(StringConcatHelper.initialCoder(), first);
         indexCoder = StringConcatHelper.mix(indexCoder, second);
+        StringConcatHelper.m3CheckLength(indexCoder); // the length limits of the stock path
         M3String storage = M3String.join(first, second);
-        if (storage == null) {
-            return null;
-        }
-        if (!(storage.owner() instanceof M3StringTuple)) {
-            return new String(storage); // one owner holds the whole text
-        }
-        byte[] text = StringConcatHelper.newArray(indexCoder);
-        byte coder = (byte) (indexCoder >> 32);
-        first.getBytes(text, 0, coder);
-        second.getBytes(text, first.length(), coder);
-        return new String(storage, text);
+        // The value is a copy of the storage, not of the bytes of first and second.
+        return storage == null ? null : new String(storage);
     }
 
     /**

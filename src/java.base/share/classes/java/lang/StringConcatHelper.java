@@ -469,10 +469,7 @@ final class StringConcatHelper {
             if (result == null) return flatConcat(constants, args);
         }
         result = m3Append(result, constants[args.length]);
-        if (result != null && result.owner() instanceof M3StringTuple) {
-            // The pieces are at hand: copy them instead of walking all leaves of the composition.
-            return new String(result, pieceBytes(indexCoder, constants, args));
-        }
+        // The value is a copy of the composition, not of the bytes of the pieces.
         return result == null ? flatConcat(constants, args) : new String(result);
     }
 
@@ -481,22 +478,11 @@ final class StringConcatHelper {
      * and newArray() themselves: the same OutOfMemoryError as the stock strategy, before any M3
      * storage is built.
      */
-    private static void m3CheckLength(long indexCoder) {
+    static void m3CheckLength(long indexCoder) {
         byte coder = (byte)(indexCoder >> 32);
         if ((((int)indexCoder) << coder) < 0) {
             throw new OutOfMemoryError("Overflow: String length out of range");
         }
-    }
-
-    /** The bytes of all pieces, whose length and coder are {@code indexCoder}. */
-    private static byte[] pieceBytes(long indexCoder, String[] constants, String[] args) {
-        byte[] buf = newArray(indexCoder);
-        String suffix = constants[args.length];
-        if (suffix != null) indexCoder = prepend(indexCoder, buf, suffix);
-        for (int index = args.length - 1; index >= 0; index--) {
-            indexCoder = prepend(indexCoder, buf, args[index], constants[index]);
-        }
-        return buf;
     }
 
     /** Null or empty pieces are skipped; {@code null} when the pool refuses the piece (budget). */

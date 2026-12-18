@@ -138,21 +138,21 @@ final class M3StringPrecomputeBridge {
         int end = start == source.length() ? 0 : edgeEnd(source, strip);
         if (start == 0 && end == source.length()) return original;
         if (start == source.length()) return "";
-        return original.m3Range(start, end);
+        return new String(source.slice(start, end));
     }
 
     static String stripLeading(String original, M3String source) {
         int start = edgeStart(source, true);
         if (start == 0) return original;
         if (start == source.length()) return "";
-        return original.m3Range(start, source.length());
+        return new String(source.slice(start, source.length()));
     }
 
     static String stripTrailing(String original, M3String source) {
         int end = edgeEnd(source, true);
         if (end == source.length()) return original;
         if (end == 0) return "";
-        return original.m3Range(0, end);
+        return new String(source.slice(0, end));
     }
 
     /**

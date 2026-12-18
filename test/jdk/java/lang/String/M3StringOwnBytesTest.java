@@ -23,9 +23,12 @@
 
 /*
  * @test
- * @summary Concatenation, join, repeat, ranges, encoding and searches work on the bytes of the
- *          String itself: they neither walk all pieces of an M3-backed String nor prepare its
- *          facts, and the result has the bytes and the coder of a String made from the same chars
+ * @summary Encoding and searches work on the bytes of the String itself and do not prepare the
+ *          facts of an M3-backed String. Concatenation, join, repeat and ranges of an M3-backed
+ *          String copy the value of the result from its storage, never from the values of the
+ *          operands. Every result has the bytes and the coder of a String made from the same
+ *          chars, and a String that grows piece by piece costs bounded CPU time and allocation.
+ *          A large repeat copies the repeated text into its value once per doubling
  * @modules java.base/java.lang:+open
  *          java.management
  *          jdk.management
@@ -58,6 +61,7 @@ public class M3StringOwnBytesTest {
     private static Field owner;
     private static Field left;
     private static Method factsIfPrepared;
+    private static Method materialize;
 
     public static void main(String[] args) throws Exception {
         value = field("String", "value");
@@ -67,9 +71,12 @@ public class M3StringOwnBytesTest {
         left = field("M3StringTuple", "left");
         factsIfPrepared = Class.forName("java.lang.M3String").getDeclaredMethod("factsIfPrepared");
         factsIfPrepared.setAccessible(true);
+        materialize = Class.forName("java.lang.M3String").getDeclaredMethod("materialize");
+        materialize.setAccessible(true);
         for (int seed = 0; seed < 15; seed++) {
             sameBytes(new Random(seed));
         }
+        valueFromStorage();
         noFacts("getBytes()", String::getBytes);
         noFacts("getBytes(ISO_8859_1)", s -> s.getBytes(StandardCharsets.ISO_8859_1));
         noFacts("getBytes(US_ASCII)", s -> s.getBytes(StandardCharsets.US_ASCII));
@@ -82,6 +89,7 @@ public class M3StringOwnBytesTest {
         noFacts("stripTrailing", String::stripTrailing);
         noFacts("isBlank", String::isBlank);
         manySmallPieces();
+        largeRepeat();
         longTextSearch();
     }
 
@@ -125,6 +133,59 @@ public class M3StringOwnBytesTest {
         check(coder.getByte(actual) == coder.getByte(expected), "coder of " + actual.length());
         check(Arrays.equals((byte[]) value.get(actual), (byte[]) value.get(expected)),
                 "bytes of " + actual.length() + " units");
+        fromStorage(actual, "a result of " + actual.length() + " units");
+    }
+
+    /** The value of an M3-backed String equals materialize() of its storage, byte for byte. */
+    private static void fromStorage(String actual, String label) throws Exception {
+        Object storage = m3.get(actual);
+        check(storage == null || Arrays.equals((byte[]) value.get(actual),
+                (byte[]) materialize.invoke(storage)), label + ": value is not its storage");
+    }
+
+    /**
+     * The value of an M3-backed result is a copy of its storage, not of the values of the
+     * operands: once the values of the operands are overwritten, each result still holds the
+     * text of its storage. Overwriting a value breaks String on purpose; it only shows where
+     * the bytes of the result come from.
+     */
+    private static void valueFromStorage() throws Exception {
+        String latin1 = text(120, 1, false);
+        String wide = text(90, 2, true);
+        String tail = text(70, 3, false);
+        String tuple = latin1 + wide;
+        String padded = new String((" \t" + tuple + "  ").toCharArray());
+        if (m3.get(latin1) == null || m3.get(padded) == null) {
+            System.out.println("no M3 storage; the value source is not checked");
+            return;
+        }
+        List<Function<Integer, String>> operations = List.of(
+                i -> latin1 + tail,
+                i -> latin1.concat(wide),
+                i -> latin1 + i + tail + 'x',
+                i -> String.join("-", latin1, wide, tail),
+                i -> latin1.repeat(3),
+                i -> tuple.substring(5, 150),
+                i -> padded.strip(),
+                i -> padded.stripLeading(),
+                i -> padded.stripTrailing(),
+                i -> padded.trim(),
+                i -> new StringBuilder().append(latin1).append(wide).toString());
+        String[] expected = new String[operations.size()];
+        for (int i = 0; i < expected.length; i++) {
+            expected[i] = new String(operations.get(i).apply(7).toCharArray());
+        }
+        for (String operand : List.of(latin1, wide, tail, tuple, padded)) {
+            Arrays.fill((byte[]) value.get(operand), (byte) 'Z');
+        }
+        for (int i = 0; i < expected.length; i++) {
+            String result = operations.get(i).apply(7);
+            String label = "operation " + i;
+            check(m3.get(result) != null, label + ": the result is not M3-backed");
+            fromStorage(result, label);
+            check(Arrays.equals(result.toCharArray(), expected[i].toCharArray()),
+                    label + ": the result holds bytes of an operand, not of its storage");
+        }
     }
 
     /** Facts measure the whole text in many ways: one call must not pay for them. */
@@ -177,6 +238,30 @@ public class M3StringOwnBytesTest {
         long copies = (allocated() - before) / text.length() / STEPS;
         check(copies <= 5, name + ": each step allocated " + copies + " copies of the text");
         check(text.equals(unit.repeat(STEPS + 1)), name + ": content");
+    }
+
+    /**
+     * The value of a large repeat is copied from its storage once per doubling. Both halves of
+     * a doubled text are one tuple; its leaves are walked once, not once for each repetition.
+     */
+    private static void largeRepeat() throws Exception {
+        int count = 1 << 23;
+        for (boolean wide : new boolean[] {false, true}) {
+            String unit = text(1, 7, wide);
+            long start = THREADS.getCurrentThreadCpuTime();
+            String result = unit.repeat(count);
+            long seconds = (THREADS.getCurrentThreadCpuTime() - start) / 1_000_000_000L;
+            used("repeat(" + count + ")", start);
+            check(seconds < 5, "repeat(" + count + ") used " + seconds + " s of CPU time");
+            check(result.length() == count, "repeat: length");
+            check(coder.getByte(result) == coder.getByte(unit), "repeat: coder");
+            byte[] bytes = (byte[]) value.get(result);
+            byte[] once = (byte[]) value.get(unit);
+            for (int i = 0; i < bytes.length; i++) {
+                if (bytes[i] != once[i % once.length]) check(false, "repeat: byte " + i);
+            }
+            fromStorage(result, "repeat");
+        }
     }
 
     /** A text of constant length that loses a unit at one end and gets one at the other. */
