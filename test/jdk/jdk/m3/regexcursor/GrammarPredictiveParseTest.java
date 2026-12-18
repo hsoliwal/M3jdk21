@@ -23,9 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.lang.reflect.Method;
 import java.nio.IntBuffer;
+import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -107,22 +114,139 @@ class GrammarPredictiveParseTest {
         assertFalse(DYCK.accepts(Arrays.copyOf(nested, 199_999)));
     }
 
-    @Test
-    void workBudgetFailsClosed() {
-        // S -> B x 5000, B -> epsilon: 5,001 expansions before the end marker is matched.
-        int[] nullables = new int[5_000];
+    /** S -> B x count, B -> epsilon. */
+    private static GrammarSpecification nullablePrefix(int count) {
+        int[] nullables = new int[count];
         Arrays.fill(nullables, -2);
-        GrammarSpecification spec = GrammarSpecification.compile("nullable", "1",
-                List.of(literal("x", 1)), List.of(), -1,
-                List.of(new GrammarSpecification.Production(-1, nullables),
+        return GrammarSpecification.compile("prefix", "1", List.of(literal("x", 1)), List.of(),
+                -1, List.of(new GrammarSpecification.Production(-1, nullables),
                         new GrammarSpecification.Production(-2, new int[0])));
-        assertEquals("predictive parse budget exhausted", assertThrows(
-                IllegalStateException.class, () -> spec.accepts(new int[0])).getMessage());
-        assertEquals("non-consuming syntax expansion budget exceeded", assertThrows(
-                IllegalStateException.class, () -> spec.accepts(() -> 0)).getMessage());
+    }
+
+    /** L -> x L B | epsilon, B -> epsilon: every x leaves one B for the end of the input. */
+    private static final GrammarSpecification SUFFIX = GrammarSpecification.compile("suffix",
+            "1", List.of(literal("x", 1)), List.of(), -1,
+            List.of(new GrammarSpecification.Production(-1, new int[] {1, -1, -2}),
+                    new GrammarSpecification.Production(-1, new int[0]),
+                    new GrammarSpecification.Production(-2, new int[0])));
+
+    /** S -> A1 | x, A1 -> A2 A2, ..., Ak -> epsilon: 2^(k+1) steps if each A were expanded. */
+    private static List<GrammarSpecification.Production> doubling(int levels) {
+        List<GrammarSpecification.Production> rows = new ArrayList<>();
+        rows.add(new GrammarSpecification.Production(-1, new int[] {-2}));
+        rows.add(new GrammarSpecification.Production(-1, new int[] {1}));
+        for (int level = 1; level < levels; level++) {
+            rows.add(new GrammarSpecification.Production(-1 - level,
+                    new int[] {-2 - level, -2 - level}));
+        }
+        rows.add(new GrammarSpecification.Production(-1 - levels, new int[0]));
+        return rows;
+    }
+
+    private static final List<String> ACCEPTED = List.of("true", "true", "true", "true");
+    private static final List<String> REFUSED = List.of("false", "false", "false", "false");
+    private static final List<String> OVER_BUDGET = List.of("predictive parse budget exhausted",
+            "predictive parse budget exhausted", "predictive parse budget exhausted",
+            "non-consuming syntax expansion budget exceeded");
+
+    private static String outcome(BooleanSupplier parse) {
+        try {
+            return String.valueOf(parse.getAsBoolean());
+        } catch (IllegalStateException e) {
+            return e.getMessage();
+        }
+    }
+
+    /** The result of each of the four token forms, or the message of its refusal. */
+    private static List<String> allForms(GrammarSpecification grammar, int[] tokens) {
+        return List.of(outcome(() -> grammar.accepts(tokens)),
+                outcome(() -> grammar.accepts(IntBuffer.wrap(tokens))),
+                outcome(() -> grammar.accepts(tokens.length, at -> tokens[(int) at])),
+                outcome(() -> streamed(grammar, tokens)));
+    }
+
+    /**
+     * A -> A | x, with the syntax image decision (A, x) -> A -> A, which loops without consuming
+     * a token. compile refuses the left recursion; compileWithSyntaxImage takes the image.
+     */
+    private static GrammarSpecification selfLoop() throws Exception {
+        List<StaticGrammarLexicon.Literal> fixed = List.of(literal("x", 1));
+        List<GrammarSpecification.Production> rows = List.of(
+                new GrammarSpecification.Production(-1, new int[] {-1}),
+                new GrammarSpecification.Production(-1, new int[] {1}));
+        Method fingerprint = GrammarSpecification.class.getDeclaredMethod("fingerprint",
+                String.class, List.class, int.class, List.class, int[][].class);
+        fingerprint.setAccessible(true);
+        String digest = (String) fingerprint.invoke(null,
+                StaticGrammarLexicon.compile("loop", "1", fixed).grammarSha256(), List.of(), -1,
+                rows, new int[][] {{-1}, {1}});
+        byte[] legal = GrammarSpecification.compile("loop", "1", fixed, List.of(), -1,
+                List.of(rows.get(1))).syntaxImage();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.write(legal, 0, 8); // magic and version
+        out.writeBytes(digest);
+        for (int value : new int[] {-1, 1, -1, 1, 1, 1}) out.writeInt(value);
+        out.writeLong(1L); // nonterminal 0, lookahead x
+        out.writeInt(0); // production 0: A -> A
+        byte[] body = bytes.toByteArray();
+        byte[] image = Arrays.copyOf(body, body.length + 32);
+        byte[] seal = MessageDigest.getInstance("SHA-256").digest(body);
+        System.arraycopy(seal, 0, image, body.length, seal.length);
+        return GrammarSpecification.compileWithSyntaxImage("loop", "1", fixed, List.of(), -1,
+                rows, image);
+    }
+
+    @Test
+    void workBudgetFailsClosed() throws Exception {
+        // S -> B x 5000, B -> epsilon: S ends at the end marker without a token, so the parse
+        // pops it in one step instead of 5,001 expansions, and all four forms accept.
+        GrammarSpecification spec = nullablePrefix(5_000);
+        assertEquals(ACCEPTED, allForms(spec, new int[0]));
         // A token the start symbol cannot predict is refused at the first decision.
         assertFalse(spec.accepts(new int[] {1}));
         assertFalse(spec.accepts(() -> 1));
+        // A run that cannot end meets the budget: 2 entries + 2 right-hand side units, so
+        // each form refuses it at its fifth step.
+        assertEquals(OVER_BUDGET, allForms(selfLoop(), new int[] {1}));
+    }
+
+    @Test
+    void allFormsAcceptRunsThatEnd() {
+        // On the empty input, S -> B x count ends at the end marker; after count tokens x,
+        // L -> x L B leaves count + 1 entries B that each end there. Each form accepts both
+        // runs at every count, also where one form refused them before.
+        for (int count : new int[] {63, 64, 4_094, 4_095, 4_096, 4_097, 100_000}) {
+            assertEquals(ACCEPTED, allForms(nullablePrefix(count), new int[0]), "prefix " + count);
+        }
+        for (int count : new int[] {4_094, 4_095, 4_096, 4_097, 100_000, 1_000_000}) {
+            int[] xs = new int[count];
+            Arrays.fill(xs, 1);
+            assertEquals(ACCEPTED, allForms(SUFFIX, xs), "suffix " + count);
+        }
+    }
+
+    @Test
+    void exponentialRunsEndInFewSteps() throws Exception {
+        // A1 ends at the end marker without a token, so its 2^(k+1) steps of expansion are
+        // one step, in a compiled table, a syntax image and a grammar image alike.
+        StaticGrammarLexicon.Literal x = literal("x", 1);
+        for (int levels : new int[] {20, 40, 60}) {
+            List<GrammarSpecification.Production> rows = doubling(levels);
+            GrammarSpecification compiled = GrammarSpecification.compile("doubling", "1",
+                    List.of(x), List.of(), -1, rows);
+            byte[] image = compiled.image();
+            String sha256 = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(image));
+            for (GrammarSpecification grammar : List.of(compiled,
+                    GrammarSpecification.compileWithSyntaxImage("doubling", "1", List.of(x),
+                            List.of(), -1, rows, compiled.syntaxImage()),
+                    GrammarSpecification.fromImage(image, sha256))) {
+                assertEquals(ACCEPTED, allForms(grammar, new int[0]), "empty " + levels);
+                assertEquals(ACCEPTED, allForms(grammar, new int[] {1}), "x " + levels);
+                assertEquals(REFUSED, allForms(grammar, new int[] {1, 1}), "x x " + levels);
+            }
+        }
     }
 
     private static int[] units(TokenCursor cursor) {

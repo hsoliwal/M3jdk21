@@ -96,6 +96,8 @@ public final class GrammarSpecification {
     private final long[] predictKeys;  // (nonterminal-index << 32) | terminal ID; EOF=0
     private final int[] predictValues;
     private final int[] productionLhs;
+    // Bit e is set when decision e ends without a token, so the parse pops it in one step.
+    private final long[] vanishing;
     private final String[] spellings; // frozen specification words, not source text
     private final int[] spellingIds;
     private final boolean[] spellingContext;
@@ -127,6 +129,8 @@ public final class GrammarSpecification {
         this.predictKeys = predictKeys;
         this.predictValues = predictValues;
         this.productionLhs = productionLhs;
+        this.vanishing = vanishingDecisions(nonterminals, rhsOffsets, rhsSymbols, predictKeys,
+                predictValues);
         this.spellings = spellings;
         this.spellingIds = spellingIds;
         this.spellingContext = spellingContext;
@@ -832,11 +836,10 @@ public final class GrammarSpecification {
         stack[top++] = 0;
         stack[top++] = startSymbol;
         int lookahead = nextToken.getAsInt();
-        // Prevent endless no-input grammar expansion even with an adversarial
-        // supplier. Legal LL(1) recursion must eventually consume a token.
+        // Refuse endless no-input grammar expansion even with an adversarial supplier: a run
+        // that has not consumed a token within the budget never will (nonConsumingStepBudget).
         long stepsWithoutInput = 0;
-        long stepBudget = Math.max(4096L,
-                ((long) productionLhs.length + nonterminals.length + 8L) * 128L);
+        long stepBudget = nonConsumingStepBudget(top);
         while (top != 0) {
             if (++stepsWithoutInput > stepBudget) {
                 throw new IllegalStateException("non-consuming syntax expansion budget exceeded");
@@ -847,6 +850,7 @@ public final class GrammarSpecification {
                 if (symbol != 0) {
                     lookahead = nextToken.getAsInt();
                     stepsWithoutInput = 0;
+                    stepBudget = nonConsumingStepBudget(top);
                 }
                 continue;
             }
@@ -854,6 +858,7 @@ public final class GrammarSpecification {
             long key = ((long) nt << 32) | (lookahead & 0xffff_ffffL);
             int choice = Arrays.binarySearch(predictKeys, key);
             if (choice < 0) return false;
+            if ((vanishing[choice >>> 6] & 1L << choice) != 0) continue;
             int production = predictValues[choice];
             int from = rhsOffsets[production];
             int to = rhsOffsets[production + 1];
@@ -882,19 +887,21 @@ public final class GrammarSpecification {
         long input = 0;
         int lookahead = tokenCount == 0 ? 0 :
                 array != null ? array[0] : tokenAt.applyAsInt(0);
-        // A capped work budget protects against malformed recursive source while
-        // accepting multi-GB logical token views without arithmetic overflow.
-        long weight = ((long) productionLhs.length + nonterminals.length + 8L) * 4L;
-        long remainingSteps = tokenCount >= (Long.MAX_VALUE / Math.max(1L, weight)) - 1L
-                ? Long.MAX_VALUE : Math.max(64L, (tokenCount + 1L) * weight);
+        // The budget of accepts(IntSupplier), renewed by each consumed token, refuses malformed
+        // recursive source in a run that never ends and no other, so the four token forms
+        // agree; multi-GB logical token views need no overflow guard.
+        long stepsWithoutInput = 0;
+        long stepBudget = nonConsumingStepBudget(top);
         while (top != 0) {
-            if (--remainingSteps < 0)
+            if (++stepsWithoutInput > stepBudget)
                 throw new IllegalStateException("predictive parse budget exhausted");
             int symbol = stack[--top];
             if (symbol >= 0) {
                 if (symbol != lookahead) return false;
                 if (symbol != 0) {
                     input++;
+                    stepsWithoutInput = 0;
+                    stepBudget = nonConsumingStepBudget(top);
                     lookahead = input == tokenCount ? 0 :
                             array != null ? array[(int) input] : tokenAt.applyAsInt(input);
                 }
@@ -904,6 +911,7 @@ public final class GrammarSpecification {
             long key = ((long) nt << 32) | (lookahead & 0xffff_ffffL);
             int selected = Arrays.binarySearch(predictKeys, key);
             if (selected < 0) return false;
+            if ((vanishing[selected >>> 6] & 1L << selected) != 0) continue;
             int production = predictValues[selected];
             int from = rhsOffsets[production];
             int to = rhsOffsets[production + 1];
@@ -921,6 +929,89 @@ public final class GrammarSpecification {
             for (int i = to - 1; i >= from; i--) stack[top++] = rhsSymbols[i];
         }
         return input == tokenCount;
+    }
+
+    /**
+     * The most steps a parse that can end takes before it consumes a token, starting with
+     * depth entries on its stack: depth plus all right-hand side units of the grammar. Each
+     * step pops one entry. Until the next token the parse pops each of the depth entries at
+     * most once, and pushes only when it expands a decision that does not vanish
+     * (vanishingDecisions). Such expansions are nested, each inside the one before, because
+     * one whose symbols were all popped without a token would vanish. Their nonterminals are
+     * distinct, because a nonterminal expanded again inside its own expansion, with the same
+     * lookahead, repeats the same steps forever. Every table predicts only productions of the
+     * decision's own nonterminal, so they push distinct productions, together at most all
+     * right-hand side units. A parse that takes one step more never ends: the budget refuses
+     * such runs and no other, whatever the table.
+     */
+    private long nonConsumingStepBudget(int depth) {
+        return depth + (long) rhsSymbols.length;
+    }
+
+    /**
+     * The decisions that end without a token: decision e, (A, t) -> p, is one if every symbol
+     * of p is a nonterminal B whose decision (B, t) is one. Its expansion would push only
+     * symbols that the same lookahead pops the same way and never fails, so the parse pops A
+     * in one step with the answer the expansion would give. That removes runs that grow
+     * exponentially with the grammar, such as A1 -> A2 A2, ..., Ak -> epsilon on the empty
+     * input. This is the least such set, so a decision whose expansion loops is not in it. A
+     * worklist finds it: a decision waits on one symbol of its production at a time, so there
+     * is at most one table lookup per symbol of the production of each decision, and none for
+     * a symbol equal to the one before it. Returns one bit per decision.
+     */
+    private static long[] vanishingDecisions(int[] nonterminals, int[] offsets, int[] symbols,
+            long[] keys, int[] values) {
+        int count = keys.length;
+        long[] vanishing = new long[(count + 63) >>> 6];
+        int[] position = new int[count]; // the next symbol of the decision's production
+        int[] firstWaiting = new int[count];
+        int[] nextWaiting = new int[count];
+        int[] pending = new int[count];
+        Arrays.fill(firstWaiting, -1);
+        int size = 0;
+        for (int e = count - 1; e >= 0; e--) {
+            position[e] = offsets[values[e]];
+            pending[size++] = e;
+        }
+        while (size > 0) {
+            int e = pending[--size];
+            int start = offsets[values[e]];
+            int end = offsets[values[e] + 1];
+            long lookahead = keys[e] & 0xffff_ffffL;
+            int at = position[e];
+            int wait = -1;
+            boolean never = false;
+            while (at < end && wait < 0 && !never) {
+                int symbol = symbols[at];
+                if (at > start && symbol == symbols[at - 1]) {
+                    at++;
+                    continue;
+                }
+                int nt = symbol > 0 ? -1 : Arrays.binarySearch(nonterminals, symbol);
+                int f = nt < 0 ? -1 : Arrays.binarySearch(keys, ((long) nt << 32) | lookahead);
+                if (f < 0) {
+                    never = true;
+                } else if ((vanishing[f >>> 6] & 1L << f) == 0) {
+                    wait = f;
+                } else {
+                    at++;
+                }
+            }
+            position[e] = at;
+            if (never) continue;
+            if (wait >= 0) {
+                nextWaiting[e] = firstWaiting[wait];
+                firstWaiting[wait] = e;
+                continue;
+            }
+            vanishing[e >>> 6] |= 1L << e;
+            for (int w = firstWaiting[e]; w >= 0; w = nextWaiting[w]) {
+                position[w]++;
+                pending[size++] = w;
+            }
+            firstWaiting[e] = -1;
+        }
+        return vanishing;
     }
 
     /**
