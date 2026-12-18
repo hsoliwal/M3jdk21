@@ -105,11 +105,22 @@ class ChromeMlWindowsArgumentsTest {
         }
     }
 
+    /**
+     * A child VM that runs {@code main} with the classes of this VM. test.classes is set only by
+     * jtreg, which runs the test classes as a patch of jdk.m3.llm; the Maven build of the module
+     * puts jdk.m3.llm and the tests on the class path of a JDK that has no such module.
+     */
     private static List<String> childCommand(Class<?> main) {
-        return new ArrayList<>(List.of(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--patch-module", "jdk.m3.llm=" + System.getProperty("test.classes"),
-                "-m", "jdk.m3.llm/" + main.getName()));
+        var command = new ArrayList<String>(List.of(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString()));
+        String patch = System.getProperty("test.classes");
+        if (patch != null) {
+            command.addAll(List.of("--patch-module", "jdk.m3.llm=" + patch,
+                    "-m", "jdk.m3.llm/" + main.getName()));
+        } else {
+            command.addAll(List.of("-cp", System.getProperty("java.class.path"), main.getName()));
+        }
+        return command;
     }
 
     /** The child process prints its arguments. */
