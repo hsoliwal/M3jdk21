@@ -1,5 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
+
+/*
+ * @test
+ * @summary LL(1) recognition in all four token forms against a bracket counter, the stack and
+ *          budget guards, and the complete token cursor of a session
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.regexcursor:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          GrammarPredictiveParseTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.regexcursor.GrammarPredictiveParseTest
+ */
+
 package jdk.m3.regexcursor;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

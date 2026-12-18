@@ -1,5 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
+
+/*
+ * @test
+ * @summary Strategy selection, refusals, fallbacks and API errors of CursorRegex, and warmed
+ *          cursor searches that allocate nothing
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.regexcursor:+open jdk.management
+ * @compile --patch-module java.base=${test.src}
+ *          --add-reads java.base=ALL-UNNAMED,java.management,jdk.management
+ *          RegexCursorFixtures.java CursorRegexTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes}
+ *          --add-reads java.base=ALL-UNNAMED,java.management,jdk.management
+ *          jdk.m3.regexcursor.CursorRegexTest
+ */
+
 package jdk.m3.regexcursor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
