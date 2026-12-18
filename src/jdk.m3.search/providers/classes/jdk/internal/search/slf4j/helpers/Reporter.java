@@ -51,14 +51,16 @@ public class Reporter {
      *
      * <p>By default, output is directed to "stderr".</p>
      */
-    public static final String SLF4J_INTERNAL_REPORT_STREAM_KEY = "slf4j.internal.report.stream";
+    public static final String SLF4J_INTERNAL_REPORT_STREAM_KEY =
+            "jdk.internal.search.slf4j.internal.report.stream";
     static private final String[] SYSOUT_KEYS = {"System.out", "stdout", "sysout"};
 
     /**
      * This system property controls the internal level of chattiness
      * of SLF4J. Recognized settings are "INFO", "WARN" and "ERROR". The default value is "INFO".
      */
-    public static final String SLF4J_INTERNAL_VERBOSITY_KEY = "slf4j.internal.verbosity";
+    public static final String SLF4J_INTERNAL_VERBOSITY_KEY =
+            "jdk.internal.search.slf4j.internal.verbosity";
 
 
     static private final TargetChoice TARGET_CHOICE = initTargetChoice();

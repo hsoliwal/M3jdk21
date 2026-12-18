@@ -13,6 +13,12 @@ under `m3/vendor/third_party/slf4j-api-2.0.12`. SLF4J is licensed under the MIT 
 - 2026-12-17: the system property `slf4j.provider` relocated as well, to
   `jdk.internal.search.slf4j.provider`: the original name selects the provider of an application's
   own SLF4J.
+- 2026-12-18: the system properties `slf4j.detectLoggerNameMismatch`,
+  `slf4j.internal.report.stream` and `slf4j.internal.verbosity` relocated as well, to
+  `jdk.internal.search.slf4j.detectLoggerNameMismatch`,
+  `jdk.internal.search.slf4j.internal.report.stream` and
+  `jdk.internal.search.slf4j.internal.verbosity`: the original names set the reports of an
+  application's own SLF4J. The comment of `LoggerFactory.getLogger(Class)` names the new property.
 - `@SuppressWarnings` added where the JDK build's lint reports a warning, documentation comments fixed where
   its doclint refuses them, and the JDK repository's whitespace rule applied. The compiled classes are
   identical to those of the relocated sources (`javap -p -c`).
