@@ -907,6 +907,14 @@ public class Hashtable<K,V>
         return Map.super.containsValueMonitored(target, monitor);
     }
 
+    // The inherited copy makes one put for each mapping; the lock keeps it one operation,
+    // as in putAll.
+    @Override
+    public synchronized void putAllMonitored(Map<? extends K, ? extends V> source,
+            ProgressMonitor monitor) {
+        Map.super.putAllMonitored(source, monitor);
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public synchronized void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {

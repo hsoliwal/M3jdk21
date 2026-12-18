@@ -23,21 +23,26 @@
 
 /*
  * @test
- * @summary The monitored operations and the range copy of Vector, Hashtable and
- *          CopyOnWriteArrayList stay correct while another thread changes the collection
+ * @summary The monitored operations and the range copy of Vector, Hashtable and the
+ *          copy-on-write collections stay correct while another thread changes the collection
  * @run junit MonitoredThreadSafeCollections
  */
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Vector;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ProgressMonitor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +85,44 @@ public class MonitoredThreadSafeCollections {
         void finish() throws InterruptedException {
             assertTrue(written.await(60, TimeUnit.SECONDS), "the writer did not run");
         }
+    }
+
+    /** After the first element, starts a writer and waits until it is done or waits for a lock. */
+    private static final class Contender implements ProgressMonitor {
+        private final Thread writer;
+
+        Contender(Runnable write) {
+            writer = new Thread(write);
+            writer.setDaemon(true);
+        }
+
+        @Override
+        public void worked(long units) {
+            if (writer.getState() != Thread.State.NEW) return;
+            writer.start();
+            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+            while (writer.getState() != Thread.State.BLOCKED
+                    && writer.getState() != Thread.State.TERMINATED) {
+                assertTrue(System.nanoTime() < end, "the writer neither ran nor waited");
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
+            }
+        }
+
+        void finish() throws InterruptedException {
+            writer.join(TimeUnit.SECONDS.toMillis(60));
+            assertFalse(writer.isAlive(), "the writer did not run");
+        }
+    }
+
+    /** After the first element, runs the change once in the searching thread. */
+    private static ProgressMonitor changeOnce(Runnable change) {
+        AtomicBoolean changed = new AtomicBoolean();
+        return new ProgressMonitor() {
+            @Override
+            public void worked(long units) {
+                if (changed.compareAndSet(false, true)) change.run();
+            }
+        };
     }
 
     private static Vector<String> letters() {
@@ -141,6 +184,65 @@ public class MonitoredThreadSafeCollections {
         assertFalse(table.containsValueMonitored("y", search));
         search.finish();
         assertTrue(table.containsValueMonitored("x", new ProgressMonitor() { }));
+    }
+
+    @Test
+    void vectorBulkOperations() throws InterruptedException {
+        Vector<String> vector = new Vector<>(List.of("a"));
+        Intruder swap = new Intruder(vector, () -> vector.set(0, "b"));
+        // "a" and "b" are never both present, so no single state contains both.
+        assertFalse(vector.containsAllMonitored(List.of("a", "b"), swap));
+        swap.finish();
+
+        Vector<String> target = new Vector<>();
+        Intruder append = new Intruder(target, () -> target.add("x"));
+        assertTrue(target.addAllMonitored(List.of("a", "b", "c"), append));
+        append.finish();
+        assertEquals(List.of("a", "b", "c", "x"), target);
+    }
+
+    @Test
+    void hashtableBulkCopy() throws InterruptedException {
+        Hashtable<Integer, String> table = new Hashtable<>();
+        Intruder clear = new Intruder(table, table::clear);
+        table.putAllMonitored(new TreeMap<>(Map.of(1, "a", 2, "b", 3, "c")), clear);
+        clear.finish();
+        assertTrue(table.isEmpty(), "a clear ran inside the copy: " + table);
+    }
+
+    @Test
+    void copyOnWriteBulkSearch() {
+        List<String> list = new CopyOnWriteArrayList<>(List.of("a"));
+        assertFalse(list.containsAllMonitored(List.of("a", "b"),
+                changeOnce(() -> list.set(0, "b"))));
+        List<String> sub = new CopyOnWriteArrayList<>(List.of("a", "z")).subList(0, 1);
+        assertFalse(sub.containsAllMonitored(List.of("a", "b"),
+                changeOnce(() -> sub.set(0, "b"))));
+        List<String> reversed = new CopyOnWriteArrayList<>(List.of("a")).reversed();
+        assertFalse(reversed.containsAllMonitored(List.of("a", "b"),
+                changeOnce(() -> reversed.set(0, "b"))));
+        CopyOnWriteArraySet<String> set = new CopyOnWriteArraySet<>(List.of("a"));
+        assertFalse(set.containsAllMonitored(List.of("a", "b"), changeOnce(() -> {
+            set.remove("a");
+            set.add("b");
+        })));
+    }
+
+    @Test
+    void copyOnWriteBulkAdd() throws InterruptedException {
+        addAllAtOnce(new CopyOnWriteArrayList<>());
+        addAllAtOnce(new CopyOnWriteArrayList<String>().subList(0, 0));
+        addAllAtOnce(new CopyOnWriteArrayList<String>().reversed());
+        addAllAtOnce(new CopyOnWriteArraySet<>());
+    }
+
+    /** Another writer that starts during the add must come after all added elements. */
+    private static void addAllAtOnce(Collection<String> target) throws InterruptedException {
+        Contender append = new Contender(() -> target.add("x"));
+        assertTrue(target.addAllMonitored(List.of("a", "b", "c"), append));
+        append.finish();
+        assertEquals(List.of("a", "b", "c", "x"), new ArrayList<>(target),
+                target.getClass().getName());
     }
 
     /** Every size read is followed at once by a removal, as another thread could do it. */

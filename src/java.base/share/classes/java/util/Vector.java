@@ -1419,6 +1419,20 @@ public class Vector<E>
         super.forEachMonitored(action, monitor);
     }
 
+    // These make one call for each element; the lock keeps them one operation, as in
+    // containsAll and addAll.
+    @Override
+    public synchronized boolean containsAllMonitored(Collection<?> elements,
+            ProgressMonitor monitor) {
+        return super.containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public synchronized boolean addAllMonitored(Collection<? extends E> elements,
+            ProgressMonitor monitor) {
+        return super.addAllMonitored(elements, monitor);
+    }
+
     /**
      * Creates a <em><a href="Spliterator.html#binding">late-binding</a></em>
      * and <em>fail-fast</em> {@link Spliterator} over the elements in this

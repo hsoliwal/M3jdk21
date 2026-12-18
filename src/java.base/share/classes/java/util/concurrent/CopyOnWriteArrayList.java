@@ -284,6 +284,19 @@ public class CopyOnWriteArrayList<E>
                 .copyRangeToArray(fromIndex, length, destination, destinationOffset);
     }
 
+    // One snapshot for the search and the lock for the adds, as in containsAll and addAll.
+    @Override
+    public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+        return Arrays.asList(getArray()).containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public boolean addAllMonitored(Collection<? extends E> elements, ProgressMonitor monitor) {
+        synchronized (lock) {
+            return List.super.addAllMonitored(elements, monitor);
+        }
+    }
+
     /**
      * Returns the index of the last occurrence of the specified element in
      * this list, searching backwards from {@code index}, or returns -1 if
@@ -1417,6 +1430,19 @@ public class CopyOnWriteArrayList<E>
             }
         }
 
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
+            }
+        }
+
         public boolean contains(Object o) {
             return indexOf(o) >= 0;
         }
@@ -2081,6 +2107,19 @@ public class CopyOnWriteArrayList<E>
                 Object[] destination, int destinationOffset) {
             synchronized (lock) {
                 List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
             }
         }
 
