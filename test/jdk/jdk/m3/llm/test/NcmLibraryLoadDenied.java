@@ -35,6 +35,7 @@ import jdk.m3.llm.projection.M3NcmNativeOps;
 import jdk.m3.llm.projection.M3NcmNativeOps.Mode;
 
 public class NcmLibraryLoadDenied {
+    @SuppressWarnings("removal")
     public static void main(String[] args) {
         System.setSecurityManager(new SecurityManager() {
             @Override
