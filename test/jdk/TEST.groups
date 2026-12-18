@@ -63,8 +63,12 @@ tier1_part3 = \
     java/nio/file/Path/ResolveVarargsContract.java \
     com/sun/crypto/provider/Cipher \
     jdk/classfile \
+    jdk/m3/collections/GuavaCancellationPropertyTest.java \
+    jdk/m3/collections/HppcSeedPropertyTest.java \
+    jdk/m3/collections/JctoolsPropertyTest.java \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
     jdk/m3/os/HostPageGeometry.java \
+    jdk/m3/search/Slf4jPropertyTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
     sun/nio/cs/ISO8859x.java
 
