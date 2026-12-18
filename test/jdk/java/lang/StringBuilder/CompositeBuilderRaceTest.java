@@ -43,7 +43,8 @@ public class CompositeBuilderRaceTest {
         for (int index : new int[] {-1, 2}) {
             try {
                 Object unit = read.invoke(null, flat, UTF16, index);
-                throw new AssertionError("index " + index + " of 2 units gave " + (int) (char) unit);
+                throw new AssertionError("index " + index + " of 2 units gave "
+                        + (int) (char) unit);
             } catch (InvocationTargetException e) {
                 check(e.getCause() instanceof IndexOutOfBoundsException, "index " + index);
             }
