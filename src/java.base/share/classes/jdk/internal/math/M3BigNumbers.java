@@ -31,11 +31,14 @@ public final class M3BigNumbers {
     public static final int DECIMAL_RADIX = 10;
 
     /*
-     * This class has no static initializer and makes its parsers on use, so that BigInteger and
-     * BigDecimal do not depend on it initializing: a class initializer that failed, as one can
+     * This class has no static initializer and makes its parsers on first use, so that BigInteger
+     * and BigDecimal do not depend on it initializing: a class initializer that failed, as one can
      * with StackOverflowError on the first call, would make every later call throw
-     * NoClassDefFoundError. A parser class in that state makes the JDK parser decide.
+     * NoClassDefFoundError. A parser class in that state makes the JDK parser decide. The parsers
+     * hold no state, so threads that race on first use only make a spare one.
      */
+    private static M3JavaBigIntegerFromCharSequence integerParser;
+    private static M3JavaBigDecimalFromCharArray decimalParser;
 
     private M3BigNumbers() {
     }
@@ -51,8 +54,11 @@ public final class M3BigNumbers {
             return null;
         }
         try {
-            return new M3JavaBigIntegerFromCharSequence()
-                    .parseBigIntegerString(literal, 0, literal.length(), DECIMAL_RADIX);
+            M3JavaBigIntegerFromCharSequence parser = integerParser;
+            if (parser == null) {
+                integerParser = parser = new M3JavaBigIntegerFromCharSequence();
+            }
+            return parser.parseBigIntegerString(literal, 0, literal.length(), DECIMAL_RADIX);
         } catch (RuntimeException rejected) {
             return null; // NumberFormatException or ArithmeticException: the JDK parser decides and reports
         } catch (NoClassDefFoundError unavailable) {
@@ -73,7 +79,11 @@ public final class M3BigNumbers {
             return null;
         }
         try {
-            return new M3JavaBigDecimalFromCharArray().parseBigDecimalString(in, offset, len);
+            M3JavaBigDecimalFromCharArray parser = decimalParser;
+            if (parser == null) {
+                decimalParser = parser = new M3JavaBigDecimalFromCharArray();
+            }
+            return parser.parseBigDecimalString(in, offset, len);
         } catch (RuntimeException rejected) {
             return null; // NumberFormatException or ArithmeticException: the JDK parser decides and reports
         } catch (NoClassDefFoundError unavailable) {
