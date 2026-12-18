@@ -120,7 +120,9 @@ class AlertState : public CHeapObj<mtInternal> {
   int _spike_no;
 
   int calc_percentage(size_t size) const {
-    return (int)((100.0f * (double)size)/(double)_maximum);
+    const double percentage = (100.0f * (double)size)/(double)_maximum;
+    // A very small maximum gives a percentage beyond int; converting that is undefined.
+    return (int)MIN2(percentage, (double)INT_MAX);
   }
 
   int calc_alvl(int percentage) const {
