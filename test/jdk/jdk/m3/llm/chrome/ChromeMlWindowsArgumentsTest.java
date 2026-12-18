@@ -3,7 +3,8 @@
 
 /*
  * @test
- * @summary A quote in a prompt or path cannot end the argument on a Windows command line
+ * @summary A quote in a prompt or path cannot end the argument on a Windows command line,
+ *          and the process of the runner does not receive the API token
  * @modules jdk.m3.llm/jdk.m3.llm.chrome:+open
  * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
  *          ChromeMlWindowsArgumentsTest.java
@@ -72,10 +73,7 @@ class ChromeMlWindowsArgumentsTest {
     }
 
     @Test void childProcessReceivesTheArguments() throws Exception {
-        var command = new ArrayList<String>(List.of(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--patch-module", "jdk.m3.llm=" + System.getProperty("test.classes"),
-                "-m", "jdk.m3.llm/" + ChromeMlWindowsArgumentsTest.class.getName()));
+        List<String> command = childCommand(ChromeMlWindowsArgumentsTest.class);
         command.addAll(VALUES);
         Process child = ChromeMlProcessRunner.builder(command, Path.of("").toAbsolutePath())
                 .redirectErrorStream(true).start();
@@ -83,6 +81,35 @@ class ChromeMlWindowsArgumentsTest {
                 .lines().toList();
         assertEquals(0, child.waitFor(), lines::toString);
         assertEquals(VALUES.stream().map(ChromeMlWindowsArgumentsTest::hex).toList(), lines);
+    }
+
+    @Test void runnerGetsNoApiToken() throws Exception {
+        var builder = new ProcessBuilder(childCommand(RunnerEnvironment.class))
+                .redirectErrorStream(true);
+        builder.environment().put("CHROMEML_API_TOKEN", "synthetic-test-token");
+        builder.environment().put("CHROMEML_ROOT", "kept");
+        Process child = builder.start();
+        var lines = new String(child.getInputStream().readAllBytes(), StandardCharsets.US_ASCII)
+                .lines().toList();
+        assertEquals(0, child.waitFor(), lines::toString);
+        assertEquals(List.of("token=null", "root=kept"), lines);
+    }
+
+    /** Prints what the runner would receive from a process that has the token. */
+    static class RunnerEnvironment {
+        public static void main(String[] args) {
+            var environment = ChromeMlProcessRunner.builder(List.of("runner.exe"), Path.of("work"))
+                    .environment();
+            System.out.println("token=" + environment.get("CHROMEML_API_TOKEN"));
+            System.out.println("root=" + environment.get("CHROMEML_ROOT"));
+        }
+    }
+
+    private static List<String> childCommand(Class<?> main) {
+        return new ArrayList<>(List.of(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "--patch-module", "jdk.m3.llm=" + System.getProperty("test.classes"),
+                "-m", "jdk.m3.llm/" + main.getName()));
     }
 
     /** The child process prints its arguments. */

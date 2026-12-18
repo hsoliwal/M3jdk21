@@ -241,7 +241,10 @@ public final class ChromeMlProcessRunner implements ChromeMlRunner, AutoCloseabl
 
     static ProcessBuilder builder(List<String> command, Path directory) {
         List<String> arguments = quotesLeftToCaller() ? windowsArguments(command) : command;
-        return new ProcessBuilder(arguments).directory(directory.toFile());
+        ProcessBuilder builder = new ProcessBuilder(arguments).directory(directory.toFile());
+        // The token is for clients of the local server. The runner has no use for it.
+        builder.environment().remove("CHROMEML_API_TOKEN");
+        return builder;
     }
 
     /** By default ProcessBuilder on Windows does not escape a quote inside an argument. */
