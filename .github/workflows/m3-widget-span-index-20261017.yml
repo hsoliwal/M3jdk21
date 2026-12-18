@@ -47,22 +47,22 @@ jobs:
           out="$RUNNER_TEMP/m3-span-index"
           mkdir -p "$out/classes" "$out/native"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SlotArrays.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SpanIndex.java \
-            test/jdk/jdk/m3/collections/M3SpanIndexSelfTest.java
-          java -cp "$out/classes" jdk.m3.collections.M3SpanIndexSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SlotArrays.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/SpanIndex.java \
+            test/jdk/jdk/m3/collections/SpanIndexSelfTest.java
+          java -cp "$out/classes" jdk.m3.collections.SpanIndexSelfTest
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic \
             -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_span_index_jni.c \
             -o "$out/native/libm3_collections_span.so"
           java -Djava.library.path="$out/native" -cp "$out/classes" \
-            jdk.m3.collections.M3SpanIndexSelfTest
+            jdk.m3.collections.SpanIndexSelfTest
       - name: Focused M3 collections Maven/JUnit acceptance gate
         run: |
           # One module, no reactor: a -Dtest class that matches nothing must fail surefire itself.
-          mvn -B -ntp -f m3/collections/pom.xml -Dtest=M3SpanIndexTest test
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=SpanIndexTest test
           reports=m3/collections/target/surefire-reports
-          for class in jdk.m3.collections.M3SpanIndexTest; do
+          for class in jdk.m3.collections.SpanIndexTest; do
             report="$reports/TEST-$class.xml"
             if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
               echo "$class ran no tests: $report is missing or has tests=0" >&2

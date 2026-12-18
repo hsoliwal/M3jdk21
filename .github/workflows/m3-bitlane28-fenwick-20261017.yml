@@ -53,17 +53,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/m3-bitlane28-classes"
           javac --release 21 -proc:none -Xlint:all -Werror \
             -d "$RUNNER_TEMP/m3-bitlane28-classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3Address28.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3BitLane28.java \
-            test/jdk/jdk/m3/collections/M3BitLane28FenwickSelfTest.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/Address28.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/BitLane28.java \
+            test/jdk/jdk/m3/collections/BitLane28FenwickSelfTest.java
       - name: Execute exact-source randomized differential test, tiered and interpreter
         shell: bash
         run: |
           set -euo pipefail
           java -cp "$RUNNER_TEMP/m3-bitlane28-classes" \
-            jdk.m3.collections.M3BitLane28FenwickSelfTest
+            jdk.m3.collections.BitLane28FenwickSelfTest
           java -Xint -cp "$RUNNER_TEMP/m3-bitlane28-classes" \
-            jdk.m3.collections.M3BitLane28FenwickSelfTest
+            jdk.m3.collections.BitLane28FenwickSelfTest
 
   owning-module-junit:
     name: Owning Maven module JUnit (separate from focused oracle)

@@ -9809,10 +9809,10 @@
    "key": "m3-index-mask-position-selection-20261018",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3CountedBag.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/CountedBag.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c",
-     "test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java",
+     "test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java",
      "m3/collections/qualification/m3-index-mask-position-selection-20261018/**",
      ".github/workflows/m3-index-mask-position-selection-20261018.yml"
     ]
@@ -10752,9 +10752,9 @@
    "key": "m3-widget-span-index-20261017",
    "pull_request": {
     "paths": [
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3SpanIndex.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/SpanIndex.java",
      "src/jdk.m3.collections/share/native/libm3collections/collections/m3_span_index_jni.c",
-     "test/jdk/jdk/m3/collections/M3SpanIndex*.java",
+     "test/jdk/jdk/m3/collections/SpanIndex*.java",
      "m3/collections/recipe/widget-span-index-20261017/**",
      "m3/collections/qualification/widget-span-index-20261017/**",
      ".github/workflows/m3-widget-span-index-20261017.yml"
@@ -11099,9 +11099,9 @@
    "pull_request": {
     "paths": [
      ".github/workflows/m3-bitlane28-fenwick-20261017.yml",
-     "src/jdk.m3.collections/share/classes/jdk/m3/collections/M3BitLane28.java",
-     "test/jdk/jdk/m3/collections/M3BitLane28FenwickSelfTest.java",
-     "test/jdk/jdk/m3/collections/M3BitLane28FenwickTest.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/BitLane28.java",
+     "test/jdk/jdk/m3/collections/BitLane28FenwickSelfTest.java",
+     "test/jdk/jdk/m3/collections/BitLane28FenwickTest.java",
      "m3/collections/qualification/bitlane28-fenwick-20261017/**"
     ]
    },
