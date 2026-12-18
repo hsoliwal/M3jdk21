@@ -575,7 +575,10 @@ it does not show that every rule passes today.
   store succeeded. (INFERRED #3672 for 52 owners, f56fc5b8de3, cd38bbcfb5d; GrowthFailureTest
   and their tests)
 - A method added to an interface gets an override, with its lock or snapshot, in every class
-  that promises thread safety. (INFERRED fb7638b1797, bcbd56eb8f1; their tests)
+  that promises thread safety. (INFERRED fb7638b1797, bcbd56eb8f1; their tests. 4c6e25e1077
+  added the monitored bulk calls of `Vector`, `Hashtable`, `CopyOnWriteArrayList` and
+  `CopyOnWriteArraySet`, with MonitoredThreadSafeCollections; a check of the 41 methods the
+  fork added to upstream interfaces found no other class left out)
 - A class that native code looks up while a library loads does not load that library from
   its static initializer. (INFERRED 9e2c6059e70; its test)
 - A native call that passes the native memory of a Java object is followed by a reachability
@@ -588,7 +591,9 @@ it does not show that every rule passes today.
   `m3_packed_codec_jni.c:60-61,97-98`, held for a hash pin)
 - Recursion whose depth depends on the input is iterative or bounded, with a stated refusal
   instead of a StackOverflowError. (INFERRED 1b409ac6d87, b51e0bd1055, c45642b92f4,
-  c835b09c690; tests of those places only)
+  c835b09c690; tests of those places only. 8d043247033 bounds the cursor regex and token
+  pattern parsers at 96 open groups, as `EbnfGrammar`, and 69838c2c509 walks `deleteTree`
+  without recursion; DeepNestingRefusalTest and DeepContextTreeTest)
 - Sizes, offsets and counts near the int or long limit never wrap: long or `*Exact`
   arithmetic, growth that refuses, and untrusted counts bounded before allocation.
   (INFERRED 4b59edb93e3, 99f37fb201d, c535abda119 and about ten more; tests of those places)
@@ -597,7 +602,9 @@ it does not show that every rule passes today.
   GrammarSpecificationLimitsTest)
 - A timed wait returns at its timeout: it cancels or abandons the work and never joins it
   (closing an executor joins), and the caller keeps its interrupt status. (INFERRED
-  86feb412658, 4d5e5407e73; TimedWaitTest)
+  86feb412658, 4d5e5407e73; TimedWaitTest. 7ecfe945536 repaired `supplyAsync` and `runAsync`
+  of `ScopedExecutor`, and d115bf9f227 the javadoc example of `IExecSpec`; a check of every
+  other timed wait the fork added found none that leaves its task running)
 - An interrupt of one thread does not close a resource that other threads share. It closes a
   FileChannel for all of them, so the owner opens the same file again, checks that it is the
   same file, and the thread keeps its interrupt status. (INFERRED 78ac1f653fa and four more
@@ -616,7 +623,10 @@ it does not show that every rule passes today.
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
-  test; no check for `uses`)
+  test; no check for `uses`. Checked on 2026-12-18: every ServiceLoader lookup has its `uses`,
+  every `provides` names an existing class and every data file is in the image; open: 15
+  native libraries that only a CMake sidecar builds are not in the image, each guarded or
+  without a product caller, and three of them have no native source)
 - An object that keeps caller-supplied mutable data, such as arrays or BitSets, keeps a private
   copy, made without calling a subclass's `clone()`. (INFERRED b6c8a1b713a, 117f9ab5e2d; its
   test; not checked beyond `LongBitmapFilterPlan`)
@@ -699,8 +709,10 @@ it does not show that every rule passes today.
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
   36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c, c8a9846efee and more "Run ... with jtreg" commits;
-  open: 664 JUnit files under the M3 test folders have no tag, 428 of them in
-  `jdk/m3/collections`; checked on 2026-12-18, 239 of the 413 test files changed after master
+  open: 664 JUnit files under the M3 test folders had no tag, 428 of them in
+  `jdk/m3/collections`; 4ce109283e9, 37caf426dbd and 94cd7f29fc5 tagged 233 of them, those of
+  `jdk.m3.arrays`, `jdk.internal.m3.compression`, `intern` and `collections`, and no tier
+  group names them yet; checked on 2026-12-18, 239 of the 413 test files changed after master
   b3bde0403bc run in no workflow job, among them all 26 in `test/jdk/m3/paradigm`)
 - A patch of java.base built by hand for a test or a measurement is compiled with the build's
   javac flags, above all `-XDstringConcat=inline` (`make/modules/java.base/Java.gmk:30`; also
@@ -788,7 +800,10 @@ it does not show that every rule passes today.
   `doc/collection-invariants.md` the file's CRLF endings. The others keep their bytes: proof
   captures, vendored Skia files, the upstream `skia.md`, and the `module-info.java.extra` of
   `jdk.m3.search`, whose CRLF lines 393376bcfa5 restored on purpose after 9c263401db7
-  rewrote them)
+  rewrote them. A Java file with CRLF endings cannot be edited at all under the changed-name
+  gate, which applies the `.jcheck/conf` whitespace rules to changed lines: aa78312f287 gave
+  `PackedNativeTest.java`, the only such file of 277 in its folder, LF endings before it was
+  tagged, and its lines then met the gate's names and widths)
 - A gate step never has `continue-on-error`; only a step named as a report may. (INFERRED from
   an agent comment on #416; holds at five uses, all reports or upstream; no check)
 - A tool that edits YAML or JSON finds keys by parsing, not by spelling. (INFERRED from agent
@@ -843,3 +858,8 @@ it does not show that every rule passes today.
   every leaf of its composition, and 4,000 such steps take 24.5 s of CPU time in M3 mode
   (1.8 s before, 52 ms on stock JDK 21). Merging short pieces into larger leaves would remove
   most of it but changes the canonical identity of a composition, which four DAG tests pin.
+- `jdk.m3.fs` lives only in the Maven module `m3/fs`; `src/jdk.m3fs` has one file and no
+  `module-info`, so the two tests under `test/jdk/jdk/m3/fs` cannot run on the image. Make it a
+  JDK module, or move the tests to `m3/fs`?
+- Native libraries: 15 that only a CMake sidecar builds are not in the image. Build them in
+  `jdk.m3.collections` as e97e115001e and fa94347ed8a did for others, or keep them optional?
