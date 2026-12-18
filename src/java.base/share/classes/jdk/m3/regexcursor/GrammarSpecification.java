@@ -69,6 +69,8 @@ public final class GrammarSpecification {
 
     private static final int MAX_PRODUCTIONS = 32_768;
     private static final int MAX_RHS_UNITS = 1_048_576;
+    // Grammar symbols on a parse stack, not counting the end marker in stack[0], so that a
+    // production of MAX_RHS_UNITS symbols, which compile admits, can be parsed.
     private static final int MAX_PARSE_STACK = 1_048_576;
     private static final int MAX_IMAGE_BYTES = 16 * 1024 * 1024;
     private static final int MAX_LEXICAL_RULES = 32_768;
@@ -856,13 +858,13 @@ public final class GrammarSpecification {
             int from = rhsOffsets[production];
             int to = rhsOffsets[production + 1];
             int count = to - from;
-            if ((long) top + count > MAX_PARSE_STACK) {
+            if ((long) top - 1 + count > MAX_PARSE_STACK) {
                 throw new IllegalStateException("predictive parse stack limit exceeded");
             }
             if (top + count > stack.length) {
                 int capacity = stack.length;
                 while (capacity < top + count) {
-                    capacity = Math.min(MAX_PARSE_STACK, capacity * 2);
+                    capacity = Math.min(MAX_PARSE_STACK + 1, capacity * 2);
                 }
                 stack = Arrays.copyOf(stack, capacity);
             }
@@ -906,13 +908,13 @@ public final class GrammarSpecification {
             int from = rhsOffsets[production];
             int to = rhsOffsets[production + 1];
             int push = to - from;
-            if ((long) top + push > MAX_PARSE_STACK) {
+            if ((long) top - 1 + push > MAX_PARSE_STACK) {
                 throw new IllegalStateException("predictive parse stack limit exceeded");
             }
             if (top + push > stack.length) {
                 int capacity = stack.length;
                 while (capacity < top + push) {
-                    capacity = Math.min(MAX_PARSE_STACK, capacity * 2);
+                    capacity = Math.min(MAX_PARSE_STACK + 1, capacity * 2);
                 }
                 stack = Arrays.copyOf(stack, capacity);
             }

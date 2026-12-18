@@ -18,10 +18,9 @@
 package jdk.m3.regexcursor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -127,13 +126,27 @@ class GrammarSpecificationLimitsTest {
         Arrays.fill(full, 1);
         assertEquals(1_048_576, compile(a, List.of(), -1,
                 List.of(new GrammarSpecification.Production(-1, full))).rhsSymbolCount());
-        // One unit less leaves room for the parser's end marker on its 1,048,576-entry stack.
-        int[] longest = Arrays.copyOf(full, full.length - 1);
-        GrammarSpecification spec = compile(a, List.of(), -1,
-                List.of(new GrammarSpecification.Production(-1, longest)));
-        assertTrue(spec.accepts(longest));
-        assertFalse(spec.accepts(Arrays.copyOf(longest, longest.length - 1)));
-        assertFalse(spec.accepts(full));
+    }
+
+    @Test
+    void productionOfRhsLimitParses() {
+        // The parse stack holds all 1,048,576 symbols of the production above its end marker.
+        int[] full = new int[1_048_576];
+        Arrays.fill(full, 1);
+        GrammarSpecification spec = compile(List.of(literal("a", 1)), List.of(), -1,
+                List.of(new GrammarSpecification.Production(-1, full)));
+        int[] shorter = Arrays.copyOf(full, full.length - 1);
+        int[] longer = Arrays.copyOf(full, full.length + 1);
+        longer[full.length] = 1;
+        for (int[] tokens : new int[][] {full, shorter, longer}) {
+            boolean expected = tokens == full;
+            assertEquals(expected, spec.accepts(tokens));
+            assertEquals(expected, spec.accepts(IntBuffer.wrap(tokens)));
+            assertEquals(expected, spec.accepts(tokens.length, at -> tokens[(int) at]));
+            int[] next = {0};
+            assertEquals(expected, spec.accepts(
+                    () -> next[0] < tokens.length ? tokens[next[0]++] : 0));
+        }
     }
 
     @Test
