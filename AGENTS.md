@@ -529,6 +529,12 @@ it does not show that every rule passes today.
 - M3 string assembly applies the stock String length limits, with the same OutOfMemoryError,
   before it builds M3 storage. (STATED #2911; holds in `StringConcatHelper.m3Concat`, other
   paths not checked)
+- Text goes into and out of storage by bulk copies. A payload whose coder matches the storage
+  is stored with one `copyMemory`, or for UTF-16 one `copySwapMemory`, as `copyWideUnits`
+  reads it out; a loop per unit needs a reason, such as a coder conversion or a refusal.
+  (INFERRED from the owner rule on text living once, b465ddea325 and 95e43ae4786;
+  AtomBulkStoreTest. Open: the mixed-coder conversions, `localLatin1Bytes`,
+  `localCodePoints` and the fingerprint loop of `M3StringPool` still go unit by unit)
 
 ### Collections, arrays, images and PMem
 
@@ -593,7 +599,16 @@ it does not show that every rule passes today.
   instead of a StackOverflowError. (INFERRED 1b409ac6d87, b51e0bd1055, c45642b92f4,
   c835b09c690; tests of those places only. 8d043247033 bounds the cursor regex and token
   pattern parsers at 96 open groups, as `EbnfGrammar`, and 69838c2c509 walks `deleteTree`
-  without recursion; DeepNestingRefusalTest and DeepContextTreeTest)
+  without recursion; DeepNestingRefusalTest and DeepContextTreeTest. 65d7a0ed8fb and
+  fc181c4236d walk the combinations of `BacktrackingAlgorithms` and `M3TreeRows.pathOfKey`
+  without recursion, with the same calls in the same order; DeepBacktrackingTest and
+  DeepTreeRowsTest. Open after a sweep of 502 recursive sites on 2026-12-19: `TreeList` merge
+  and split, which chosen insertion indexes make deep, held for a hash pin)
+- A work budget that fails closed comes from a reason the work must end, so it refuses only
+  runs that never end, and all forms of one API apply the same budget. Work shown to be empty
+  is skipped, not paid for. (INFERRED 63b29289df1, which replaced the budgets of 046226b76c1:
+  the stream form and the token-array forms disagreed, and a doubling grammar needed
+  exponential steps; GrammarPredictiveParseTest)
 - Sizes, offsets and counts near the int or long limit never wrap: long or `*Exact`
   arithmetic, growth that refuses, and untrusted counts bounded before allocation.
   (INFERRED 4b59edb93e3, 99f37fb201d, c535abda119 and about ten more; tests of those places)
@@ -720,7 +735,9 @@ it does not show that every rule passes today.
   invokedynamic concatenation, which changes bytecode, allocation and startup order: under
   `-Xint`, `String.indent` allocated 7,450 B per call as the build compiles it and 5,051 B
   without the flag. (STATED for the build, and for patches by
-  `make/m3/spec-supply/tests/verify_java_base_integration.py:52`; no check for other patches)
+  `make/m3/spec-supply/tests/verify_java_base_integration.py:52`; no check for other patches.
+  A test that only adds its own classes to java.base with `@compile --patch-module` needs no
+  flag, as the upstream ReferencedKeyTest; 147 such lines were checked on 2026-12-19)
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
   an unmet precondition fails it. (STATED #3666, "refuses an empty test list", f967a732826;
   some jobs count their reports; open: 17 workflow files pass
@@ -738,7 +755,10 @@ it does not show that every rule passes today.
 - A rename or move updates, in the same change, every place that names the file or class:
   workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names.
   (STATED #3669 for 106 filters in 36 jobs, #3671; JtregEntryPointBindingTest for `@run`
-  only)
+  only. Open: after 86161fde738, f70efdb7220 renamed the names in three check members, and
+  on 2026-12-19 74 more still filter only on old file names, so they never start; of the
+  `{@link}` targets, 3d6f6b3e6fb repaired eight in product code, and 63 in tests remain,
+  which the build does not doclint)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
@@ -748,6 +768,10 @@ it does not show that every rule passes today.
   variants where they are built, pixels compared at UI scale 1, and `@modules ...:+open` when
   the test source imports the package. (STATED b1a98dcaaaa for `:+open`, INFERRED
   2fd49c7a0a6, 66c42df9d51, 2197800c4fc, ffb9d1e9d0a, 3b51df57b4d; no check)
+- The checks of a test that pass stay cheap enough for its jtreg time limit in every mode it
+  runs in, including `-XX:+UseM3StringStorage`: failure text is built only when a check
+  fails. (INFERRED 9e2291dab7c, where text built for 417,387 passing cases used about 991 s
+  of the 1,200 s limit; M3PatternAsciiFrontierTest, still about 1,032 s with M3 forced)
 - A path check that refuses symbolic links also refuses Windows junctions, by testing
   `isOther()` on each part's own attributes. (STATED 82e2999e88f, dd8e1c79c18, which
   repaired four more classes; their link tests, which make a junction on Windows only; no
@@ -863,3 +887,7 @@ it does not show that every rule passes today.
   JDK module, or move the tests to `m3/fs`?
 - Native libraries: 15 that only a CMake sidecar builds are not in the image. Build them in
   `jdk.m3.collections` as e97e115001e and fa94347ed8a did for others, or keep them optional?
+- Source receipts: 25 changed files have no place in the receipt chain, because a row maps only
+  Java under the moved roots: the absorbed provider classes, their legal files and the C files
+  of `libm3arrays` and `libm3collections`. Give the chain a mapping for them, or keep them
+  outside it?
