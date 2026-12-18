@@ -59,6 +59,10 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 `provider_pipeline.sh`; the run is in `PROVIDER_RUNS.md` there):
 
 - the package `com.carrotsearch.hppc` is named `jdk.m3.collections.hppc`;
+- 2026-12-18: the system property `tests.seed` that `Containers.randomSeed64()` reads relocated as
+  well, to `jdk.m3.collections.hppc.tests.seed`: the original name is the seed of an application's
+  randomized tests and of its own HPPC. The documentation comment of `randomSeed64()` and its log
+  message name the new property;
 - `@SuppressWarnings` was added to 141 of the 546 top-level types and extended on 28 of the 29 that had one
   (`AbstractObjectCollection` unchanged), for the lint categories the JDK build reports as errors.
 
