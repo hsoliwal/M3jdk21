@@ -581,6 +581,13 @@ it does not show that every rule passes today.
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
   36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c and seven more "Run ... with jtreg" commits; open:
   686 JUnit files under the M3 test folders have no tag, 428 of them in `jdk/m3/collections`)
+- A patch of java.base built by hand for a test or a measurement is compiled with the build's
+  javac flags, above all `-XDstringConcat=inline` (`make/modules/java.base/Java.gmk:30`; also
+  set for jdk.compiler, jdk.jartool, jdk.jfr and jdk.internal.vm.ci). Without it javac uses
+  invokedynamic concatenation, which changes bytecode, allocation and startup order: under
+  `-Xint`, `String.indent` allocated 7,450 B per call as the build compiles it and 5,051 B
+  without the flag. (STATED for the build, and for patches by
+  `make/m3/spec-supply/tests/verify_java_base_integration.py:52`; no check for other patches)
 
 ### Open questions for the owner
 
