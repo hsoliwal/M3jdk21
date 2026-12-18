@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The sparse long-indexed int array keeps every key and value across segments, snapshots
+ *          and growth
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          SparseLongIntArraySelfTest.java SparseLongIntArrayTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.arrays.SparseLongIntArrayTest
+ */
+
 package jdk.m3.arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -105,7 +120,7 @@ final class SparseLongIntArrayTest {
         values.set(0, 13);
         values.set(4096, -7);
         String path = System.getProperty("m3.arrays.native.path");
-        if ((path == null || path.isBlank()) && !ArrayNative.isLoaded()) {
+        if ((path == null || path.isBlank()) && !ArrayNative.isLoaded() && !imageLibraryLoads()) {
             assertThrows(UnsatisfiedLinkError.class, values::verifyNonZeroCountRequiredNative);
         } else {
             assertEquals(2, values.verifyNonZeroCountRequiredNative());
@@ -117,5 +132,18 @@ final class SparseLongIntArrayTest {
     @Test
     void deterministicReferenceMapMatchesSparseLanesAcrossLongBoundaries() {
         SparseLongIntArraySelfTest.run();
+    }
+
+    /**
+     * Whether the library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the test expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 }

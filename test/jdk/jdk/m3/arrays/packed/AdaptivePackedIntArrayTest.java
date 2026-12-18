@@ -1,4 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Adaptive packed int arrays are lossless at every width and refuse corrupt bit planes
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays.packed:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          AdaptivePackedIntArrayTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.arrays.packed.AdaptivePackedIntArrayTest
+ */
+
 package jdk.m3.arrays.packed;
 
 import java.util.Random;

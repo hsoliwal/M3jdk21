@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Union, intersection and differences of sorted int multisets keep exact multiplicities,
+ *          in Java and natively
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          SortedIntMultisetsSelfTest.java SortedIntMultisetsTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.arrays.SortedIntMultisetsTest
+ */
+
 package jdk.m3.arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -82,7 +97,7 @@ final class SortedIntMultisetsTest {
         assertThrows(NullPointerException.class,
                 () -> SortedIntMultisets.apply(new int[0], new int[0], null));
         String path = System.getProperty("m3.arrays.native.path");
-        if (!ArrayNative.isLoaded() && (path == null || path.isBlank())) {
+        if (!ArrayNative.isLoaded() && (path == null || path.isBlank()) && !imageLibraryLoads()) {
             assertThrows(UnsatisfiedLinkError.class,
                     () -> SortedIntMultisets.applyRequiredNative(new int[0], new int[0],
                             SortedIntMultisets.Operation.UNION_MAX));
@@ -92,7 +107,9 @@ final class SortedIntMultisetsTest {
     @Test
     void requiredNativeMatchesAllJavaOperationsAcrossRegionBoundaries() {
         String path = System.getProperty("m3.arrays.native.path");
-        if (!ArrayNative.isLoaded() && (path == null || path.isBlank())) return;
+        if (!ArrayNative.isLoaded() && (path == null || path.isBlank()) && !imageLibraryLoads()) {
+            return;
+        }
         int[] left = new int[4097];
         int[] right = new int[8193];
         for (int i = 0; i < left.length; i++) left[i] = i / 2 - 3000;
@@ -108,5 +125,18 @@ final class SortedIntMultisetsTest {
     @Test
     void seededFrequencyOracleChecksPrimitiveOutputNotJustMembership() {
         SortedIntMultisetsSelfTest.run();
+    }
+
+    /**
+     * Whether the library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the test expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 }

@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Binary search, compaction, rotation, difference arrays and monotonic deques over int
+ *          lanes are exact, in Java and natively
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IntLaneAlgorithmsSelfTest.java IntLaneAlgorithmsTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.arrays.IntLaneAlgorithmsTest
+ */
+
 package jdk.m3.arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -71,7 +86,8 @@ final class IntLaneAlgorithmsTest {
     @Test
     void jniRequiredNeverFallsBackWhenUnavailable() {
         if (!ArrayNative.isLoaded()
-                && System.getProperty("m3.arrays.native.path") == null) {
+                && System.getProperty("m3.arrays.native.path") == null
+                && !imageLibraryLoads()) {
             assertThrows(UnsatisfiedLinkError.class,
                     () -> IntLaneAlgorithms.lowerBoundRequired(new int[] {1, 2}, 0, 2, 1));
         } else {
@@ -81,6 +97,19 @@ final class IntLaneAlgorithmsTest {
         }
         assertThrows(IndexOutOfBoundsException.class,
                 () -> IntLaneAlgorithms.upperBoundRequired(new int[0], 0, 1, 0));
+    }
+
+    /**
+     * Whether the library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the test expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 
     @Test

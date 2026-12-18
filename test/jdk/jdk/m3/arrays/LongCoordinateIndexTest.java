@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The long coordinate index keeps duplicates, ranges, sums and detached arrays exact, in
+ *          Java and natively
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LongCoordinateIndexSelfTest.java LongCoordinateIndexTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.arrays.LongCoordinateIndexTest
+ */
+
 package jdk.m3.arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -95,7 +110,7 @@ final class LongCoordinateIndexTest {
                 new long[] {Long.MIN_VALUE, -8, 3, 3_000_000_000L, Long.MAX_VALUE},
                 new long[] {1, 1, 1, 1, 1});
         String path = System.getProperty("m3.arrays.native.path");
-        if (!ArrayNative.isLoaded() && (path == null || path.isBlank())) {
+        if (!ArrayNative.isLoaded() && (path == null || path.isBlank()) && !imageLibraryLoads()) {
             assertThrows(UnsatisfiedLinkError.class,
                     () -> index.lowerBoundRequiredNative(3));
         } else {
@@ -135,7 +150,7 @@ final class LongCoordinateIndexTest {
         assertThrows(NullPointerException.class,
                 () -> index.upperBoundsRequiredNative(null));
         String path = System.getProperty("m3.arrays.native.path");
-        if (!ArrayNative.isLoaded() && (path == null || path.isBlank())) {
+        if (!ArrayNative.isLoaded() && (path == null || path.isBlank()) && !imageLibraryLoads()) {
             assertThrows(UnsatisfiedLinkError.class,
                     () -> index.lowerBoundsRequiredNative(queries));
             assertThrows(UnsatisfiedLinkError.class,
@@ -172,7 +187,7 @@ final class LongCoordinateIndexTest {
             assertEquals(index.upperBound(queries[i]), upper[i]);
         }
         String path = System.getProperty("m3.arrays.native.path");
-        if (ArrayNative.isLoaded() || (path != null && !path.isBlank())) {
+        if (ArrayNative.isLoaded() || (path != null && !path.isBlank()) || imageLibraryLoads()) {
             assertArrayEquals(lower, index.lowerBoundsRequiredNative(queries));
             assertArrayEquals(upper, index.upperBoundsRequiredNative(queries));
         }
@@ -181,5 +196,18 @@ final class LongCoordinateIndexTest {
     @Test
     void seededJavaAndJniDifferentialOracle() {
         LongCoordinateIndexSelfTest.run();
+    }
+
+    /**
+     * Whether the library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the test expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 }
