@@ -497,6 +497,12 @@ it does not show that every rule passes today.
   `m3/runtime-integration/check-m3string-invariants.py:763-765,790-793`, 60e681a0006;
   that checker)
 - M3 storage exists only with `-XX:+UseM3StringStorage`. (STATED HANDOVER 4b; no check)
+- M3 storage runs in the interpreter only. The flag sets the interpreted mode, turns off
+  `OptimizeStringConcat` and shared spaces, and refuses JVMCI, string deduplication, CDS
+  archive operations and Flight Recorder at startup. A test's time limit in M3 mode is set for
+  the interpreter, and a slow M3-mode run of an interpreted oracle is the cost of the mode,
+  not a regression. (STATED `src/hotspot/share/runtime/arguments.cpp` since 26320a320fe; the
+  startup refusals. M3StringCompilerAdmissionTest demands the interpreter)
 - With the flag off, `String` keeps no M3 storage: `m3()` tests a constant that HotSpot sets
   as it sets `COMPACT_STRINGS`, so the JIT folds it, and no method admits text to the pool.
   (INFERRED a2e8616163b; M3StringValueReadsTest, StringExpandTabsTest. Some M3 code still
@@ -724,8 +730,10 @@ it does not show that every rule passes today.
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
   change are searched for hash pins before it is committed: 20 of 426 collections tests that
-  were to get a jtreg tag on 2026-12-19 are pinned by checks. (STATED #3666, #3676; the pin
-  jobs)
+  were to get a jtreg tag on 2026-12-19 are pinned by checks. A pin of a file in a fixed past
+  commit that a check checks out names that commit's bytes and does not move: e97e115001e
+  moved the Lib.gmk pin of the state histogram gate to master's file, so the gate failed on
+  its own commit until 6494f9a8a45 put it back. (STATED #3666, #3676; the pin jobs)
 - Workflow edits go in the member file plus `filters.json`, then `generate.py build`. (STATED
   7ac2e359f06; `generate.py check`, which no hosted job runs)
 - Merge commits only; history on shared branches is never rewritten (no rebase, squash or
@@ -754,7 +762,9 @@ it does not show that every rule passes today.
   open: 664 JUnit files under the M3 test folders had no tag, 428 of them in
   `jdk/m3/collections`; 4ce109283e9, 37caf426dbd and 94cd7f29fc5 tagged 233 of them, those of
   `jdk.m3.arrays`, `jdk.internal.m3.compression`, `intern` and `collections`, and no tier
-  group names them yet; checked on 2026-12-18, 239 of the 413 test files changed after master
+  group names them yet. 20500aab379 tagged 404 of the 428 in `jdk/m3/collections`; 20 more are
+  held because checks pin their bytes, and 4 fail under jtreg. Checked on 2026-12-18, 239 of
+  the 413 test files changed after master
   b3bde0403bc run in no workflow job, among them all 26 in `test/jdk/m3/paradigm`)
 - A patch of java.base built by hand for a test or a measurement is compiled with the build's
   javac flags, above all `-XDstringConcat=inline` (`make/modules/java.base/Java.gmk:30`; also
