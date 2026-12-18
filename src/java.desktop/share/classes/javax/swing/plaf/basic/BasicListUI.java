@@ -214,11 +214,19 @@ public class BasicListUI extends ListUI
      */
     private static final int MEASURED_COMPONENTS_LIMIT = 8;
 
-    /** Row offsets over {@code cellHeights} for the M3 row path ({@code sun.swing.list.M3ListRows}). */
-    private final sun.swing.list.M3ListRows m3Rows = new sun.swing.list.M3ListRows();
+    /**
+     * Row offsets over {@code cellHeights} for the M3 row path
+     * ({@code sun.swing.list.M3ListRows}); null without -Dm3.swing.viewport=true.
+     */
+    private final sun.swing.list.M3ListRows m3Rows =
+            sun.swing.list.M3ListRows.ENABLED ? new sun.swing.list.M3ListRows() : null;
 
-    /** Row sizes kept between layouts for the M3 measurement path ({@code sun.swing.list.M3ListMeasure}). */
-    private final sun.swing.list.M3ListMeasure m3Measure = new sun.swing.list.M3ListMeasure();
+    /**
+     * Row sizes kept between layouts for the M3 measurement path
+     * ({@code sun.swing.list.M3ListMeasure}); null without -Dm3.swing.viewport=true.
+     */
+    private final sun.swing.list.M3ListMeasure m3Measure =
+            sun.swing.list.M3ListRows.ENABLED ? new sun.swing.list.M3ListMeasure() : null;
 
     /**
      * Constructs a {@code BasicListUI}.
@@ -1121,7 +1129,8 @@ public class BasicListUI extends ListUI
             break;
         default:
             x = insets.left;
-            if (m3Rows.indexes(this, cellHeights) && row < cellHeights.length) {
+            if (m3Rows != null && m3Rows.indexes(this, cellHeights)
+                    && row < cellHeights.length) {
                 y += m3Rows.startOf(row);
                 w = list.getWidth() - (insets.left + insets.right);
                 h = getRowHeight(index);
@@ -1241,7 +1250,7 @@ public class BasicListUI extends ListUI
             return -1;
         }
         else {
-            if (m3Rows.indexes(this, cellHeights)) {
+            if (m3Rows != null && m3Rows.indexes(this, cellHeights)) {
                 int m3Row = m3Rows.rowAt(size, insets.top, y0, closest);
                 if (m3Row != sun.swing.list.M3ListRows.STOCK) {
                     return m3Row;
@@ -1487,7 +1496,8 @@ public class BasicListUI extends ListUI
     {
         selectedItemCell = -1;
         selectedItemSize = null;
-        if (layoutOrientation == JList.VERTICAL && m3Measure.measure(this, list, rendererPane)) {
+        if (layoutOrientation == JList.VERTICAL && m3Measure != null
+                && m3Measure.measure(this, list, rendererPane)) {
             cellWidth = m3Measure.cellWidth();
             cellHeight = -1;
             cellHeights = m3Measure.cellHeights();
@@ -2897,7 +2907,9 @@ public class BasicListUI extends ListUI
         // ListDataListener
         //
         public void intervalAdded(ListDataEvent e) {
-            m3Measure.added(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.added(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
 
             int minIndex = Math.min(e.getIndex0(), e.getIndex1());
@@ -2921,7 +2933,9 @@ public class BasicListUI extends ListUI
 
         public void intervalRemoved(ListDataEvent e)
         {
-            m3Measure.removed(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.removed(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
 
             /* Sync the SelectionModel with the DataModel.
@@ -2949,7 +2963,9 @@ public class BasicListUI extends ListUI
                 redrawList();
                 return;
             }
-            m3Measure.changed(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.changed(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
             redrawList();
         }
