@@ -662,6 +662,8 @@ public class SynthLookAndFeel extends BasicLookAndFeel {
      * detached component trees. Existing custom style factories are not
      * replaced. State-dependent layout continues to follow Synth UI policy.
      *
+     * <p>This method is an addition of this JDK and is not part of Java SE 21.
+     *
      * @param reader the CSS rule source
      * @throws IllegalArgumentException if {@code reader} is null
      * @throws IllegalStateException if this look and feel is installed and
