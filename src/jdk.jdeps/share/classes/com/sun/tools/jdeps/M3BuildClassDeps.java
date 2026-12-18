@@ -87,6 +87,8 @@ public final class M3BuildClassDeps implements ToolProvider {
     /**
      * Read one bounded .class input and use original jdeps public-API/class
      * finders. Classpath/JAR expansion is deliberately not done in this atom.
+     *
+     * @throws IOException if the class file cannot be read
      */
     public static Snapshot inspect(Path classFile, Scope scope, int maxBytes, int maxEdges)
             throws IOException {
