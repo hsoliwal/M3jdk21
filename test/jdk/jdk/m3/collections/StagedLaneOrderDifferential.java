@@ -44,14 +44,14 @@ public final class StagedLaneOrderDifferential {
 
     public static void compare(ClassLoader original, ClassLoader candidate) throws Exception {
         if (original == candidate) throw new IllegalArgumentException("original and candidate need distinct loaders");
-        for (String owner : new String[] {"IntIntHashMap", "IntLongHashMap", "M3ObjectIdentityMap",
-                "LongLongHashMap", "LongLongTreeMap", "M3LongPatriciaTrie", "LongTreeSet"}) {
+        for (String owner : new String[] {"IntIntHashMap", "IntLongHashMap", "ObjectIdentityMap",
+                "LongLongHashMap", "LongLongTreeMap", "LongPatriciaTrie", "LongTreeSet"}) {
             Pair pair = new Pair(owner, original, candidate);
-            boolean identity = owner.equals("M3ObjectIdentityMap");
+            boolean identity = owner.equals("ObjectIdentityMap");
             boolean intInt = owner.equals("IntIntHashMap");
             boolean intLong = owner.equals("IntLongHashMap");
             boolean ints = intInt || intLong;
-            boolean trie = owner.equals("M3LongPatriciaTrie");
+            boolean trie = owner.equals("LongPatriciaTrie");
             boolean pages = owner.equals("LongTreeSet");
             boolean sorted = owner.equals("LongLongTreeMap");
             Object[] identityKeys = new Object[513], identityValues = new Object[31];
@@ -129,11 +129,18 @@ public final class StagedLaneOrderDifferential {
 
         private Pair(String owner, ClassLoader first, ClassLoader second) throws Exception {
             this.owner = owner;
-            Class<?> a = Class.forName("jdk.m3.collections." + owner, true, first);
-            Class<?> b = Class.forName("jdk.m3.collections." + owner, true, second);
+            Class<?> a = Class.forName(binaryName(owner), true, first);
+            Class<?> b = Class.forName(binaryName(owner), true, second);
             if (a == b) throw new AssertionError("owner resolved to same class; isolation missing: " + owner);
             original = a.getConstructor().newInstance();
             candidate = b.getConstructor().newInstance();
+        }
+
+        /** Two of the owners live in the module's internal package. */
+        private static String binaryName(String owner) {
+            boolean internal = owner.equals("ObjectIdentityMap")
+                    || owner.equals("LongPatriciaTrie");
+            return (internal ? "jdk.internal.m3.collections." : "jdk.m3.collections.") + owner;
         }
 
         private Object call(String name, Class<?>[] parameters, Object... arguments) throws Exception {
