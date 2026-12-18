@@ -10,7 +10,10 @@
  * @modules java.base/jdk.m3.precompute:+open
  * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
  *          TokenRegexTest.java
+ * @comment jtreg limits the time and lengthens it by its timeout factor, so the run turns
+ *          the fixed JUnit Timeout limit off; the test checks its own scaled limit
  * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          -Djunit.jupiter.execution.timeout.mode=disabled
  *          jdk.m3.precompute.TokenRegexTest
  */
 
@@ -28,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /** Java 21 differential semantics for token-kind/atom/mask/UTF-16 tape matching. */
 final class TokenRegexTest {
@@ -122,7 +126,7 @@ final class TokenRegexTest {
         assertThrows(IndexOutOfBoundsException.class, () -> TokenRegex.compile("").find(empty, 1));
     }
 
-    @Test
+    @Test @Timeout(12)
     void ambiguousRepetitionIsBoundedNfaRatherThanExponentialBacktracking() {
         int n = 60_000;
         int[] kind = new int[n + 1];

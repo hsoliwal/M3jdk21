@@ -7,7 +7,10 @@
  * @modules jdk.m3.llm/jdk.m3.llm.projection:+open
  * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
  *          M3NcmHierarchyNativeTest.java
+ * @comment jtreg limits the time and lengthens it by its timeout factor, so the run turns
+ *          the fixed JUnit Timeout limits off; the waits in the test are scaled
  * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          -Djunit.jupiter.execution.timeout.mode=disabled
  *          jdk.m3.llm.projection.M3NcmHierarchyNativeTest
  */
 
@@ -29,6 +32,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Whole-codec proofs for the declared FP32 profile and its selected primitive backend. */
@@ -247,7 +251,7 @@ final class M3NcmHierarchyNativeTest {
                 () -> toy().encode(new float[]{0,0,0,0}, 1, (Mode) null));
     }
 
-    @Test void concurrentCallsShareNoMutableLedgerOrResultStorage() throws Exception {
+    @Test @Timeout(30) void concurrentCallsShareNoMutableLedgerOrResultStorage() throws Exception {
         M3NcmHierarchy hierarchy = toy();
         float[] source = {0,0,2,2};
         for (Mode mode : controlledModes()) {
@@ -271,8 +275,7 @@ final class M3NcmHierarchyNativeTest {
         assertBits(new float[]{0,0,2,2}, source);
     }
 
-    @Test
-    void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
+    @Test @Timeout(30) void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
         Path output = directory.resolve("java-defaults.log");
         var command = new ArrayList<String>();
         command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
