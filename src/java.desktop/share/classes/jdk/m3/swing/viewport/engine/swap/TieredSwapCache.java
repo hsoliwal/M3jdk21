@@ -336,7 +336,11 @@ public final class TieredSwapCache<T> implements AutoCloseable {
         }
     }
 
-    /** Persist a value cold, without creating a residency entry or retaining the caller's object. */
+    /**
+     * Persist a value cold, without creating a residency entry or retaining the caller's object.
+     *
+     * @throws IOException if the value cannot be written to the store
+     */
     public synchronized void put(long id, T value) throws IOException {
         checkOpen();
         SwapStore.requireId(id);

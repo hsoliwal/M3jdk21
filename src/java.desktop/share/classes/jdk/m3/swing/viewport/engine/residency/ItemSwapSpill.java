@@ -53,7 +53,11 @@ public final class ItemSwapSpill implements ItemResidency.Spill {
 		cache = new TieredSwapCache<> (store, BYTES, budget, TieredSwapCache.Policy.LRU, true);
 	}
 
-	/** Temporary store with a byte-residency budget of {@code cacheBytes} for swapped payload. */
+    /**
+     * Temporary store with a byte-residency budget of {@code cacheBytes} for swapped payload.
+     *
+     * @throws IOException if the temporary store cannot be created
+     */
 	public static ItemSwapSpill temporary (long cacheBytes) throws IOException {
 		long bytes = Math.max (4096L, cacheBytes);
 		return new ItemSwapSpill (FileSwapStore.temporary (), new TieredSwapCache.Budget (bytes, 1 << 16, bytes / 4));

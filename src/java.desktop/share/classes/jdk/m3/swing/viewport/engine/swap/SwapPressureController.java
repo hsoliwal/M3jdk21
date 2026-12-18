@@ -68,7 +68,11 @@ public final class SwapPressureController {
     return new SystemSource(procSelfCgroup, cgroupRoot);
   }
 
-  /** Worst availability wins; shrink is immediate while recovery is rate-limited. */
+  /**
+   * Worst availability wins; shrink is immediate while recovery is rate-limited.
+   *
+   * @throws IOException if the memory sample cannot be taken
+   */
   public synchronized Decision decide() throws IOException {
     Sample sample = Objects.requireNonNull(source.sample());
     double heap = plane.ratio(sample.heapUsedBytes(), sample.heapMaxBytes());

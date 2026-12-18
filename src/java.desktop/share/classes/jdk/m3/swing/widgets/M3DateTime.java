@@ -277,7 +277,12 @@ public final class M3DateTime extends JPanel {
         editor.getTextField().setEditable(editable);
     }
 
-    /** Parses and validates before changing SpinnerDateModel or firing listeners. */
+    /**
+     * Parses and validates before changing SpinnerDateModel or firing listeners.
+     *
+     * @throws ParseException if the text is not a date and time of the format, is ambiguous or lies
+     *         outside the bounds
+     */
     public void commitEdit() throws ParseException {
         requireEdt();
         String raw = editor.getTextField().getText();
