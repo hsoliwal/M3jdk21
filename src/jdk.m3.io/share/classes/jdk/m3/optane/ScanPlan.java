@@ -33,7 +33,11 @@ public record ScanPlan(int windowBytes, int workers, int simultaneousCopies,
 
     @FunctionalInterface
     public interface RangeConsumer {
-        /** Borrow through the existing owner; retain no temporary shadow after this call. */
+        /**
+         * Borrow through the existing owner; retain no temporary shadow after this call.
+         *
+         * @throws IOException if the range cannot be read or written
+         */
         void accept(long offset, int length) throws IOException;
     }
 
@@ -42,6 +46,8 @@ public record ScanPlan(int windowBytes, int workers, int simultaneousCopies,
      * Cancellation is checked between callbacks. Exceptions propagate unchanged;
      * progress cleanup exceptions are suppressed onto an existing failure.
      * Consumer callbacks may have side effects: this is not a transaction/replay engine.
+     *
+     * @throws IOException if the consumer throws it for a range
      */
     public long forEach(long offset, long length, RangeConsumer consumer,
                         ProgressMonitor progress) throws IOException {
