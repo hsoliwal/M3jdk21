@@ -495,7 +495,7 @@ it does not show that every rule passes today.
 - The regex trigram gate serves `find()` only, never `matches()` or `lookingAt()`, and fails
   open when out of memory. (STATED
   `m3/runtime-integration/check-m3string-invariants.py:763-765,790-793`, 60e681a0006;
-  that checker)
+  that checker, which fails 22 of its rules at master b3bde0403bc already)
 - M3 storage exists only with `-XX:+UseM3StringStorage`. (STATED HANDOVER 4b; no check)
 - M3 storage runs in the interpreter only. The flag sets the interpreted mode, turns off
   `OptimizeStringConcat` and shared spaces, and refuses JVMCI, string deduplication, CDS
@@ -524,6 +524,12 @@ it does not show that every rule passes today.
   storage or facts. Its M3 checks go in a second run with the flag, and its flat oracle
   Strings are built without M3 storage. (INFERRED c1903df6cd7, 43eebd6dab6;
   M3CharSearchRegisterTest, M3StringFactsAccessTest, StringScalaLinesTest)
+- A test that checks admissions against an accounting reading, such as pool bytes or heap
+  use, keeps every object the reading counts reachable until its last check. A collection in
+  between frees garbage that the reading counted, and the next admission gives those bytes
+  back: M3StringPoolBoundsTest failed 8 of 12 runs with M3 forced that way, and passes 12 of
+  12 since 87ae2c070ee holds the atoms of each window. (INFERRED 87ae2c070ee; that test,
+  repeated)
 - Code that needs the search plan of a text prepares it itself
   (`M3StringSearchPrecompute.prepare`). It does not count on a search to build one:
   `String.indexOf` searches a long target directly first and builds a plan only when that
@@ -730,7 +736,10 @@ it does not show that every rule passes today.
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
   change are searched for hash pins before it is committed: 20 of 426 collections tests that
-  were to get a jtreg tag on 2026-12-19 are pinned by checks. A pin of a file in a fixed past
+  were to get a jtreg tag on 2026-12-19 are pinned by checks. The search covers every version
+  that the change replaces, also of files it deletes: 8443409ef03 deleted
+  `libObjectToAdpaterNativeTest.c`, which line 19 of the object-toadpater `verify_candidate.py`
+  still pins, and a scan of modified files only does not see it. A pin of a file in a fixed past
   commit that a check checks out names that commit's bytes and does not move: e97e115001e
   moved the Lib.gmk pin of the state histogram gate to master's file, so the gate failed on
   its own commit until 6494f9a8a45 put it back. (STATED #3666, #3676; the pin jobs)
@@ -753,8 +762,14 @@ it does not show that every rule passes today.
   code a new dependency, updates the bridge or script in the same change. The regex-cursor
   bridge compiles only `jdk/m3/regexcursor` and has stopped at compile since that code began
   to import `M3TokenIndex`; the pinned seek proof script still compiles the path from before
-  the move into java.base. Their jobs run only for changes to that folder or on dispatch.
-  (INFERRED cb987c861b3, 046226b76c1; `m3/ports/regex-cursor/pom.xml`, checks-superset-06)
+  the move into java.base. Their jobs run only for changes to that folder or on dispatch. A
+  new test that a bridge cannot compile, because it needs `test/lib` or a package the bridge
+  leaves out, is excluded in the bridge's POM in the same change: four tests added under
+  `jdk/m3/collections` (36d86191758, 7c98b948b7e, 7fdfe94f802, 239611484cd) stopped the test
+  compile of the collections bridge with 28 errors until 7767f0e51fa excluded them, as
+  fc132d90e0d had excluded BitSetPrefixAllocationTest; jtreg still runs all four. (INFERRED
+  cb987c861b3, 046226b76c1, 7767f0e51fa; `m3/ports/regex-cursor/pom.xml`, checks-superset-06,
+  `m3/collections/pom.xml`; the other bridges were not compared on 2026-12-19)
 - Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
@@ -762,7 +777,11 @@ it does not show that every rule passes today.
   open: 664 JUnit files under the M3 test folders had no tag, 428 of them in
   `jdk/m3/collections`; 4ce109283e9, 37caf426dbd and 94cd7f29fc5 tagged 233 of them, those of
   `jdk.m3.arrays`, `jdk.internal.m3.compression`, `intern` and `collections`, and no tier
-  group names them yet. 20500aab379 tagged 404 of the 428 in `jdk/m3/collections`; 20 more are
+  group names them. In `test/jdk/TEST.groups` a quick regression goes into `tier1_part3` by
+  its path, one commit at a time (ba6ce3ea256, 1ffb918e4c8 and later), and a test that takes
+  minutes into a `jdk_m3_*_long` group of `tier3_part1`, which no workflow runs (88e01280eb8);
+  no commit gives a rule for tests tagged in bulk (open question). 20500aab379 tagged 404 of
+  the 428 in `jdk/m3/collections`; 20 more are
   held because checks pin their bytes, and 4 fail under jtreg. Checked on 2026-12-18, 239 of
   the 413 test files changed after master
   b3bde0403bc run in no workflow job, among them all 26 in `test/jdk/m3/paradigm`)
@@ -780,10 +799,21 @@ it does not show that every rule passes today.
   a test counts as evidence only on an image built with the change, or when its children get
   the patch: AcceptedTextLoads failed in a patched run on 2026-12-19 and passes when its
   children get the patch. (INFERRED from that run; no check)
+- A test that starts a child JVM gives it the module setup of the route it runs on. Under
+  jtreg, which sets `test.classes`, the child gets `--patch-module <module>=<test.classes>`,
+  and `-m` when its main class is in the module; under a Maven bridge it gets the class path
+  of its parent, and the jtreg command stays as it was. (INFERRED 94cd7f29fc5, 20500aab379,
+  61271c77f2e; PackedNativeTest, SparseCopyFailureTest, ChromeMlWindowsArgumentsTest, which
+  failed 2 of 5 on the Maven route before 61271c77f2e)
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
-  an unmet precondition fails it. (STATED #3666, "refuses an empty test list", f967a732826;
-  some jobs count their reports; open: 17 workflow files pass
-  `-Dsurefire.failIfNoSpecifiedTests=false`)
+  an unmet precondition fails it. A step that lets Maven pass when no test matched
+  (`-Dsurefire.failIfNoSpecifiedTests=false`) is followed by a check that each class it names
+  has a report with tests in it. (STATED #3666, "refuses an empty test list", f967a732826;
+  INFERRED 5fa086d5198: after 86161fde738 renamed three group-mask tests a step kept their old
+  names, and the flag let it pass with nothing run until 8f56ecad434 named them again. Master
+  passes the flag in 17 workflow files; 5fa086d5198 removed 6, and each of the 11 left has
+  that report check. 10 need the flag, because `-am` also builds modules whose tests the list
+  does not name; `m3-full-delivery-a3.yml:59` builds only `m3-import` and does not)
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
   `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
   8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
@@ -795,12 +825,19 @@ it does not show that every rule passes today.
   `m3-collections-installed-source-audit.yml`, whose bytes a receipt pins, and
   `m3jdk-intlane-sparse-jmh-audit.yml`, which also starts on workflow_run)
 - A rename or move updates, in the same change, every place that names the file or class:
-  workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names.
-  (STATED #3669 for 106 filters in 36 jobs, #3671; JtregEntryPointBindingTest for `@run`
-  only. Open: after 86161fde738, f70efdb7220 renamed the names in three check members, and
-  on 2026-12-19 74 more still filter only on old file names, so they never start; of the
-  `{@link}` targets, 3d6f6b3e6fb repaired eight in product code, and 63 in tests remain,
-  which the build does not doclint)
+  workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names,
+  and every path it writes exists after the change. (STATED #3669 for 106 filters in 36 jobs,
+  #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738, f70efdb7220
+  renamed the names in three check members, and on 2026-12-19 74 more still filter only on
+  old file names, so they never start. 754d737f01e rewrote the copy commands of the two
+  viewport fixture jobs, `m3-sparse-viewport-geometry` and `m3-viewport-family-composed`, and
+  their copies in checks-superset-05 and -09, to
+  `src/jdk.m3.collections/share/classes/jdk/m3/collections/M3*.java`, a path no ref ever held,
+  so they stop before Maven and their 12 fixture tests run nowhere. Test selectors still name
+  9 classes by the names they had before e75aa23906b, 0a4bd1dea3e and 86161fde738; none of
+  the selected classes was lost. Of the `{@link}` targets, 3d6f6b3e6fb repaired eight in
+  product code and 34946f51249 62 in tests; the last, in a preimage fixture whose bytes
+  FIXTURE_SHA256 pins, stays)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
@@ -821,6 +858,14 @@ it does not show that every rule passes today.
   `isRegularFile(NOFOLLOW_LINKS)` already refuses)
 - A child process gets its arguments quoted on Windows and no secret of the fork in its
   environment. (INFERRED 5a13b0976b4, d4fea471f1a, c790c4fe68b; no check)
+- A test that changes `java.home` first loads a class of each module it needs from the
+  runtime image. The system module finder opens `java.home/lib/modules` at its first use, so a
+  class first loaded after the change fails with ExceptionInInitializerError before the code
+  under test runs: LibraryPathNotSearched failed that way from 6f4633a7709 on and never
+  checked what it was written for, until 5154604f98c read `module-info.class` of
+  `jdk.m3.graphics` first. The mutant that proves such a repair fails on the checked
+  behaviour, not before it. (INFERRED 5154604f98c; LibraryPathNotSearched, on the image and
+  with a patch; no workflow runs it)
 - A VM feature of the fork that is switched off prints no section in hs_err files or
   `VM.info`. Vitals is on by default (`EnableVitals`, `globals.hpp:521`). (STATED
   47af08acd02; TestVitalsOffOutput; open: `VM.vitals` stays registered with Vitals off)
@@ -937,3 +982,9 @@ it does not show that every rule passes today.
   initializes at startup and the paths listed under the flag-off rule run M3 code. Should each
   of them test the flag first, so the flag-off VM runs the code of JDK 21, or is keeping no M3
   storage enough?
+- Tier groups: no group in `test/jdk/TEST.groups` names the 233 tests tagged in bulk, the 230
+  changed tests that run in no workflow job, or the 404 that 20500aab379 tagged, so no tier
+  runs them. The 463 take 3,862 s one after another, 443 of them under 30 s. Split them by
+  time as the rules for single tests do (under 30 s into `tier1_part3`, about 21 minutes more
+  per Linux run; the rest into a `jdk_m3_*_long` group of `tier3_part1`), give them a
+  test.yml lane of their own, or leave them to be named by hand?
