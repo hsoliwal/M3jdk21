@@ -17,6 +17,20 @@
  * Test_VirtualTreeOrderStatistic.java; Apache-2.0 elected from its Apache-2.0 OR EPL-2.0 publication
  * (m3/docs/viewport-everywhere/LICENSE_ELECTION.tsv).
  */
+
+/*
+ * @test
+ * @summary Tree order statistics agree with a linear walk, also for very many siblings
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          TreeOrderStatisticTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.TreeOrderStatisticTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.*;

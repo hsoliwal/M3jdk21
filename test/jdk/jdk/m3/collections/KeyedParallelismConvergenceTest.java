@@ -4,6 +4,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 //FLLDCIM: MRL - mergeloss2 leaf 17: origin test restored from origin 3538a25a194 (PR #1522), dropped by retain merge 6d0e9f5461e6; recipe qualification/mergeloss2-filtered-views-20261107
+
+/*
+ * @test
+ * @summary Saturated keyed lanes propagate failures and keep their order
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          KeyedParallelismConvergenceTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.KeyedParallelismConvergenceTest
+ */
+
 package jdk.m3.collections;
 
 import java.lang.reflect.Constructor;

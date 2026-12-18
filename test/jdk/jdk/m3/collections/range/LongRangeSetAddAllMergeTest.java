@@ -12,6 +12,21 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+
+/*
+ * @test
+ * @summary addAll of the long range set agrees with one-by-one adds
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections.range:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LongRangeSetAddAllMergeTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.range.LongRangeSetAddAllMergeTest
+ */
+
 package jdk.m3.collections.range;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

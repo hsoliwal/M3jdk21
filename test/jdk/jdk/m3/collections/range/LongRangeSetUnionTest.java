@@ -2,6 +2,21 @@
  * Copyright 2026 Hitesh Soliwal and contributors
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary The LongRangeSet members of the Synexia primitives work on the M3 owner
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections.range:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LongRangeSetUnionTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.range.LongRangeSetUnionTest
+ */
+
 package jdk.m3.collections.range;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

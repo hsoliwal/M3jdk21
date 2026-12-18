@@ -5,7 +5,9 @@
 package jdk.m3.collections;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /** Real allocation failure against the uninstrumented production primitive matrix. */
@@ -19,11 +21,17 @@ public final class PrimitiveMatrixAllocationTest {
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
             for (String mode : new String[]{"zero", "nonzero"}) {
-                Process child = new ProcessBuilder(
+                List<String> command = new ArrayList<>(List.of(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                         "-XX:-UsePerfData", "-Xms16m", "-Xmx16m", "-XX:+UseSerialGC",
-                        "-cp", System.getProperty("java.class.path"),
-                        PrimitiveMatrixAllocationTest.class.getName(), mode).inheritIO().start();
+                        "-cp", System.getProperty("java.class.path")));
+                String testClasses = System.getProperty("test.classes");
+                if (testClasses != null) {
+                    // jtreg patched this class into jdk.m3.collections; the child needs the patch.
+                    command.addAll(List.of("--patch-module", "jdk.m3.collections=" + testClasses));
+                }
+                command.addAll(List.of(PrimitiveMatrixAllocationTest.class.getName(), mode));
+                Process child = new ProcessBuilder(command).inheritIO().start();
                 if (!child.waitFor(30, TimeUnit.SECONDS)) {
                     child.destroyForcibly();
                     throw new AssertionError("allocation child timed out");
