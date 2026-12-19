@@ -10,6 +10,7 @@
  * Modified 2026-12-18: LOCAL buckets are found without a lambda, so the VM also starts with
  * M3 String storage and without compact strings.
  * Modified 2026-12-18: copyBytesFromPath copies the repeated half of a high tuple once.
+ * Modified 2026-12-19: internCompactBytes mixes two-byte units from a char window.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -91,6 +92,8 @@ final class M3StringPool {
     private static final long SLOW_RESERVE_HOLDOFF_NANOS = 1_000_000_000L;
     /** A range of a tuple this high is copied half by half; the leaf cursor copies lower ones. */
     private static final int HALVES_MIN_HEIGHT = 4;
+    /** Chars of the heap window that two-byte units are copied into before they are mixed. */
+    private static final int MIX_WINDOW_CHARS = 1 << 11;
 
     private static final AtomicLong NEXT_LOCAL_ID = new AtomicLong(1L);
     private static final AtomicLong NEXT_TUPLE_ID = new AtomicLong(1L << 40);
@@ -328,17 +331,9 @@ final class M3StringPool {
         int byteLength = length << targetCoder;
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ targetCoder ^ Integer.toUnsignedLong(byteLength));
-        for (int index = 0; index < length; index++) {
-            char unit =
-                    sourceCoder == String.LATIN1
-                            ? (char) (source[sourceOffset + index] & 0xff)
-                            : StringUTF16.getChar(source, sourceOffset + index);
-            // mix64, written out for each unit: a call costs more than the mixing when interpreted
-            hash64 ^= unit;
-            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
-            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
-            hash64 ^= hash64 >>> 31;
-        }
+        hash64 = sourceCoder == String.LATIN1
+                ? mixLatin1(source, sourceOffset, length, hash64)
+                : mixWide(source, sourceOffset, length, hash64);
         Fingerprint fingerprint = new Fingerprint(targetCoder, byteLength, hash64);
 
         expungeLocals();
@@ -915,6 +910,46 @@ final class M3StringPool {
         mixed ^= mixed >>> 27;
         mixed *= 0x94d049bb133111ebL;
         return mixed ^ (mixed >>> 31);
+    }
+
+    /**
+     * Mixes {@code count} chars of {@code units} from {@code from} on into {@code hash64}, each as
+     * mix64 written out: a call costs more than the mixing when interpreted.
+     */
+    private static long mixChars(char[] units, int from, int count, long hash64) {
+        for (int index = from, end = from + count; index < end; index++) {
+            hash64 ^= units[index];
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
+        }
+        return hash64;
+    }
+
+    /** As mixChars, for {@code count} one-byte units of {@code source} from {@code from} on. */
+    private static long mixLatin1(byte[] source, int from, int count, long hash64) {
+        for (int index = from, end = from + count; index < end; index++) {
+            hash64 ^= source[index] & 0xffL;
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
+        }
+        return hash64;
+    }
+
+    /**
+     * As mixChars, for {@code count} two-byte units of a String value from unit {@code from} on.
+     * The units are copied to a char window a chunk at a time, so no call is made for each unit.
+     */
+    private static long mixWide(byte[] source, int from, int count, long hash64) {
+        char[] window = new char[Math.min(count, MIX_WINDOW_CHARS)];
+        for (int index = 0, size; index < count; index += size) {
+            size = Math.min(window.length, count - index);
+            long at = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) (from + index) << 1);
+            UNSAFE.copyMemory(source, at, window, Unsafe.ARRAY_CHAR_BASE_OFFSET, (long) size << 1);
+            hash64 = mixChars(window, 0, size, hash64);
+        }
+        return hash64;
     }
 
     /** Equal normalized leaf coordinates give equal keys, however the parts are grouped. */
