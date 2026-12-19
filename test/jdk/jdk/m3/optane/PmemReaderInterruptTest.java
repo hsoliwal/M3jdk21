@@ -109,6 +109,7 @@ public class PmemReaderInterruptTest {
                 String message = expected.getCause().getMessage();
                 check(message.contains(key == null ? "no file key" : "identity changed"), message);
             }
+            check(region.isOpen(), "a refused reopen closed the region before its close()");
         }
         check(Files.readAllBytes(file)[0] == 0, "the other file was changed");
         return key != null;
