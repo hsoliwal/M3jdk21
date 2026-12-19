@@ -438,6 +438,14 @@ it does not show that every rule passes today.
 
 - Types and members added to Java 21 classes go in javac's Resolve lists. (STATED 645a71bc3be;
   TypesAddedToJava21)
+- That includes an override that a Java 21 class declares of an added default method, and a
+  class that must override every public method of its Java 21 parent overrides the added ones
+  too. 4c6e25e1077 gave Hashtable, Vector and the copy-on-write collections overrides of the
+  monitored bulk calls without Resolve entries, and Properties did not override them; a type
+  name with a digit in the Resolve lists must also be an exception in CheckResourceKeys.
+  2a3dc3187f4 and 51539108b4c repair them. (INFERRED 2a3dc3187f4, 51539108b4c;
+  TypesAddedToJava21, CheckResourceKeys, CheckOverrides and MonitoredBulkCalls, which run in
+  the langtools and jdk tier1 jobs only)
 - An overload added to a Java 21 method gets its own name, so method references stay exact.
   (STATED 727a67c6d3d, #3584; M3StringMethodRefExactnessCompat for String,
   M3MethodRefExactnessCompat for six functional interfaces)
@@ -552,7 +560,14 @@ it does not show that every rule passes today.
 - String and pool code that can run while the VM starts uses no lambdas or method
   references: `java.lang.invoke` makes Strings while its own classes initialize, so such a
   lambda can meet a class that is not ready. On the default module boot of a jlinked image
-  this stopped the VM. (INFERRED fea764f90a8; StringAfterStackOverflow)
+  this stopped the VM. (INFERRED fea764f90a8; StringAfterStackOverflow) fea764f90a8 removed
+  five such lambdas from M3StringPool and missed the one in `internTuple`. With `-esa`, as
+  jtreg runs tier1, InvokerBytecodeGenerator's initializer asserts `checkClassName`, which
+  joins Strings through that lambda while it is being linked, so every M3-mode run stopped at
+  startup. 40ae2cddf33 removes it and the six other lambdas and method references of the M3
+  classes of `java.lang`. (INFERRED 40ae2cddf33; M3StartupWithoutLambdas starts with `-esa`
+  in both modes and reads every `java/lang/M3*.class` for LambdaMetafactory,
+  StringConcatFactory and SwitchBootstraps)
 - Startup work does the same with and without the CDS archive. A call that is there to
   initialize a class does not use an archived object, such as a literal, which may already
   hold its state. (INFERRED 1cc9879847b; StringAfterStackOverflow on an image with an archive)
@@ -641,6 +656,15 @@ it does not show that every rule passes today.
   (`lo + MIN_RUN`) and `RoaringIntSet.OrdinalSpliterator` (`next + BLOCK`), which a set of
   2^31 - 1 values in about 1 MB reaches. The other 102 strided loops are bounded. Open: the
   top-level `m3/` tree was not swept; upstream and vendored loops stay)
+- A bound on such an index is written by the units left, `length - at < k` or
+  `at + Math.min(length - at, k)`, never `at + k > length` or `Math.min(length, at + k)`,
+  which overflow in a Latin-1 String near 2^31 units. 8a6c3e6cc95 repairs five such reads in
+  the escape readers of String, which threw IndexOutOfBoundsException or
+  NumberFormatException or refused an escape, and c5b787a2d30 the sidecar readers of
+  SharedLexiconCatalog and SharedRelatedLexemeCatalog. (INFERRED 8a6c3e6cc95, c5b787a2d30;
+  StringUnescapeMaxLengthTest and the second run of CorpusManifestTextTest, both 64-bit with
+  10 GB. Open: the same form in the held lexicon copy under `m3/qualification` and the text
+  snapshots under `m3/tooling/module-packs/nlp-search`)
 
 ### Collections, arrays, images and PMem
 
@@ -770,9 +794,13 @@ it does not show that every rule passes today.
   method that all three paths call under one lock, which takes the file out of the set of
   open files last. (INFERRED 1a300d1c3a9, f4a5caa3945; SwapStoreExitTest. Checked on
   2026-12-19: of 20 first-party places that make such a file, 641ba189ef1 repaired
-  `M3Library._extract`, which left its file after a failed copy; open: `PagedArray` keeps
-  its page files until close, with no cleaner and no hook, in a package exported only to
-  `jdk.m3.paradigm`)
+  `M3Library._extract`, which left its file after a failed copy, and 4b742d13c9d `PagedArray`,
+  which kept its spill files until close with no cleaner and no hook: it now registers them
+  with one cleaner and one shutdown hook, which never takes the array's lock;
+  PagedArrayExitTest covers six ways to end. The file is also deleted when an Error stops
+  the open that made it: a46b557b797 makes FileSwapStore's cleanup catch every Throwable;
+  SwapStorePermissionTest. Open: an Error from `new NamedFile` in FileSwapStore, outside
+  that cleanup)
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
@@ -842,6 +870,14 @@ it does not show that every rule passes today.
 
 - A third-party edit is recorded in the file header, as a "Modified 2026 by ..." line, and in
   `share/legal/<lib>.md`. (STATED `doc/m3jdk-invariants.md`, #3238; review only)
+- A HotSpot header includes the headers whose names it uses, before it uses them. The
+  precompiled header hides a missing include, so only builds without it show the error:
+  c77e5e72437 included `vmError.hpp` in a vitals header ahead of `os.hpp`, and nine tier1
+  builds (minimal, zero, nopch, optimized and five cross-compiles) failed with "'os' has not
+  been declared" while the default builds passed. baf0e440a2d repairs it. (INFERRED
+  baf0e440a2d; the tier1 builds without a precompiled header. Before a push, compile each
+  changed translation unit with `-DDONT_USE_PRECOMPILED_HEADER -fsyntax-only` from its
+  `.o.cmdline`)
 - A legal file's sentence such as "nothing else changed" or "same members and instructions"
   covers only the change it describes; every later behaviour edit adds its own header line
   and its own entry. cbad0fe8557 changed eight eclipse-collections files with no header line,
