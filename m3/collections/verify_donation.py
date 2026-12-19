@@ -837,7 +837,7 @@ def include_module_repair_source_successor_20261218(previous_rows,
 
 
 _MODULE_REPAIRS_20261219_RECEIPT = (
-    REPO / 'test/jdk/jdk/m3/collections/installed-source-module-repairs-20261219.tsv')
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-paged-array-exit.tsv')
 _MODULE_REPAIRS_20261219_SEAL = (
     _MODULE_REPAIRS_20261219_RECEIPT,
     'f784dec9368d2be03083e4e0202188834b3e50618bde667376c91efacdf09e1f',
@@ -904,6 +904,23 @@ def include_ceiling_count_source_successor_20261220(previous_rows,
                                     receipt, *_CEILING_COUNT_20261220_SEAL[1:])
 
 
+_ARRAY_LENGTH_WRAP_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-array-length-wrap.tsv')
+_ARRAY_LENGTH_WRAP_20261220_SEAL = (
+    _ARRAY_LENGTH_WRAP_20261220_RECEIPT,
+    '8eb53bd8b6831f8ce416027fa693980796972183a0ce9810b27ad1d78c53f0a9',
+    '8414d0b20357af085c7e2e448caa3cd79bd48666503c01ba460e9d23bd1db1bc',
+    2, 2248, 2242,
+)
+
+
+def include_array_length_wrap_source_successor_20261220(previous_rows,
+        receipt=_ARRAY_LENGTH_WRAP_20261220_RECEIPT):
+    """Admit ArrayTable and PackedLongLongPagedSortedMap, whose array lengths no longer wrap."""
+    return admit_source_transitions(previous_rows, 'Array length wrap custody 20261220',
+                                    receipt, *_ARRAY_LENGTH_WRAP_20261220_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -927,6 +944,7 @@ SOURCE_TRANSITION_SEALS = {
     'uuid128_offset_bounds_source_successor_20261219': _UUID128_OFFSET_BOUNDS_20261219_SEAL,
     'stream_partition_count_source_successor_20261219': _STREAM_PARTITION_COUNT_20261219_SEAL,
     'ceiling_count_source_successor_20261220': _CEILING_COUNT_20261220_SEAL,
+    'array_length_wrap_source_successor_20261220': _ARRAY_LENGTH_WRAP_20261220_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1178,7 +1196,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'ceiling_count_source_successor_20261220':
+    if packet.get('source_set_successor_current') != 'array_length_wrap_source_successor_20261220':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1192,6 +1210,7 @@ def main():
     rows = include_uuid128_offset_bounds_source_successor_20261219(rows)
     rows = include_stream_partition_count_source_successor_20261219(rows)
     rows = include_ceiling_count_source_successor_20261220(rows)
+    rows = include_array_length_wrap_source_successor_20261220(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

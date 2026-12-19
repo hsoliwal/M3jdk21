@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "ceiling_count_source_successor_20261220",
+  "source_set_successor_current": "array_length_wrap_source_successor_20261220",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9115,7 +9115,7 @@
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
-    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-module-repairs-20261219.tsv",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-paged-array-exit.tsv",
     "successor_receipt_sha256": "f784dec9368d2be03083e4e0202188834b3e50618bde667376c91efacdf09e1f",
     "receipt_columns": [
       "path",
@@ -9338,5 +9338,53 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: five int ceiling divisions (a + b - 1) / b in the module no longer wrap below zero once a + b - 1 passes Integer.MAX_VALUE. ScatterGatherIO.scatter counts its chunks in long; the divideCeiling of PackedLongPagedSortedSet and PackedLongLongPagedSortedMap, the state mask of ArrayTable and the select samples of EliasFanoLongList use Math.ceilDiv. Every input that did not wrap gets the same result as before. With a test."
+  },
+  "array_length_wrap_source_successor_20261220": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-array-length-wrap.tsv",
+    "successor_receipt_sha256": "8eb53bd8b6831f8ce416027fa693980796972183a0ce9810b27ad1d78c53f0a9",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "8414d0b20357af085c7e2e448caa3cd79bd48666503c01ba460e9d23bd1db1bc",
+    "inherited_rows": 2248,
+    "successor_rows": 2,
+    "refined_rows": 2,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2248,
+    "exact_java_source_membership": 2242,
+    "resulting_composed_manifest_sha256": "2171434f541eda3e43e146d6f92a354f1360629869d73c7ec59686654774c7c3",
+    "predecessor_successor": "ceiling_count_source_successor_20261220",
+    "current_source_identity": {
+      "receiver_preimage_commit": "316061651fd3c1a6c01bc4ca2a264cf3b56f2d44",
+      "scope": "Only the listed sources change their custody digests."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/ArrayTable.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ArrayTable.java",
+        "before_sha256": "061c05f32da8a7f7f2365941740fc3ca528595b979718ac51e6523ceb554ec72",
+        "after_sha256": "b8d787d0c7934aa1f7aeb16ea9bc7800fae174f4b81b60c5dc1d2df1c0b1aa6a",
+        "commits": [
+          "316061651fd3c1a6c01bc4ca2a264cf3b56f2d44"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java",
+        "before_sha256": "69d4c8f6140600a4b99be7cf9fde062ed71db3f65ba367b08e54cd9c526785c4",
+        "after_sha256": "6257e3f7d6736e9f859c06a87fffadfea9fc259e96ca2feb70ad9c9b6b47eabe",
+        "commits": [
+          "316061651fd3c1a6c01bc4ca2a264cf3b56f2d44"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: two int array lengths in the module no longer wrap. ArrayTable.index computes the length of its key table in long and narrows it with Math.toIntExact (in int it was negative from 2^29 keys and 0 from 2^30), and PackedLongLongPagedSortedMap.putAllSorted sizes its merged arrays with Math.addExact (the sum of the entries wrapped below zero past Integer.MAX_VALUE). Both throw ArithmeticException instead, putAllSorted before the map changes; every table and merge whose length fits keeps it. No new test."
   }
 }
