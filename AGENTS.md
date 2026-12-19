@@ -595,17 +595,20 @@ it does not show that every rule passes today.
   UTF-16 units of its fingerprint into a char window of at most 2048 with `copyMemory`; the
   mix stays one unit after another, so the fingerprint bits are the same.
   (INFERRED from the owner rule on text living once, b465ddea325, 95e43ae4786, 7250c96f96c and
-  c2756678efe; AtomBulkStoreTest, M3StringNarrowShadowTest, PoolFingerprintTest. Open: the
-  mixed-coder conversions, `localLatin1Bytes`, `localCodePoints` and the scan of
-  `internCompactBytes` for a unit above 0xff still go unit by unit)
+  c2756678efe; AtomBulkStoreTest, M3StringNarrowShadowTest, PoolFingerprintTest; dfbbf098f19
+  stores a Latin-1 atom of `localLatin1Bytes` a window at a time, M3StringRacingSourceHashTest.
+  Open: the mixed-coder conversions, the UTF-16 branch of `localLatin1Bytes`,
+  `localCodePoints` and the scan of `internCompactBytes` for a unit above 0xff still go unit by
+  unit)
 - A test that expects a coder reads `String.COMPACT_STRINGS` and expects Latin-1 only when it
   is true; `-XX:-CompactStrings` is a supported mode, in which the pool keeps every text in
   UTF-16. PoolFingerprintTest of c2756678efe expected Latin-1 for every narrow text and failed
   with the flag, with the pool right; 0ff9a4f2f78 reads the field and adds a run with the
-  flag. (INFERRED 0ff9a4f2f78; that test. Open: M3StringBuilderRangeBulkTest and
-  M3StringPoolBoundsTest expect Latin-1 the same way, and so does the `LANE_LOGICAL_CODER`
-  pattern of `strings.java.tmpl`, which generates M3StringBuilderLaneAtomsTest; all three
-  fail with `-XX:-CompactStrings`)
+  flag. M3StringBuilderRangeBulkTest, M3StringPoolBoundsTest and the `LANE_LOGICAL_CODER`
+  pattern of `strings.java.tmpl`, which generates M3StringBuilderLaneAtomsTest, expected
+  Latin-1 the same way and failed with `-XX:-CompactStrings`; 511f049cc56 makes them read the
+  field. (INFERRED 0ff9a4f2f78, 511f049cc56; those tests. Open: no check finds a new test
+  that expects Latin-1 without reading the field)
 - Text from a caller's array or from a live builder is admitted from a copy: the String copies
   first, as stock JDK 21 does after JDK-8311906, then scans the copy, chooses the coder and
   admits the copy. Another thread may write the caller's array meanwhile; 46b42f58258 made
@@ -621,11 +624,11 @@ it does not show that every rule passes today.
   computes no unguarded `at + WINDOW`: a fixed stride wraps below zero when the length is
   within one window of `Integer.MAX_VALUE`. 5afe24100b0 repairs `M3String.narrowShadow`, whose
   stride of 8192 from 7250c96f96c wrapped that way. (INFERRED 5afe24100b0;
-  M3StringNarrowShadowTest. Open: `CodeTextSignalBatchNative.java:76` steps its rows by 256
-  the same way; a sweep of the 3,165 first-party M3 files under `src/` on 2026-12-19 found
-  three more, `LongSelect.select` (`group += 5`), `M3SorterLanes.sortLane`
+  M3StringNarrowShadowTest. A sweep of the 3,165 first-party M3 files under `src/` on
+  2026-12-19 found four more, which 3dc9920a603 repairs: `CodeTextSignalBatchNative.analyze`
+  (rows by 256), `LongSelect.select` (`group += 5`), `M3SorterLanes.sortLane`
   (`lo + MIN_RUN`) and `RoaringIntSet.OrdinalSpliterator` (`next + BLOCK`), which a set of
-  2^31 - 1 values in about 1 MB reaches; the other 102 strided loops are bounded; the
+  2^31 - 1 values in about 1 MB reaches. The other 102 strided loops are bounded. Open: the
   top-level `m3/` tree was not swept; upstream and vendored loops stay)
 
 ### Collections, arrays, images and PMem
@@ -790,8 +793,9 @@ it does not show that every rule passes today.
 - An index is checked against its documented range before it addresses a ring buffer: a mask
   turns an index outside it into a write over a live element. Bifurcan 0.2.0 `LinearList.set`
   checked only `idx > Integer.MAX_VALUE`; 1698c6c2286 refuses an index below 0 or above the
-  size. (INFERRED 1698c6c2286, review 6208863223 of #3580; LinearListIndexBounds, which no
-  `TEST.groups` entry names; other ring buffers not checked)
+  size; e3a53805109 records that change in the file header and `bifurcan.md`. (INFERRED
+  1698c6c2286, review 6208863223 of #3580; LinearListIndexBounds, which no `TEST.groups` entry
+  names; other ring buffers not checked)
 
 ### java.desktop
 
@@ -831,9 +835,11 @@ it does not show that every rule passes today.
   covers only the change it describes; every later behaviour edit adds its own header line
   and its own entry. cbad0fe8557 changed eight eclipse-collections files with no header line,
   `commons-collections.md:69` says that nothing else changed, and fbbede4934f added 262 lines
-  to vavr `BitSet` after its absorption. (INFERRED from those; review only. Open: a sweep on
-  2026-12-19 found 83 behaviour edits in 21 commits after absorption with neither record, 80
-  of them outside Bifurcan; native sources were not swept)
+  to vavr `BitSet` after its absorption. A sweep on 2026-12-19 found 83 behaviour edits in 21
+  commits after absorption with neither record, 80 of them outside Bifurcan; e3a53805109 and
+  00ed6d5c352 to 30840579957 add the header lines and legal entries (86 Java files and 7 legal
+  files, in comments only). (INFERRED from those; review only. Open: the header of vavr
+  `BitSet` waits for the owner; native sources were not swept)
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
   change are searched for hash pins before it is committed: checks pin 20 of the 428 untagged
@@ -1095,7 +1101,9 @@ it does not show that every rule passes today.
   cdf285660c2 and the test of 8122712fa07 never reached master; `rangeBoundaryFailures` of
   5f1ac46f5a6 in `CopyMethods.java` and the contract tests of 6603a4d75ff and 987f7436580
   were dropped by later landings, while their code holds; merge 816953bec63 kept #2103's
-  copies of six shared tests and so dropped the oracles of #2115. (Checked at 641ba189ef1)
+  copies of six shared tests and so dropped the oracles of #2115. (Checked at 641ba189ef1;
+  34295ca88e5 restores #2115's membership oracle and cursor failure check next to the current
+  tests; its cursor-boundary probe, which expects a cursor #2103 replaced, waits for the owner)
 - A tool that edits files changes only the bytes it must and keeps paired lines such as
   `#if` and `#endif` whole; its diff is read and its output built before it lands. The
   installer 49791e92b1c of #1704 re-serialised every pom it touched and so broke custody pins
