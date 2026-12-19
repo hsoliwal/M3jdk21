@@ -77,10 +77,7 @@ class ToolProcessWindowsArgumentsTest {
     }
 
     @Test void childProcessReceivesTheArguments() throws Exception {
-        var command = new ArrayList<String>(List.of(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--patch-module", "jdk.m3.paradigm=" + System.getProperty("test.classes"),
-                "-m", "jdk.m3.paradigm/" + ToolProcessWindowsArgumentsTest.class.getName()));
+        var command = childCommand(ToolProcessWindowsArgumentsTest.class);
         command.addAll(VALUES);
         Path log = Files.createTempDirectory(Path.of(""), "tool").resolve("child.log");
         ToolProcess.Result result = ToolProcess.run(command, Path.of(""), log,
@@ -88,6 +85,25 @@ class ToolProcessWindowsArgumentsTest {
         var lines = Files.readAllLines(log, StandardCharsets.US_ASCII);
         assertTrue(result.succeeded(), result + " " + lines);
         assertEquals(VALUES.stream().map(ToolProcessWindowsArgumentsTest::hex).toList(), lines);
+    }
+
+    /**
+     * A child VM that runs {@code main} with the classes of this VM. test.classes is set only by
+     * jtreg, which runs the test classes as a patch of jdk.m3.paradigm; the Maven build of the
+     * module puts jdk.m3.paradigm and the tests on the class path of a JDK that has no such
+     * module.
+     */
+    private static List<String> childCommand(Class<?> main) {
+        var command = new ArrayList<String>(List.of(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString()));
+        String patch = System.getProperty("test.classes");
+        if (patch != null) {
+            command.addAll(List.of("--patch-module", "jdk.m3.paradigm=" + patch,
+                    "-m", "jdk.m3.paradigm/" + main.getName()));
+        } else {
+            command.addAll(List.of("-cp", System.getProperty("java.class.path"), main.getName()));
+        }
+        return command;
     }
 
     /** The child process prints its arguments. */
