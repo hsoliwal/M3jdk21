@@ -421,8 +421,9 @@ it does not show that every rule passes today.
   serialized fields. (STATED 3167b3c3bea for the UID, INFERRED for the fields from its "The
   serialized fields are the same"; SerialVersionTest, 13 classes)
 - Interfaces gain default methods only. (STATED `doc/m3jdk-invariants.md`; no check here)
-- Accepted API is not renamed or removed as a cleanup. (STATED `doc/m3jdk-invariants.md`;
-  review only)
+- Accepted API is not renamed as a release cleanup. (STATED `doc/m3jdk-invariants.md:57-58`;
+  review only. The alias `Object.toAdpater(Class)` was removed by the owner's decision of
+  2026-12-18, :59-60)
 - A pull request lists its new public members; no public `M3*` types under java or javax.
   (STATED `doc/m3jdk-invariants.md`, 2e1559904b1; `check_public_names.py`, names and paths)
 - A new module exports nothing until its API is admitted; internal packages use qualified
@@ -431,13 +432,14 @@ it does not show that every rule passes today.
 - Changed lines of M3-owned Java: at most 100 columns and no tabs. A new method name has at most
   6 words and 40 characters, a new type name at most 7 words and 48 characters, and a
   `static final` field other than the serial fields is named as a constant (`UPPER_CASE`).
-  (STATED 91a3aeb2f48, `NameQuality.java:15-18` and `JdkStandardPlugin.java:220-228` in
+  (STATED 91a3aeb2f48, `NameQuality.java:15-18` and `JdkStandardPlugin.java:62,220-228,273-281` in
   `m3/compiler/jdk-standard`; ChangedNameGate, M3-owned files only)
 - java.base state that only a rare path uses, such as the exception for rejected text or byte
   array views, lives in a nested holder class, so a common call loads no class that JDK 21
-  does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads. The test fails
-  at master b3bde0403bc: the initializer of `M3FastDoubleSwar` from d51b01e296e builds four
-  byte array views, and b5e42c70218 moves them into a holder)
+  does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads, which
+  b5e42c70218 adds. At master b3bde0403bc the initializer of `M3FastDoubleSwar` from
+  d51b01e296e builds four byte array views; b5e42c70218 moves them into the holder
+  `ByteViews`)
 - A fork class that a JDK 21 method reaches makes no parser or other state in its class
   initializer, and when such a class failed to initialize the JDK's own code decides: a
   StackOverflowError in a first call must not leave the method throwing NoClassDefFoundError
@@ -451,8 +453,9 @@ it does not show that every rule passes today.
   the JDK, user callbacks in stock order. (STATED #2703, "no new exceptions, never stricter
   than the JDK"; the tests of each path)
 - A fast path that relies on how a class behaves applies to that exact class only; a subclass
-  gets the general path. (STATED #3673 for `DefaultComboBoxModel`, 7cddf96da15 for
-  `HashMap`, INFERRED c5dcbb63c02; no check)
+  gets the general path. (INFERRED 95be18525d2 of #3673 for `DefaultComboBoxModel`, STATED
+  7cddf96da15 for `HashMap`; c5dcbb63c02 gives the general path only to a subclass outside
+  the package; no check)
 - A backport from a later JDK keeps the specified Java 21 behaviour, or it is taken out or
   listed as an incompatibility in the release notes. A backported file is taken at its final
   GA state. (STATED #3673, which took JDK-8325730 out because Java 21 promises a new `String`,
@@ -461,7 +464,7 @@ it does not show that every rule passes today.
   Scala extension of that class, unless it behaves the same or is listed as a Java 21
   incompatibility: such a member can take over calls that resolve to the extension today.
   (INFERRED from agent comments on #3254 and #3350; no check; open: `String.capitalize()` and
-  `uncapitalize()`, `String.java:8728,8746`, added by 8a9f925f28f, an owner question)
+  `uncapitalize()`, `String.java:8725,8743`, added by 8a9f925f28f, an owner question)
 - Names, keywords and commands are case-converted with `Locale.ROOT`, never by the rules of
   the default locale, and tests read output in a fixed locale. (INFERRED 45427228ef6,
   4b17d2df9d9; 36d86191758 and fc58994ea2a repaired the 12 `args[0].toLowerCase()` calls in
@@ -475,9 +478,10 @@ it does not show that every rule passes today.
 - A String is a composite of M3Strings; flat arrays are shadows, never owners. (STATED HANDOVER
   I2; no check)
 - M3String has two fields: owner and packed coordinate. The pool keeps text only in mapped
-  lexicons or weak native atoms. (STATED #1536; `check-m3string-invariants.py`)
+  lexicons, weak native atoms and the fixed `long[]` pages of short immediate words. (STATED
+  #1536, `M3StringPool.java:129`; `check-m3string-invariants.py`)
 - Admission order is lexicon, immediate, native atom; a refusal returns null and the String
-  stays flat. (INFERRED from `M3StringPool.internCodePoints`, `M3StringPool.java:220-281`,
+  stays flat. (INFERRED from `M3StringPool.internCodePoints`, `M3StringPool.java:195-289`,
   its sibling intern methods and `String.maybeAdmit`; no check)
 - M3LEX001 v2 records are contiguous and their dimensions are bounded before use. (STATED #3403
   #3638; the V2 reader tests)
@@ -487,8 +491,9 @@ it does not show that every rule passes today.
 - Reads and compares use `value`. Facts and hashes only prove absence, in O(1); an exact compare
   decides. Every facts field is a monoid with a seam rule. (STATED 2bef6c5e77a, HANDOVER I4;
   M3StringValue*Test, M3StringFactsCompositionTest)
-- `chValue` is lazy, set once by CAS and never handed out. It and all precompute are derived,
-  never a second spelling store, and no String keeps a permanent secondary store. (STATED
+- `chValue` is lazy, filled once by a compare-and-set from null, and never handed to Java
+  code. It and all precompute are derived, never a second spelling store, and no String keeps
+  a permanent secondary store. (STATED
   f3a24409b0b, #3597, #1552; StringConstCharsOnceTest, M3StringPositionInvariant6Test)
 - GetStringCritical pins `chValue` and deduplication may swap it; do not "repair" that.
   (STATED #3597; not verified)
@@ -509,8 +514,9 @@ it does not show that every rule passes today.
   runs with the flag off, as found on 2026-12-19: `valueOf(char)` reads `M3String.ready`
   (26320a320fe), so `M3String` initializes at startup; the literal lane of `split`
   (c2eca9406b5, pinned by M3StringSplitDelimiterOwnerTest), the two-way fallback of `indexOf`
-  (43dc1755c1d), the trigram gate of `Matcher` (60e681a0006) and the `liftable` test of
-  builder appends run too, and HotSpot loads the storage field. See the open questions)
+  (d39796a60ed; 43dc1755c1d initializes its classes at startup) and the trigram gate of
+  `Matcher` (60e681a0006) run too, builder appends call `liftable`, which returns at once on
+  `M3_JOINED_STRINGS`, and HotSpot loads the storage field. See the open questions)
 - Code that holds the lock of a `StringBuffer` reads another builder without calling its
   synchronized methods, as JDK 21 does. (INFERRED f967a732826; CompareToLockTest)
 - String and pool code that can run while the VM starts uses no lambdas or method
@@ -536,8 +542,9 @@ it does not show that every rule passes today.
   search gives up. (INFERRED 8362977e134, d39796a60ed; M3StringRegexReplacementTest)
 - Text that is hashed, digested, interned or stored keeps unpaired surrogates distinct: no
   digest of a plain `getBytes(UTF_8)`, which turns each of them into `?`. Digests of
-  well-formed text stay as they were. (STATED bc09afbd557, INFERRED from c45642b92f4,
-  f4a2ea7db11 and other repairs; tests of those digests, no shared check. cc08b65ab37
+  well-formed text stay as they were. (STATED bc09afbd557, INFERRED from c45642b92f4 and
+  other repairs; f4a2ea7db11 is the same care in regex search; tests of those digests, no
+  shared check. cc08b65ab37
   repaired the digests of `DigestOps` and makes the signal image parsers refuse such text,
   with UnpairedSurrogateTextTest; `SelectionDigest` hashes ASCII text only)
 - A data race in user code never crashes the VM or breaks String equality: reads of an M3
@@ -588,7 +595,8 @@ it does not show that every rule passes today.
   headers come from `javac -h`, and only JNI symbols are exported. (STATED ab0b87e59e1, #2884;
   NativeSecondReadRace, the export census)
 - Data lives in array lanes, with no Entry or Node per element; a `Map.Entry` is a fresh
-  projection per request. (STATED #3238; the per-class tests)
+  projection per request. (STATED #3238 for the lanes, `doc/m3jdk-invariants.md:32`, and
+  `m3/docs/m3jdk21-porting-invariant.md:437` for `Map.Entry`; the per-class tests)
 - Rewrites keep serial form, iteration order and members. (STATED for LinkedHashMultimap in
   `doc/collection-invariants.md:34` (#3237), INFERRED for the rest from
   `doc/m3jdk-invariants.md:34` and e282e89c3fd; differential tests, review)
@@ -643,8 +651,8 @@ it does not show that every rule passes today.
   and split, which chosen insertion indexes make deep, held for a hash pin. Not open: depth
   bounded by a result that cannot fit in memory. The subsets, permutations, parentheses and
   n-queens methods of `BacktrackingAlgorithms` overflow the default stack only from n of
-  about 2,800 up, where the result has more than 10^1700 entries; in 700 MB the largest n
-  that fits is 22 or less, as measured on 2026-12-19)
+  about 2,800 up, where even the subsets number 2^2800, about 10^843; in 700 MB the largest
+  n that fits is 22 or less, as measured on 2026-12-19)
 - A work budget that fails closed comes from a reason the work must end, so it refuses only
   runs that never end, and all forms of one API apply the same budget. Work shown to be empty
   is skipped, not paid for. (INFERRED 63b29289df1, which replaced the budgets of 046226b76c1:
@@ -690,8 +698,8 @@ it does not show that every rule passes today.
   had before the transition: no slot stays in a passing state such as SWAPPING, and no later
   call spins. (INFERRED 17aab27f4f1, #2614; its tests; not checked beyond `ObjectResidency`)
 - A bundled third-party library is relocated completely: it reads no system property meant
-  for the original library, and its messages name the JDK module. (STATED #3214, "SLF4J is
-  never shadowed, even with the module added", 632d97a031b, f7518bfcc07; no check)
+  for the original library, and its messages name the JDK module. (STATED #3214, "so an
+  application's own SLF4J is never shadowed", 632d97a031b, f7518bfcc07; no check)
 - A view decides membership as its owner does (comparator, identity) and tests the stored
   element. Its spliterator never claims SIZED or SUBSIZED for a filtered view, keeps
   DISTINCT and SORTED with the owner's comparator, and never calls the predicate to answer
@@ -740,9 +748,9 @@ it does not show that every rule passes today.
   `share/legal/<lib>.md`. (STATED `doc/m3jdk-invariants.md`, #3238; review only)
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
-  change are searched for hash pins before it is committed: 20 of 426 collections tests that
-  were to get a jtreg tag on 2026-12-19 are pinned by checks. The search covers every version
-  that the change replaces, also of files it deletes: 8443409ef03 deleted
+  change are searched for hash pins before it is committed: checks pin 20 of the 428 untagged
+  JUnit files in `jdk/m3/collections`, so 20500aab379 held them back. The search covers
+  every version that the change replaces, also of files it deletes: 8443409ef03 deleted
   `libObjectToAdpaterNativeTest.c`, which line 19 of the object-toadpater `verify_candidate.py`
   still pins, and a scan of modified files only does not see it. A pin of a file in a fixed past
   commit that a check checks out names that commit's bytes and does not move: e97e115001e
@@ -757,9 +765,10 @@ it does not show that every rule passes today.
 - No new `m3/` files, receipts or recipes here. Template, register and generator changes go to
   the convergence workspace. (STATED owner 2026-11-14; recipe paths only)
 - Waits and time limits in tests grow with the jtreg timeout factor (`test.timeout.factor`),
-  so a slow or busy runner does not fail a correct test. A fixed JUnit `@Timeout` is turned
-  off on the run line with `junit.jupiter.execution.timeout.mode=disabled`, and declaration
-  lines stay as they were. (INFERRED f1b09852404, 021d1a6766e; TokenRegexTest,
+  so a slow or busy runner does not fail a correct test. A fixed JUnit `@Timeout` is removed
+  (f1b09852404 removed five); where that would change a declaration line, the line stays and
+  the run line turns the limit off with `junit.jupiter.execution.timeout.mode=disabled`
+  (021d1a6766e). (INFERRED f1b09852404, 021d1a6766e; TokenRegexTest,
   M3NcmHierarchyNativeTest)
 - Tests that a Maven bridge also compiles build under its `-Xlint:all,-module -Werror` flags.
   (INFERRED f5a92d8343c, 7e39f1455ee; LibraryLoadDenied, NcmLibraryLoadDenied)
@@ -769,10 +778,11 @@ it does not show that every rule passes today.
   to import `M3TokenIndex`; the pinned seek proof script still compiles the path from before
   the move into java.base. Their jobs run only for changes to that folder or on dispatch. A
   new test that a bridge cannot compile, because it needs `test/lib` or a package the bridge
-  leaves out, is excluded in the bridge's POM in the same change: four tests added under
-  `jdk/m3/collections` (36d86191758, 7c98b948b7e, 7fdfe94f802, 239611484cd) stopped the test
-  compile of the collections bridge with 28 errors until 7767f0e51fa excluded them, as
-  fc132d90e0d had excluded BitSetPrefixAllocationTest; jtreg still runs all four. (INFERRED
+  leaves out, is excluded in the bridge's POM in the same change: four tests added to the
+  test roots of the collections bridge (36d86191758, 7c98b948b7e, 7fdfe94f802, 239611484cd)
+  stopped its test compile with 28 errors until 7767f0e51fa excluded them, as fc132d90e0d had
+  excluded BitSetPrefixAllocationTest. Under jtreg, `tier1_part3` names the three property
+  tests (`test/jdk/TEST.groups:67-69`), and no group names OpsCommandLocaleTest. (INFERRED
   cb987c861b3, 046226b76c1, 7767f0e51fa; `m3/ports/regex-cursor/pom.xml`, checks-superset-06,
   `m3/collections/pom.xml`; the other bridges were not compared on 2026-12-19)
 - Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
@@ -787,7 +797,10 @@ it does not show that every rule passes today.
   minutes into a `jdk_m3_*_long` group of `tier3_part1`, which no workflow runs (88e01280eb8);
   no commit gives a rule for tests tagged in bulk (open question). 20500aab379 tagged 404 of
   the 428 in `jdk/m3/collections`; 20 more are
-  held because checks pin their bytes, and 4 fail under jtreg. Checked on 2026-12-18, 239 of
+  held because checks pin their bytes, and 4 failed under jtreg: 165ae6fc7f3 and 8b74c7cd27d
+  tagged FourLibraryBagsTest and IntIntHashMapConditionalRemoveDifferentialTest after fixes,
+  and BitSetWordOpsOracleTest and TreeTraversalLanesTest, which need longer time limits and
+  are pinned by checks, stay untagged. Checked on 2026-12-18, 239 of
   the 413 test files changed after master
   b3bde0403bc run in no workflow job, among them all 26 in `test/jdk/m3/paradigm`)
 - A patch of java.base built by hand for a test or a measurement is compiled with the build's
@@ -814,11 +827,13 @@ it does not show that every rule passes today.
   an unmet precondition fails it. A step that lets Maven pass when no test matched
   (`-Dsurefire.failIfNoSpecifiedTests=false`) is followed by a check that each class it names
   has a report with tests in it. (STATED #3666, "refuses an empty test list", f967a732826;
-  INFERRED 5fa086d5198: after 86161fde738 renamed three group-mask tests a step kept their old
-  names, and the flag let it pass with nothing run until 8f56ecad434 named them again. Master
+  INFERRED 5fa086d5198: after 86161fde738 renamed three tests, the focused Maven steps of two
+  members still named M3IndexMaskCompactorTest, M3CountedBagTest and M3SpanIndexTest, and the
+  flag would have let those steps pass with nothing run; f70efdb7220 named them again. Master
   passes the flag in 17 workflow files; 5fa086d5198 removed 6, and each of the 11 left has
-  that report check. 10 need the flag, because `-am` also builds modules whose tests the list
-  does not name; `m3-full-delivery-a3.yml:59` builds only `m3-import` and does not)
+  that report check. 9 need the flag, because `-am` also builds modules whose tests the list
+  does not name; `m3-full-delivery-a3.yml:59` and its copy at `checks-superset-01.yml:3339`
+  build only `m3-import` and do not)
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
   `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
   8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
@@ -831,14 +846,15 @@ it does not show that every rule passes today.
   `m3jdk-intlane-sparse-jmh-audit.yml`, which also starts on workflow_run)
 - A rename or move updates, in the same change, every place that names the file or class:
   workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names,
-  and every path it writes exists after the change. (STATED #3669 for 106 filters in 36 jobs,
-  #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738, f70efdb7220
-  renamed the names in three check members, and on 2026-12-19 74 more still filter only on
-  old file names, so they never start. 754d737f01e rewrote the copy commands of the two
-  viewport fixture jobs, `m3-sparse-viewport-geometry` and `m3-viewport-family-composed`, and
-  their copies in checks-superset-05 and -09, to
-  `src/jdk.m3.collections/share/classes/jdk/m3/collections/M3*.java`, a path no ref ever held,
-  so they stop before Maven and their 12 fixture tests run nowhere. Test selectors still name
+  and every path it writes exists after the change. (STATED #3669 for 106 filters of 36 check
+  members, #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738,
+  f70efdb7220 renamed the names in three check members and counted fourteen more; on
+  2026-12-19, 85 members still named at least one file by its old M3 name, and baff68ccd90
+  renamed those of six, leaving 79. 754d737f01e rewrote the copy commands of the two viewport
+  fixture jobs, `m3-sparse-viewport-geometry` and `m3-viewport-family-composed`, to
+  `src/jdk.m3.collections/share/classes/jdk/m3/collections/M3*.java`, a path no ref ever held;
+  their generated copies in checks-superset-05 and -09 have the same commands, so they stop
+  before Maven and their 12 fixture tests run nowhere. Test selectors still name
   47 classes by the names they had before 86161fde738 (40), e75aa23906b (4) and 0a4bd1dea3e
   (3), in 106 places; none of the selected classes was lost, and each such step fails with
   "No tests matching" rather than passing empty. Of the `{@link}` targets, 3d6f6b3e6fb
@@ -856,7 +872,10 @@ it does not show that every rule passes today.
 - The checks of a test that pass stay cheap enough for its jtreg time limit in every mode it
   runs in, including `-XX:+UseM3StringStorage`: failure text is built only when a check
   fails. (INFERRED 9e2291dab7c, where text built for 417,387 passing cases used about 991 s
-  of the 1,200 s limit; M3PatternAsciiFrontierTest, still about 1,032 s with M3 forced)
+  of the 1,200 s limit; M3PatternAsciiFrontierTest, still about 1,032 s with M3 forced. With
+  two tests at once it, M3RegexFrontierShortCircuitTest and M3PatternQueryTest run past the
+  1,200 s limit in M3 mode on master b3bde0403bc too, because the flag runs them in the
+  interpreter, as found on 2026-12-19; open)
 - A path check that refuses symbolic links also refuses Windows junctions, by testing
   `isOther()` on each part's own attributes. (STATED 82e2999e88f, dd8e1c79c18, which
   repaired four more classes; their link tests, which make a junction on Windows only; no
@@ -864,9 +883,11 @@ it does not show that every rule passes today.
   `isRegularFile(NOFOLLOW_LINKS)` already refuses)
 - A child process gets its arguments quoted on Windows and no secret of the fork in its
   environment. (INFERRED 5a13b0976b4, d4fea471f1a, c790c4fe68b; no check)
-- A test that changes `java.home` first loads a class of each module it needs from the
-  runtime image. The system module finder opens `java.home/lib/modules` at its first use, so a
-  class first loaded after the change fails with ExceptionInInitializerError before the code
+- A test that changes `java.home` first opens the runtime image, by reading a resource such as
+  `module-info.class` through each module it needs; loading a class is not enough when the
+  class comes from a patch. The system module finder opens `java.home/lib/modules` at its
+  first use, so a class first loaded after the change fails with ExceptionInInitializerError
+  before the code
   under test runs: LibraryPathNotSearched failed that way from 6f4633a7709 on and never
   checked what it was written for, until 5154604f98c read `module-info.class` of
   `jdk.m3.graphics` first. The mutant that proves such a repair fails on the checked
@@ -878,14 +899,16 @@ it does not show that every rule passes today.
 - A stacked pull request merges into master or into a base that is still open, and once its
   base merges it is retargeted to master. Pull requests merged into an already merged branch
   never reached master: #3090 and #3091 (restored by #3667), #3521 and #3554 (#3668).
-  (STATED #3668; no check)
+  (INFERRED from #3667 and #3668, whose commits state the losses; no check)
 - An upstream jdk21u merge is reviewed beyond its conflict hunks: a clean auto-merge of
   8311906 broke the fork's `compress(...) != null` check in `String.java`. (STATED #1502;
   no check)
 - A performance change is adopted only if it behaves identically and meets thresholds set in
-  advance, and an allocation saving does not overrule a CPU veto. (STATED #2597, "adopt only
-  if the idea is behaviour-identical, its target cells' geometric mean is <= 0.85x base on
-  every CPU set, and no affected cell is more than 5% slower", #1652; no check)
+  advance, and an allocation saving does not overrule a CPU veto. (STATED #2597,
+  `m3/qualification/jbcoll-mask-compactor-perf-20261106/README.md:47-48` at 33ada768178:
+  "adopt only when the idea is behaviour-identical (differential: 0 mismatches) and the
+  geometric mean of its target cells is <= 0.85 x base on every CPU set and no affected cell
+  is slower by more than 5% on any CPU set"; #1652; no check)
 - Changed atoms have at least 90% line and branch coverage, or a reviewed exemption that
   names path and line. (STATED #2931, coordinator decision; no check for newer atoms)
 - A merge or edit leaves data and workflow files valid: no duplicate JSON keys, no workflow
@@ -897,29 +920,36 @@ it does not show that every rule passes today.
   it was at ed76fbb0b5b and so took back the junction check of dd8e1c79c18; 36f355399b0 put
   it back. A check of the 282 first-parent commits up to 6b302a0f08b found no other such
   loss; the branch's one merge, b7ee838554a, is the clean automatic merge of its parents, and
-  its two side commits start from master. (INFERRED 6b302a0f08b, 36f355399b0; no check)
+  its two side commits, 3cd8550c033 and 3a68bc01675, start from bbea4876e9c, the commit of
+  #3676 that this line also starts from. (INFERRED 6b302a0f08b, 36f355399b0; no check)
 - A workflow that reads a fixed past commit checks out full history or fetches that commit; it
   never takes the moving pull request base as that baseline. (INFERRED b3de4ad0792,
   f13ac186c5d; no check; open: the indexed-snapshot job, `checks-superset-04.yml:6027`, reads
   a4415af418a with `fetch-depth: 25` and compiles the October names of four classes that
   d188963e9aa and 86161fde738 renamed (`IndexPathMasks`, `IndexMaskCompactor`,
-  `IndexedListSnapshot`, `IndexedSnapshotSingleOwnerProof`); its ABI step compares the
-  `com.m3` class of a4415af418a with the renamed `jdk.m3` class, so it cannot pass and guards
-  nothing. The proof it ran is a `main` with no jtreg tag)
+  `IndexedListSnapshot`, `IndexedSnapshotSingleOwnerProof`); its ABI step reads
+  `M3IndexedListSnapshot.java` at a4415af418a under the module path, which that commit does
+  not have (the class was then `com.m3.collections.M3IndexedListSnapshot` under
+  `m3/collections/src/main/java`), so it cannot pass and guards nothing. The proof it ran is
+  a `main`; 20500aab379 gave the renamed file, `IndexedSnapshotSingleOwnerProof`, a jtreg
+  tag)
 - A test tolerates only the failure it expects and never swallows a broad exception type.
   (INFERRED 8ba721be71e; review only)
 - A release is a single fork commit on a separate release branch, while master stays
   append-only; that policy changes only on an explicit owner unlock. (STATED
   `m3/release/release-contract.json:8-10`, which #2116 tried to change; the contract file)
 - A tree-wide rewrite runs on the whole tree, never on a sparse checkout, and keeps each
-  file's line endings. (INFERRED #2216, which redid #2201; no check. Of the 23 files that
-  mixed CRLF and LF lines, 1fe1bdbf892 gave the 21 LF lines that a4dc241ccd4 added to
+  file's line endings. (INFERRED #2216, which redid #2201; no check. Of the 23 fork files
+  outside `m3/` and `test/` that mixed CRLF and LF lines (466 in the whole tree, the rest
+  under `m3/` and `test/` or upstream data such as the cacerts files), 1fe1bdbf892 gave the
+  21 LF lines that a4dc241ccd4 added to
   `doc/collection-invariants.md` the file's CRLF endings. The others keep their bytes: proof
   captures, vendored Skia files, the upstream `skia.md`, and the `module-info.java.extra` of
   `jdk.m3.search`, whose CRLF lines 393376bcfa5 restored on purpose after 9c263401db7
   rewrote them. A Java file with CRLF endings cannot be edited at all under the changed-name
   gate, which applies the `.jcheck/conf` whitespace rules to changed lines: aa78312f287 gave
-  `PackedNativeTest.java`, the only such file of 277 in its folder, LF endings before it was
+  `PackedNativeTest.java`, the only one of the 277 Java files under
+  `test/jdk/jdk/internal/m3/collections` with CRLF endings, LF endings before it was
   tagged, and its lines then met the gate's names and widths)
 - A gate step never has `continue-on-error`; only a step named as a report may. (INFERRED from
   an agent comment on #416; holds at five uses, all reports or upstream; no check)
