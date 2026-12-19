@@ -433,6 +433,21 @@ it does not show that every rule passes today.
   recipe is the invariant framework for all invariants. Open: no rule here is keyed to a
   recipe check yet; the registry and the first four checks, for the bug shapes above, are
   being built in the convergence workspace)
+- Builds and checks never fail fast. One pass runs the compiler with every error and warning
+  (`-Xmaxerrs`, `-Xmaxwarns`, `-Xlint:all`), every linter, API differ and static check that is
+  available offline, and every test: Maven with `--fail-at-end`, jtreg and JUnit reporting
+  all their failures. All the errors are then fixed together and the build runs once more.
+  Logs are read through regex error keys and ranked summaries, with the names of projects,
+  modules and files as the first signal, not read raw. One checked example fix for each error
+  key is the template for the rest. A check that did not run is NOT_RUN, never a pass. The
+  build logs of every project go through one build-log analyzer in the convergence
+  workspace, modelled on CAESAR (github.com/alexscheitlin/caesar, MIT, d985691e449): a
+  Maven build-log parser, a goal-log parser, a classifier of goals and an error model.
+  (STATED owner 2026-12-19: maximum Maven plugins, linters, differs, Sonar and full compile,
+  not fail fast, regex accelerators, Luhn-like summarizers, scaffolding from examples; CAESAR
+  should be the invariant across all projects, and more such tools should be found. Open:
+  CAESAR is not absorbed yet; Sonar, revapi, PIT and the SpotBugs engine are not available
+  offline there)
 
 ### Java 21 API compatibility
 
@@ -1238,6 +1253,19 @@ it does not show that every rule passes today.
   writes a second top-level `concurrency` key for `concurrency :` or a quoted key, and a
   column-zero `jobs:` inside a quoted string stops it. The tool rewrites workflows, so by the
   rule above its fix goes to the convergence workspace, as those comments say, not here)
+- A change to a class runs the tests that name it, also by a string for reflection, before
+  it is committed. A nested class adds atoms even without code of its own: its implicit
+  constructor is a declared constructor. (INFERRED b5e42c70218, which added the private
+  holders `Rejected` and `ByteViews` to two parsers of `jdk.internal.math`;
+  M3NumberParseEveryAtomTest, which lists those parsers by name, failed in tier 1 on all
+  three platforms with "atoms without a test"; 883f2f6eeab adds a check for each holder.
+  Check: that test; no check maps a changed class to the tests that name it)
+- A test that compares two measured times uses a clock that resolves the measured work on
+  every platform: `System.nanoTime` over a batch of calls, not the thread CPU time of one
+  short call, which moves in ticks of 15.6 ms on Windows and reads 0 there. (INFERRED
+  479d9ea47a7 and 21b883f6ab7, whose timing checks failed in tier 1 on Windows only with
+  "0 ns" on both sides; db528e1f226 repairs both. A search recipe for this shape is being
+  built in the convergence workspace; until then no check)
 
 ### Open questions for the owner
 
