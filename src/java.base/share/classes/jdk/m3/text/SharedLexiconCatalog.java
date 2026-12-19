@@ -795,7 +795,7 @@ public final class SharedLexiconCatalog {
                 decoded.append(current);
                 continue;
             }
-            if (at + 5 > value.length() || value.charAt(at) != 'u')
+            if (value.length() - at < 5 || value.charAt(at) != 'u')
                 throw malformed(lineNumber, "invalid UTF-16 sidecar escape");
             int unit = 0;
             for (int digit = 1; digit <= 4; digit++) {
