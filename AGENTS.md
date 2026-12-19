@@ -809,7 +809,7 @@ it does not show that every rule passes today.
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
   36dfe2f6b7b, ac22fce58dc, a61cbc6cf3c, c8a9846efee and more "Run ... with jtreg" commits;
-  open: 664 JUnit files under the M3 test folders had no tag, 428 of them in
+  open: 663 JUnit files under the M3 test folders had no tag, 428 of them in
   `jdk/m3/collections`; 4ce109283e9, 37caf426dbd and 94cd7f29fc5 tagged 233 of them, those of
   `jdk.m3.arrays`, `jdk.internal.m3.compression`, `intern` and `collections`, and no tier
   group names them. In `test/jdk/TEST.groups` a quick regression goes into `tier1_part3` by
@@ -881,8 +881,8 @@ it does not show that every rule passes today.
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
   `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
   8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
-  their shard copies; an earlier count of 16 wrongly took in `checks-superset-05.yml:1006`,
-  which is a last command)
+  their shard copies; an earlier count of 16 wrongly took in `checks-superset-05.yml:1006`
+  and its member `m3-direct-spring-multivalue-20261017.yml:67`, which are last commands)
 - A workflow that runs on push or pull_request has the concurrency block of #2106, one group
   per workflow and ref with cancel-in-progress. (STATED #2106, 442 workflows; e709ed337ce
   gave it to 21 of the 23 workflows added later; left out on purpose:
@@ -892,10 +892,10 @@ it does not show that every rule passes today.
   workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names,
   and every path it writes exists after the change. A path read from a fixed past commit, as
   in `git show <commit>:<path>`, keeps that commit's spelling and is not renamed: on
-  2026-12-19, 17 such paths on 13 lines of 9 workflows named files their commit does not
-  have, because the renames of fe35ea98841 (package names) and of 754d737f01e and
-  81ab72f1ea5 (module paths) rewrote them; the `M3FilteredDeques.java` read of
-  `filtered-deque-owner-contract.yml` was rewritten by both fe35ea98841 and 754d737f01e.
+  2026-12-19, 10 such paths on 9 lines of 9 workflows, 20 on 18 lines with their shard
+  copies, named files their commit does not have, because the renames of fe35ea98841
+  (package names) and 754d737f01e (module paths) rewrote them; the `M3FilteredDeques.java`
+  read of `filtered-deque-owner-contract.yml` was rewritten by both of them.
   (STATED #3669 for 106 filters of 36 check
   members, #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738,
   f70efdb7220 renamed the names in three check members and counted fourteen more; on
@@ -915,8 +915,17 @@ it does not show that every rule passes today.
   list and `git diff` pathspec of that workflow and the path in its Builder-seal manifest;
   754d737f01e left that script's collections source root and NOTICE path; 11014bf0eed renamed
   M3Utf16ArrayView to Utf16ArrayView with its users in m3/collections, but not in the eclipse
-  core, which no longer compiles; 836bdbb9d0c restored build.py from the retained copy of
-  #1538 without the image self-test it compiles, and c8c3e8164eb removed that copy)
+  core, which then no longer compiled; 836bdbb9d0c restored build.py from the retained copy
+  of #1538 without the image self-test it compiles, and c8c3e8164eb removed that copy;
+  453f3e12ba5 made m3/file depend on m3-arrays and m3-collections snapshots that the job
+  never installed. e9cb9015cf1 repaired the script, the workflow and the eclipse core and
+  restored the self-test; steps 3 and 4 still stop on October identities, an owner question)
+- A file restored from history comes back with the files it needs to compile and run, and
+  takes only the renames made since it was removed; its other bytes stay as they were, with
+  lines over 100 columns wrapped between tokens, so that the file with whitespace removed
+  equals the restored blob with those renames. (INFERRED 836bdbb9d0c, which restored
+  build.py without the self-test it compiles, and e9cb9015cf1, which restored that test
+  from blob 61784093b17; no check)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
@@ -1039,8 +1048,8 @@ it does not show that every rule passes today.
   or document found says so; it was cited to #3238 and e282e89c3fd.
 - Post-21 API: #127 and #173 say that public SE API after Java 21 is never a default Java 21
   feature and that Stream Gatherers are opt-in, but `java.util.stream.Gatherer` (`@since 24`)
-  and `Stream.gather` are public by default since a1431ca1801, again in #173 and 26320a320fe,
-  and they still are.
+  and `Stream.gather` are public by default: Gatherer since a1431ca1801, both since #173
+  (5fae2d55e40) and, on master's first-parent line, since 26320a320fe; they still are.
 - Stubs: #1385 marks unfinished code with `M3NotYetReceived`, while #3672 repaired classes
   whose every method threw; `AddressedBits` in the exported package `jdk.m3.arrays` still
   only throws.
