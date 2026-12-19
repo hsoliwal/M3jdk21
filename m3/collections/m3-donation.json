@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "uuid128_offset_bounds_source_successor_20261219",
+  "source_set_successor_current": "stream_partition_count_source_successor_20261219",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9206,5 +9206,53 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: the binary read and write of Uuid128 at an offset (fromBigEndian and writeBigEndian) bound the offset by the bytes left, so an offset near Integer.MAX_VALUE no longer wraps the check: it is refused with the method's own IndexOutOfBoundsException and no byte is written. The self test reads and writes at three such offsets."
+  },
+  "stream_partition_count_source_successor_20261219": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-stream-partition-count.tsv",
+    "successor_receipt_sha256": "4ccaed48d53e40247499c299e5b8e372172187636447cc4b2ba00c0fed9c45ca",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "55454bc82aaa2dc3b2e7eb8d281954d35791bf5dc53ebababc715c9d19b24414",
+    "inherited_rows": 2246,
+    "successor_rows": 2,
+    "refined_rows": 1,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2247,
+    "exact_java_source_membership": 2241,
+    "resulting_composed_manifest_sha256": "8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05",
+    "predecessor_successor": "uuid128_offset_bounds_source_successor_20261219",
+    "current_source_identity": {
+      "receiver_preimage_commit": "1ae762ed9a488f1c9c30c502681e8371aedbd8d3",
+      "scope": "Only the listed source changes its custody digest; the new test is added."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/StreamSequences.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StreamSequences.java",
+        "before_sha256": "109f91a3550c0ff2a954b1122d402380f14491e74a886bc222866e456d5c9d72",
+        "after_sha256": "0860b9d1d812411248a85cecf6198ac32988f5542b3dda91b00e07d4e1a43758",
+        "commits": [
+          "1ae762ed9a488f1c9c30c502681e8371aedbd8d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/StreamSequencesPartitionTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/StreamSequencesPartitionTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "be04e4a02b6bb2e01e454b78c902fb5280dfb744a26048c50f02e0a6e9b5dbde",
+        "commits": [
+          "1ae762ed9a488f1c9c30c502681e8371aedbd8d3"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: StreamSequences.partition counts its chunks by the elements left, 1 + (totalSize - 1) / size, and cuts each chunk at from + Math.min(size, totalSize - from), so a list size and a chunk size whose sum passes Integer.MAX_VALUE no longer wrap the count below one and return no chunk. With a test."
   }
 }

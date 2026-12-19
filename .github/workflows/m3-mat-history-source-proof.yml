@@ -715,6 +715,9 @@ on:
       - 'test/jdk/jdk/m3/collections/installed-source-uuid128-offset-bounds.tsv'
       - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Uuid128.java'
       - 'test/jdk/jdk/internal/m3/collections/Uuid128SelfTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-stream-partition-count.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StreamSequences.java'
+      - 'test/jdk/jdk/internal/m3/collections/StreamSequencesPartitionTest.java'
   workflow_dispatch:
 
 permissions:
@@ -855,10 +858,10 @@ jobs:
           assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
           assert preview["status"] == "UNAPPROVED_DRY_RUN"
           assert current["status"] == "PASS"
-          assert current["expected"] == current["observed"] == 2246
-          assert current["declared_java"] == 2240
-          assert len(current["source_receipt_chain"]) == 33
-          assert current["source_receipt_chain"][-21:-9] == [
+          assert current["expected"] == current["observed"] == 2247
+          assert current["declared_java"] == 2241
+          assert len(current["source_receipt_chain"]) == 34
+          assert current["source_receipt_chain"][-22:-10] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
@@ -875,8 +878,8 @@ jobs:
           previous = packet["state_histogram_stride_source_successor_20261214"]
           successor_name = "bitmap_external_bits_source_successor_20261216"
           successor = packet[successor_name]
-          assert current["source_receipt_chain"][-9:] == ["include_" + successor_name, "include_factory_lookup_source_successor_20261216", "include_catalog_owner_packages_source_successor_20261216", "include_elias_fano_terminal_source_successor_20261216", "include_concurrent_owner_source_successor_20261217", "include_native_kernel_source_successor_20261217", "include_module_repair_source_successor_20261218", "include_module_repair_source_successor_20261219", "include_uuid128_offset_bounds_source_successor_20261219"]
-          assert current["source_set_successor_current"] == packet["source_set_successor_current"] == "uuid128_offset_bounds_source_successor_20261219"
+          assert current["source_receipt_chain"][-10:] == ["include_" + successor_name, "include_factory_lookup_source_successor_20261216", "include_catalog_owner_packages_source_successor_20261216", "include_elias_fano_terminal_source_successor_20261216", "include_concurrent_owner_source_successor_20261217", "include_native_kernel_source_successor_20261217", "include_module_repair_source_successor_20261218", "include_module_repair_source_successor_20261219", "include_uuid128_offset_bounds_source_successor_20261219", "include_stream_partition_count_source_successor_20261219"]
+          assert current["source_set_successor_current"] == packet["source_set_successor_current"] == "stream_partition_count_source_successor_20261219"
           assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
           assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
           assert packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
@@ -955,14 +958,21 @@ jobs:
           assert uuid128_bounds["inherited_rows"] == repairs_20261219["resulting_rows"]
           assert uuid128_bounds["refined_rows"] == 2 and uuid128_bounds["added_rows"] == 0
           assert uuid128_bounds["removed_rows"] == 0
-          assert uuid128_bounds["resulting_rows"] == current["expected"]
-          assert uuid128_bounds["exact_java_source_membership"] == current["declared_java"]
-          assert current["composed_manifest_sha256"] == uuid128_bounds["resulting_composed_manifest_sha256"]
           assert uuid128_bounds["resulting_composed_manifest_sha256"] == "55454bc82aaa2dc3b2e7eb8d281954d35791bf5dc53ebababc715c9d19b24414"
+          partition_count = packet["stream_partition_count_source_successor_20261219"]
+          assert partition_count["predecessor_successor"] == "uuid128_offset_bounds_source_successor_20261219"
+          assert partition_count["inherited_composed_manifest_sha256"] == uuid128_bounds["resulting_composed_manifest_sha256"]
+          assert partition_count["inherited_rows"] == uuid128_bounds["resulting_rows"]
+          assert partition_count["refined_rows"] == 1 and partition_count["added_rows"] == 1
+          assert partition_count["removed_rows"] == 0
+          assert partition_count["resulting_rows"] == current["expected"]
+          assert partition_count["exact_java_source_membership"] == current["declared_java"]
+          assert current["composed_manifest_sha256"] == partition_count["resulting_composed_manifest_sha256"]
+          assert partition_count["resulting_composed_manifest_sha256"] == "8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05"
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
-                "predecessorRows=2246 currentSourceRows=2246 currentJavaSources=2240 installedAcceptance=HOLD")
+                "predecessorRows=2246 currentSourceRows=2247 currentJavaSources=2241 installedAcceptance=HOLD")
           PY
           sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal
