@@ -6,6 +6,9 @@
  *
  * Refer to the full license file "LICENSE.txt":
  * https://github.com/carrotsearch/hppc/blob/master/LICENSE.txt
+ *
+ * Modified 2026 by Synexia contributors: the random seed is read from the property
+ * jdk.m3.collections.hppc.tests.seed.
  */
 package jdk.m3.collections.hppc;
 
