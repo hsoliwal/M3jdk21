@@ -75,10 +75,13 @@ public final class FileSwapStore implements SwapStore {
         // The store is shared: an interrupt of one reader must not close it for the others,
         // as it would close a FileChannel.
         RandomAccessFile opened = null;
+        NamedFile kept = null;
         try {
             opened = new RandomAccessFile (file.toFile (), "rw");
             if (ownerOnly.length > 0) {
                 Files.delete (file); // as DELETE_ON_CLOSE does on Unix
+            } else {
+                kept = new NamedFile (this, opened, file); // can fail too, with an Error
             }
         } catch (Throwable e) { // an Error too: the file must not stay; rethrown as it was
             try {
@@ -92,7 +95,7 @@ public final class FileSwapStore implements SwapStore {
             throw e;
         }
         data = opened;
-        named = ownerOnly.length > 0 ? null : new NamedFile (this, opened, file);
+        named = kept;
 	}
 
 	/** A store in {@code java.io.tmpdir} using the selected page ops; deleted on close. */
@@ -328,9 +331,16 @@ public final class FileSwapStore implements SwapStore {
             super (store);
             this.data = data;
             this.name = name;
-            OPEN.add (this);
             // The action refers to this weak reference, not to the store.
             cleanable = CleanerFactory.cleaner ().register (store, this::collected);
+            try {
+                OPEN.add (this); // last: a file in OPEN has its cleaner
+            } catch (Throwable e) {
+                // An add can fail after it put the file in OPEN. The store deletes the file
+                // itself, and no hook or cleaner may delete that name again later.
+                OPEN.remove (this);
+                throw e;
+            }
         }
 
         /**

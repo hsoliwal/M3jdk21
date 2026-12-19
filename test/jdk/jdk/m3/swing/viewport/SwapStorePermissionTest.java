@@ -88,10 +88,11 @@ public class SwapStorePermissionTest {
     }
 
     /**
-     * An Error thrown after the store made its file, in the open of the file or, for a file
-     * without a name while open, in the delete of the name, reaches the caller as it was thrown,
-     * and the file is gone and no longer open. A security manager throws it from the check that
-     * the open or the delete makes.
+     * An Error thrown after the store made its file reaches the caller as it was thrown, and the
+     * file is gone and no longer open. A security manager throws it from the check that the open
+     * of the file makes; for a file without a name while open, from the check that the delete of
+     * the name makes; and for a file that keeps its name, from the check made when the first such
+     * store adds the shutdown hook that deletes these files.
      */
     @SuppressWarnings("removal")
     private static void errorLeavesNoFile() throws Exception {
@@ -104,24 +105,33 @@ public class SwapStorePermissionTest {
         ErrorOnce manager = new ErrorOnce();
         System.setSecurityManager(manager);
         List<String> failures = new ArrayList<>();
-        for (boolean noName : posix ? new boolean[] {false, true} : new boolean[] {false}) {
-            Path file = Path.of(noName ? "delete-error.swap" : "open-error.swap")
-                    .toAbsolutePath();
-            Error error = new Error("test error for " + file);
-            manager.arm(file.toString(), noName, error);
-            try {
-                constructor.newInstance(file, ops, noName).close();
-                failures.add(file + ": no Error");
-            } catch (InvocationTargetException e) {
-                if (e.getCause() != error) failures.add(file + ": " + e.getCause());
-            }
-            if (!manager.disarm()) failures.add(file + ": the Error was not thrown");
-            if (Files.exists(file)) failures.add(file + ": the file is still there");
-            if (Files.isDirectory(DESCRIPTORS) && isOpen(file)) {
-                failures.add(file + ": the file is still open");
-            }
+        attempt(constructor, ops, manager, "open-error.swap", false, "read", failures);
+        if (posix) {
+            attempt(constructor, ops, manager, "delete-error.swap", true, "delete", failures);
         }
+        // Last: after its initializer failed, the class that keeps named files cannot be used.
+        attempt(constructor, ops, manager, "hook-error.swap", false, "shutdownHooks", failures);
         if (!failures.isEmpty()) throw new AssertionError(failures);
+    }
+
+    /** Makes a store whose manager throws its Error once from the {@code check} it makes. */
+    private static void attempt(Constructor<FileSwapStore> constructor, SwapPageBinaryOps ops,
+            ErrorOnce manager, String name, boolean noName, String check, List<String> failures)
+            throws Exception {
+        Path file = Path.of(name).toAbsolutePath();
+        Error error = new Error("test error for " + file);
+        manager.arm(file.toString(), check, error);
+        try {
+            constructor.newInstance(file, ops, noName).close();
+            failures.add(file + ": no Error");
+        } catch (InvocationTargetException e) {
+            if (e.getCause() != error) failures.add(file + ": " + e.getCause());
+        }
+        if (!manager.disarm()) failures.add(file + ": the Error was not thrown");
+        if (Files.exists(file)) failures.add(file + ": the file is still there");
+        if (Files.isDirectory(DESCRIPTORS) && isOpen(file)) {
+            failures.add(file + ": the file is still open");
+        }
     }
 
     /** Whether a descriptor of this JVM still leads to {@code file}. */
@@ -137,17 +147,20 @@ public class SwapStorePermissionTest {
         return false;
     }
 
-    /** Allows everything, and throws its Error once from the read or delete check of its file. */
+    /**
+     * Allows everything, and throws its Error once from the read or delete check of its file, or
+     * from the check of a runtime permission such as {@code shutdownHooks}.
+     */
     @SuppressWarnings("removal")
     private static final class ErrorOnce extends SecurityManager {
         private volatile String file;
-        private volatile boolean onDelete;
+        private volatile String check;
         private volatile Error error;
         private volatile boolean thrown;
 
-        void arm(String file, boolean onDelete, Error error) {
+        void arm(String file, String check, Error error) {
             this.file = file;
-            this.onDelete = onDelete;
+            this.check = check;
             this.thrown = false;
             this.error = error;
         }
@@ -160,6 +173,9 @@ public class SwapStorePermissionTest {
 
         @Override
         public void checkPermission(Permission permission) {
+            if (permission instanceof RuntimePermission) {
+                fire(null, permission.getName()); // not a check of one file
+            }
         }
 
         @Override
@@ -168,17 +184,17 @@ public class SwapStorePermissionTest {
 
         @Override
         public void checkRead(String name) {
-            fire(name, false);
+            fire(name, "read");
         }
 
         @Override
         public void checkDelete(String name) {
-            fire(name, true);
+            fire(name, "delete");
         }
 
-        private void fire(String name, boolean delete) {
+        private void fire(String name, String made) {
             Error armed = error;
-            if (armed != null && delete == onDelete && name.equals(file)) {
+            if (armed != null && made.equals(check) && (name == null || name.equals(file))) {
                 error = null;
                 thrown = true;
                 throw armed;
