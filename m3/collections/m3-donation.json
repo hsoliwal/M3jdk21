@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "module_repair_source_successor_20261219",
+  "source_set_successor_current": "uuid128_offset_bounds_source_successor_20261219",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9158,5 +9158,53 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: a PagedArray that is never closed, or still open when the JVM ends, no longer leaves its spill files on disk; a cleaner and one shutdown hook delete them. With a test."
+  },
+  "uuid128_offset_bounds_source_successor_20261219": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-uuid128-offset-bounds.tsv",
+    "successor_receipt_sha256": "74a4af173653ce90d693605f96feff2989fbe0450d033c537d59f3b98c6aef7d",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "05324e8240f611a3f38ab22ab0d432cf7f0f4f558b3d60c6015806feadf7d26e",
+    "inherited_rows": 2246,
+    "successor_rows": 2,
+    "refined_rows": 2,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2246,
+    "exact_java_source_membership": 2240,
+    "resulting_composed_manifest_sha256": "55454bc82aaa2dc3b2e7eb8d281954d35791bf5dc53ebababc715c9d19b24414",
+    "predecessor_successor": "module_repair_source_successor_20261219",
+    "current_source_identity": {
+      "receiver_preimage_commit": "891f04590de83e79f18ecb105ce2ef77aea0af35",
+      "scope": "Only the listed sources change their custody digests."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/Uuid128.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Uuid128.java",
+        "before_sha256": "3a27d70f2e6bad2e2675b946f0985c649dcff180ad6ff002f9c6dad25e2c41b3",
+        "after_sha256": "467264f08d8f9dd5e586dd1d87e2b34c995f2fdf1df733eed532f1e3b91a6347",
+        "commits": [
+          "891f04590de83e79f18ecb105ce2ef77aea0af35"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/Uuid128SelfTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/Uuid128SelfTest.java",
+        "before_sha256": "0b963a21b2f4bc4132005655892729181c719fe73f3d5ad11ba1113e6b3fc0cc",
+        "after_sha256": "0f13454cc48b1b846b5b174e085edb6b32e5519503121a87d45604c1bc5b605e",
+        "commits": [
+          "891f04590de83e79f18ecb105ce2ef77aea0af35"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: the binary read and write of Uuid128 at an offset (fromBigEndian and writeBigEndian) bound the offset by the bytes left, so an offset near Integer.MAX_VALUE no longer wraps the check: it is refused with the method's own IndexOutOfBoundsException and no byte is written. The self test reads and writes at three such offsets."
   }
 }

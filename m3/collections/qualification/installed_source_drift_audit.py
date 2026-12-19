@@ -55,6 +55,7 @@ CURRENT_TRANSITIONS = (
     ("native_kernel_source_successor_20261217", "include_native_kernel_source_successor_20261217"),
     ("module_repair_source_successor_20261218", "include_module_repair_source_successor_20261218"),
     ("module_repair_source_successor_20261219", "include_module_repair_source_successor_20261219"),
+    ("uuid128_offset_bounds_source_successor_20261219", "include_uuid128_offset_bounds_source_successor_20261219"),
 )
 
 
