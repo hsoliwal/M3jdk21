@@ -2,6 +2,9 @@
  * Copyright (c) 1999, 2023, Oracle and/or its affiliates. All rights reserved.
  * Modified 2026-12-18 by Hitesh Soliwal and Contributors to the Synexia Project:
  * Object no longer has the misspelled toAdpater alias.
+ * Modified 2026-12-19 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * the monitored bulk overrides of Hashtable, Properties, Vector and the copy-on-write
+ * collections are added members.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -2452,7 +2455,7 @@ public class Resolve {
                            "filteredNavigableMap", "filteredNavigableSet", "filteredSet",
                            "filteredSnapshot", "filteredSortedMap", "filteredSortedSet",
                            "filteredSortedSnapshot", "sortedList", "sortedSnapshot")),
-            Map.entry("java.util.Hashtable", Set.of("containsValueMonitored")),
+            Map.entry("java.util.Hashtable", Set.of("containsValueMonitored", "putAllMonitored")),
             Map.entry("java.util.Iterator", Set.of("forEachRemainingMonitored")),
             Map.entry("java.util.List",
                     Set.of("copyRangeToArray", "indexOfMonitored", "lastIndexOfMonitored")),
@@ -2464,6 +2467,7 @@ public class Resolve {
                     Set.of("forEachRemainingIntMonitored")),
             Map.entry("java.util.PrimitiveIterator$OfLong",
                     Set.of("forEachRemainingLongMonitored")),
+            Map.entry("java.util.Properties", Set.of("containsValueMonitored", "putAllMonitored")),
             Map.entry("java.util.Spliterator", Set.of("forEachRemainingSpliteratorMonitored")),
             Map.entry("java.util.Spliterator$OfDouble",
                     Set.of("forEachRemainingSpliteratorDoubleMonitored")),
@@ -2472,11 +2476,14 @@ public class Resolve {
             Map.entry("java.util.Spliterator$OfLong",
                     Set.of("forEachRemainingSpliteratorLongMonitored")),
             Map.entry("java.util.Vector",
-                    Set.of("copyRangeToArray", "forEachMonitored", "indexOfMonitored",
-                           "lastIndexOfMonitored")),
+                    Set.of("addAllMonitored", "containsAllMonitored", "copyRangeToArray",
+                           "forEachMonitored", "indexOfMonitored", "lastIndexOfMonitored")),
             Map.entry("java.util.concurrent.Callable", Set.of("callScoped")),
             Map.entry("java.util.concurrent.CopyOnWriteArrayList",
-                    Set.of("copyRangeToArray", "lastIndexOfMonitored")),
+                    Set.of("addAllMonitored", "containsAllMonitored", "copyRangeToArray",
+                           "lastIndexOfMonitored")),
+            Map.entry("java.util.concurrent.CopyOnWriteArraySet",
+                    Set.of("addAllMonitored", "containsAllMonitored")),
             Map.entry("java.util.concurrent.Executor",
                     Set.of("executeMonitored", "executeWithProgress")),
             Map.entry("java.util.concurrent.ExecutorService",
