@@ -396,19 +396,22 @@ it does not show that every rule passes today.
   methods pair their storage with bytes laid out from the operands, and 92615107f32 makes
   them by `String(M3String)` again; M3StringOwnBytesTest, no check yet for where `value` is
   built. Open: constructors that lay out bytes first, such as `String(byte[], byte)`, the
-  `Charset` decoders, the deprecated `hibyte` constructor and the late admission of
+  `Charset` decoders when they decode outside the storage (`String.java:592-600`), the
+  deprecated `hibyte` constructor and the late admission of
   `ensureM3()`, keep the private bytes they built and admit a copy of them, so the String's
   `value` and its storage hold the same text but `value` is not copied from the storage)
 - `Object.toAdapter` stays and its misspelled twin `Object.toAdpater` is removed, a deliberate
-  exception to "public API only grows". (STATED owner 2026-12-18, 8443409ef03,
+  removal of public API. (STATED owner 2026-12-18, 8443409ef03,
   `doc/m3jdk-invariants.md:58-60`; ObjectToAdpaterLegacyBinaryTest, TypesAddedToJava21)
 - Java 21 programs keep working; M3-only additions need not run on stock JDK 21. (STATED this
   file, #3673; jtreg tier1)
 - No new packages; the package layout baseline only shrinks. (STATED owner 2026-11-08,
-  `doc/m3jdk-invariants.md:21` (#3238); `package_gate.py`, which fails a pull request only for
-  the violations it adds (#3555))
+  `doc/m3jdk-invariants.md:21` (#3238); `package_gate.py`, and for a pull request
+  `package_gate_delta.py`, which fails only for the violations it adds (6cce7675b37, #3555))
 - The absorbed collections libraries live under `jdk.m3.collections.*`. (STATED owner
-  2026-10-24, #3138 #3149 #3157; no check) See the open questions for the upstream-package line.
+  2026-10-24, 91fac174efc with "the owner-approved R2 naming exception", #3138 #3149 #3157;
+  fe35ea98841 renamed `com.m3` to `jdk.m3`; no check) See the open questions for the
+  upstream-package line.
 
 ### Java 21 API compatibility
 
@@ -437,9 +440,9 @@ it does not show that every rule passes today.
 - java.base state that only a rare path uses, such as the exception for rejected text or byte
   array views, lives in a nested holder class, so a common call loads no class that JDK 21
   does not load there. (INFERRED b5e42c70218; bug8234913, AcceptedTextLoads, which
-  b5e42c70218 adds. At master b3bde0403bc the initializer of `M3FastDoubleSwar` from
-  d51b01e296e builds four byte array views; b5e42c70218 moves them into the holder
-  `ByteViews`)
+  b5e42c70218 adds and which already fails on master b3bde0403bc: the initializer of
+  `M3FastDoubleSwar` from d51b01e296e builds four byte array views, and b5e42c70218 moves
+  them into the holder `ByteViews`)
 - A fork class that a JDK 21 method reaches makes no parser or other state in its class
   initializer, and when such a class failed to initialize the JDK's own code decides: a
   StackOverflowError in a first call must not leave the method throwing NoClassDefFoundError
@@ -1008,17 +1011,17 @@ it does not show that every rule passes today.
 - Does an upstream behaviour change in an absorbed library need an owner decision? No commit
   or document found says so; it was cited to #3238 and e282e89c3fd.
 - Post-21 API: #127 and #173 say that public SE API after Java 21 is never a default Java 21
-  feature and that Stream Gatherers are opt-in, but 26320a320fe made
-  `java.util.stream.Gatherer` (`@since 24`) and `Stream.gather` public by default, and they
-  still are.
+  feature and that Stream Gatherers are opt-in, but `java.util.stream.Gatherer` (`@since 24`)
+  and `Stream.gather` are public by default since a1431ca1801, again in #173 and 26320a320fe,
+  and they still are.
 - Stubs: #1385 marks unfinished code with `M3NotYetReceived`, while #3672 repaired classes
   whose every method threw; `AddressedBits` in the exported package `jdk.m3.arrays` still
   only throws.
 - Standalone: #2236 records the user rule that M3JDK builds, tests, gates and releases without
   com.synexia, while verifier pins need their recipes qualified there again.
-- Recipe first: October pull requests fix the recipe and never the output (#1050, #1184),
-  while the clean output rule of 2026-11-14 and the December repairs edit the product
-  directly.
+- Recipe first: October pull requests fix the recipe and never the output (#1184; #1050 says
+  the same, but its merge 630e8fcf831 never reached master), while the clean output rule of
+  2026-11-14 and the December repairs edit the product directly.
 - Kotlin and Groovy: `String.capitalize()` and `uncapitalize()` (8a9f925f28f) take the names
   of Kotlin and Groovy extensions of `String`. Rename them, or list the clash as a Java 21
   incompatibility?
