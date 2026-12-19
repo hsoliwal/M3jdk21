@@ -34,7 +34,8 @@ public final class NamingScan {
     }
 
     static final Set<String> TEXT_SUFFIXES = Set.of(".java", ".yml", ".yaml", ".xml", ".sh", ".py", ".mjs", ".js",
-            ".properties", ".gradle", ".toml", ".cfg", ".ini", ".c", ".h", ".cpp", ".json", ".txt");
+            ".properties", ".gradle", ".toml", ".cfg", ".ini", ".c", ".h", ".cpp", ".json", ".txt",
+            ".tmpl"); // a generator template is text (TEMPLATE_SCOPE)
     static final String SERVICE_DESCRIPTOR_DIR = "/META-INF/services/";
     static final Set<String> DOC_SUFFIXES = Set.of(".md", ".tsv", ".rst", ".adoc", ".html", ".log", ".patch");
     static final Set<String> DOC_NAMES = Set.of("NOTICE", "LICENSE", "COPYRIGHT", "AUTHORS", "THIRD_PARTY_NOTICES");

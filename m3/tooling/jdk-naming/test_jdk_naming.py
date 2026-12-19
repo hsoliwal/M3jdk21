@@ -493,6 +493,24 @@ class JdkNamingTest(unittest.TestCase):
         again = jn.plan(self.root)
         self.assertEqual((again["moves"], again["rewrites"]), ([], []))
 
+    def test_a_generator_template_is_text_and_its_imports_follow_the_package(self):
+        """x.java.tmpl is the source of a generated x.java. Pass 2 (c9a1d41baaf) renamed the generated
+        files and skipped their templates, so M3WebGen wrote com.m3.swing.viewport back into four
+        jdk.m3 files (TEMPLATE_SCOPE). A template is text; its copyright line is kept."""
+        template = "m3/x/gen/templates/A.java.tmpl"
+        before = "// Copyright (c) 2026 Synexia and others\npackage @PKG@;\nimport com.m3.x.B;\n"
+        self.put(template, before)
+        self.assertTrue(jn.in_scope(template, ()))
+        result = jn.plan(self.root)
+        self.assertFalse(result["refusals"])
+        self.assertEqual(result["moves"], [])
+        self.assertEqual([r[0] for r in result["rewrites"]], [template])
+        jn.apply(self.root, result)
+        self.assertEqual((self.root / template).read_text(encoding="utf-8"),
+                         before.replace("com.m3.x.B", "jdk.m3.x.B"))
+        again = jn.plan(self.root)
+        self.assertEqual((again["moves"], again["rewrites"]), ([], []))
+
     def test_a_declaration_named_like_a_renamed_package_segment_is_reported(self):
         """fe35ea98841 renamed com.m3.fs.internal.re2j to jdk.m3.fs.internal.re2j in M3FS.java, where
         DefaultRegexFallback kept a field named jdk: in an expression the field obscures the package (JLS 6.4.2) and
