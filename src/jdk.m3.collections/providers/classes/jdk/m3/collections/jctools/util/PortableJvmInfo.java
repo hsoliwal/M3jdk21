@@ -11,6 +11,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: CACHE_LINE_SIZE reads the property
+// jdk.m3.collections.jctools.cacheLineSize.
 package jdk.m3.collections.jctools.util;
 
 /**

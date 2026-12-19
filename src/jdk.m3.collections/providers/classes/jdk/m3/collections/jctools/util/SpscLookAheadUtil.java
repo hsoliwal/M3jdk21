@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: MAX_LOOK_AHEAD_STEP reads the property
+// jdk.m3.collections.jctools.spsc.max.lookahead.step.
 package jdk.m3.collections.jctools.util;
 
 @SuppressWarnings("missing-explicit-ctor")

@@ -11,6 +11,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: MAX_LOOK_AHEAD_STEP reads the property
+// jdk.m3.collections.jctools.mpmc.max.lookahead.step.
 package jdk.m3.collections.jctools.queues.unpadded;
 import jdk.m3.collections.jctools.util.RangeUtil;
 import static jdk.m3.collections.jctools.util.UnsafeAccess.UNSAFE;
