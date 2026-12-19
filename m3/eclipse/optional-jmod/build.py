@@ -25,7 +25,7 @@ DATE = "2026-10-18T00:00:00Z"
 JDK_M3 = ROOT / "src/jdk.m3.collections/share"
 MODULES = (
     # 30324b999e3 moved jdk.m3.text into java.base and removed its descriptor; that descriptor is
-    # the overlay, as 81ab72f1ea5 did for jdk.m3.arrays. For a stock JDK 21 only: on an M3JDK21
+    # the overlay, as 81ab72f1ea5 did for jdk.m3.arrays. For a stock JDK 21 only: on an M3JDK 21
     # image this module would split the package with java.base.
     ("jdk.m3.text", (ROOT / "src/java.base/share/classes/jdk/m3/text",),
      HERE / "module-overlays/jdk.m3.text/src/main/java/module-info.java"),
@@ -176,7 +176,7 @@ def main() -> None:
 
     if args.command == "verify":
         test_sources = [HERE / "src/test/java/jdk/m3/eclipse/smoke" / name for name in
-                        ("M3EclipseCoreSelfTest.java", "M3ModuleImageSelfTest.java")]
+                        ("M3EclipseCoreSelfTest.java", "ModuleImageSelfTest.java")]
         tests = out / "test-classes"
         tests.mkdir()
         run(javac, "--release", "21", "-encoding", "UTF-8", "-Xlint:all,-module", "-Werror",
@@ -193,7 +193,7 @@ def main() -> None:
             "--class-path", tests, "jdk.m3.eclipse.smoke.M3EclipseCoreSelfTest")
         run(image / "bin" / "java", "-Xcheck:jni", "-Djava.library.path=" + str(image / "lib"),
             "--add-modules", "jdk.m3.eclipse.core", "--class-path", tests,
-            "jdk.m3.eclipse.smoke.M3ModuleImageSelfTest",
+            "jdk.m3.eclipse.smoke.ModuleImageSelfTest",
             "native" if args.native_collections else "java")
         if args.native_collections:
             linked = image / "lib/libm3_collections_mask.so"

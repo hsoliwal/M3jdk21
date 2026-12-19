@@ -5,7 +5,7 @@
 
 #include <jni.h>
 
-/* Stands in for libm3graphics in M3CodecIsAnimated: only the calls that test makes. */
+/* Stands in for libm3graphics in CodecIsAnimated: only the calls that test makes. */
 JNIEXPORT void JNICALL Java_jdk_m3_graphics_impl_M3Library__1nAfterLoad
   (JNIEnv* env, jclass library) {
 }
