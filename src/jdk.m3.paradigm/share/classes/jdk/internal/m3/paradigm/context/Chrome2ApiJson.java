@@ -251,7 +251,7 @@ final class Chrome2ApiJson {
         }
 
         private char unicode() {
-            if (index + 4 > text.length()) {
+            if (text.length() - index < 4) {
                 throw error("Truncated unicode escape");
             }
             int value = 0;

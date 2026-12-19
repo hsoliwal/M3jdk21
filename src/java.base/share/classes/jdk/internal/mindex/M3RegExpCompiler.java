@@ -611,7 +611,7 @@ public final class M3RegExpCompiler {
             }
             return value;
         }
-        if (pos + 2 > p.length()) {
+        if (p.length() - pos < 2) {
             throw new Unsupported("BAD_HEX");
         }
         int value = hex(pos, pos + 2);
@@ -620,12 +620,12 @@ public final class M3RegExpCompiler {
     }
 
     private int unicodeEscape() {
-        if (pos + 4 > p.length()) {
+        if (p.length() - pos < 4) {
             throw new Unsupported("BAD_UNICODE");
         }
         int value = hex(pos, pos + 4);
         pos += 4;
-        if (Character.isHighSurrogate((char) value) && pos + 6 <= p.length()
+        if (Character.isHighSurrogate((char) value) && p.length() - pos >= 6
                 && p.charAt(pos) == '\\' && p.charAt(pos + 1) == 'u') {
             int low = hex(pos + 2, pos + 6);
             if (Character.isLowSurrogate((char) low)) {
