@@ -57,6 +57,7 @@ CURRENT_TRANSITIONS = (
     ("module_repair_source_successor_20261219", "include_module_repair_source_successor_20261219"),
     ("uuid128_offset_bounds_source_successor_20261219", "include_uuid128_offset_bounds_source_successor_20261219"),
     ("stream_partition_count_source_successor_20261219", "include_stream_partition_count_source_successor_20261219"),
+    ("ceiling_count_source_successor_20261220", "include_ceiling_count_source_successor_20261220"),
 )
 
 

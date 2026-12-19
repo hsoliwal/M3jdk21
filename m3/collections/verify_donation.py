@@ -849,6 +849,23 @@ def include_stream_partition_count_source_successor_20261219(previous_rows,
                                     receipt, *_STREAM_PARTITION_COUNT_20261219_SEAL[1:])
 
 
+_CEILING_COUNT_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-ceiling-count.tsv')
+_CEILING_COUNT_20261220_SEAL = (
+    _CEILING_COUNT_20261220_RECEIPT,
+    'e8e50636f2997ee7f7e688185dafeea2279aa1c1db0d186fc2445ccdcb7eb5d8',
+    '8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05',
+    6, 2248, 2242,
+)
+
+
+def include_ceiling_count_source_successor_20261220(previous_rows,
+        receipt=_CEILING_COUNT_20261220_RECEIPT):
+    """Admit five sources whose int ceiling counts no longer wrap, and their test."""
+    return admit_source_transitions(previous_rows, 'Ceiling count custody 20261220',
+                                    receipt, *_CEILING_COUNT_20261220_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -871,6 +888,7 @@ SOURCE_TRANSITION_SEALS = {
     'module_repair_source_successor_20261219': _MODULE_REPAIRS_20261219_SEAL,
     'uuid128_offset_bounds_source_successor_20261219': _UUID128_OFFSET_BOUNDS_20261219_SEAL,
     'stream_partition_count_source_successor_20261219': _STREAM_PARTITION_COUNT_20261219_SEAL,
+    'ceiling_count_source_successor_20261220': _CEILING_COUNT_20261220_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1122,7 +1140,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'stream_partition_count_source_successor_20261219':
+    if packet.get('source_set_successor_current') != 'ceiling_count_source_successor_20261220':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1135,6 +1153,7 @@ def main():
     rows = include_module_repair_source_successor_20261219(rows)
     rows = include_uuid128_offset_bounds_source_successor_20261219(rows)
     rows = include_stream_partition_count_source_successor_20261219(rows)
+    rows = include_ceiling_count_source_successor_20261220(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

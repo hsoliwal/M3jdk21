@@ -38,6 +38,18 @@ def before_module_repairs(path):
     return actual
 
 
+def before_ceiling_count(path):
+    """The installed digest of path; for a row the ceiling count step refined, the digest that
+    step started from (its own test checks the installed bytes against its receipt)."""
+    actual = VERIFIER.digest(VERIFIER.located(path))
+    receipt = VERIFIER._CEILING_COUNT_20261220_RECEIPT
+    for line in receipt.read_text(encoding="utf-8").splitlines():
+        recorded, inherited, received = line.split("\t")
+        if recorded == path and received == actual and inherited != "ABSENT":
+            return inherited
+    return actual
+
+
 class DonationPacketTest(unittest.TestCase):
 
     def test_standalone_compile_boundary(self):
@@ -84,7 +96,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "stream_partition_count_source_successor_20261219":
+        if packet["source_set_successor_current"] == "ceiling_count_source_successor_20261220":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -368,12 +380,14 @@ class DonationPacketTest(unittest.TestCase):
         receipt = VERIFIER._CUSTODY_20261205_RECEIPT
         entries = [line.split(chr(9)) for line in receipt.read_text(encoding="utf-8").splitlines()]
         recorded = dict(previous)
-        later = [line.split(chr(9)) for receipt in (VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT,
-                                                    VERIFIER._NATIVE_KERNELS_20261217_RECEIPT,
-                                                    VERIFIER._MODULE_REPAIRS_20261218_RECEIPT,
-                                                    VERIFIER._MODULE_REPAIRS_20261219_RECEIPT,
-                                                    VERIFIER._UUID128_OFFSET_BOUNDS_20261219_RECEIPT,
-                                                    VERIFIER._STREAM_PARTITION_COUNT_20261219_RECEIPT)
+        later_receipts = (VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT,
+                          VERIFIER._NATIVE_KERNELS_20261217_RECEIPT,
+                          VERIFIER._MODULE_REPAIRS_20261218_RECEIPT,
+                          VERIFIER._MODULE_REPAIRS_20261219_RECEIPT,
+                          VERIFIER._UUID128_OFFSET_BOUNDS_20261219_RECEIPT,
+                          VERIFIER._STREAM_PARTITION_COUNT_20261219_RECEIPT,
+                          VERIFIER._CEILING_COUNT_20261220_RECEIPT)
+        later = [line.split(chr(9)) for receipt in later_receipts
                  for line in receipt.read_text(encoding="utf-8").splitlines()]
         for path, inherited, after in later:
             if path in {entry[0] for entry in entries}:
@@ -738,8 +752,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2247, len(rows))
-        self.assertEqual(2241, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2248, len(rows))
+        self.assertEqual(2242, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -756,7 +770,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(34, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(35, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -785,13 +799,15 @@ class SourceAuditTest(unittest.TestCase):
             + self.module_repair_changes()
             + self.module_repair_20261219_changes()
             + self.uuid128_offset_bounds_changes()
-            + self.stream_partition_count_changes() if inherited != "ABSENT"}
+            + self.stream_partition_count_changes()
+            + self.ceiling_count_changes() if inherited != "ABSENT"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
             tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST, self.REFERENCE_RING,
             *self.NATIVE_KERNEL_TESTS, *self.MODULE_REPAIR_TESTS,
-            *self.MODULE_REPAIR_20261219_TESTS, *self.STREAM_PARTITION_COUNT_TESTS}
+            *self.MODULE_REPAIR_20261219_TESTS, *self.STREAM_PARTITION_COUNT_TESTS,
+            *self.CEILING_COUNT_TESTS}
         # The module repair step also refines tests that the December 6 step or a later one
         # added; every epoch drifts only on the rows it holds.
         repaired_added = later_refined & (added | later_added)
@@ -1007,6 +1023,49 @@ class SourceAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
+    CEILING_COUNT_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/CeilingCountTest.java"]
+
+    def guarded_before_ceiling_count(self, path):
+        """guarded_source, with a digest the ceiling count step refined unwound to its start."""
+        kind, actual = self.audit.guarded_source(path)
+        return kind, before_ceiling_count(path) if kind == "FILE" else actual
+
+    def ceiling_count_changes(self):
+        """The rows of the ceiling count receipt: path, inherited digest, received digest."""
+        text = self.audit.verifier._CEILING_COUNT_20261220_RECEIPT.read_text(encoding="utf-8")
+        return [tuple(line.split("\t")) for line in text.splitlines()]
+
+    def rows_before_ceiling_count(self):
+        """The current rows before five int ceiling counts stopped wrapping below zero."""
+        inherited = {path: before for path, before, _ in self.ceiling_count_changes()}
+        rows = self.audit.current_rows()
+        count = len(self.CEILING_COUNT_TESTS)
+        self.assertEqual(self.CEILING_COUNT_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_ceiling_count_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_ceiling_count()
+        received = {path: digest for path, _, digest in self.ceiling_count_changes()}
+        apply = audit.verifier.include_ceiling_count_source_successor_20261220
+        self.assertEqual(2247, len(previous))
+        self.assertEqual(6, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        receipt = audit.verifier._CEILING_COUNT_20261220_RECEIPT
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(receipt.read_bytes() + b"\n")
+            refusal = "successor receipt missing, aliased or drifted"
+            with self.assertRaisesRegex(SystemExit, refusal):
+                apply(previous, altered)
+
     STREAM_PARTITION_COUNT_TESTS = [
         "m3/collections/src/test/java/jdk/internal/m3/collections/StreamSequencesPartitionTest.java"]
 
@@ -1018,14 +1077,14 @@ class SourceAuditTest(unittest.TestCase):
     def rows_before_stream_partition_count(self):
         """The current rows before StreamSequences.partition counted chunks by the elements left."""
         inherited = {path: before for path, before, _ in self.stream_partition_count_changes()}
-        rows = self.audit.current_rows()
+        rows = self.rows_before_ceiling_count()
         count = len(self.STREAM_PARTITION_COUNT_TESTS)
         self.assertEqual(self.STREAM_PARTITION_COUNT_TESTS, [path for path, _ in rows[-count:]])
         return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
 
     def test_stream_partition_count_successor_admits_its_rows_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_ceiling_count()
         previous = self.rows_before_stream_partition_count()
         received = {path: digest for path, _, digest in self.stream_partition_count_changes()}
         apply = audit.verifier.include_stream_partition_count_source_successor_20261219
@@ -1226,7 +1285,7 @@ class SourceAuditTest(unittest.TestCase):
             if path in repaired:
                 self.assertEqual(digest, repaired[path][0], path)
                 digest = repaired[path][1]
-            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+            self.assertEqual(("FILE", digest), self.guarded_before_ceiling_count(path))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)
         with tempfile.TemporaryDirectory() as directory:
@@ -1256,7 +1315,7 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual([source, test], [row for row in current if row not in previous])
         self.assertEqual(current, apply(previous))
         for path, digest in (source, test):
-            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+            self.assertEqual(("FILE", digest), self.guarded_before_ceiling_count(path))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)
         with tempfile.TemporaryDirectory() as directory:
@@ -1330,6 +1389,10 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "module_repair_source_successor_20261218"),
             (None, "source_set_successor_current", "module_repair_source_successor_20261219"),
             (None, "source_set_successor_current", "uuid128_offset_bounds_source_successor_20261219"),
+            (None, "source_set_successor_current",
+             "stream_partition_count_source_successor_20261219"),
+            ("ceiling_count_source_successor_20261220", "resulting_composed_manifest_sha256",
+             "0" * 64),
             ("stream_partition_count_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
             ("uuid128_offset_bounds_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
             ("module_repair_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),

@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "stream_partition_count_source_successor_20261219",
+  "source_set_successor_current": "ceiling_count_source_successor_20261220",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9254,5 +9254,89 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: StreamSequences.partition counts its chunks by the elements left, 1 + (totalSize - 1) / size, and cuts each chunk at from + Math.min(size, totalSize - from), so a list size and a chunk size whose sum passes Integer.MAX_VALUE no longer wrap the count below one and return no chunk. With a test."
+  },
+  "ceiling_count_source_successor_20261220": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-ceiling-count.tsv",
+    "successor_receipt_sha256": "e8e50636f2997ee7f7e688185dafeea2279aa1c1db0d186fc2445ccdcb7eb5d8",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05",
+    "inherited_rows": 2247,
+    "successor_rows": 6,
+    "refined_rows": 5,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2248,
+    "exact_java_source_membership": 2242,
+    "resulting_composed_manifest_sha256": "8414d0b20357af085c7e2e448caa3cd79bd48666503c01ba460e9d23bd1db1bc",
+    "predecessor_successor": "stream_partition_count_source_successor_20261219",
+    "current_source_identity": {
+      "receiver_preimage_commit": "66f7baad106c1850b002b70712c0a59440c88979",
+      "scope": "Only the listed sources change their custody digests; the new test is added."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/ArrayTable.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ArrayTable.java",
+        "before_sha256": "aba7d3aa2c175e117480c698c50eb92ad1ee4d90421e2e68fe75d6101e7be020",
+        "after_sha256": "061c05f32da8a7f7f2365941740fc3ca528595b979718ac51e6523ceb554ec72",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/ScatterGatherIO.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ScatterGatherIO.java",
+        "before_sha256": "03ae501e333e3ff40bba2d0e548eca25df0087b0981e92c4bf25257299302ec9",
+        "after_sha256": "add115bff3f8f4665d018beb47374cafd7983b7886824d99fd7928fd182ffbd6",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java",
+        "before_sha256": "835e01b06e8022489d8b8cef3d3f84b167bcd75242a028cab221d7cef51cc816",
+        "after_sha256": "69d4c8f6140600a4b99be7cf9fde062ed71db3f65ba367b08e54cd9c526785c4",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongPagedSortedSet.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPagedSortedSet.java",
+        "before_sha256": "8ebfdaa696af7c333f7a5bd2448dbdc766cb5c29b70e287d08a18e40a29d600d",
+        "after_sha256": "5d477d105c829e0993802e5e1dfe6bf29db32f793e93ed42c2d04501559f34bd",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/packed/EliasFanoLongList.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/EliasFanoLongList.java",
+        "before_sha256": "92fa813341c9ce793e2baa2a969ddc378ceb5eaac2dcb0a0eea0d5cfe9f9ebf8",
+        "after_sha256": "1e3353eb1a8d921acd5fca12c52b9b48223172677a142def2755650b45622a2f",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/CeilingCountTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/CeilingCountTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "1a5153c7f7c7a1f8639c9760d5aeb55af4c74c17ede397398b262ddf4212b34e",
+        "commits": [
+          "66f7baad106c1850b002b70712c0a59440c88979"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: five int ceiling divisions (a + b - 1) / b in the module no longer wrap below zero once a + b - 1 passes Integer.MAX_VALUE. ScatterGatherIO.scatter counts its chunks in long; the divideCeiling of PackedLongPagedSortedSet and PackedLongLongPagedSortedMap, the state mask of ArrayTable and the select samples of EliasFanoLongList use Math.ceilDiv. Every input that did not wrap gets the same result as before. With a test."
   }
 }
