@@ -1281,8 +1281,32 @@ it does not show that every rule passes today.
   custody check that refuses an October seal of `M3GpuToolJoinManifest.java`, unchanged
   since fe35ea98841, and another started check compiles `core/src`, which does not exist;
   no check)
+- A commit gate runs the tree's own naming checks, not only line checks:
+  `package_gate_delta.py` (no new package, source root or `M3`-prefixed type),
+  `check_public_names.py` (no dated or versioned new path) and `jdk_naming.py plan` (moves=0
+  rewrites=0 refusals=0). A check that was already red on the previous head is still read: a
+  new failure hides behind the old one. (INFERRED c7c5219b506, which added
+  `M3ModuleImageSelfTest`, `M3CodecIsAnimated`, a receipt named with a date and "M3JDK21" in
+  a comment; all three naming checks were red on the earlier head as well, so the list of new
+  reds missed them. ee18fc33891 renames the tests and fixes the comment. Check: the three
+  scripts, which CI runs as "M3JDK naming standard" and "Public JDK naming contract")
+- A rename covers a generator's inputs together with its outputs: templates, spec rows and
+  the generator itself. Regenerating from a committed tree writes nothing. (INFERRED
+  c9a1d41baaf, the JDK naming pass, which renamed the generated web widget files to
+  `jdk.m3.swing.viewport` but not two `.tmpl` templates and a row of `ADAPTERS.tsv`, so
+  M3WebGen wrote `com.m3.swing.viewport` back into four files; 44336ccafce fixes the inputs
+  and adds `.tmpl` to the text suffixes of `jdk_naming.py` and its Java mirror. Check:
+  `jdk_naming.py plan` for templates; no check runs M3WebGen)
 
 ### Open questions for the owner
+
+- Web widgets: `m3/ports/swing-viewport/webwidgets/GENERATED.tsv` lists 464 of its 466 files
+  under their old `com/m3` paths and one stale hash (`M3WebComponent.java`, changed by
+  04ff2f92633 without the manifest). A regeneration rewrites it, but its sha256 is sealed by
+  the live recipe check `caller-visible-damage-20261112`, and `bindings.tsv` of that recipe
+  pins the port's `M3WebModel.java`. The port copies of `M3ViewportKind` and `M3WebModel`
+  still have the int overflows that 8bcc38f0fc6 repaired in java.desktop. Renew that seal,
+  so the templates can be fixed and regenerated?
 
 - Fork overloads were renamed for exact method references (727a67c6d3d, 70297bb2ad0), while
   accepted API is not to be renamed as a cleanup.
