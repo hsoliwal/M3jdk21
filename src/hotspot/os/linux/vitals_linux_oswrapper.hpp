@@ -27,6 +27,7 @@
 #ifndef OS_LINUX_VITALS_LINUX_PROCFS_HPP
 #define OS_LINUX_VITALS_LINUX_PROCFS_HPP
 
+#include "runtime/os.hpp"
 #include "utilities/globalDefinitions.hpp"
 #include "utilities/vmError.hpp"
 #include "vitals/vitals_internals.hpp"
