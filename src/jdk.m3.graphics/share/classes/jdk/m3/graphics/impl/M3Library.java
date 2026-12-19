@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: _extract deletes its temporary file
+// when the copy or the move fails.
 package jdk.m3.graphics.impl;
 
 import java.io.*;
@@ -130,9 +132,23 @@ public class M3Library {
                             tempDir.mkdirs();
                         }
                         File fileTmp = File.createTempFile(fileName, "tmp", tempDir);
-                        M3Log.debug("Extracting " + fileName + " to " + file + " via " + fileTmp);
-                        Files.copy(is, fileTmp.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                        Files.move(fileTmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        try {
+                            M3Log.debug("Extracting " + fileName + " to " + file + " via "
+                                    + fileTmp);
+                            Files.copy(is, fileTmp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                            Files.move(fileTmp.toPath(), file.toPath(),
+                                    StandardCopyOption.ATOMIC_MOVE,
+                                    StandardCopyOption.REPLACE_EXISTING);
+                        } catch (IOException | RuntimeException | Error failure) {
+                            // The temporary file goes with a failed extraction; the failure stays
+                            // the one thrown, and a failed delete is added to it.
+                            try {
+                                Files.deleteIfExists(fileTmp.toPath());
+                            } catch (IOException | RuntimeException deleteFailure) {
+                                failure.addSuppressed(deleteFailure);
+                            }
+                            throw failure;
+                        }
                     }
                 }
             }

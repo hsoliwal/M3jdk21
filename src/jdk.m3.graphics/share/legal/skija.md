@@ -45,6 +45,15 @@ The public API is otherwise the donor's, member for member: the javap surface is
   legacy filename support, and resets loader state if initialization fails.
 - The two-argument text-blob intercept method delegates to the paint-optional overload.
 
+### Temporary file of an extraction by Synexia (2026-12-19)
+
+`impl.M3Library._extract` copies a resource that is not a file into a temporary file in the given
+directory and then moves it to its name there. When the copy or the move fails, the temporary file
+is now deleted and the same exception is thrown as before, with a failure of that delete added as
+suppressed; before, the temporary file stayed in the directory. A successful extraction and the
+reuse of a file extracted before are unchanged. The source records this modification above its
+package line. The test is test/jdk/jdk/m3/graphics/ExtractFailureLeavesNoTemporaryFile.java.
+
 ### Skia legacy compatibility attribution
 
 The retained bitmap hint semantics follow Skia `chrome/m75`, `src/core/SkBitmap.cpp`
