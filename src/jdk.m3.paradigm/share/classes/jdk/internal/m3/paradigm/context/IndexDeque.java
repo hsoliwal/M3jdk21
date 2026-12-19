@@ -37,7 +37,10 @@ public final class IndexDeque {
     public IndexDeque(int expectedSize) {
         if (expectedSize < 0) throw new IllegalArgumentException("negative size");
         int capacity = MIN_CAPACITY;
-        while (capacity < expectedSize) capacity <<= 1;
+        while (capacity < expectedSize) {
+            capacity <<= 1;
+            if (capacity <= 0) throw new IllegalArgumentException("expected size too large");
+        }
         elements = new int[capacity];
     }
 

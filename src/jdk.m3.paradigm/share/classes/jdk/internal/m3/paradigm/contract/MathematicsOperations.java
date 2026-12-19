@@ -93,7 +93,10 @@ public final class MathematicsOperations {
      *            items to choose
      * @return binomial coefficient
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns zero for k outside [0,n] and one for k equal to zero or n; otherwise scans min(k,n-k) indices and repeatedly evaluates result*(n-i)/(i+1) with unchecked long multiplication followed by integer division.
+     * @m3.algorithm Returns zero for k outside [0,n] and one for k equal to zero or n;
+     *     otherwise scans min(k,n-k) indices and repeatedly evaluates result*(n-i)/(i+1),
+     *     dividing by the common factor first so that only a result above Long.MAX_VALUE
+     *     overflows.
      * @m3.dataStructures Two int inputs, one final int range bound, a single-element long array, an IntStream and a long result.
      */
     public static long binomial(int n, int k) {
@@ -101,7 +104,10 @@ public final class MathematicsOperations {
         if (k == 0 || k == n) return 1;
         final int kFinal = k > n - k ? n - k : k;
         long[] result = {1};
-        java.util.stream.IntStream.range(0, kFinal).forEach(i -> result[0] = result[0] * (n - i) / (i + 1));
+        java.util.stream.IntStream.range(0, kFinal).forEach(i -> {
+            long common = gcd(result[0], i + 1);
+            result[0] = result[0] / common * ((n - i) / ((i + 1) / common));
+        });
         return result[0];
     }
 
@@ -134,14 +140,19 @@ public final class MathematicsOperations {
      *            number to test
      * @return true if prime
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns false below two, true at two and false for other even inputs; scans odd long divisors starting at three while i*i compares less than or equal to n and returns noneMatch for divisibility. The unchecked squared-divisor bound can overflow.
-     * @m3.dataStructures One long input, a LongStream iterate state, remainder/squared-divisor intermediates and a boolean result.
+     * @m3.algorithm Returns false below two, true at two and false for other even inputs; scans
+     *     odd long divisors from three up to the square root of n and returns noneMatch for
+     *     divisibility.
+     * @m3.dataStructures One long input, a long root, a LongStream iterate state, remainder
+     *     intermediates and a boolean result.
      */
     public static boolean isPrime(long n) {
         if (n < 2) return false;
         if (n == 2) return true;
         if (n % 2 == 0) return false;
-        return java.util.stream.LongStream.iterate(3, i -> i * i <= n, i -> i + 2)
+        // Never below the exact root, where i * i would overflow near Long.MAX_VALUE.
+        long root = (long) Math.sqrt(n);
+        return java.util.stream.LongStream.iterate(3, i -> i <= root, i -> i + 2)
                 .noneMatch(i -> n % i == 0);
     }
 
@@ -178,11 +189,12 @@ public final class MathematicsOperations {
      *            second number
      * @return LCM(a, b)
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns zero if either input is zero; otherwise evaluates Math.abs(a*b)/gcd(a,b), retaining unchecked product overflow, the Long.MIN_VALUE absolute-value result and integer division.
-     * @m3.dataStructures Two long inputs, an intermediate long product, a gcd result and a long quotient.
+     * @m3.algorithm Returns zero if either input is zero; otherwise evaluates
+     *     Math.abs(a/gcd(a,b)*b), so that only a result above Long.MAX_VALUE overflows.
+     * @m3.dataStructures Two long inputs, a gcd result, a long quotient and a long product.
      */
     public static long lcm(long a, long b) {
         if (a == 0 || b == 0) return 0;
-        return Math.abs(a * b) / gcd(a, b);
+        return Math.abs(a / gcd(a, b) * b);
     }
 }

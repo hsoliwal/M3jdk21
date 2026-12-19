@@ -85,18 +85,10 @@ public abstract class AbstractObservableContext implements IObservableContext {
 
     @Override
     public void subscribe(Flow.Subscriber<? super ContextChange> subscriber) {
-        flowSubscribers.add(subscriber);
-        subscriber.onSubscribe(new Flow.Subscription() {
-            @Override
-            public void request(long n) {
-                // Unbounded
-            }
-
-            @Override
-            public void cancel() {
-                flowSubscribers.remove(subscriber);
-            }
-        });
+        DemandSubscription<ContextChange> subscription =
+                new DemandSubscription<>(subscriber, flowSubscribers);
+        flowSubscribers.add(subscription);
+        subscription.start();
     }
 
     /**

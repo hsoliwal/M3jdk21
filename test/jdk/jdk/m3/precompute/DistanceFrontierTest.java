@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary An edit distance can be continued from every prefix of a text
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          DistanceFrontierTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.DistanceFrontierTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -108,11 +122,10 @@ class DistanceFrontierTest {
         assertThrows(IllegalArgumentException.class, () -> prefix.minimumPossibleDistance(-1));
         for (int remaining = 0; remaining <= 9; remaining++) {
             long bound = prefix.minimumPossibleDistance(remaining);
-            int best = Integer.MAX_VALUE;
-            for (String suffix : suffixes("kitengx", remaining)) {
-                best = Math.min(best, prefix.append(suffix).distance());
-            }
+            long[] count = new long[1];
+            int best = best(prefix, "kitengx".toCharArray(), new char[remaining], 0, count);
             assertEquals(best, bound, "remaining=" + remaining);
+            assertEquals((long) Math.pow(7, remaining), count[0], "every suffix");
         }
         assertEquals(3 + 10 - 6, prefix.minimumPossibleDistance(10));
     }
@@ -188,14 +201,19 @@ class DistanceFrontierTest {
                 "legacy false flag remains UTF-16");
     }
 
-    private static List<String> suffixes(String alphabet, int length) {
-        List<String> out = new ArrayList<>(List.of(""));
-        for (int i = 0; i < length; i++) {
-            List<String> next = new ArrayList<>();
-            for (String prefix : out) for (char unit : alphabet.toCharArray()) next.add(prefix + unit);
-            out = next;
+    /** The least distance over all suffixes; 40 million of them are too many for a list. */
+    private static int best(Frontier prefix, char[] alphabet, char[] suffix, int filled,
+            long[] count) {
+        if (filled == suffix.length) {
+            count[0]++;
+            return prefix.append(new String(suffix)).distance();
         }
-        return out;
+        int best = Integer.MAX_VALUE;
+        for (char unit : alphabet) {
+            suffix[filled] = unit;
+            best = Math.min(best, best(prefix, alphabet, suffix, filled + 1, count));
+        }
+        return best;
     }
 
     private static int[] oracleRow(String pattern, String value) {

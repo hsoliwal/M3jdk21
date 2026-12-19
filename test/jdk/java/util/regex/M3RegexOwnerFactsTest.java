@@ -27,11 +27,15 @@
  *          flat String throughout; a matcher keeps the shared instance as its whole-region facts
  *          when they admit the literal and keeps no facts of its own when they reject it.
  *          The cache check is structural (the owner's slot and the matcher's slot), not timing.
+ *          Without M3 String storage String.m3() is null, so the same subjects have no owner
+ *          facts and every matcher keeps agreeing with the flat String.
  * @modules java.base/java.lang:+open
  *          java.base/java.util.regex:+open
  *          java.base/jdk.internal.access
  *          java.base/jdk.internal.misc
  * @run main M3RegexOwnerFactsTest
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3RegexOwnerFactsTest
  */
 
 import java.lang.ref.WeakReference;
@@ -54,6 +58,8 @@ public class M3RegexOwnerFactsTest {
     // Units the corpus never contains: an absent literal with real trigram constraints.
     private static final String ABSENT = "\u2603\u2604\u2605\u2606";
     private static long checks;
+    // -XX:+UseM3StringStorage. Off, String.m3() is null: no String has M3 storage or owner facts.
+    private static boolean storageOn;
     private static Method internChars, concat, slice, owner, coordinate;
     private static long valueOffset, coderOffset, m3Offset;
     private static AtomicReferenceArray<?> sourceCache;
@@ -62,9 +68,11 @@ public class M3RegexOwnerFactsTest {
     public static void main(String[] args) throws Exception {
         bind();
         Random random = new Random(0x4f574e4552L);
-        check(JLA.m3TrigramFacts(spell(random, 4096)) == null, "flat subject has no owner facts");
+        // Flat oracles are physically flat: with M3 storage on, a built String can carry storage.
+        check(JLA.m3TrigramFacts(shaped(spell(random, 4096), null)) == null,
+                "flat subject has no owner facts");
         for (int length : new int[] {256, 900, 4097, 32768}) {
-            String text = spell(random, length);
+            String text = shaped(spell(random, length), null);
             for (int shape = 0; shape < 3; shape++) {
                 Object storage = shape == 0 ? atom(text) : shape == 1 ? tupleOf(text, random, 3)
                         : slice.invoke(atom("<<" + text + ">>"), 2, 2 + length);
@@ -72,7 +80,7 @@ public class M3RegexOwnerFactsTest {
             }
         }
         for (int length : new int[] {0, 3, 255, 32769, 40000}) {
-            String text = spell(random, length);
+            String text = shaped(spell(random, length), null);
             String m3 = shaped(text, length == 0 ? atom(text) : tupleOf(text, random, 2));
             for (int use = 0; use < 3; use++) {
                 check(JLA.m3TrigramFacts(m3) == null, "no owner facts outside the band " + length);
@@ -89,6 +97,43 @@ public class M3RegexOwnerFactsTest {
         // The first whole-subject use registers the owner without facts; the second builds them.
         agree(absent, flat, m3, label + " first use");
         agree(absent, flat, m3, label + " repeated use");
+        if (storageOn) {
+            sharedFacts(flat, m3, storage, absent, label, random);
+        } else {
+            // Without the flag String.m3() is null: repeated whole-subject use builds no facts.
+            check(slotFacts(storage) == null && JLA.m3TrigramFacts(m3) == null,
+                    label + ": owner facts without M3 String storage");
+            agree(absent, flat, m3, label + " without owner facts");
+            check(!absent.matcher(m3).find(), label + " fresh matcher");
+        }
+        int at = random.nextInt(flat.length() - 8);
+        for (int needle = 1; needle <= 8; needle++) {
+            agree(Pattern.compile(Pattern.quote(flat.substring(at, at + needle))), flat, m3,
+                    label + " present " + needle);
+        }
+        agree(Pattern.compile("(?:" + Pattern.quote(ABSENT) + ")|"
+                + Pattern.quote(flat.substring(at, at + 3))),
+                flat, m3, label + " alternation");
+        int begin = 1 + random.nextInt(flat.length() / 2), end = flat.length() - 1;
+        check(findAll(absent.matcher(flat).region(begin, end))
+                .equals(findAll(absent.matcher(m3).region(begin, end))),
+                label + " region");
+        Pattern present = Pattern.compile(Pattern.quote(flat.substring(begin, begin + 3)));
+        check(findAll(present.matcher(flat).region(begin, end))
+                .equals(findAll(present.matcher(m3).region(begin, end))),
+                label + " present region");
+        Matcher reused = absent.matcher(m3);
+        check(!reused.find(), label + " reused find");
+        String other = shaped(spell(random, 300), null);
+        check(findAll(reused.reset(other)).equals(findAll(absent.matcher(other))),
+                label + " reset(flat)");
+        check(findAll(reused.reset(m3)).equals(findAll(absent.matcher(flat))),
+                label + " reset(back)");
+    }
+
+    /** With M3 String storage: the owner's shared facts, as every matcher must reuse them. */
+    private static void sharedFacts(String flat, String m3, Object storage, Pattern absent,
+            String label, Random random) throws Exception {
         Object facts = slotFacts(storage);
         check(facts != null, label + ": repeated whole-subject matching left no per-owner facts");
         check(JLA.m3TrigramFacts(m3) == facts, label
@@ -109,29 +154,6 @@ public class M3RegexOwnerFactsTest {
                 + ": the matcher built its own facts instead of sharing");
         check(sharing.find(0) && matcherFacts.get(sharing) == facts,
                 label + ": find(0) left the shared facts");
-        int at = random.nextInt(flat.length() - 8);
-        for (int needle = 1; needle <= 8; needle++) {
-            agree(Pattern.compile(Pattern.quote(flat.substring(at, at + needle))), flat, m3,
-                    label + " present " + needle);
-        }
-        agree(Pattern.compile("(?:" + Pattern.quote(ABSENT) + ")|"
-                + Pattern.quote(flat.substring(at, at + 3))),
-                flat, m3, label + " alternation");
-        int begin = 1 + random.nextInt(flat.length() / 2), end = flat.length() - 1;
-        check(findAll(absent.matcher(flat).region(begin, end))
-                .equals(findAll(absent.matcher(m3).region(begin, end))),
-                label + " region");
-        Pattern present = Pattern.compile(Pattern.quote(flat.substring(begin, begin + 3)));
-        check(findAll(present.matcher(flat).region(begin, end))
-                .equals(findAll(present.matcher(m3).region(begin, end))),
-                label + " present region");
-        Matcher reused = absent.matcher(m3);
-        check(!reused.find(), label + " reused find");
-        String other = spell(random, 300);
-        check(findAll(reused.reset(other)).equals(findAll(absent.matcher(other))),
-                label + " reset(flat)");
-        check(findAll(reused.reset(m3)).equals(findAll(absent.matcher(flat))),
-                label + " reset(back)");
     }
 
     private static void agree(Pattern pattern, String flat, String m3, String label) {
@@ -181,6 +203,8 @@ public class M3RegexOwnerFactsTest {
         valueOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("value"));
         coderOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("coder"));
         m3Offset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("m3"));
+        storageOn = (boolean) accessible(String.class.getDeclaredMethod("m3StorageRequested"))
+                .invoke(null);
         Class<?> precompute = Class.forName("java.lang.M3StringSearchPrecompute");
         Field cache = precompute.getDeclaredField("SOURCE_CACHE");
         cache.setAccessible(true);

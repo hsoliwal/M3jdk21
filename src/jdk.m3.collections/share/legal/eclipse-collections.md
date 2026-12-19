@@ -24,8 +24,10 @@ The files here additionally carry the changes listed below.
 Eclipse Collections is made available under the Eclipse Public License v1.0 or the Eclipse Distribution License v1.0
 (its NOTICE: `SPDX-License-Identifier: EPL-1.0 OR BSD-3-Clause`). 3,750 of the files carry the library's header,
 which names both licenses and their authors (Goldman Sachs and others); the headers are unchanged. Those files are
-carried here under the Eclipse Distribution License v1.0, reproduced below. Nineteen of them also carry a line that
-begins "Modified 2026 by Hitesh Soliwal"; those lines name no separate license.
+carried here under the Eclipse Distribution License v1.0, reproduced below. Thirty of them also carry a line that
+begins "Modified 2026 by Hitesh Soliwal" (nineteen when this was first written; see "Later changes recorded on
+2026-12-19"), and `impl.list.mutable.CompositeFastList` carries one that begins "Modified 2026 by Synexia
+contributors"; those lines name no separate license.
 
 Four files were written for the fork and carry their own header, "Copyright (c) 2026 Synexia, Hitesh Soliwal and
 others", `SPDX-License-Identifier: Apache-2.0 OR EPL-2.0`: `impl.map.sorted.mutable.IndexedRedBlackMap`,
@@ -89,6 +91,24 @@ add, `ensureCapacity`, insertion at an index, bulk insertion at an index). `Bool
 unchanged. Without a strategy every path is unchanged. A list with a strategy refuses serialization
 (`NotSerializableException`). `FastList`'s insertion at an index now asks its strategy before the size changes, so
 that a strategy returning too little leaves the list unchanged. The sources record these modifications.
+
+### Later changes recorded on 2026-12-19
+
+These changes came in later commits and were not recorded here at the time. Each changed file carries a line
+"Modified 2026 by ..." that says what changed.
+
+- `bc2d16f6599` (2026-11-17), `impl.map.ordered.mutable.OrderedHashMap` and
+  `impl.map.sorted.mutable.TreeSortedMap`: `getLast()` is overridden; it reads the trailing pair and the highest
+  tree slot.
+- `7f69e37d6ca` (2026-11-17), `impl.list.mutable.CompositeFastList`: indexed access finds its list by a binary
+  search over prefix offsets.
+- `ef0439fa62d` (2026-11-17), `impl.map.mutable.primitive.AbstractMutableIntValuesMap`: `containsAll` and the
+  values view's `removeAll` of an int source of 4 or more values take one pass with a hash set.
+- `a3afbf4e2db` (2026-11-18), `impl.map.ordered.mutable.OrderedHashMap`: a head offset skips the removed pairs at
+  the front of the order.
+- `cbad0fe8557` (2026-12-17), the eight `impl.map.mutable.primitive.SynchronizedObject...Map` classes (`Boolean`,
+  `Byte`, `Char`, `Double`, `Float`, `Int`, `Long`, `Short`): `allSatisfyKeyValue` asks the wrapped map instead of
+  calling itself.
 
 ### Eclipse Distribution License v1.0
 

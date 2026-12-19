@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Native no-follow admission and access modes match the FILE contract
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni test.PmemNativeOpenContractTest POSIX
  * @run main/othervm -Xint -Xcheck:jni test.PmemNativeOpenContractTest POSIX
@@ -18,7 +18,7 @@
 /*
  * @test id=auto
  * @summary AUTO preserves no-follow and read-only admission with the installed backend
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni test.PmemNativeOpenContractTest AUTO
  */
@@ -26,6 +26,7 @@ package test;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -93,6 +94,15 @@ public final class PmemNativeOpenContractTest {
         }
     }
 
+    /** A name that is not ASCII, if file names can be: with LC_ALL=C they cannot on Linux. */
+    private static String fileName(String name, String ascii) {
+        try {
+            return Path.of(name).toString();
+        } catch (InvalidPathException onlyAscii) {
+            return ascii;
+        }
+    }
+
     private static void pathAdmission(Path root, byte[] bytes, PmemBackend backend,
                                        PmemCapabilities capabilities) throws Exception {
         Path actual = Files.createDirectory(root.resolve("actual"));
@@ -114,8 +124,8 @@ public final class PmemNativeOpenContractTest {
         refuseFinalLink(chain, bytes.length, backend);
         Path dangling = Files.createSymbolicLink(actual.resolve("dangling"), Path.of("missing"));
         refuseFinalLink(dangling, bytes.length, backend);
-        exactRead(Files.write(actual.resolve("payload-\u00e9-\u03bb.bin"), bytes),
-                bytes, backend, capabilities);
+        String name = fileName("payload-\u00e9-\u03bb.bin", "payload-e-l.bin");
+        exactRead(Files.write(actual.resolve(name), bytes), bytes, backend, capabilities);
         refused(IOException.class, () -> {
             try (PmemRegion region = PmemSdk.open(actual, 0, bytes.length,
                     PmemAccess.READ_ONLY, backend)) {

@@ -35,6 +35,12 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class PipelineOwnershipTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final byte[] PAYLOAD = "pipeline-\u03bb-\uD83D\uDE03\n".getBytes(StandardCharsets.UTF_8);
     private static final String JAVA = Path.of(System.getProperty("java.home"), "bin",
             System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java").toString();
@@ -241,7 +247,7 @@ public class PipelineOwnershipTest {
 
     private static void finish(List<Process> processes) throws Exception {
         for (Process process : processes) {
-            require(process.waitFor(15, TimeUnit.SECONDS), "child did not exit");
+            require(process.waitFor(seconds(15), TimeUnit.SECONDS), "child did not exit");
             require(process.exitValue() == 0, "unexpected child exit");
             require(process.getErrorStream().readAllBytes().length == 0, "unexpected child stderr");
         }
@@ -278,7 +284,7 @@ public class PipelineOwnershipTest {
     }
 
     private static void noNewChildren(Set<Long> before) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds(5));
         Set<Long> remaining;
         do {
             remaining = children();
@@ -321,7 +327,7 @@ public class PipelineOwnershipTest {
     }
 
     private static void noNewPipes(Set<String> before, String operation) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds(3));
         Set<String> extra;
         do {
             extra = pipes();

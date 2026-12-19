@@ -1,5 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors.
+
+/*
+ * @test
+ * @summary Identity index paths keep rank and window, and detached long state arrays keep their
+ *          contracts
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IndexPathIdentitySelfTest.java IndexPathIdentityTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.IndexPathIdentityTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

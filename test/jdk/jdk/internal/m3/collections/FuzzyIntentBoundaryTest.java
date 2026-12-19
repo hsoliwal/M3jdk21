@@ -2,6 +2,21 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary Category selection from fuzzy intents keeps its retained counterexamples
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          FuzzyIntentBoundaryTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.FuzzyIntentBoundaryTest
+ */
+
 package jdk.internal.m3.collections;
 
 import jdk.m3.collections.PrimitiveAdaptiveCharMap;
@@ -138,9 +153,16 @@ final class FuzzyIntentBoundaryTest {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         String classpath = System.getProperty("surefire.test.class.path",
                 System.getProperty("java.class.path"));
+        List<String> command = new ArrayList<>(List.of(java, "-cp", classpath));
+        String testClasses = System.getProperty("test.classes");
+        if (testClasses != null) {
+            // jtreg patched this class into jdk.m3.collections; the probe JVM needs the same patch.
+            command.addAll(List.of("--patch-module", "jdk.m3.collections=" + testClasses,
+                    "--add-exports", "jdk.m3.collections/jdk.internal.m3.collections=ALL-UNNAMED"));
+        }
+        command.add(TieProbe.class.getName());
         for (int repetition = 0; repetition < 5; repetition++) {
-            Process process = new ProcessBuilder(java, "-cp", classpath, TieProbe.class.getName())
-                    .redirectErrorStream(true).start();
+            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
             boolean completed = process.waitFor(10, TimeUnit.SECONDS);
             if (!completed) process.destroyForcibly();
             assertTrue(completed, "independent JVM exceeded the bounded probe time");

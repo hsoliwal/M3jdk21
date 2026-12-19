@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -808,15 +809,21 @@ public final class GoFPatterns {
                 new CopyOnWriteArrayList<>();
 
         /**
-         * Adds a non-null observer and returns a handle removing an equal occurrence.
+         * Adds a non-null observer and returns a handle removing an equal occurrence once.
          * @m3.pattern gof:observer
-         * @m3.algorithm Null-check and append the consumer, then return a lambda calling remove on each close.
+         * @m3.algorithm Null-check and append the consumer, then return a lambda calling remove
+         *     on the first close.
          * @m3.dataStructures Observer list, Consumer reference and AutoCloseable lambda.
          */
         public AutoCloseable subscribe(java.util.function.Consumer<E> observer) {
             Objects.requireNonNull(observer, "observer");
             observers.add(observer);
-            return () -> observers.remove(observer);
+            AtomicBoolean open = new AtomicBoolean(true);
+            return () -> {
+                if (open.getAndSet(false)) {
+                    observers.remove(observer);
+                }
+            };
         }
 
         /**

@@ -40,13 +40,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * specs/objects.tsv; correct the template or the spec (RECIPE_MEMORY.tsv), never this file.
  */
 class M3ObjectRuntimeAtomsTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final Access OWNER = new Access("java.lang.M3ObjectRuntime");
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
     private static final Access STATE = new Access("java.lang.M3ObjectRuntime$State");
     private static final Access PLAN = new Access("java.lang.M3ObjectRuntime$AccessPlan");
     private static final Access FIELD = new Access("java.lang.M3Object$Field");
     private static final Access M3_OBJECT = new Access("java.lang.M3Object");
-    private static final long EVENT_TIMEOUT_SECONDS = 10;
+    private static final long EVENT_TIMEOUT_SECONDS = seconds(10);
     private static final long QUIET_MILLIS = 200;
     /** Owners created by the ofLocked growth check; retained so the weak registry keeps them. */
     private static final int MANY_OWNERS = 40;

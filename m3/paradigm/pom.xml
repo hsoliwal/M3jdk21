@@ -90,6 +90,8 @@
         <configuration>
           <useModulePath>false</useModulePath>
           <failIfNoTests>false</failIfNoTests>
+          <!-- The tests write files in the working directory; keep them in target. -->
+          <workingDirectory>${project.build.directory}</workingDirectory>
         </configuration>
       </plugin>
     </plugins>

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: getBytes checks the range against
+// the size and passes the length as an int (Math.toIntExact).
 package jdk.m3.graphics;
 
 import java.nio.ByteBuffer;

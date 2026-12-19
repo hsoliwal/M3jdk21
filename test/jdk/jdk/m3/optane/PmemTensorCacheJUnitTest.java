@@ -1,5 +1,14 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The tensor cache keeps its blocks on a file
+ * @modules jdk.m3.io/jdk.m3.optane
+ * @compile PmemTensorCacheContractTest.java PmemTensorCacheJUnitTest.java
+ * @run junit/othervm test.PmemTensorCacheJUnitTest
+ */
+
 package test;
 
 import org.junit.jupiter.api.Test;

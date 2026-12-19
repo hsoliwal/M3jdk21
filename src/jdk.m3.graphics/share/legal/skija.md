@@ -42,8 +42,56 @@ The public API is otherwise the donor's, member for member: the javap surface is
 - Unsupported platform backends report `UnsupportedOperationException`; their supported-platform
   implementations retain the original Skia guards.
 - Native loading uses the module's installed library, retains the legacy loader properties and explicit
-  legacy filename support, and resets loader state if initialization fails.
+  legacy filename support, and resets loader state if initialization fails. Since `6f4633a7709`
+  (2026-12-18) a missing installed library is an `UnsatisfiedLinkError`: the loader no longer falls back
+  to `System.loadLibrary`, it searches the library path only with `loadFromLibraryPath=true`, and
+  `loadFromLibraryPath=false` has no effect any more.
 - The two-argument text-blob intercept method delegates to the paint-optional overload.
+
+### Temporary file of an extraction by Synexia (2026-12-19)
+
+`impl.M3Library._extract` copies a resource that is not a file into a temporary file in the given
+directory and then moves it to its name there. When the copy or the move fails, the temporary file
+is now deleted and the same exception is thrown as before, with a failure of that delete added as
+suppressed; before, the temporary file stayed in the directory. A successful extraction and the
+reuse of a file extracted before are unchanged. The source records this modification above its
+package line. The test is test/jdk/jdk/m3/graphics/ExtractFailureLeavesNoTemporaryFile.java.
+
+### Later changes recorded on 2026-12-19
+
+These changes came in later commits and were not recorded here at the time. Each changed Java file
+now carries a line "Modified 2026 by Hitesh Soliwal and Synexia contributors" above its package line
+that says what changed.
+
+- `ac69bf678cf` (2026-11-15): the changes to `M3TextBlob` and `impl.M3Library` of "Native integration
+  changes" above; the two files now carry such a line as well.
+- `d7feecfa2eb` (2026-12-17): `M3Bitmap.getPixelRefOrigin` reads x from the high and y from the low
+  half of the native result; `M3Data.getBytes(long, long)` checks the range against the size and
+  passes the length as an `int`; `M3StreamAsset.read` and `peek` check the size against the length
+  of the buffer. The commit also changed 35 native binding sources under `share/native/libm3graphics`
+  (array, string and callback faults); they are not listed here one by one.
+- `9e2c6059e70` (2026-12-17): `impl.M3Library` marks the library loaded only after `_nAfterLoad`. The
+  static initializers of `M3Canvas`, `M3Drawable`, `M3FontMgr`, `M3Image`, `M3PaintFilterCanvas`,
+  `M3Path`, `skottie.M3Logger` and of six classes of `shaper` (`M3FontMgrRunIterator`,
+  `M3HbIcuScriptRunIterator`, `M3IcuBidiRunIterator`, `M3ManagedRunIterator`,
+  `M3TextBlobBuilderRunHandler`, `M3TextLineRunHandler`) no longer load the native library; the
+  constructors and factories of `M3Drawable`, `M3Image`, `M3Path` and `skottie.M3Logger`,
+  `M3FontMgr.useSystemRenderingParams` and the holder of the default font manager load it before
+  their native call.
+- `81198b42c82` (2026-12-17): native calls keep their Java objects reachable until they return
+  (`reachabilityFence`), in `M3Bitmap`, `M3Blender`, `M3BreakIterator`, `M3Canvas`, `M3Codec`,
+  `M3DirectContext`, `M3Document`, `M3Drawable`, `M3Font`, `M3ManagedString`, `M3Paint`,
+  `M3PaintFilterCanvas`, `M3Path`, `M3PathBuilder`, `M3PathMeasure`, `M3Picture`, `M3PixelRef`,
+  `M3RuntimeEffect`, `M3RuntimeEffectBuilder`, `M3ShadowUtils`, `M3Surface`, `M3TextBlobBuilder`,
+  the seven classes of `paragraph` (`M3FontCollection`, `M3Paragraph`, `M3ParagraphBuilder`,
+  `M3ParagraphStyle`, `M3StrutStyle`, `M3TextStyle`, `M3TypefaceFontProvider`),
+  `resources.M3CachingResourceProvider`, `resources.M3DataURIResourceProviderProxy`,
+  `shaper.M3Shaper`, `skottie.M3Animation`, `skottie.M3AnimationBuilder`, `skottie.M3Logger`,
+  `sksg.M3InvalidationController`, `svg.M3SVGCanvas` and `svg.M3SVGDOM`.
+- `6f4633a7709` (2026-12-18): `impl.M3Library.load` no longer falls back to `System.loadLibrary` (see
+  "Native integration changes" above).
+- `2ad5d7732d1` (2026-12-18): `M3Codec.isAnimated` returns `null` for an unknown answer instead of
+  throwing.
 
 ### Skia legacy compatibility attribution
 

@@ -508,8 +508,9 @@ public class RepaintManager
             delegate.addDirtyRegion(c, x, y, w, h);
             return;
         }
-        //FLLDCIM: L6 - M3 redraw-suspend construction flag; one atomic read when unused
-        if (M3_SUSPENDED.get() != 0 && m3Defer(c, x, y, w, h)) {
+        //FLLDCIM: L6 - M3 redraw-suspend construction flag, only with -Dm3.swing.viewport=true
+        // (then one atomic read when unused); without the switch this is the JDK 21 method.
+        if (JComponent.VIEWPORT_SWITCH && M3_SUSPENDED.get() != 0 && m3Defer(c, x, y, w, h)) {
             return;
         }
         addDirtyRegion0(c, x, y, w, h);
@@ -522,6 +523,8 @@ public class RepaintManager
      * {@code addDirtyRegion(JComponent, ...)} for it or a descendant is unioned into
      * one rectangle in its coordinates; clearing the property repaints that union once.
      * Damage from the window system ({@code nativeAddDirtyRegion}) is not suspended.
+     * Only with {@code -Dm3.swing.viewport=true}: without it the key is an ordinary
+     * client property, as in JDK 21, and nothing is suspended.
      */
     static final String M3_REDRAW_SUSPENDED = "m3.redrawSuspended";
     private static final AtomicInteger M3_SUSPENDED = new AtomicInteger();
@@ -529,24 +532,31 @@ public class RepaintManager
 
     /** Unions the region into the nearest suspended ancestor; false when none. */
     private boolean m3Defer(JComponent c, int x, int y, int w, int h) {
-        if (w <= 0 || h <= 0) {
+        // Clip as painting does: a width such as Integer.MAX_VALUE would overflow below.
+        Rectangle region = new Rectangle(c.getWidth(), c.getHeight())
+                .intersection(new Rectangle(x, y, w, h));
+        if (region.isEmpty()) {
             return false;
         }
         Component p = c;
         while (p instanceof JComponent jc) {
             if (Boolean.TRUE.equals(jc.getClientProperty(M3_REDRAW_SUSPENDED))) {
                 synchronized (this) {
-                    Rectangle r = m3Deferred.get(jc);
-                    if (r == null) {
-                        m3Deferred.put(jc, new Rectangle(x, y, w, h));
-                    } else {
-                        SwingUtilities.computeUnion(x, y, w, h, r);
+                    // Another thread may have ended the suspension and repainted the union
+                    // since the first look; nothing would repaint a region added after that.
+                    if (Boolean.TRUE.equals(jc.getClientProperty(M3_REDRAW_SUSPENDED))) {
+                        Rectangle r = m3Deferred.get(jc);
+                        if (r == null) {
+                            m3Deferred.put(jc, region);
+                        } else {
+                            SwingUtilities.computeUnion(region.x, region.y,
+                                    region.width, region.height, r);
+                        }
+                        return true;
                     }
                 }
-                return true;
             }
-            x += p.getX();
-            y += p.getY();
+            region.translate(p.getX(), p.getY());
             p = p.getParent();
         }
         return false;
@@ -915,7 +925,9 @@ public class RepaintManager
                 //FLLDCIM: L3 - M3: a root that stopped showing paints nothing (paintImmediately
                 // and the heavyweight branch both test isShowing); skip it before building the
                 // access-control context, unless a repaint root is waiting to be serviced.
-                if (repaintRoot == null && !dirtyComponent.isShowing()) {
+                // Only with -Dm3.swing.viewport=true: JDK 21 calls paintImmediately also then.
+                if (repaintRoot == null && JComponent.VIEWPORT_SWITCH
+                        && !dirtyComponent.isShowing()) {
                     continue;
                 }
                 @SuppressWarnings("removal")

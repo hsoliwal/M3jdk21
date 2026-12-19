@@ -9,7 +9,7 @@ import java.util.Objects;
  * packed coordinate {@code start << 32 | length} into it.
  *
  * <p>Deliberately offers no {@code toString()} over the text and no {@code charAt}: the only way
- * to read a rope string is {@link M3StringCursor}, so tests prove the regex path never flattens.
+ * to read a rope string is {@link StringCursor}, so tests prove the regex path never flattens.
  * Composition ({@link #concat}) and slicing ({@link #slice}) only build coordinates.</p>
  */
 public final class RopeString {
@@ -66,7 +66,7 @@ public final class RopeString {
         return owner instanceof RopeTuple tuple ? tuple.height : 0;
     }
 
-    /** Presence facts: exact for whole-owner views, {@link M3CursorFacts#UNKNOWN} for slices. */
+    /** Presence facts: exact for whole-owner views, {@link CursorFacts#UNKNOWN} for slices. */
     long presence() {
         return start() == 0 && length() == owner.length ? owner.presence : CursorFacts.UNKNOWN;
     }

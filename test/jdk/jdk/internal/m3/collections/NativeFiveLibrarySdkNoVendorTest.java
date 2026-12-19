@@ -1,4 +1,19 @@
 /* Copyright 2026 Hitesh Soliwal and contributors. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary The vendor-free native collections keep cardinality, live filters and sorted views
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          NativeFiveLibrarySdkNoVendorTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.NativeFiveLibrarySdkNoVendorTest
+ */
+
 package jdk.internal.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -116,7 +131,8 @@ final class NativeFiveLibrarySdkNoVendorTest {
                 + "|org\\.eclipse\\.collections|org\\.springframework"
                 + "|org\\.apache\\.commons)\\.");
         // Scan both public and internal owners; the module dir is m3/collections.
-        Path src = Path.of("../../src/jdk.m3.collections/share/classes");
+        Path module = mavenModuleDirectory();
+        Path src = module.resolve("../../src/jdk.m3.collections/share/classes");
         assertTrue(Files.isDirectory(src), "run from the m3/collections Maven module");
         try (Stream<Path> files = Files.walk(src)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
@@ -124,8 +140,18 @@ final class NativeFiveLibrarySdkNoVendorTest {
                         "vendor runtime import in native M3 core: " + file);
             }
         }
-        assertNativePomHasNoVendorRuntimeDependencies(Path.of("pom.xml"));
-        assertNativePomHasNoVendorRuntimeDependencies(Path.of("../arrays/pom.xml"));
+        assertNativePomHasNoVendorRuntimeDependencies(module.resolve("pom.xml"));
+        assertNativePomHasNoVendorRuntimeDependencies(module.resolve("../arrays/pom.xml"));
+    }
+
+    /**
+     * The m3/collections Maven module: the working directory under Maven, and under jtreg the
+     * module of the checkout that holds test.src (test/jdk/jdk/internal/m3/collections).
+     */
+    private static Path mavenModuleDirectory() {
+        String testSrc = System.getProperty("test.src");
+        return testSrc == null ? Path.of("")
+                : Path.of(testSrc, "../../../../../../m3/collections").normalize();
     }
 
     private static void assertNativePomHasNoVendorRuntimeDependencies(Path pom) throws Exception {

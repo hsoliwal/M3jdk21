@@ -61,12 +61,17 @@ final class M3PatternQuery {
     static BooleanPlan deriveBoolean(Pattern.Node start) {
         final int maxAtoms = 256;
         int count = 0;
-        boolean hasRepeat = false;
+        int repeats = 0;
+        boolean dotRepeat = false;
         Pattern.Node node = start;
         while (node != Pattern.lastAccept) {
             if (node instanceof Pattern.CharPropertyGreedy greedy && greedy.cmin == 0) {
                 count++;
-                hasRepeat = true;
+                repeats++;
+                // Pattern compiles '.' to one shared instance of each dot predicate.
+                Pattern.CharPredicate any = greedy.predicate;
+                dotRepeat = any == Pattern.DOT() || any == Pattern.UNIXDOT()
+                        || any == Pattern.ALL();
             } else if (node instanceof Pattern.CharProperty) {
                 count++;
             } else if (node instanceof Pattern.Slice slice) {
@@ -85,7 +90,11 @@ final class M3PatternQuery {
             if (count > maxAtoms) return null;
             node = node.next;
         }
-        if (!hasRepeat) return null;
+        if (repeats == 0) return null;
+        // The engine matches a single dot-star among mandatory atoms in one greedy pass and a
+        // back-off without repeated backtracking, several times cheaper per character than
+        // this DP. The plan pays off only where the engine can backtrack repeatedly.
+        if (repeats == 1 && dotRepeat && count > 1) return null;
 
         Pattern.CharPredicate[] atoms = new Pattern.CharPredicate[count];
         boolean[] repeated = new boolean[count];

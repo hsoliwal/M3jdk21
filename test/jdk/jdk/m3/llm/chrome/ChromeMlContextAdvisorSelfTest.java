@@ -22,6 +22,12 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** Tests the actual runner interface/request/result at the pinned PR head. No native/GPU claim. */
 public final class ChromeMlContextAdvisorSelfTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final AtomicInteger ASSERTIONS = new AtomicInteger();
     private ChromeMlContextAdvisorSelfTest() { }
     @FunctionalInterface private interface Checked { void run() throws Exception; }
@@ -174,16 +180,17 @@ public final class ChromeMlContextAdvisorSelfTest {
         AtomicInteger calls = new AtomicInteger();
         var advisor = new ChromeMlContextAdvisor((r, s) -> {
             calls.incrementAndGet(); entered.countDown();
-            if (!release.await(5, TimeUnit.SECONDS)) throw new IOException("test timeout");
+            if (!release.await(seconds(5), TimeUnit.SECONDS)) throw new IOException("test timeout");
             return result("ok");
         }, LIMITS);
         try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
             var task = threads.submit(() -> advisor.advise(packet(), "task", ALLOW));
-            check(entered.await(5, TimeUnit.SECONDS));
+            check(entered.await(seconds(5), TimeUnit.SECONDS));
             fails(IllegalStateException.class, () -> advisor.advise(packet(), "task", ALLOW));
             check(calls.get() == 1);
             advisor.close(); release.countDown();
-            fails(java.util.concurrent.ExecutionException.class, () -> task.get(5, TimeUnit.SECONDS));
+            fails(java.util.concurrent.ExecutionException.class,
+                    () -> task.get(seconds(5), TimeUnit.SECONDS));
         } finally { release.countDown(); }
         AtomicInteger invoked = new AtomicInteger();
         var reused = new ChromeMlContextAdvisor((r, s) -> { invoked.incrementAndGet(); return result("ok"); }, LIMITS);

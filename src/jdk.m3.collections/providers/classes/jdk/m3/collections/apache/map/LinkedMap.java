@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Synexia contributors: the asList() list iterator walks the entry chain.
 package jdk.m3.collections.apache.map;
 
 import java.io.IOException;

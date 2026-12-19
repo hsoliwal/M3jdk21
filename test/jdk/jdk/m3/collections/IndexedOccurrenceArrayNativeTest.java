@@ -1,4 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Native allocation of occurrence arrays gives detached, zeroed arrays of every type
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IndexedOccurrenceArrayNativeTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.IndexedOccurrenceArrayNativeTest
+ */
+
 package jdk.m3.collections;
 
 import jdk.m3.arrays.ArrayNative;
@@ -18,9 +33,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class IndexedOccurrenceArrayNativeTest {
     private static void requireConfiguredNativeProvider() {
         String configured = System.getProperty("m3.arrays.native.path");
+        if (configured == null && imageLibraryLoads()) {
+            return; // the real library of the JDK image (lib/libm3_arrays.so) is loaded
+        }
         assertNotNull(configured, "real m3-arrays JNI library path required");
         assertTrue(!configured.isBlank(), "blank JNI provider");
         assertTrue(Files.isRegularFile(Path.of(configured)), "native binary must exist");
+    }
+
+    /** Whether ArrayNative.loadRequired() loads the library of the JDK image without a path. */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 
     @Test

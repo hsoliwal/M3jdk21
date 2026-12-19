@@ -31,9 +31,11 @@ package jdk.internal.m3.paradigm.annotation;
 
 import jdk.internal.m3.collections.PlaceholderLogger;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 /**
@@ -75,7 +77,6 @@ public final class HashOps {
     private static final int QUICK_HASH_LENGTH = 16;
     private static final int PREFIX_LENGTH = 7; // "sha256:".length()
     private static final int SHA256_HEX_LENGTH = 64;
-    private static final int MD5_HEX_LENGTH = 16;
     private static final long FNV1A_OFFSET_BASIS = 0xcbf29ce484222325L;
     private static final long FNV1A_PRIME = 0x100000001b3L;
 
@@ -110,7 +111,7 @@ public final class HashOps {
         // static init
         try {
             MessageDigest digest = (MessageDigest) SHA256_PROTOTYPE.clone();
-            byte[] hash = digest.digest(content.getBytes(StandardCharsets.UTF_8));
+            byte[] hash = digest.digest(textBytes(content));
             return SHA256_PREFIX + bytesToHex(hash);
         } catch (CloneNotSupportedException e) {
             // MessageDigest.clone() is supported - this should never happen
@@ -185,12 +186,7 @@ public final class HashOps {
         if (hexPart.length() != SHA256_HEX_LENGTH) {
             return false;
         }
-        try {
-            Long.parseLong(hexPart, MD5_HEX_LENGTH);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
+        return hexPart.chars().allMatch(HexFormat::isHexDigit);
     }
 
     /**
@@ -215,15 +211,28 @@ public final class HashOps {
      */
     public static String fnv1aHash(String content) {
         Objects.requireNonNull(content, "content");
-        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = textBytes(content);
         long hash = fnv1aHashBytes(bytes);
-        return "xxhash64:" + Long.toHexString(hash);
+        return "xxhash64:" + HexFormat.of().toHexDigits(hash);
+    }
+
+    /**
+     * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+     * surrogate by a question mark. No UTF-8 text starts with 0xff.
+     */
+    public static byte[] textBytes(String text) {
+        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+        if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+        ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES)
+                .put((byte) 0xff);
+        units.asCharBuffer().put(text);
+        return units.array();
     }
 
     private static long fnv1aHashBytes(byte[] bytes) {
         long hash = FNV1A_OFFSET_BASIS; // FNV-1a offset
         for (byte b : bytes) {
-            hash ^= b;
+            hash ^= b & 0xff;
             hash *= FNV1A_PRIME; // FNV-1a prime
         }
         return hash;

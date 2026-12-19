@@ -141,6 +141,10 @@ public final class FilteredCursorExceptionContract {
             expectIdentity(mapComparator, () -> navigate(filteredMap, 3, op));
             require(mapComparator.events.stream().anyMatch(event -> event.startsWith("range.entries.iterator")),
                     "late comparator witness reaches its armed range cursor");
+            // The initial source navigation of the same rejecting view has its own
+            // comparator-failure boundary (#2115, blob faa70b4a158, lines 133-135).
+            mapComparator.events.clear(); mapComparator.armed = true;
+            expectIdentity(mapComparator, () -> navigate(filteredMap, 3, op));
 
             // A user comparator can also fail in the first navigation lookup.
             // Its original exception must escape before any visibility callback.

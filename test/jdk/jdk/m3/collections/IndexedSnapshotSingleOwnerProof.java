@@ -12,6 +12,17 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+/*
+ * @test
+ * @summary A list snapshot keeps the one array its source's toArray returned, and its filtered
+ *          and sorted views share that array
+ * @comment main throws an AssertionError at the first failed check, so jtreg reports the failure
+ * @modules jdk.m3.collections
+ * @compile --patch-module jdk.m3.collections=${test.src}
+ *          IndexedSnapshotSingleOwnerProof.java
+ * @run main/othervm --patch-module jdk.m3.collections=${test.classes}
+ *      jdk.m3.collections.IndexedSnapshotSingleOwnerProof
+ */
 package jdk.m3.collections;
 
 import java.lang.reflect.Field;

@@ -5,6 +5,7 @@
 package jdk.internal.math;
 
 import java.math.BigInteger;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import static jdk.internal.math.M3FastDoubleMath.fastScalb;
 import static jdk.internal.math.M3FastDoubleSwar.fma;
@@ -161,13 +162,15 @@ class M3FftMultiplier {
      * elements representing all (2^(k+2))-th roots between 0 and pi/2.
      * Used for FFT multiplication.
      */
-    private volatile static ComplexVector[] ROOTS2_CACHE = new ComplexVector[ROOTS_CACHE2_SIZE];
+    private static final AtomicReferenceArray<ComplexVector> ROOTS2_CACHE =
+            new AtomicReferenceArray<>(ROOTS_CACHE2_SIZE);
     /**
      * Sets of complex roots of unity. The set at index k contains 3*2^k
      * elements representing all (3*2^(k+2))-th roots between 0 and pi/2.
      * Used for FFT multiplication.
      */
-    private volatile static ComplexVector[] ROOTS3_CACHE = new ComplexVector[ROOTS3_CACHE_SIZE];
+    private static final AtomicReferenceArray<ComplexVector> ROOTS3_CACHE =
+            new AtomicReferenceArray<>(ROOTS3_CACHE_SIZE);
 
     /**
      * Returns the maximum number of bits that one double precision number can fit without
@@ -455,10 +458,13 @@ class M3FftMultiplier {
         ComplexVector[] roots = new ComplexVector[logN + 1];
         for (int i = logN; i >= 0; i -= RADIX_4_STAGES) {
             if (i < ROOTS_CACHE2_SIZE) {
-                if (ROOTS2_CACHE[i] == null) {
-                    ROOTS2_CACHE[i] = calculateRootsOfUnity(1 << i);
+                // The volatile element write also publishes the values inside the vector.
+                ComplexVector cached = ROOTS2_CACHE.get(i);
+                if (cached == null) {
+                    cached = calculateRootsOfUnity(1 << i);
+                    ROOTS2_CACHE.set(i, cached);
                 }
-                roots[i] = ROOTS2_CACHE[i];
+                roots[i] = cached;
             } else {
                 roots[i] = calculateRootsOfUnity(1 << i);
             }
@@ -474,10 +480,12 @@ class M3FftMultiplier {
      */
     private static ComplexVector getRootsOfUnity3(int logN) {
         if (logN < ROOTS3_CACHE_SIZE) {
-            if (ROOTS3_CACHE[logN] == null) {
-                ROOTS3_CACHE[logN] = calculateRootsOfUnity(RADIX_3 << logN);
+            ComplexVector cached = ROOTS3_CACHE.get(logN);
+            if (cached == null) {
+                cached = calculateRootsOfUnity(RADIX_3 << logN);
+                ROOTS3_CACHE.set(logN, cached);
             }
-            return ROOTS3_CACHE[logN];
+            return cached;
         } else {
             return calculateRootsOfUnity(RADIX_3 << logN);
         }

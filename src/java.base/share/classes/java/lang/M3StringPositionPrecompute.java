@@ -47,6 +47,19 @@ final class M3StringPositionPrecompute {
 
     private M3StringPositionPrecompute() {}
 
+    /**
+     * Whether a search for one code point should come here: in the block range, or when prepared
+     * facts prove the unit absent. Otherwise the caller scans the bytes of its String, which
+     * costs no window copies.
+     */
+    static boolean serves(M3String source, int codePoint) {
+        int length = source.length();
+        if (length <= MAX_SOURCE_UNITS) return length >= MIN_SOURCE_UNITS;
+        M3StringFacts prepared = source.factsIfPrepared();
+        return prepared != null && Character.isBmpCodePoint(codePoint)
+                && !prepared.mayContainCodeUnit((char) codePoint);
+    }
+
     static int indexOf(M3String source, char unit, int fromIndex, int endIndex) {
         int from = Math.max(0, fromIndex);
         int end = Math.min(source.length(), endIndex);

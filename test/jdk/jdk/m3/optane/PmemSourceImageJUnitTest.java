@@ -1,12 +1,28 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A source image gives back exact names and bytes and refuses a damaged file
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemSourceImageJUnitTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.m3.optane.PmemSourceImageJUnitTest
+ */
+
 package jdk.m3.optane;
 
 import jdk.m3.optane.PmemBackend;
 import jdk.m3.optane.PmemSourceImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -27,19 +43,29 @@ public final class PmemSourceImageJUnitTest {
     }
     private static PmemBackend backend() { return PmemBackend.valueOf("FILE"); }
 
+    /** A name that is not ASCII, if file names can be: with LC_ALL=C they cannot on Linux. */
+    private static String fileName(String name, String ascii) {
+        try {
+            return Path.of(name).toString();
+        } catch (InvalidPathException onlyAscii) {
+            return ascii;
+        }
+    }
+
     @Test void roundTripExactNamesBytesSearchAndSealedCopies() throws Exception {
         Path repo = repository();
         byte[] bytes = {0, 13, 10, (byte) 0xff, 42, 0};
         Files.write(repo.resolve("z.java"), bytes);
-        Files.writeString(repo.resolve("α 雪.java"), "\uFEFFnaïve\r\n", StandardCharsets.UTF_8);
+        String last = fileName("α 雪.java", "~ snow.java");
+        Files.writeString(repo.resolve(last), "\uFEFFnaïve\r\n", StandardCharsets.UTF_8);
         Files.write(repo.resolve("empty"), new byte[0]);
         Path image = temp.resolve("image");
-        PmemSourceImage.pack(repo, List.of("α 雪.java", "z.java", "empty"), image, LIMITS);
+        PmemSourceImage.pack(repo, List.of(last, "z.java", "empty"), image, LIMITS);
         try (PmemSourceImage opened = PmemSourceImage.open(image, backend(), LIMITS)) {
             assertEquals(3, opened.fileCount());
             assertEquals("empty", opened.relativePathAt(0));
             assertEquals("z.java", opened.relativePathAt(1));
-            assertEquals("α 雪.java", opened.relativePathAt(2));
+            assertEquals(last, opened.relativePathAt(2));
             assertEquals(1, opened.fileIndexOf("z.java"));
             assertEquals(-1, opened.fileIndexOf("absent"));
             assertEquals(bytes.length, opened.lengthAt(1));
@@ -98,14 +124,29 @@ public final class PmemSourceImageJUnitTest {
         assertThrows(IllegalStateException.class, () -> file.indexOf(0, new byte[0]));
     }
 
+    /** False if this user of Windows may not create symbolic links, which is the default. */
+    private static boolean linked(Path link, Path target) throws IOException {
+        try {
+            Files.createSymbolicLink(link, target);
+            return true;
+        } catch (FileSystemException refused) {
+            if (System.getProperty("os.name").startsWith("Windows")) {
+                return false;
+            }
+            throw refused;
+        }
+    }
+
     @Test void refusesUnsafePathsDuplicatesSymlinksAndExistingDestination() throws Exception {
         Path repo = repository(); Files.writeString(repo.resolve("a"), "abc");
         for (String path : List.of("../a", "/a", "a\\b", "./a", "a/../a", "", "a//b")) {
             assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of(path), temp.resolve("bad"), LIMITS), path);
         }
         assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of("a", "a"), temp.resolve("dup"), LIMITS));
-        Files.createSymbolicLink(repo.resolve("link"), repo.resolve("a"));
-        assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("link"), temp.resolve("symlink"), LIMITS));
+        if (linked(repo.resolve("link"), repo.resolve("a"))) {
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of("link"), temp.resolve("symlink"), LIMITS));
+        }
         Path existing = Files.createDirectory(temp.resolve("existing"));
         assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("a"), existing, LIMITS));
         Path partial = Files.createDirectory(temp.resolve("partial")); Files.write(partial.resolve("source.bin"), new byte[]{0});
@@ -148,12 +189,13 @@ public final class PmemSourceImageJUnitTest {
     }
 
     @Test void nestedPathsSearchIsolationAndInvalidLimitCeilings() throws Exception {
-        Path repo = repository(); Files.createDirectories(repo.resolve("src/雪"));
-        Files.writeString(repo.resolve("a"), "abc"); Files.writeString(repo.resolve("src/雪/file.java"), "def");
+        String directory = "src/" + fileName("雪", "snow"), nested = directory + "/file.java";
+        Path repo = repository(); Files.createDirectories(repo.resolve(directory));
+        Files.writeString(repo.resolve("a"), "abc"); Files.writeString(repo.resolve(nested), "def");
         Path image = temp.resolve("nested");
-        PmemSourceImage.pack(repo, List.of("src/雪/file.java", "a"), image, LIMITS);
+        PmemSourceImage.pack(repo, List.of(nested, "a"), image, LIMITS);
         try (PmemSourceImage opened = PmemSourceImage.open(image, backend(), LIMITS)) {
-            assertEquals("src/雪/file.java", opened.relativePathAt(1));
+            assertEquals(nested, opened.relativePathAt(1));
             assertEquals(-1, opened.indexOf(0, new byte[]{'c', 'd'}));
             assertEquals(1, opened.indexOf(1, new byte[]{'e', 'f'}));
         }
@@ -161,8 +203,33 @@ public final class PmemSourceImageJUnitTest {
         assertThrows(IllegalArgumentException.class, () -> new PmemSourceImage.Limits(1, 0, 16 * 1024 * 1024 + 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new PmemSourceImage.Limits(1, 0, 0, 16 * 1024 * 1024 + 1));
         assertThrows(IllegalArgumentException.class, () -> PmemSourceImage.pack(repo, List.of("x".repeat(4097)), temp.resolve("long"), LIMITS));
-        Files.createSymbolicLink(repo.resolve("linked-dir"), repo.resolve("src"));
-        assertThrows(IOException.class, () -> PmemSourceImage.pack(repo, List.of("linked-dir/雪/file.java"), temp.resolve("linked"), LIMITS));
+        if (linked(repo.resolve("linked-dir"), repo.resolve("src"))) {
+            String linked = nested.replace("src", "linked-dir");
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of(linked), temp.resolve("linked"), LIMITS));
+        }
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    @Test void refusesWindowsJunctions() throws Exception {
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            return;
+        }
+        Path repo = repository(), src = Files.createDirectory(repo.resolve("src"));
+        Files.writeString(src.resolve("a"), "abc");
+        Path junction = repo.resolve("joined");
+        Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J",
+                junction.toString(), src.toString()).redirectErrorStream(true).start();
+        String output = new String(mklink.getInputStream().readAllBytes());
+        assertEquals(0, mklink.waitFor(), output);
+        try {
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    repo, List.of("joined/a"), temp.resolve("joined-path"), LIMITS));
+            assertThrows(IOException.class, () -> PmemSourceImage.pack(
+                    junction, List.of("a"), temp.resolve("joined-root"), LIMITS));
+        } finally {
+            Files.delete(junction);
+        }
     }
 
     @Test void rejectsForgedChecksummedGeometryAndMalformedUtf8() throws Exception {
@@ -192,13 +259,14 @@ public final class PmemSourceImageJUnitTest {
             java.util.concurrent.Future<?> capture = executor.submit(() -> {
                 PmemSourceImage.pack(repo, List.of("a", "z"), image, limits); return null;
             });
-            Path backing = image.resolve("source.bin"); long deadline = System.nanoTime() + 10_000_000_000L;
-            while ((!Files.exists(backing) || Files.size(backing) <= 4) && !capture.isDone() && System.nanoTime() < deadline)
+            // No time limits of its own: the one of jtreg grows with the timeout factor.
+            Path backing = image.resolve("source.bin");
+            while ((!Files.exists(backing) || Files.size(backing) <= 4) && !capture.isDone())
                 Thread.sleep(1);
             assertFalse(capture.isDone(), "capture must still be streaming the second source");
             Files.writeString(first, "wxyz"); Files.setLastModifiedTime(first, timestamp);
             java.util.concurrent.ExecutionException failure = assertThrows(java.util.concurrent.ExecutionException.class,
-                    () -> capture.get(15, java.util.concurrent.TimeUnit.SECONDS));
+                    capture::get);
             assertInstanceOf(IOException.class, failure.getCause());
             assertFalse(Files.exists(image.resolve("manifest.bin")));
             assertThrows(IOException.class, () -> PmemSourceImage.open(image, backend(), limits));

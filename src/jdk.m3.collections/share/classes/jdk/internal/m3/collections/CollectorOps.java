@@ -22,6 +22,7 @@ import java.util.IntSummaryStatistics;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.LongSummaryStatistics;
 import java.util.Map;
 import java.util.Optional;
@@ -517,7 +518,7 @@ public final class CollectorOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "demo" -> {

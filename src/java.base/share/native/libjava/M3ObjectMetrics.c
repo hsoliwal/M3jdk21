@@ -6,7 +6,11 @@
  */
 #include <jni.h>
 #include <jvmti.h>
+#ifdef _MSC_VER
+#include <windows.h>
+#else
 #include <stdatomic.h>
+#endif
 
 /* Copyright (c) 2026, Hitesh Soliwal and contributors.
  * JVMTI GetEnv creates an environment, unlike the thread-local JNI lookup.
@@ -14,7 +18,32 @@
  * Only the published environment is retained; cold-race losers are disposed.
  * No capabilities, events, tags, monitors or object references are installed.
  */
+#ifdef _MSC_VER
+/* Visual Studio has C11 atomics only since 2022 17.5; older ones are supported too. */
+static void *volatile object_metrics_jvmti = NULL;
+#else
 static _Atomic(jvmtiEnv *) object_metrics_jvmti = NULL;
+#endif
+
+static jvmtiEnv *published_environment(void) {
+#ifdef _MSC_VER
+    return (jvmtiEnv *) ReadPointerAcquire(&object_metrics_jvmti);
+#else
+    return atomic_load_explicit(&object_metrics_jvmti, memory_order_acquire);
+#endif
+}
+
+/* Returns NULL when created is now the published environment, else the one already there. */
+static jvmtiEnv *publish_environment(jvmtiEnv *created) {
+#ifdef _MSC_VER
+    return (jvmtiEnv *) InterlockedCompareExchangePointer(&object_metrics_jvmti, created, NULL);
+#else
+    jvmtiEnv *winner = NULL;
+    atomic_compare_exchange_strong_explicit(&object_metrics_jvmti,
+            &winner, created, memory_order_acq_rel, memory_order_acquire);
+    return winner;
+#endif
+}
 
 static void throw_illegal_state(JNIEnv *env, const char *message) {
     jclass type = (*env)->FindClass(env, "java/lang/IllegalStateException");
@@ -42,10 +71,10 @@ JNIEXPORT jlong JNICALL Java_jdk_internal_m3_ObjectMetrics_shallowSize0(
         throw_illegal_state(env, "JVMTI GetEnv is unavailable for M3 object size");
         return 0;
     }
-    jvmti = atomic_load_explicit(&object_metrics_jvmti, memory_order_acquire);
+    jvmti = published_environment();
     if (jvmti == NULL) {
         jvmtiEnv *created = NULL;
-        jvmtiEnv *winner = NULL;
+        jvmtiEnv *winner;
         if ((*vm)->GetEnv(vm, (void **) &created, JVMTI_VERSION_1_2) != JNI_OK) {
             throw_illegal_state(env, "JVMTI GetEnv is unavailable for M3 object size");
             return 0;
@@ -54,8 +83,8 @@ JNIEXPORT jlong JNICALL Java_jdk_internal_m3_ObjectMetrics_shallowSize0(
             throw_illegal_state(env, "JVMTI is unavailable for M3 object size");
             return 0;
         }
-        if (atomic_compare_exchange_strong_explicit(&object_metrics_jvmti,
-                &winner, created, memory_order_acq_rel, memory_order_acquire)) {
+        winner = publish_environment(created);
+        if (winner == NULL) {
             jvmti = created;
         } else {
             result = (*created)->DisposeEnvironment(created);

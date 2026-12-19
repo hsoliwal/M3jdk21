@@ -122,9 +122,20 @@ public final class AiXSourceSnapshot {
         }
         for (Path part : absolute) {
             cursor = cursor.resolve(part);
-            if (Files.isSymbolicLink(cursor)) {
+            if (isLinkOrJunction(cursor)) {
                 throw new IOException("SOURCE_SYMLINK_FORBIDDEN");
             }
+        }
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
         }
     }
 

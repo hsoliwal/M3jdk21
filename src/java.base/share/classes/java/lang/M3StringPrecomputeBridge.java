@@ -28,6 +28,18 @@ final class M3StringPrecomputeBridge {
         return prepared != null && prepared.utf16Length == source.length() ? prepared : null;
     }
 
+    /**
+     * {@code source} when {@code String.getBytes(charset)} reads its facts, else {@code null}: the
+     * String then encodes its own bytes. UTF-8 prepares the facts, as regex matches of the same
+     * text then answer from them, but not of more than 32,768 units: measuring costs many times
+     * as much as encoding.
+     */
+    static M3String encodingSource(M3String source, java.nio.charset.Charset charset) {
+        boolean measures = charset == sun.nio.cs.UTF_8.INSTANCE
+                && source.length() <= 32_768;
+        return measures || source.factsIfPrepared() != null ? source : null;
+    }
+
     static boolean startsWith(M3String source, String prefix, int offset) {
         M3String prefixStorage = prefix.m3();
         if (prefixStorage != null) {
@@ -64,9 +76,23 @@ final class M3StringPrecomputeBridge {
         return source.hashCodeValue();
     }
 
+    /**
+     * Whether prepared facts or the trigram gate of a repeated source prove that {@code target}
+     * does not occur. Otherwise the String searches its own bytes: they need no walk over owners.
+     */
+    static boolean provesAbsent(M3String source, String target) {
+        if (target.isEmpty()) return false;
+        M3String targetStorage = target.m3();
+        M3StringFacts prepared = targetStorage == null ? source.factsIfPrepared() : null;
+        return prepared != null && !prepared.mayContain(target)
+                || targetStorage != null && !source.mayContain(targetStorage)
+                || !M3StringSearchPrecompute.mayContain(source, target);
+    }
+
     static int indexOf(M3String source, String target, int fromIndex, int endIndex) {
         int end = Math.min(source.length(), endIndex);
         int from = Math.clamp(fromIndex, 0, source.length());
+        if (provesAbsent(source, target)) return -1;
 
         M3String targetStorage = target.m3();
         if (targetStorage != null) {
@@ -77,11 +103,6 @@ final class M3StringPrecomputeBridge {
         if (targetLength == 0) return Math.min(from, end);
         if (from > end - targetLength) return -1;
 
-        M3StringFacts prepared = source.factsIfPrepared();
-        if (prepared != null && !prepared.mayContain(target)) return -1;
-        // The exact-trigram gate of the source's repeat use (A42): absence answers without a scan.
-        if (!M3StringSearchPrecompute.mayContain(source, target)) return -1;
-
         return M3StringSearchPrecompute.indexOf(source, target, from, end);
     }
 
@@ -90,16 +111,12 @@ final class M3StringPrecomputeBridge {
         int start = Math.min(fromIndex, source.length() - targetLength);
         if (start < 0) return -1;
         if (targetLength == 0) return start;
+        if (provesAbsent(source, target)) return -1;
 
         M3String targetStorage = target.m3();
         if (targetStorage != null) {
             return source.lastIndexOf(targetStorage, fromIndex);
         }
-
-        M3StringFacts prepared = source.factsIfPrepared();
-        if (prepared != null && !prepared.mayContain(target)) return -1;
-        // The exact-trigram gate of the source's repeat use (A42): absence answers without a scan.
-        if (!M3StringSearchPrecompute.mayContain(source, target)) return -1;
 
         return M3StringSearchPrecompute.lastIndexOf(source, target, start);
     }
@@ -141,13 +158,13 @@ final class M3StringPrecomputeBridge {
     /**
      * Leading edge of {@code strip} (code points, {@link Character#isWhitespace(int)}) or of
      * {@code trim} (units up to U+0020): the index of the first unit that stays, or the length
-     * when none stays. Reads the prepared measure when there is one, else scans at most
-     * {@code 64} units, and prepares the facts only for a longer run.
+     * when none stays. Reads the prepared measure when there is one, else scans the units that
+     * go, and prepares the facts only when more than {@link #edgeBound} of them go.
      */
     static int edgeStart(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = leadingEdge(source, strip, 64);
+            int edge = leadingEdge(source, strip, edgeBound(source));
             if (edge != -1) return edge;
             prepared = source.facts();
         }
@@ -161,11 +178,16 @@ final class M3StringPrecomputeBridge {
     static int edgeEnd(M3String source, boolean strip) {
         M3StringFacts prepared = source.factsIfPrepared();
         if (prepared == null) {
-            int edge = trailingEdge(source, strip, 64);
+            int edge = trailingEdge(source, strip, edgeBound(source));
             if (edge != -1) return edge;
             prepared = source.facts();
         }
         return strip ? prepared.stripEnd : prepared.trimEnd;
+    }
+
+    /** The facts measure the whole text: that pays only when half of it, 64 units, is the edge. */
+    private static int edgeBound(M3String source) {
+        return source.length() <= 128 ? 64 : Integer.MAX_VALUE;
     }
 
     /** Bounded leading scan: returns {@code -1} before reading the unit at index {@code bound}. */

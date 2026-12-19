@@ -69,7 +69,7 @@ public class M3TreeSelectionModel implements TreeSelectionModel {
 		}
 	}
 
-	private final M3TreeModelBase model;
+    private M3TreeModelBase model;
 	private final ItemLanes lanes = new ItemLanes (1);
 	private final ItemBitSet rowBits = new ItemBitSet ();
 	private int space, mode = DISCONTIGUOUS_TREE_SELECTION, leadKey = -1, leadRow = -1, pathKey = -1;
@@ -83,7 +83,19 @@ public class M3TreeSelectionModel implements TreeSelectionModel {
 
 	public M3TreeSelectionModel (M3TreeModelBase model) {
 		this.model = model;
-		model.addFreedKeyListener (this::keyFreed);
+        model.addSelection (this);
+    }
+
+    /** Goes over to the tree's next model; the keys of the old one mean nothing there. */
+    void follow (M3TreeModelBase next) {
+        if (model == next) return;
+        clearSelection ();
+        model = next;
+        leadKey = leadRow = pathKey = -1;
+        leadPath = null;
+        lanes.setCount (0);
+        space = 0;
+        next.addSelection (this);
 	}
 
 	// ---- keys ----------------------------------------------------------------------------------
@@ -142,7 +154,8 @@ public class M3TreeSelectionModel implements TreeSelectionModel {
 		return keys;
 	}
 
-	private void keyFreed (int key) {
+    void keyFreed (M3TreeModelBase owner, int key) {
+        if (owner != model) return;
 		if (key < space && lanes.get (LANE, key)) lanes.set (LANE, key, false);
 		if (key == leadKey) leadKey = -1;
 		if (key == pathKey) {

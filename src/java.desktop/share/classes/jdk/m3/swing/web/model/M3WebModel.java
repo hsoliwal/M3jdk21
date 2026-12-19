@@ -32,6 +32,9 @@ public abstract class M3WebModel extends M3WebView {
 	protected final int mode, shape;
 	protected int phase;
 	protected boolean animating;
+    /** A subclass from elsewhere may read the lanes itself: it gets every layout at once. */
+    private final boolean patient = getClass().getPackage() == M3WebModel.class.getPackage();
+    private boolean stale;
 
 	protected M3WebModel(String concept, int role, int mode, int shape, int variant) {
 		this.concept = concept;
@@ -131,10 +134,33 @@ public abstract class M3WebModel extends M3WebView {
 	public void layout(int w, int h) {
 		width = Math.max(0, w);
 		height = Math.max(0, h);
-		scroll = Math.max(0, Math.min(scroll, logicalExtent() - viewLength()));
-		arrange();
+        place();
 		damageAll();
 	}
+
+    private void place() {
+        stale = false;
+        scroll = Math.max(0, Math.min(scroll, logicalExtent() - viewLength()));
+        arrange();
+    }
+
+    /** Many changes in a row need one layout, before the next read. */
+    @Override
+    void touched() {
+        if (!patient) {
+            super.touched();
+            return;
+        }
+        stale = true;
+        damageAll();
+    }
+
+    @Override
+    void settle() {
+        if (stale) {
+            place();
+        }
+    }
 
 	@Override
 	protected void arrange() {
@@ -149,24 +175,31 @@ public abstract class M3WebModel extends M3WebView {
 
 	@Override
 	public int prefWidth() {
+        settle();
 		int w = 0;
 		for (int i = 0; i < count; i++) {
-			w = Math.max(w, rects[i * 4] + rects[i * 4 + 2]);
+            w = Math.max(w, rtl ? width - rects[i * 4] : rects[i * 4] + rects[i * 4 + 2]);
 		}
-		return Math.max(w + pad(), metric(size, 0));
+        // items that fill the widget ask for no more than it has
+        return Math.max(w == width ? w : w + pad(), metric(size, 0));
 	}
 
 	@Override
 	public int prefHeight() {
+        settle();
 		int h = 0;
 		for (int i = 0; i < count; i++) {
 			h = Math.max(h, rects[i * 4 + 1] + rects[i * 4 + 3]);
 		}
-		return Math.max(h + gap(), metric(size, 0));
+        return Math.max(h == height ? h : h + gap(), metric(size, 0));
 	}
 
 	@Override
 	public int hitTest(int x, int y) {
+        settle();
+        if (viewOrigin() > 0 && y < viewOrigin() && !scrollsHorizontally()) {
+            return -1; // a field or header covers the items that scrolled under it
+        }
 		for (int i = count - 1; i >= 0; i--) {
 			int b = i * 4;
 			if ((flags[i] & HIDDEN) == 0 && x >= rects[b] && y >= rects[b + 1] && x < (long) rects[b] + rects[b + 2] && y < (long) rects[b + 1] + rects[b + 3]) {
@@ -178,14 +211,22 @@ public abstract class M3WebModel extends M3WebView {
 
 	@Override
 	public final void paint(M3WebPaint p) {
+        settle();
 		p.reset();
 		if ((widgetFlags & HIDDEN) != 0 || width <= 0 || height <= 0) {
 			return;
 		}
 		emit(p);
-		if (focus >= 0 && focus < count && (widgetFlags & FOCUS) != 0 && (flags[focus] & HIDDEN) == 0) {
+        if (focus >= 0 && focus < count && (widgetFlags & FOCUS) != 0
+                && (flags[focus] & HIDDEN) == 0
+                && rects[focus * 4 + 2] > 0 && rects[focus * 4 + 3] > 0) { // not out of view
 			int b = focus * 4;
-			p.roundLine(rects[b] - 2, rects[b + 1] - 2, rects[b + 2] + 4, rects[b + 3] + 4, radius() + 2, theme.slot(M3WebTheme.ACCENT));
+            // the part of the item under a field or header gets no ring
+            int covered = viewOrigin() == 0 ? 0 : Math.max(0, viewOrigin() - rects[b + 1]);
+            if (covered < rects[b + 3]) {
+                p.roundLine(rects[b] - 2, rects[b + 1] + covered - 2, rects[b + 2] + 4,
+                        rects[b + 3] - covered + 4, radius() + 2, theme.slot(M3WebTheme.ACCENT));
+            }
 		}
 	}
 
@@ -211,7 +252,7 @@ public abstract class M3WebModel extends M3WebView {
 		case KEY_END: return focusTo(nextEnabled(count, -1));
 		case KEY_ENTER:
 		case KEY_SPACE:
-			if (focus >= 0 && (flags[focus] & DISABLED) == 0) {
+            if (focus >= 0 && (flags[focus] & (DISABLED | HIDDEN)) == 0) {
 				activate(focus);
 			}
 			return focus >= 0;
@@ -244,6 +285,10 @@ public abstract class M3WebModel extends M3WebView {
 	@Override
 	public void pointer(int kind, int x, int y, int mods) {
 		if ((widgetFlags & DISABLED) != 0) {
+            if (kind == P_UP || kind == P_EXIT) { // it may have been disabled in between
+                release(-1, x, y);
+                setHover(-1);
+            }
 			return;
 		}
 		int hit = hitTest(x, y);
@@ -258,8 +303,8 @@ public abstract class M3WebModel extends M3WebView {
 	}
 
 	private void press(int hit) {
-		pressed = hit;
-		if (hit >= 0) {
+        pressed = hit < 0 || (flags[hit] & DISABLED) != 0 ? -1 : hit;
+        if (pressed >= 0) {
 			setState(hit, PRESSED, true);
 			setFocus(hit);
 		}
@@ -270,6 +315,7 @@ public abstract class M3WebModel extends M3WebView {
 		pressed = -1;
 		if (was >= 0) {
 			setState(was, PRESSED, false);
+            settle();
 		}
 		if (was >= 0 && was == hit && (flags[hit] & DISABLED) == 0) {
 			activateAt(hit, x - rects[hit * 4], y - rects[hit * 4 + 1]);
@@ -313,6 +359,7 @@ public abstract class M3WebModel extends M3WebView {
 
 	@Override
 	public int[] snapshot() {
+        settle();
 		return lanes(new int[] { count, width, height, variant, size, focus, hover, pressed, phase, (int) scroll, (int) (scroll >>> 32),
 				rtl ? 1 : 0, theme.isDark() ? 1 : 0, widgetFlags, mode, shape, role, aspects(), itemExtent, window[0], window[1], window[2],
 				window[3], planes[OVERLAY * 6 + 4], planes[OVERLAY * 6 + 5] });
@@ -408,8 +455,10 @@ public abstract class M3WebModel extends M3WebView {
 		p.text(x, y, w, h, ink, (style & 0xff) == 0 ? style | font() | align : style | align, s);
 	}
 
-	/** Paints a muted secondary text. */
+    /** Paints a muted secondary text; START and END alignment follow RTL. */
 	protected void muted(M3WebPaint p, String s, int x, int y, int w, int h, int style) {
-		p.text(x, y, w, h, theme.slot(M3WebTheme.MUTED), (style & 0xff) == 0 ? style | Math.max(9, font() - 1) : style, s);
+        int align = rtl && (style & M3WebPaint.CENTER) == 0 ? style ^ M3WebPaint.RIGHT : style;
+        p.text(x, y, w, h, theme.slot(M3WebTheme.MUTED),
+                (style & 0xff) == 0 ? align | Math.max(9, font() - 1) : align, s);
 	}
 }

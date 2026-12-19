@@ -12,6 +12,20 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+
+/*
+ * @test
+ * @summary Excluded masks of sorted long snapshots keep their contracts and refuse bad masks
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LongSortedExcludedMaskTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.LongSortedExcludedMaskTest
+ */
+
 package jdk.m3.collections;
 
 import java.util.Arrays;

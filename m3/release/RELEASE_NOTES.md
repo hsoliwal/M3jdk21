@@ -7,7 +7,15 @@
 > release name, the vendor and version strings or a date (see "Open before
 > release").
 >
-> - Checked against `master` at `7a03e465f752` (merge of #3525, 2026-12-04).
+> - Updated on 2026-12-18 for `master` at `b3bde0403bc` (merge of #3676,
+>   2026-12-18) and the changes of the pull request that carries this update.
+>   The entries that this update changed were checked against that code: the
+>   `String` renames under "New and changed API", item 17 of "Java 21
+>   incompatibilities", the SLF4J and graphics entries under "Other changes you
+>   may notice" and the Lucene, SPIRV-Cross and `jdk.m3.llm` entries under
+>   "Licensing facts".
+> - The rest was checked against `master` at `7a03e465f752` (merge of #3525,
+>   2026-12-04).
 >   #3557 was merged after that check (`eba3214343ca`, 09:32 UTC); it adds
 >   only documentation and archive files (see the 2026-12-01 to 2026-12-04
 >   section).
@@ -55,8 +63,10 @@ These owner decisions are open. Each one changes these notes.
   incompatibilities below and updating the four tier1 tests that fail because
   of it. Removing it changes most of "New and changed API". A fifth test,
   `DotFileTest`, fails because `java.desktop` now `requires transitive
-  java.management` (`cf0004bd251`). #3534 has since updated one of the four,
-  `DefaultStaticInvokeTest`; no tier1 run on `master` has confirmed it yet.
+  java.management` (`cf0004bd251`). Since then `DefaultStaticInvokeTest`
+  (#3534), `CompletionSuggestionTest` and `DotFileTest` have been updated, and
+  `MethodRefStuck` gives the JDK 21 result without a change. No tier1 run on
+  `master` is recorded here yet.
 - **tier1 scope.** Whether the 13 M3 String tests (12 of them run with the
   experimental `-XX:+UseM3StringStorage`), `M3CompositeBuilderTest`,
   `M3NumberParseAtomsPerf` and `M3RuntimeCompatibilityHold` stay in tier1.
@@ -116,27 +126,35 @@ These owner decisions are open. Each one changes these notes.
 
 ## Java 21 incompatibilities
 
-**Checked with a stock JDK 21 `javac`** (the tier1 triage in #3494):
+**Checked with the `javac` of a stock JDK 21 and of this JDK:**
 
-1. `executor.submit(task::run)`, `submit(thread::run)` and
-   `submit(callable::call)` compile on JDK 21. Here they fail with
-   `reference to submit is ambiguous`, because of the new default methods
-   `Runnable.run(ProgressMonitor)` and `Callable.call(ProgressMonitor)`.
-2. `m(String::equals)`, where `m` is overloaded for two functional interfaces,
-   compiles on JDK 21 and is ambiguous here, because of the new static
-   `String.equals(String, String, boolean)`. `String::strip`, `String::repeat`
-   and `String::translateEscapes` carry the same risk; they gained overloads.
-3. For the same reason, `String::equals` became an inexact method reference. In
-   the existing javac test `tools/javac/lambda/methodReference/MethodRefStuck.java`
-   the inferred type changes from `Optional<Boolean>` to `Optional<Object>`.
+1. `Path.resolve` has two more overloads, the JDK 22 methods
+   `resolve(Path, Path...)` and `resolve(String, String...)`. A reference to
+   `resolve` can therefore be ambiguous when the called method is overloaded for
+   interfaces with different argument counts. With `m(Function<Path, Path>)` and
+   `m(BiFunction<Path, Path, Path>)`, the call `m(path::resolve)` compiles on
+   JDK 21 and fails here with `reference to m is ambiguous`. A cast solves it:
+   `m((Function<Path, Path>) path::resolve)`. Ordinary uses, such as
+   `stream.map(path::resolve)` and `stream.reduce(path, Path::resolve)`, compile
+   as before.
+2. The same is true of `com.sun.source.util.DocTreeFactory.newInheritDocTree`. It
+   has the JDK 22 overload `newInheritDocTree(ReferenceTree)`.
+3. Earlier builds of this JDK rejected more references that JDK 21 accepts. They
+   compile again: `submit(task::run)`, `submit(thread::run)`,
+   `submit(callable::call)`, and `String::equals`, `strip`, `repeat`,
+   `translateEscapes`, `split` and `replace` passed to an overloaded method. The
+   added methods now have names of their own, such as
+   `Runnable.runScoped` and `String.isEqual`. The javac test
+   `tools/javac/lambda/methodReference/MethodRefStuck.java` gives the JDK 21
+   result.
 
-**Seen as tier1 test failures:**
+**Found by tests of JDK 21:**
 
-4. Reflection: `Class.getMethods()` returns two more public methods on every
-   class (`toAdapter` and `toAdpater`). `DefaultStaticInvokeTest` expects 1
-   method and finds 3.
+4. Reflection: `Class.getMethods()` returns one more public method on every
+   class, `toAdapter`. The JDK 21 form of `DefaultStaticInvokeTest` expects 1
+   method and finds 2.
 5. jshell code completion lists the new members, such as `toAdapter(`,
-   `toAdpater(`, `progressMonitor()`, `run(` and the `contains*` family
+   `progressMonitor()`, `runScoped(` and the `contains*` family
    (`CompletionSuggestionTest`).
 6. Module graph: `java.desktop` has 7 dependencies instead of 5 (`DotFileTest`),
    because it now `requires transitive java.management` (`cf0004bd251`).
@@ -146,38 +164,60 @@ These owner decisions are open. Each one changes these notes.
    `java.util.function.ext`; the largest stock package, `javax.swing`, needs
    564 MB.
 
-**Expected from the Java language rules, not compiled** (unverified by a
-compiler run):
+**Name clashes with added types and methods**, compiled with both JDKs:
 
-8. A simple name imported by two on-demand imports is a compile error. New
-   public types share simple names with existing ones:
+8. Fixed in `javac`, and tested: a simple name that two on-demand imports
+   provide is a compile error. New public types share simple names with existing
+   ones:
    - `java.util.concurrent.ProgressMonitor` and `javax.swing.ProgressMonitor`;
    - `java.io.IOUtils` and `org.apache.commons.io.IOUtils`;
    - `java.util.Strings` and `com.google.common.base.Strings`;
    - `java.util.stream.Streams` and `com.google.common.collect.Streams`;
    - `java.lang.reflect.Reflection` and `com.google.common.reflect.Reflection`.
 
-   For example, `import java.util.concurrent.*; import javax.swing.*;` followed
-   by a use of `ProgressMonitor` would no longer compile. Single-type imports
-   are not affected.
-9. `Object.toAdapter(Class)` and `Object.toAdpater(Class)` are public members of
-   every class:
-   - an interface that declares a default method with either signature no
-     longer compiles;
-   - a class that declares a static method with either signature no longer
-     compiles;
-   - so does a class whose method has the same signature but an incompatible
-     return type;
-   - an existing instance method with the same signature now overrides
-     `Object`'s method.
-10. The new default methods on `Collection`, `List`, `Map`, `Iterable`,
-    `Iterator`, `PrimitiveIterator`, `Spliterator`, `Executor`,
-    `ExecutorService`, `ScheduledExecutorService`, `Runnable`, `Callable`,
-    `Function`, `Supplier` and `Consumer` can clash with methods of implementing
-    classes. The new public methods on `InputStream`, `OutputStream`, `Reader`,
-    `Writer` and `AbstractTableModel` can clash with subclass methods in the
-    same way. A clash means the same name and parameter types with an
-    incompatible return type, or a static method.
+   `javac` now ignores a type that this JDK adds to a package of Java 21 if
+   another on-demand import provides the name. After
+   `import java.util.concurrent.*; import javax.swing.*;`, `ProgressMonitor`
+   means `javax.swing.ProgressMonitor`, as on JDK 21. An added type is still
+   found if no other import provides its name, or by a single-type import.
+
+   The same is true of the static methods and fields that this JDK adds to
+   `String`, `Collections` and `NamedParameterSpec`. After
+   `import static java.lang.String.*; import static lib.Util.*;`, the call
+   `stripToNull(text)` means the method of `lib.Util` if that accepts the
+   argument, also if the method of `String` has a more specific parameter type.
+
+9. `<T> T toAdapter(Class<T>)` is a public method of `Object`, so every type
+   has it. A default method of an interface with the
+   parameter `Class` that returns `Object` or a type variable, such as
+   `default <T> T toAdapter(Class<T> type)`, therefore fails to compile here. If
+   a JDK 21 compiled it, the interface loads, but a call runs the method of
+   `Object`, which can return `null`, unless the class of the object or one of
+   its superclasses declares the method too. A public instance method of a class
+   with this signature overrides the method of `Object`.
+10. The method in item 9, the new default methods on `Collection`, `List`, `Map`,
+    `Iterable`, `Iterator`, `PrimitiveIterator`, `Spliterator`, `Stream`,
+    `Executor`, `ExecutorService`, `ScheduledExecutorService`, `Runnable`,
+    `Callable`, `Function`, `Supplier` and `Consumer`, and the new methods on
+    `InputStream`, `OutputStream`, `Reader`, `Writer`, `AbstractTableModel`,
+    `SynthLookAndFeel`, `KeyStore` and `KeyStoreSpi` can have the name of a method
+    in Java 21 code. `javac` then compiles that code as JDK 21 does:
+    - A method with the same name and parameters that does not override the added
+      method is not an error. It can be static or private, return another type,
+      or come from another interface. With `@Override` it must be a valid
+      override.
+    - A call or a method reference means the method that it means on JDK 21, if
+      there is one. In a `Runnable` inside a class that has its own method
+      `progressMonitor()`, the call `progressMonitor()` means the method of that
+      class; `this.progressMonitor()` means the added one.
+    - An interface whose only abstract method is `<T> T toAdapter(Class<T>)` is a
+      functional interface.
+
+    Other compilers do not have the rules of items 8 and 10. Class files that
+    were compiled for JDK 21 do not need them.
+
+    An MBean interface that extends one of these types, such as `Runnable`, does
+    not get the added methods as operations.
 
 **Behaviour:**
 
@@ -187,29 +227,56 @@ compiler run):
 13. Class files compiled against this JDK can link to fork-only API. They then
     fail with `NoSuchMethodError` or `NoClassDefFoundError` on a stock JDK 21.
     Compile against a stock JDK 21 when the output must run there.
+14. The pages that `javadoc` writes for your classes list the added methods that
+    they inherit, such as `toAdapter`, the `...Monitored` methods
+    and `copyRangeToArray`.
+15. `javadoc` copies the subdirectories of `doc-files` by default (JDK-8347112).
+    JDK 21 does that only with `-docfilessubdirs`, so a build can now publish
+    more files. `-excludedocfilessubdir '*'` gives the JDK 21 result.
+16. Copying a map whose class is exactly `HashMap`, or an unmodifiable view of
+    one, reuses the stored key hashes and does not call `hashCode()` on the keys
+    (JDK-8368292, taken from mainline OpenJDK, `3311c6a63e4`; `jdk21u` does not
+    have it). This applies to `putAll`, the `HashMap` and `LinkedHashMap` copy
+    constructors, `HashMap.clone()` and `HashSet.clone()`, but not to copies of a
+    `LinkedHashMap` or `LinkedHashSet`. A key whose hash code changed after
+    insertion keeps its old hash in the copy; JDK 21 rehashes it.
+17. Earlier builds could stop parsing numbers after a `StackOverflowError` in
+    the first parse of a VM. Every later `new BigInteger(String)` and
+    `new BigDecimal(String)` then threw `NoClassDefFoundError`, also when the
+    first parse that failed was `Double.parseDouble`. A failed parse of a long
+    `BigInteger` or `BigDecimal` literal could do the same to
+    `Double.parseDouble` and `Float.parseFloat`. JDK 21 keeps parsing. Since
+    2026-12-18 no class initializer creates the fast parsers: each one is
+    created on its first use and kept. If a parser class failed to initialize,
+    the parser of JDK 21 gives the result
+    (`test/jdk/java/math/BigInteger/ParseAfterStackOverflow.java`).
 
 ## New and changed API
 
 None of the following exists in OpenJDK 21. Code that uses it will not run on a
 stock JDK 21.
 
-- **`java.lang.Object`:** two new public, overridable methods,
-  `<T> T toAdapter(Class<T>)` and `toAdpater(Class<T>)`, which delegates to
-  `toAdapter`.
+- **`java.lang.Object`:** a new public, overridable method,
+  `<T> T toAdapter(Class<T>)`.
   - `toAdapter` returns `this` when the object is an instance of the requested
     type. For the public, exported type `java.security.SHA256Adapter` it
     returns an adapter for a `String`, `byte[]` or `ByteBuffer`, and `null` for
     other objects. It also serves the package-private `java.lang.M3Object`. For
     any other type it returns `null`. A `null` argument throws
     `NullPointerException`.
-  - Every class therefore shows two more public methods through reflection.
+  - Every class therefore shows one more public method through reflection.
+  - `Object.toAdpater`, a misspelled alias of `toAdapter`, is removed. Code
+    compiled against an earlier build of this JDK that calls it gets
+    `NoSuchMethodError`; use `toAdapter`.
 - **Progress monitoring.** New types in `java.util.concurrent`:
   `ProgressMonitor`, `ProgressMonitors`, `ProgressJob`, `MonitoredRunnable` and
   `MonitoredCallable`. New methods:
-  - `Runnable.progressMonitor()` and `Runnable.run(ProgressMonitor)`;
-  - `Callable.call(ProgressMonitor)`, `Function.apply(T, ProgressMonitor)`,
-    `Supplier.get(ProgressMonitor)` and `Consumer.accept(T, ProgressMonitor)`;
-  - `Executor.execute(Runnable, ProgressMonitor)` and
+  - `Runnable.progressMonitor()` and `Runnable.runScoped(ProgressMonitor)`;
+  - `Callable.callScoped(ProgressMonitor)`,
+    `Function.applyScoped(T, ProgressMonitor)`,
+    `Supplier.getScoped(ProgressMonitor)` and
+    `Consumer.acceptScoped(T, ProgressMonitor)`;
+  - `Executor.executeMonitored(Runnable, ProgressMonitor)` and
     `Executor.executeWithProgress(Runnable)`;
   - `ExecutorService.submitMonitored`, `invokeAllMonitored` and
     `invokeAnyMonitored`; `ScheduledExecutorService.scheduleMonitored`,
@@ -224,19 +291,26 @@ stock JDK 21.
   six nested public enums (`EscapeSyntax`, `HtmlEscapeType`, `HtmlEscapeLevel`,
   `XmlVersion`, `XmlEscapeType` and `XmlEscapeLevel`). The method families are:
   - search: `containsAny`, `indexOfIgnoreCase`, `ordinalIndexOf`, ...;
-  - comparison: static `compare` and `equals(String, String, boolean)`,
+  - comparison: static `compare` and `isEqual(String, String, boolean)`,
     `equalsAnyIgnoreCase`, ...;
   - blank and empty helpers: `isNotBlank`, static `isNullOrEmpty`,
     `defaultIfBlank`, ...;
   - substrings: `substringBefore`, `substringBetween`, `left`, `right`, `take`,
     `drop`, ...;
   - padding: `leftPad`, `center`, `padStart`, ...;
-  - splitting: `splitPreserveAllTokens`, `splitByCharacterType`, `partition`,
-    ...;
-  - replacement: `replaceIgnoreCase`, `replaceEach`, ...;
+  - splitting: `splitByWhitespace`, `splitPreserveAllTokens`,
+    `splitByCharacterType`, `partition`, ...;
+  - replacement: `replaceAtMost(String, String, int)`, `replaceIgnoreCase`,
+    `replaceEach`, ...;
   - case: `capitalize`, `swapCase`, `toCamelCase`, `caseFold`, ...;
   - escaping and encoding for Java, ECMAScript, JSON, CSV, XML, HTML, CSS,
     properties files, percent-encoding and URIs.
+  - Renamed on 2026-12-17: `split()` is now `splitByWhitespace()` and
+    `replace(String, String, int)` is now `replaceAtMost(String, String, int)`.
+    They are not overloads of `split` and `replace`, because a `split` without
+    arguments or a `replace` with three arguments can make a method reference
+    such as `string::split` or `string::replace` ambiguous that Java 21 accepts
+    (see item 3 of "Java 21 incompatibilities").
 - **`java.util`:**
   - new public classes `ChangeJournal`, `CollectionViews`, `Sorts` and
     `Strings`, and the enum `SortAlgorithm`;
@@ -266,6 +340,9 @@ stock JDK 21.
   `java.security.SHA256Adapter`.
 - **`java.security.KeyStore.getCreationInstant(String)`** and
   `KeyStoreSpi.engineGetCreationInstant(String)`. The Javadoc says `@since 27`.
+- **`java.security.spec.NamedParameterSpec`:** the constants `ML_DSA_44`,
+  `ML_DSA_65`, `ML_DSA_87`, `ML_KEM_512`, `ML_KEM_768` and `ML_KEM_1024`. The
+  Javadoc says `@since 24`.
 - **Swing (`java.desktop`):**
   - new components `JRangeSlider`, `JToggleSwitch` and `JProgressCircle`
     (#3303), and `JBadgedLabel`;
@@ -274,13 +351,22 @@ stock JDK 21.
     `fireTableRowsChanged(List, List)`.
 - **`jdk.compiler`:** the new public interface `com.sun.source.util.M3AST`, and
   a javac plugin, `com.sun.tools.javac.m3.M3ASTPC`, registered as a
-  `com.sun.source.util.Plugin` provider.
+  `com.sun.source.util.Plugin` provider. From JDK 22:
+  `InheritDocTree.getSupertype()` and
+  `DocTreeFactory.newInheritDocTree(ReferenceTree)`.
 
 ## Launcher
 
-- `java Prog.java` uses the multi-file source launcher of JEP 458 (JDK 22). It
-  compiles the other source files that the program refers to, not only the file
-  named on the command line.
+- `java Prog.java` compiles the file alone first, as JDK 21 does: classes of the
+  JDK and of the class path come before neighbouring files.
+- If the file does not compile alone, the launcher uses the multi-file mode of
+  JEP 458 (JDK 22). It compiles the neighbouring files that the program refers
+  to, and they come before the class path.
+- A class or resource that a running program asks for by name is also looked up
+  in neighbouring files.
+- A file in a package below a `module-info.java` runs in that module, as in
+  JDK 22; JDK 21 ignores the module. If the module does not compile, the file
+  runs alone.
 - **Known defect** (#3494), fixed on `master` by #3543 on 2026-12-04:
   - The launcher does not apply Java 21's main-method rules. It runs
     `public void main(String...)` without `--enable-preview`, and runs
@@ -372,6 +458,18 @@ stock JDK 21.
   `jdk.javadoc`: 18 files changed). One example:
   `-XX:FlightRecorderOptions=help` prints the option help and exits. The
   changes are not itemised here.
+- **SLF4J in `jdk.m3.search`** (2026-12-17): the copy of SLF4J inside the
+  module reads its provider from the system property
+  `jdk.internal.search.slf4j.provider` instead of `slf4j.provider`. That name
+  now selects only the provider of an application's own SLF4J (see
+  `slf4j.md`).
+- **The `jdk.m3.graphics` native library** (2026-12-18) is loaded from the
+  JDK, `bin` on Windows and `lib` elsewhere, or from the directory that
+  `-Dm3.graphics.library.path` names. `java.library.path` is searched only
+  with `-Dm3.graphics.loadFromLibraryPath=true`. If the JDK does not contain
+  the library, as in a build without Skia, loading throws
+  `UnsatisfiedLinkError` ("jdk.m3.graphics native library is not installed").
+  The older `skija.` property names still work.
 
 ## Changes merged 2026-12-01 to 2026-12-04
 
@@ -520,8 +618,11 @@ decision.
 - Third-party code ships in `java.base` and the new modules, with notices in
   each module's `legal/` directory:
   - `java.base`: FastDoubleParser, zero-allocation-hashing and shortstring,
-    and since #3545 Apache Harmony (the sequential-list rotation used by
-    `Collections.rotate`, notice in `apache-harmony-collections.md`);
+    since #3545 Apache Harmony (the sequential-list rotation used by
+    `Collections.rotate`, notice in `apache-harmony-collections.md`) and
+    Apache Lucene 9.10.0 (the finite automaton classes `M3Automaton`,
+    `M3AutomatonOps`, `M3RegExpCompiler` and `M3RunTable` of
+    `jdk.internal.mindex`, notice in `lucene-automaton.md` since 2026-12-17);
   - `jdk.m3.annotations`: JSpecify;
   - `jdk.m3.collections`: Eclipse Collections, Apache Commons Collections,
     Guava, HPPC, Roaring, JCTools, Disruptor, Vavr, Bifurcan, Capsule and
@@ -534,9 +635,15 @@ decision.
 - #3503 added the SPIRV-Cross sources together with their licence texts
   (`LICENSE` and `LICENSES/`) under
   `src/jdk.m3.graphics/share/native/libm3graphics/skia/third_party/externals/spirv-cross/`.
-  `src/jdk.m3.graphics/share/legal/skia.md` does not mention SPIRV-Cross.
+  Since 2026-12-17, `src/jdk.m3.graphics/share/legal/skia.md` carries these
+  licence texts and one header notice of the SPIRV-Cross sources for each
+  copyright holder.
 - `jdk.m3.function`, `jdk.m3.io`, `jdk.m3.llm`, `jdk.m3.logging`,
-  `jdk.m3.paradigm` and `jdk.m3.tornado` have no `legal/` directory.
+  `jdk.m3.paradigm` and `jdk.m3.tornado` have no `legal/` directory in the
+  source tree. For `jdk.m3.llm` the build copies the licence and notices of
+  `m3/llm` into the image's legal files; since 2026-12-17 the licence is
+  named `LICENSE-Apache-2.0`. Before, `jmod` kept the JDK's own `LICENSE` and
+  dropped the module's file of the same name.
 - The HotSpot Vitals code comes from SapMachine (#2929).
 
 ## Building from source
@@ -762,3 +869,6 @@ They remain in this file's Git history.
 The 2026-12-04 refresh adds "Changes merged 2026-12-01 to 2026-12-04" and
 notes in the sections those changes affect. Dated observations from earlier
 checks are kept as written.
+
+The 2026-12-18 update corrects or adds the entries named at the top of this
+file. It does not refresh the other sections.

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.paragraph;
 
 import jdk.m3.graphics.*;
@@ -39,6 +41,7 @@ public class M3StrutStyle extends M3Managed {
         assert Arrays.stream(families).allMatch(Objects::nonNull) : "Can't setFontFamilies with null families elements";
         M3Stats.onNativeCall();
         _nSetFontFamilies(_ptr, families);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -54,6 +57,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setFontStyle(M3FontStyle style) {
         M3Stats.onNativeCall();
         _nSetFontStyle(_ptr, style._value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -69,6 +73,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setFontSize(float value) {
         M3Stats.onNativeCall();
         _nSetFontSize(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -84,6 +89,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setHeight(float value) {
         M3Stats.onNativeCall();
         _nSetHeight(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -99,6 +105,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setLeading(float value) {
         M3Stats.onNativeCall();
         _nSetLeading(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -114,6 +121,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setEnabled(boolean value) {
         M3Stats.onNativeCall();
         _nSetEnabled(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -129,6 +137,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setHeightForced(boolean value) {
         M3Stats.onNativeCall();
         _nSetHeightForced(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -144,6 +153,7 @@ public class M3StrutStyle extends M3Managed {
     public M3StrutStyle setHeightOverridden(boolean value) {
         M3Stats.onNativeCall();
         _nSetHeightOverridden(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

@@ -10,7 +10,9 @@
  *          renderer components stay parented and are added once, also when new components came
  *          first or an earlier measure left components in the pane. Without the property the
  *          measure parents every returned component exactly as the stock JDK does. The measured
- *          sizes are unchanged in both modes.
+ *          sizes are unchanged in both modes. Without the property BasicListUI creates none of
+ *          its M3 row objects.
+ * @modules java.desktop/javax.swing.plaf.basic:+open
  * @run main/othervm -Djava.awt.headless=true -Xmx768m ListMeasureRendererResidencyTest
  * @run main/othervm -Djava.awt.headless=true -Xmx768m -Dm3.swing.viewport=true ListMeasureRendererResidencyTest
  */
@@ -21,6 +23,7 @@ import java.awt.Rectangle;
 import java.awt.event.ContainerEvent;
 import java.awt.event.ContainerListener;
 import java.awt.event.HierarchyEvent;
+import java.lang.reflect.Field;
 import javax.swing.AbstractListModel;
 import javax.swing.DefaultListModel;
 import javax.swing.CellRendererPane;
@@ -30,6 +33,7 @@ import javax.swing.JList;
 import javax.swing.JSeparator;
 import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicListUI;
 
 public class ListMeasureRendererResidencyTest {
     private static final int ROWS = 1_000_000;
@@ -61,6 +65,27 @@ public class ListMeasureRendererResidencyTest {
         run("shared-across-measures-without-paint", ListMeasureRendererResidencyTest::remeasureWithoutPaint);
         run("more-reused-components-than-limit", ListMeasureRendererResidencyTest::largePool);
         run("sizes-equal-full-measure", ListMeasureRendererResidencyTest::sizes);
+        run("row-objects-only-with-property", ListMeasureRendererResidencyTest::rowObjects);
+    }
+
+    /**
+     * Without the property a list UI creates no M3 row objects, so a list costs what it costs
+     * in the stock JDK; with it every list UI has them.
+     */
+    private static void rowObjects() {
+        JList<String> list = list(10, new DefaultListCellRenderer());
+        check(list.getUI() instanceof BasicListUI, "list UI " + list.getUI());
+        for (String name : new String[] {"m3Rows", "m3Measure"}) {
+            Object rows;
+            try {
+                Field field = BasicListUI.class.getDeclaredField(name);
+                field.setAccessible(true);
+                rows = field.get(list.getUI());
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(name, e);
+            }
+            check((rows != null) == M3, name + " is " + rows);
+        }
     }
 
     private static void run(String name, Runnable test) {

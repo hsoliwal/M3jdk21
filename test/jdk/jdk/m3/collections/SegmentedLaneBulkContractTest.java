@@ -1,5 +1,21 @@
 /* Copyright 2026 Hitesh Soliwal <hsoliwal@gmail.com>
  * SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary Bulk copies of segmented lanes agree with arraycopy in both directions and keep zeros
+ *          sparse
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          SegmentedLaneBulkContractTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.SegmentedLaneBulkContractTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -206,6 +222,11 @@ final class SegmentedLaneBulkContractTest {
     }
 
     private static void runLongLaneChild(String mode) throws Exception {
+        // A JDK image that ships m3_arrays gives every fresh VM a provider; it has no null
+        // fixture.
+        org.junit.jupiter.api.Assumptions.assumeFalse(
+                System.getProperty("m3.arrays.native.path") == null && jdkShipsLibrary(),
+                "the JDK ships m3_arrays; these cases need -Pm3-collections-native");
         java.nio.file.Path log = java.nio.file.Files.createTempFile("m3-long-page-", ".log");
         var args = new java.util.ArrayList<String>();
         args.add(java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString());
@@ -249,6 +270,14 @@ final class SegmentedLaneBulkContractTest {
             if (process.isAlive()) process.destroyForcibly();
             java.nio.file.Files.deleteIfExists(log);
         }
+    }
+
+    /** Whether the JDK running the test has the m3_arrays library in its lib or bin folder. */
+    private static boolean jdkShipsLibrary() {
+        java.nio.file.Path home = java.nio.file.Path.of(System.getProperty("java.home"));
+        String name = System.mapLibraryName("m3_arrays");
+        return java.nio.file.Files.isRegularFile(home.resolve("lib").resolve(name))
+                || java.nio.file.Files.isRegularFile(home.resolve("bin").resolve(name));
     }
 
     /** Fresh-process failure discriminator; reuses the supplied JNI null fixture. */

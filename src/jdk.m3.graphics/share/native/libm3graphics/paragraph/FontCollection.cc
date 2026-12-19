@@ -51,6 +51,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_paragraph_M3FontCollecti
     SkFontMgr* fontManager = reinterpret_cast<SkFontMgr*>(static_cast<uintptr_t>(fontManagerPtr));
 
     std::optional<SkString> defaultFamilyName = skString(env, defaultFamilyNameStr);
+    if (env->ExceptionCheck()) return 0;
     if (defaultFamilyName) {
         instance->setDefaultFontManager(sk_ref_sp(fontManager), defaultFamilyName->c_str());
     } else {

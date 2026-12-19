@@ -20,6 +20,10 @@ under `m3/vendor/third_party/lucene-*`. Lucene is licensed under the Apache Lice
   The compiled classes are identical to those of the unedited sources (`javap -p -c`).
 - The multi-release sources of `lucene-core` for Java 19 to 21 (memory-segment index input, Panama
   vectorization: preview and incubator APIs on Java 21) are not carried; Lucene uses its scalar paths.
+- 2026-12-17: `MMapDirectory` and `VectorizationProvider` use the `ByteBuffer` and scalar providers
+  when those sources are missing, instead of throwing a `LinkageError`. The class comment and the
+  message of `ClasspathResourceLoader`, and the comments of `ModuleResourceLoader` and
+  `FilesystemResourceLoader`, name the module `jdk.m3.search` instead of `org.apache.lucene.core`.
 
 ### Apache Lucene NOTICE (9.10.0)
 

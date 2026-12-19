@@ -69,9 +69,10 @@ existing target owner first.
   to conceal unrelated changes. Formatting, moves, docs and source signatures are all
   SHA-256-sealed edits.
 
-Preserve the existing public `Object.toAdapter(Class<T>)` operation and the exact
-compatibility alias **`Object.toAdpater(Class<T>)`**. A spelling preference is not
-authorization to remove either published method or change a native consumer.
+Preserve the existing public `Object.toAdapter(Class<T>)` operation. A spelling
+preference is not authorization to remove a published method or change a native
+consumer; the misspelled alias `Object.toAdpater(Class<T>)` was removed only by
+the owner's decision of 2026-12-18.
 
 ## One mapping record per capability, many-to-many atom lineage
 

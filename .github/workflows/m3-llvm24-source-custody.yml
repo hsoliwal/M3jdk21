@@ -9,6 +9,10 @@ on:
       - "m3/native/qualification/llvm24-orc-20261118/**"
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   original-source-and-java21:
     runs-on: ubuntu-24.04

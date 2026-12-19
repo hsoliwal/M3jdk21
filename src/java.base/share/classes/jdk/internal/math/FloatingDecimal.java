@@ -111,16 +111,28 @@ public class FloatingDecimal{
         // a null or any input it rejects takes the original path, so results and exceptions stay exactly the JDK's
         if (s != null) {
             try {
-                return Double.longBitsToDouble(M3_DOUBLE.parseFloatingPointLiteral(s, 0, s.length()));
+                M3JavaDoubleBitsFromCharSequence parser = doubleParser;
+                if (parser == null) {
+                    doubleParser = parser = new M3JavaDoubleBitsFromCharSequence();
+                }
+                return Double.longBitsToDouble(parser.parseFloatingPointLiteral(s, 0, s.length()));
             } catch (IllegalArgumentException rejected) {
                 // NumberFormatException included: the original converter decides and reports
+            } catch (NoClassDefFoundError unavailable) {
+                // a parser class failed to initialize: the original converter decides
             }
         }
         return readJavaFormatString(s).doubleValue();
     }
 
-    private static final M3JavaDoubleBitsFromCharSequence M3_DOUBLE = new M3JavaDoubleBitsFromCharSequence();
-    private static final M3JavaFloatBitsFromCharSequence M3_FLOAT = new M3JavaFloatBitsFromCharSequence();
+    /*
+     * The fast parsers are made on first use, not by this class's initializer: a parser class
+     * whose initializer failed, as one can with StackOverflowError on the first call, would
+     * otherwise make every later use of this class throw NoClassDefFoundError. The parsers hold
+     * no state, so threads that race on first use only make a spare one.
+     */
+    private static M3JavaDoubleBitsFromCharSequence doubleParser;
+    private static M3JavaFloatBitsFromCharSequence floatParser;
 
     /**
      * Converts a <code>String</code> to a single precision floating point value.
@@ -134,9 +146,16 @@ public class FloatingDecimal{
         //FLLDCIM: M3 - same fast path as parseDouble (M3JavaFloatBitsFromCharSequence); rejection -> original path
         if (s != null) {
             try {
-                return Float.intBitsToFloat((int) M3_FLOAT.parseFloatingPointLiteral(s, 0, s.length()));
+                M3JavaFloatBitsFromCharSequence parser = floatParser;
+                if (parser == null) {
+                    floatParser = parser = new M3JavaFloatBitsFromCharSequence();
+                }
+                return Float.intBitsToFloat((int) parser
+                        .parseFloatingPointLiteral(s, 0, s.length()));
             } catch (IllegalArgumentException rejected) {
                 // NumberFormatException included: the original converter decides and reports
+            } catch (NoClassDefFoundError unavailable) {
+                // a parser class failed to initialize: the original converter decides
             }
         }
         return readJavaFormatString(s).floatValue();

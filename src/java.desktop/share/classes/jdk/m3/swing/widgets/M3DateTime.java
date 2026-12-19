@@ -19,12 +19,15 @@ import java.util.Objects;
 import java.util.TimeZone;
 import javax.swing.JPanel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JPopupMenu;
 import javax.swing.AbstractAction;
 import javax.swing.KeyStroke;
 import javax.swing.JSpinner;
+import javax.swing.LookAndFeel;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.event.ChangeListener;
 
 /**
@@ -52,6 +55,7 @@ public final class M3DateTime extends JPanel {
     private M3MonthView monthView;
     private boolean calendarPopupEnabled;
     private boolean calendarSyncDeferred;
+    private transient LookAndFeel popupLook;
 
     public M3DateTime() {
         this(ZoneId.systemDefault(), "yyyy-MM-dd HH:mm:ss");
@@ -83,7 +87,7 @@ public final class M3DateTime extends JPanel {
         calendarPopupEnabled = enabled;
         if (enabled) {
             ensureCalendar();
-            add(calendarButton, BorderLayout.EAST);
+            add(calendarButton, BorderLayout.LINE_END);
             calendarButton.setEnabled(isEnabled());
         } else {
             if (calendarPopup != null) calendarPopup.setVisible(false);
@@ -115,7 +119,17 @@ public final class M3DateTime extends JPanel {
         if (!calendarButton.isShowing()) {
             throw new IllegalStateException("calendar button is not showing");
         }
-        calendarPopup.show(calendarButton, 0, calendarButton.getHeight());
+        if (popupLook != UIManager.getLookAndFeel()) { // no window has it while it is closed
+            SwingUtilities.updateComponentTreeUI(calendarPopup);
+            popupLook = UIManager.getLookAndFeel();
+        }
+        if (calendarPopup.getComponentOrientation() != getComponentOrientation()) {
+            calendarPopup.applyComponentOrientation(getComponentOrientation());
+        }
+        calendarPopup.invalidate();
+        calendarPopup.show(calendarButton, getComponentOrientation().isLeftToRight() ? 0
+                : calendarButton.getWidth() - calendarPopup.getPreferredSize().width,
+                calendarButton.getHeight());
     }
 
     public void hideCalendarPopup() {
@@ -128,6 +142,7 @@ public final class M3DateTime extends JPanel {
     private void ensureCalendar() {
         if (monthView != null) return;
         monthView = new M3MonthView(getLocale());
+        monthView.setEnabled(isEnabled());
         monthView.getAccessibleContext().setAccessibleDescription("Choose calendar date, preserving the current time");
         monthView.addActionListener(event -> {
             LocalDate date = monthView.getSelectedDate();
@@ -144,22 +159,28 @@ public final class M3DateTime extends JPanel {
         });
         calendarButton = new JButton("▾");
         calendarButton.getAccessibleContext().setAccessibleName("Choose calendar date");
-        calendarButton.addActionListener(event -> {
-            if (isCalendarPopupVisible()) hideCalendarPopup();
-            else showCalendarPopup();
-        });
+        // As a combo box arrow: the press must not close the popup that the click then closes.
+        calendarButton.putClientProperty("doNotCancelPopup",
+                new JComboBox<Object>().getClientProperty("doNotCancelPopup"));
+        calendarButton.addActionListener(event -> toggleCalendarPopup());
         calendarPopup = new JPopupMenu();
         calendarPopup.add(monthView);
         calendarPopup.setFocusable(false);
+        popupLook = UIManager.getLookAndFeel();
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
                 .put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, java.awt.event.InputEvent.ALT_DOWN_MASK), "m3.openCalendar");
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
                 .put(KeyStroke.getKeyStroke(KeyEvent.VK_F4, 0), "m3.openCalendar");
         getActionMap().put("m3.openCalendar", new AbstractAction() {
             private static final long serialVersionUID = 1L;
-            @Override public void actionPerformed(ActionEvent event) { showCalendarPopup(); }
+            @Override public void actionPerformed(ActionEvent event) { toggleCalendarPopup(); }
         });
         syncCalendar();
+    }
+
+    private void toggleCalendarPopup() {
+        if (isCalendarPopupVisible()) hideCalendarPopup();
+        else showCalendarPopup();
     }
 
     private void syncCalendar() {
@@ -256,7 +277,12 @@ public final class M3DateTime extends JPanel {
         editor.getTextField().setEditable(editable);
     }
 
-    /** Parses and validates before changing SpinnerDateModel or firing listeners. */
+    /**
+     * Parses and validates before changing SpinnerDateModel or firing listeners.
+     *
+     * @throws ParseException if the text is not a date and time of the format, is ambiguous or lies
+     *         outside the bounds
+     */
     public void commitEdit() throws ParseException {
         requireEdt();
         String raw = editor.getTextField().getText();

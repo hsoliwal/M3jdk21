@@ -138,7 +138,7 @@ public final class StringUtils {
         String simpleName = getSimpleName(interfaceFqcn);
         simpleName = stripInterfacePrefix(simpleName);
         String packageName = getPackageName(interfaceFqcn);
-        return packageName + ".impl." + simpleName + "Impl";
+        return (packageName.isEmpty() ? "" : packageName + DOT) + "impl." + simpleName + "Impl";
     }
 
     /**

@@ -111,10 +111,16 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 		return mode == CORNER_END || mode == STICKY;
 	}
 
+    /** A layout may move the plane and report that: at once, not at the next read. */
+    @Override
+    void touched() {
+        layout(width, height);
+    }
+
 	@Override
 	protected void doLayout() {
 		int[] r = planeRect();
-		setPlane(OVERLAY, r[0], r[1], r[2], r[3]);
+        setPlane(OVERLAY, rtl ? width - r[0] - r[2] : r[0], r[1], r[2], r[3]); // as the items
 		for (int i = 0; i < count; i++) {
 			boolean shown = mode != TOUR || i == step;
 			setRect(i, r[0], r[1], shown ? r[2] : 0, shown ? r[3] : 0);
@@ -132,7 +138,9 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 		case EDGE_BOTTOM: return new int[] { 0, height - e, width, e };
 		case CORNER_END: case STICKY: return new int[] { width - r - pad(), height - r - pad(), r, r };
 		case TOAST: return new int[] { width - w2 - pad(), height - 2 * rowHeight() - pad(), w2, 2 * rowHeight() };
-		case TARGET: case TOUR: return new int[] { target[0], target[1] + target[3] + 8, w2, 3 * rowHeight() };
+        case TARGET: case TOUR:
+            return new int[] {Math.max(0, Math.min(target[0], width - w2)),
+                    target[1] + target[3] + 8, w2, 3 * rowHeight()};
 		case BACKDROP: return new int[] { 0, 0, width, height };
 		default: return new int[] { (width - w2) / 2, (height - 3 * rowHeight()) / 2, w2, 3 * rowHeight() };
 		}
@@ -173,9 +181,9 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 
 	@Override
 	protected void emit(M3WebPaint p) {
-		if (!persistent() && phase == 0 && !isOpen()) {
-			return;
-		}
+        if (!shown()) {
+            return;
+        }
 		if (modal()) {
 			p.rect(0, 0, width, height, M3WebTheme.mix(theme.slot(M3WebTheme.SHADOW), theme.slot(M3WebTheme.BG), phase * 35 / 1000));
 		}
@@ -202,18 +210,34 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 		label(p, i, text[i], x + pad(), y + pad() / 2, w - 2 * pad(), rowHeight(), M3WebPaint.BOLD);
 		muted(p, detail[i], x + pad(), y + rowHeight(), w - 2 * pad(), rowHeight(), 0);
 		if (mode == TOUR) {
-			muted(p, (step + 1) + " / " + count, x + pad(), y + h - rowHeight(), w / 2, rowHeight(), 0);
-			M3WebGlyphs.glyph(p, M3WebGlyphs.I_NEXT, x + w - rowHeight(), y + h - rowHeight(), rowHeight(), theme.slot(M3WebTheme.ACCENT));
+            muted(p, (step + 1) + " / " + count, rtl ? x + w - pad() - w / 2 : x + pad(),
+                    y + h - rowHeight(), w / 2, rowHeight(), 0);
+            M3WebGlyphs.glyph(p, rtl ? M3WebGlyphs.I_PREV : M3WebGlyphs.I_NEXT,
+                    rtl ? x : x + w - rowHeight(), y + h - rowHeight(), rowHeight(),
+                    theme.slot(M3WebTheme.ACCENT));
 		}
 		if (mode == TARGET || mode == TOUR) {
-			int ax = Math.max(x + 8, Math.min(x + w - 16, target[0] + target[2] / 2));
+            int start = rtl ? width - x - w : x; // of the panel, as the place of the target
+            int ax = Math.max(start + 8, Math.min(start + w - 16, target[0] + target[2] / 2));
+            ax = rtl ? width - ax : ax;
 			p.poly(new int[] { ax - 6, y, ax, y - 7, ax + 6, y }, 0, 3, theme.line(variant, 0));
 		}
 	}
 
+    /** Whether a panel is painted: a closed one takes neither clicks nor keys. */
+    private boolean shown() {
+        return persistent() || phase > 0 || isOpen();
+    }
+
+    @Override
+    public int hitTest(int x, int y) {
+        return shown() ? super.hitTest(x, y) : -1;
+    }
+
 	@Override
 	public void pointer(int kind, int x, int y, int mods) {
-		if (kind == P_UP && pressed < 0 && hitTest(x, y) < 0 && isOpen() && modal()) {
+        if (kind == P_UP && pressed < 0 && hitTest(x, y) < 0 && isOpen() && modal()
+                && !is(-1, DISABLED)) {
 			close();
 			return;
 		}
@@ -222,6 +246,9 @@ public class M3OverlayModel extends M3WebModel implements M3OverlayApi {
 
 	@Override
 	protected void activate(int item) {
+        if (!shown() && mode != TARGET) { // the keys open a card
+            return;
+        }
 		if (mode == TOUR) {
 			if (step == count - 1) {
 				close();

@@ -44,6 +44,8 @@ final class StringCharBuffer                                  // package-private
         return access == null ? null : access.stringCodeUnitCursor(text);
     }
 
+    // For relative reads only. The cursor has state, and the threads of a parallel chars() stream
+    // share this buffer, so absolute reads go to the string itself.
     private char unitAt(int index) {
         return codeUnits == null ? str.charAt(index) : (char) codeUnits.applyAsInt(index);
     }
@@ -106,11 +108,11 @@ final class StringCharBuffer                                  // package-private
     }
 
     public final char get(int index) {
-        return unitAt(checkIndex(index) + offset);
+        return str.charAt(checkIndex(index) + offset);
     }
 
     char getUnchecked(int index) {
-        return unitAt(index + offset);
+        return str.charAt(index + offset);
     }
 
     @Override

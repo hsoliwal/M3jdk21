@@ -1,4 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @bug 8368692
+ * @summary A password is read from System.in only if the policy allows it
+ * @modules java.base/sun.security.util
+ * @compile --patch-module java.base=${test.src} M3PasswordPolicyCases.java
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          sun.security.util.M3PasswordPolicyCases ALLOW
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          -Djdk.security.password.allowSystemIn=true
+ *          sun.security.util.M3PasswordPolicyCases ALLOW
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          -Djdk.security.password.allowSystemIn=FALSE
+ *          sun.security.util.M3PasswordPolicyCases DENY
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          sun.security.util.M3PasswordPolicyCases ALLOW true
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          sun.security.util.M3PasswordPolicyCases DENY false
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          -Djdk.security.password.allowSystemIn=true
+ *          sun.security.util.M3PasswordPolicyCases ALLOW false
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          -Djdk.security.password.allowSystemIn=false
+ *          sun.security.util.M3PasswordPolicyCases DENY true
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          -Djdk.security.password.allowSystemIn=no
+ *          sun.security.util.M3PasswordPolicyCases INVALID
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          sun.security.util.M3PasswordPolicyCases INVALID no
+ */
+
 package sun.security.util;
 
 import java.io.ByteArrayInputStream;

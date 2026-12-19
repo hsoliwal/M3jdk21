@@ -295,6 +295,44 @@ class SinkChannelImpl
         }
     }
 
+    /**
+     * Marks the beginning of a transfer to this channel.
+     * @throws ClosedChannelException if channel is closed
+     */
+    void beforeTransferTo() throws IOException {
+        boolean completed = false;
+        writeLock.lock();
+        try {
+            configureSocketNonBlockingIfVirtualThread();
+            synchronized (stateLock) {
+                ensureOpen();
+                thread = NativeThread.current();
+                completed = true;
+            }
+        } finally {
+            if (!completed) {
+                writeLock.unlock();
+            }
+        }
+    }
+
+    /**
+     * Marks the end of a transfer to this channel.
+     * @throws AsynchronousCloseException if not completed and the channel is closed
+     */
+    void afterTransferTo(boolean completed) throws AsynchronousCloseException {
+        synchronized (stateLock) {
+            thread = 0;
+            if (state == ST_CLOSING) {
+                tryFinishClose();
+            }
+        }
+        writeLock.unlock();
+        if (!completed && !isOpen()) {
+            throw new AsynchronousCloseException();
+        }
+    }
+
     @Override
     public int write(ByteBuffer src) throws IOException {
         Objects.requireNonNull(src);

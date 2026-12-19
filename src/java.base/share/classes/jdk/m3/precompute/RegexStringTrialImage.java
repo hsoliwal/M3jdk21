@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.precompute;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -643,7 +642,7 @@ public final class RegexStringTrialImage {
     }
 
     private static void frame(MessageDigest digest, String value) {
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = PrecomputeHashes.textBytes(value);
         updateInt(digest, bytes.length);
         digest.update(bytes);
     }

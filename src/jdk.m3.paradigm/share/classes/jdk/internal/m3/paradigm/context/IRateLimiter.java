@@ -410,7 +410,7 @@ public interface IRateLimiter {
         }
 
         @Override
-        public boolean tryAcquire() {
+        public synchronized boolean tryAcquire() {
             checkAndResetWindow();
             if (windowCount.incrementAndGet() <= maxRequests) {
                 granted.incrementAndGet();
@@ -440,7 +440,7 @@ public interface IRateLimiter {
         }
 
         @Override
-        public int availablePermits() {
+        public synchronized int availablePermits() {
             checkAndResetWindow();
             return max(0, maxRequests - windowCount.get());
         }

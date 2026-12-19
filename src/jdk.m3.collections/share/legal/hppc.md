@@ -25,9 +25,10 @@ names the copyright holder ("Copyright 2010-2013, Carrot Search s.c., Boznicza 1
 hand-written sources carry the header "Copyright (C) 2010-2026 Carrot Search s.c. and contributors / All rights
 reserved. / Refer to the full license file "LICENSE.txt"", which points to the Apache License of the repository; the
 525 generated sources carry none (the templates have none). These headers are unchanged, except that the header of
-`ArraySizingStrategy.java` has a modification notice (two lines), which records Synexia's modification. `ArraySizingStrategies.java`
-carries Synexia's header (Apache License 2.0 or Eclipse Public License 2.0). The repository's `NOTICE.txt` is
-reproduced below.
+`ArraySizingStrategy.java` has a modification notice (two lines), which records Synexia's modification, and so has
+the header of `Containers.java` since 2026-12-19 (see "Later changes recorded on 2026-12-19").
+`ArraySizingStrategies.java` carries Synexia's header (Apache License 2.0 or Eclipse Public License 2.0). The
+repository's `NOTICE.txt` is reproduced below.
 
 Origins the library states:
 
@@ -59,14 +60,19 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 `provider_pipeline.sh`; the run is in `PROVIDER_RUNS.md` there):
 
 - the package `com.carrotsearch.hppc` is named `jdk.m3.collections.hppc`;
+- 2026-12-18: the system property `tests.seed` that `Containers.randomSeed64()` reads relocated as
+  well, to `jdk.m3.collections.hppc.tests.seed`: the original name is the seed of an application's
+  randomized tests and of its own HPPC. The documentation comment of `randomSeed64()` and its log
+  message name the new property;
 - `@SuppressWarnings` was added to 141 of the 546 top-level types and extended on 28 of the 29 that had one
   (`AbstractObjectCollection` unchanged), for the lint categories the JDK build reports as errors.
 
 These mechanical changes moved no top-level type to another file and changed no documentation comment and no white
-space.
+space. The 2026-12-18 item is not one of them: it came in a later commit and changed the documentation comment of
+`randomSeed64()`.
 
 Compiled before and after these changes, every one of the 1,040 classes has the same members and the same
-instructions.
+instructions; the 2026-12-18 item apart, which changes two string constants of `Containers`.
 
 ### Growth policy superset by Synexia (2026-11-17)
 
@@ -83,6 +89,12 @@ containers are unchanged. The class documentation comment of `ArraySizingStrateg
 `ArraySizingStrategy.java` retains its original copyright and license and records this modification in its header.
 `arrayList()` and `fastList()` keep a length that already holds what is needed (2026-11-17, second round), as their
 lists do not grow then.
+
+### Later changes recorded on 2026-12-19
+
+- `7fdfe94f802` (2026-12-18), `Containers`: the relocated `tests.seed` property of the item "2026-12-18" above. It
+  came in a later commit, not from the tool of the absorption; `Containers.java` now carries a modification notice
+  in its header that says so.
 
 ### Exported packages
 

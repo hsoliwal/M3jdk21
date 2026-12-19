@@ -5,10 +5,13 @@
 
 /*
  * @test
- * @summary A slider whose ticks are denser than its pixels paints each tick
- *          column once, and exactly the columns of all its tick values
- *          (every-widget D).
+ * @summary With -Dm3.swing.viewport=true a slider whose ticks are denser than
+ *          its pixels paints each tick column once, and exactly the columns of
+ *          all its tick values (every-widget D). Without the switch it paints
+ *          a tick for every tick value, as in JDK 21.
  * @run main/othervm -Djava.awt.headless=true M3SliderTicksOncePerColumnTest
+ * @run main/othervm -Djava.awt.headless=true -Dm3.swing.viewport=true
+ *      M3SliderTicksOncePerColumnTest
  */
 
 import java.awt.Graphics;
@@ -25,6 +28,8 @@ import javax.swing.plaf.basic.BasicSliderUI;
 public class M3SliderTicksOncePerColumnTest {
 
     static final int MAX = 1_000_000;
+
+    static final boolean VIEWPORT = Boolean.getBoolean("m3.swing.viewport");
 
     /* records the positions the slider paints its ticks at */
     static final class Recording extends BasicSliderUI {
@@ -104,6 +109,13 @@ public class M3SliderTicksOncePerColumnTest {
                     + " columns, " + ui.major.size() + " major for " + majorColumns.size() + ", paint " + micros + " us");
             check(new TreeSet<>(ui.minor).equals(minorColumns), name + ": the minor ticks cover exactly their columns");
             check(new TreeSet<>(ui.major).equals(majorColumns), name + ": the major ticks cover exactly their columns");
+            if (!VIEWPORT) {
+                check(ui.minor.size() == MAX + 1,
+                        name + ": every minor tick value is painted, got " + ui.minor.size());
+                check(ui.major.size() == MAX / 100_000 + 1,
+                        name + ": every major tick value is painted, got " + ui.major.size());
+                continue;
+            }
             check(ui.minor.size() == minorColumns.size(), name + ": each minor tick column is painted once, got "
                     + ui.minor.size() + " paints for " + minorColumns.size() + " columns");
             check(ui.major.size() == majorColumns.size(), name + ": each major tick column is painted once");

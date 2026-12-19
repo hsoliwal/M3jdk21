@@ -7,7 +7,7 @@ import java.util.SplittableRandom;
 
 /**
  * Independent exhaustive small-flow oracle: the flow half of the wave9 contract, mapped onto the landed
- * {@link M3MinCostFlow}. The rectangle-intersection half has no M3 owner and is not relocated.
+ * {@link MinCostFlow}. The rectangle-intersection half has no M3 owner and is not relocated.
  */
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/d5ad5090d87ef8477a56317e60ac0d29c65029f7/synexia-openrewrite-recipes/src/main/resources/com/synexia/rewrite/hash-pinned-java/m3-cpu-structured-wave9-20261031/M3Wave9FlowSpatialContract.java.txt blob 66fab6b48f17; recipe m3/algorithms/recipe/census2-a5-20261106/relocate.py v1
 public final class MinCostFlowWave9Contract {
@@ -102,7 +102,8 @@ public final class MinCostFlowWave9Contract {
 
     //FLLDCIM: MRL - census2 P2-070 (crate m3-cpu-structured-wave9-20261031): the wave9 call shape over the landed owner
     /**
-     * The wave9 call shape {@code long[] {flow, cost}} over the landed {@link M3MinCostFlow}. The owner refuses a
+     * The wave9 call shape {@code long[] {flow, cost}} over
+     * the landed {@link MinCostFlow}. The owner refuses a
      * self-loop edge, so each instance that has one is first checked as that refusal and then solved without its
      * self-loops: costs are nonnegative and a self-loop moves no flow, so the exhaustive oracle's optimum over the
      * full instance is the optimum without them. The work budget has no owner counterpart and is not used.

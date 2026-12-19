@@ -300,6 +300,8 @@ public final class IndexPrecomputeSnapshot {
      * Agent argument is the binary name of a Provider with a public no-argument constructor.
      * No bytecode transform or Unsafe is used. Any startup failure escapes premain, preventing main.
      * The holder belongs to the agent's system class loader, not to all possible class loaders.
+     *
+     * @throws Exception if the provider cannot be loaded or made, or its startup fails
      */
     public static synchronized void premain(String providerClass) throws Exception {
       if (entered) throw new IllegalStateException("precompute bootstrap already entered");

@@ -286,7 +286,7 @@ public final class SharedRelatedLexemeCatalog implements AutoCloseable {
                 at++;
                 continue;
             }
-            if (at + 5 > value.length() || value.charAt(at) != 'u') {
+            if (value.length() - at < 5 || value.charAt(at) != 'u') {
                 throw malformed(lineNumber, "invalid UTF-16 escape");
             }
             String hex = value.substring(at + 1, at + 5);

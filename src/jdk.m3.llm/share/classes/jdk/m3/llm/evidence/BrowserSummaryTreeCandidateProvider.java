@@ -146,7 +146,7 @@ public final class BrowserSummaryTreeCandidateProvider
         }
         String sourceSha = sha(string(body, "source_sha256"), "source_sha256");
         String expectedSourceSha =
-                Sha256.digest(request.deterministicSummary().getBytes(StandardCharsets.UTF_8));
+                Sha256.digest(Sha256.textBytes(request.deterministicSummary()));
         if (!sourceSha.equals(expectedSourceSha)) {
             throw new IllegalArgumentException("source sha");
         }
@@ -250,7 +250,7 @@ public final class BrowserSummaryTreeCandidateProvider
                 || !Boolean.FALSE.equals(body.get("merge_authorized"))) {
             throw new IllegalArgumentException("node authority");
         }
-        if (!Sha256.digest(summary.getBytes(StandardCharsets.UTF_8)).equals(outputSha)) {
+        if (!Sha256.digest(Sha256.textBytes(summary)).equals(outputSha)) {
             throw new IllegalArgumentException("node output sha");
         }
         if (children.size() != childResultIds.size()) {

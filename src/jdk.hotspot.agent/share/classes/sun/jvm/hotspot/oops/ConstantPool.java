@@ -261,8 +261,9 @@ public class ConstantPool extends Metadata implements ClassConstants {
     Assert.that(getCache() != null, "'index' is a rewritten index so this class must have been rewritten");
     switch(code) {
       case Bytecodes._invokedynamic:
-        int poolIndex = getCache().getIndyEntryAt(index).getConstantPoolIndex();
-        return invokeDynamicNameAndTypeRefIndexAt(poolIndex);
+        // The operand of a rewritten invokedynamic is encoded, see decodeInvokedynamicIndex
+        int indyIndex = isInvokedynamicIndex(index) ? decodeInvokedynamicIndex(index) : index;
+        return getCache().getIndyEntryAt(indyIndex).getConstantPoolIndex();
       case Bytecodes._getfield:
       case Bytecodes._getstatic:
       case Bytecodes._putfield:

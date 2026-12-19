@@ -101,18 +101,10 @@ public abstract class AbstractCacheEventPublisher implements ICacheEventPublishe
 
     @Override
     public void subscribe(Flow.Subscriber<? super CacheEvent> subscriber) {
-        subscribers.add(subscriber);
-        subscriber.onSubscribe(new Flow.Subscription() {
-            @Override
-            public void request(long n) {
-                // Unbounded - events are pushed as they occur
-            }
-
-            @Override
-            public void cancel() {
-                subscribers.remove(subscriber);
-            }
-        });
+        DemandSubscription<CacheEvent> subscription =
+                new DemandSubscription<>(subscriber, subscribers);
+        subscribers.add(subscription);
+        subscription.start();
     }
 
     // --- Template Methods (Override for Custom Behavior) ---

@@ -69,15 +69,21 @@ public final class M3MonthView extends JPanel {
         next.getAccessibleContext().setAccessibleName("Next month");
         previous.addActionListener(e -> shiftMonth(-1));
         next.addActionListener(e -> shiftMonth(1));
-        toolbar.add(previous, BorderLayout.WEST);
+        previous.addPropertyChangeListener("componentOrientation", e -> {
+            boolean leftToRight = previous.getComponentOrientation().isLeftToRight();
+            previous.setText(leftToRight ? "‹" : "›");
+            next.setText(leftToRight ? "›" : "‹");
+        });
+        toolbar.add(previous, BorderLayout.LINE_START);
         toolbar.add(heading, BorderLayout.CENTER);
-        toolbar.add(next, BorderLayout.EAST);
+        toolbar.add(next, BorderLayout.LINE_END);
         add(toolbar, BorderLayout.NORTH);
         table.setCellSelectionEnabled(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getColumnModel().getSelectionModel().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowSelectionAllowed(true);
         table.setRowHeight(Math.max(22, table.getRowHeight()));
+        table.getTableHeader().setReorderingAllowed(false); // the place of a column is its weekday
         table.setDefaultEditor(Object.class, null);
         table.setDefaultRenderer(Object.class, new DayRenderer());
         table.getAccessibleContext().setAccessibleName("Calendar days");
@@ -149,6 +155,7 @@ public final class M3MonthView extends JPanel {
             updateMonth();
         } else {
             model.fireTableDataChanged();
+            selectCell();
         }
         firePropertyChange("selectedDate", old, selected);
     }
@@ -213,8 +220,18 @@ public final class M3MonthView extends JPanel {
         gridStart = firstDate.toEpochDay() - before;
         heading.setText(DateTimeFormatter.ofPattern("LLLL uuuu", calendarLocale).format(firstDate));
         model.fireTableStructureChanged();
+        selectCell();
         updateNavigation();
         repaint();
+    }
+
+    /** A change of the model clears the selection of the table, and the keys start from there. */
+    private void selectCell() {
+        long cell = selected == null ? -1 : selected.toEpochDay() - gridStart;
+        if (cell >= 0 && cell < 42) {
+            table.setRowSelectionInterval((int) cell / 7, (int) cell / 7);
+            table.setColumnSelectionInterval((int) cell % 7, (int) cell % 7);
+        }
     }
 
     private void updateNavigation() {
@@ -241,6 +258,9 @@ public final class M3MonthView extends JPanel {
         private static final long serialVersionUID = 1L;
         @Override public Component getTableCellRendererComponent(JTable owner, Object value, boolean selectedCell,
                 boolean focused, int row, int column) {
+            // A colour set below for one day would stay the colour of every later day.
+            setBackground(null);
+            setForeground(null);
             super.getTableCellRendererComponent(owner, value, selectedCell, focused, row, column);
             setHorizontalAlignment(SwingConstants.CENTER);
             LocalDate date = dateAt(row, column);

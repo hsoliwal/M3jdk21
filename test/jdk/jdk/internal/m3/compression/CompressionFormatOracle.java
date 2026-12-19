@@ -15,7 +15,8 @@ import java.util.TreeMap;
  * Format oracle of the two raw encoders: {@value #DEFAULT_INPUTS} seeded inputs (empty, 1 byte, incompressible,
  * highly repetitive, periodic, low-alphabet, text-like, copy-rich, 64 KiB offset and block edges, 4 MiB blocks) are
  * encoded under the standard worst-case output bounds and decoded by the independent strict reference decoders of
- * {@link M3CompressionSpecDecoders}; every decoded block must equal its input and every LZ4 block must keep the
+ * {@link CompressionSpecDecoders}; every decoded block
+ * must equal its input and every LZ4 block must keep the
  * end-of-block rules. Every 97th input also replays the exact output size as the cap (same bytes) and that size minus
  * one (refused). The SHA-256 of all LZ4 and of all Snappy wire bytes is printed, so the same driver run over the donor
  * classes (encoder class names as arguments, reached through method handles) proves byte identity.

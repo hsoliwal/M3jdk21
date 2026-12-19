@@ -77,24 +77,24 @@ jobs:
           out="$RUNNER_TEMP/m3-index-mask-window"
           mkdir -p "$out/classes" "$out/native"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskWindow.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskWindowSelfTest.java \
-            test/jdk/jdk/m3/collections/M3MaskSpansContract.java
-          java -cp "$out/classes" jdk.m3.collections.M3IndexMaskWindowSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskWindow.java \
+            test/jdk/jdk/m3/collections/IndexMaskWindowSelfTest.java \
+            test/jdk/jdk/m3/collections/MaskSpansContract.java
+          java -cp "$out/classes" jdk.m3.collections.IndexMaskWindowSelfTest
           gcc -std=c11 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic \
             -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_window.c \
             -o "$out/native/libm3_collections_mask.so"
           java -Djava.library.path="$out/native" -cp "$out/classes" \
-            jdk.m3.collections.M3IndexMaskWindowSelfTest --native
+            jdk.m3.collections.IndexMaskWindowSelfTest --native
           # The owning 12,000-case mask-span oracle must execute the actual
           # JNI path (NATIVE_REQUIRED), never a transparent Java fallback.
           for mode in mixed interpreted; do
             opts=(); if [[ "$mode" == interpreted ]]; then opts=(-Xint); fi
             java "${opts[@]}" -ea -Xcheck:jni -Djava.library.path="$out/native" \
-              -cp "$out/classes" jdk.m3.collections.M3MaskSpansContract native \
+              -cp "$out/classes" jdk.m3.collections.MaskSpansContract native \
               | tee "$out/mask-spans-$mode.log"
             grep -qx 'MASK_SPANS_PASS cases=12000 backend=NATIVE_REQUIRED' \
               "$out/mask-spans-$mode.log"

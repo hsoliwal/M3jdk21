@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics;
 
 import java.util.function.*;
@@ -177,6 +179,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetAutoHintingForced(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -190,6 +193,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetBitmapsEmbedded(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -203,6 +207,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetSubpixel(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -219,6 +224,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetMetricsLinear(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -232,6 +238,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetEmboldened(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -246,6 +253,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetBaselineSnapped(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -269,6 +277,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetEdging(_ptr, value.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -291,6 +300,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetHinting(_ptr, value.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -360,6 +370,7 @@ public class M3Font extends M3Managed {
             _nSetTypeface(_ptr, M3Native.getPtr(typeface));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(typeface);
         }
     }
@@ -371,6 +382,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetSize(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -381,6 +393,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetScaleX(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -391,6 +404,7 @@ public class M3Font extends M3Managed {
         _resetMetrics();
         M3Stats.onNativeCall();
         _nSetSkewX(_ptr, value);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

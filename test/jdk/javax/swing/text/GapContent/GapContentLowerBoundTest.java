@@ -18,6 +18,8 @@
  * @modules java.desktop/javax.swing.text
  * @compile --patch-module java.desktop=${test.src} GapContentLowerBoundTest.java
  * @run main/othervm -Djava.awt.headless=true --patch-module java.desktop=${test.classes} javax.swing.text.GapContentLowerBoundTest
+ * @run main/othervm -Djava.awt.headless=true --patch-module java.desktop=${test.classes}
+ *      -Dm3.swing.viewport=true javax.swing.text.GapContentLowerBoundTest
  */
 package javax.swing.text;
 

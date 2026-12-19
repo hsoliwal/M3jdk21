@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.internal.m3.indexstring.type;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -604,9 +605,21 @@ public final class MIndexClassPool {
   }
 
   private static void putUtf8(MessageDigest digest, String value) {
-    byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+    byte[] bytes = textBytes(value);
     putInt(digest, bytes.length);
     digest.update(bytes);
+  }
+
+  /**
+   * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+   * surrogate by a question mark. No UTF-8 text starts with 0xff.
+   */
+  private static byte[] textBytes(String text) {
+    byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+    if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+    ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES).put((byte) 0xff);
+    units.asCharBuffer().put(text);
+    return units.array();
   }
 
   private void reserveClasses(int required) {

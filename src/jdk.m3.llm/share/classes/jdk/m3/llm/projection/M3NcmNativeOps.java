@@ -39,8 +39,8 @@ public final class M3NcmNativeOps {
     private M3NcmNativeOps() { }
 
     private static boolean load() {
-        if (Boolean.getBoolean("m3.llm.ncm.disableNative")) return false;
         try {
+            if (Boolean.getBoolean("m3.llm.ncm.disableNative")) return false;
             String library = System.getProperty("m3.ncm.library");
             if (library == null) System.loadLibrary("m3_ncm");
             else System.load(Path.of(library).toAbsolutePath().normalize().toString());

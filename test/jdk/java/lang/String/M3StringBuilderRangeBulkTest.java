@@ -1,13 +1,18 @@
 /*
  * @test
  * @summary Prepared M3 range facts bulk-copy Latin1 slices into StringBuilder without premature inflation
+ *          (with compact strings off, every builder is UTF-16)
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringBuilderRangeBulkTest
+ * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions
+ *          -XX:+UseM3StringStorage -XX:-CompactStrings M3StringBuilderRangeBulkTest
  */
 
 import java.lang.reflect.Field;
 
 public class M3StringBuilderRangeBulkTest {
     private static final Field CODER;
+    /** The coder of a builder of Latin-1 text: LATIN1 only when compact strings are on. */
+    private static final byte NARROW;
     private static long checks;
 
     static {
@@ -15,6 +20,9 @@ public class M3StringBuilderRangeBulkTest {
             Class<?> asb = Class.forName("java.lang.AbstractStringBuilder");
             CODER = asb.getDeclaredField("coder");
             CODER.setAccessible(true);
+            Field compact = String.class.getDeclaredField("COMPACT_STRINGS");
+            compact.setAccessible(true);
+            NARROW = compact.getBoolean(null) ? (byte) 0 : (byte) 1;
         } catch (ReflectiveOperationException failure) {
             throw new ExceptionInInitializerError(failure);
         }
@@ -40,7 +48,7 @@ public class M3StringBuilderRangeBulkTest {
         StringBuilder builder = new StringBuilder(">");
         builder.append(source, begin, end);
         check(builder.toString().equals(">" + body), "prepared range content");
-        check(coder(builder) == 0, "prepared Latin1 range keeps LATIN1 builder");
+        check(coder(builder) == NARROW, "prepared Latin1 range does not inflate the builder");
     }
 
     private static void coldLatin1Range() throws Exception {
@@ -49,7 +57,7 @@ public class M3StringBuilderRangeBulkTest {
         StringBuilder builder = new StringBuilder();
         builder.append(source, 1, 1 + body.length());
         check(builder.toString().equals(body), "cold range fallback content");
-        check(coder(builder) == 0, "cold Latin1 range keeps LATIN1 builder");
+        check(coder(builder) == NARROW, "cold Latin1 range does not inflate the builder");
     }
 
     private static void nonLatin1RangeInflates() throws Exception {

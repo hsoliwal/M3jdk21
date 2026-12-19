@@ -61,8 +61,12 @@ public final class LongSelect {
             }
 
             int medians = 0;
-            for (int group = left; group < right; group += 5) {
-                int groupEnd = Math.min(group + 5, right);
+            // Advance by the values grouped, so that group never passes right. A group that
+            // starts at 2^31 - 5 or above, in an array of more than 2^31 - 5 longs, has
+            // group + 5 wrap below zero.
+            for (int group = left, count; group < right; group += count) {
+                count = Math.min(5, right - group);
+                int groupEnd = group + count;
                 insertionSort(values, group, groupEnd);
                 int median = group + ((groupEnd - group - 1) >>> 1);
                 swap(values, left + medians, median);

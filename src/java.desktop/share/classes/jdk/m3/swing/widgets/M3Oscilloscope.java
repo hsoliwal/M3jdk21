@@ -33,7 +33,7 @@ public final class M3Oscilloscope extends JComponent {
     private final int[] next;
     private final int[] used;
     private final Color[] channelColors;
-    private transient Color gridColor;
+    private transient Color gridColor, gridBase, gridInk;
     private int[] pixelMin = new int[0];
     private int[] pixelMax = new int[0];
     private int samplesPerColumn = 1;
@@ -257,8 +257,14 @@ public final class M3Oscilloscope extends JComponent {
     }
 
     private void paintGrid(Graphics2D g, int width, int height) {
-        if (gridColor == null) {
-            Color base = getBackground(), fg = getForeground();
+        Color base = getBackground(), fg = getForeground();
+        if (base == null || fg == null) {
+            return; // no colour of its own and no parent to inherit one from
+        }
+        // an inherited colour changes with the parent, without a call here
+        if (gridColor == null || !base.equals(gridBase) || !fg.equals(gridInk)) {
+            gridBase = base;
+            gridInk = fg;
             gridColor = new Color((base.getRed() * 3 + fg.getRed()) / 4,
                     (base.getGreen() * 3 + fg.getGreen()) / 4,
                     (base.getBlue() * 3 + fg.getBlue()) / 4);

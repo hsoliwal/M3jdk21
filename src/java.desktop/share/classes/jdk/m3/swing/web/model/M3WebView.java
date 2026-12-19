@@ -100,17 +100,37 @@ public abstract class M3WebView extends M3WebLanes {
 	public void setFilter(String query) {
 		filter = query == null ? "" : query.toLowerCase(java.util.Locale.ROOT);
 		nm = filter.isEmpty() ? -1 : 0;
-		for (int i = 0; nm >= 0 && i < count; i++) {
-			if (text[i] != null && text[i].toLowerCase(java.util.Locale.ROOT).contains(filter)) {
-				if (nm == matches.length) {
-					matches = Arrays.copyOf(matches, nm * 2);
-				}
-				matches[nm++] = i;
-			}
-		}
+        named(-1);
 		scroll = 0;
 		relayout(-1, D_ITEMS);
 	}
+
+    /** Tests an item again, or every item. */
+    @Override
+    void named(int item) {
+        if (nm >= 0 && item < 0) {
+            nm = 0;
+        }
+        for (int i = Math.max(0, item); nm >= 0 && i < (item < 0 ? count : item + 1); i++) {
+            int at = nm == 0 || matches[nm - 1] < i ? ~nm : Arrays.binarySearch(matches, 0, nm, i);
+            boolean match = text[i] != null
+                    && text[i].toLowerCase(java.util.Locale.ROOT).contains(filter);
+            if (match && at < 0) {
+                if (nm == matches.length) {
+                    matches = Arrays.copyOf(matches, nm * 2);
+                }
+                System.arraycopy(matches, ~at, matches, ~at + 1, nm++ - ~at);
+                matches[~at] = i;
+            } else if (!match && at >= 0) {
+                System.arraycopy(matches, at + 1, matches, at, --nm - at);
+            }
+        }
+    }
+
+    /** Whether the filter shows the item; the matches are in item order. */
+    final boolean matched(int item) {
+        return nm < 0 || Arrays.binarySearch(matches, 0, nm, item) >= 0;
+    }
 
 	public String filter() {
 		return filter;
@@ -123,14 +143,22 @@ public abstract class M3WebView extends M3WebLanes {
 		super.clear();
 	}
 
+    /** The other matches stay. */
 	@Override
 	public void remove(int item) {
-		nm = -1;
-		filter = "";
+        check(item);
+        int kept = 0;
+        for (int k = 0; k < nm; k++) {
+            if (matches[k] != item) {
+                matches[kept++] = matches[k] > item ? matches[k] - 1 : matches[k];
+            }
+        }
+        nm = Math.min(nm, kept);
 		super.remove(item);
 	}
 
 	public long scrollOffset() {
+        settle();
 		return scroll;
 	}
 
@@ -149,8 +177,14 @@ public abstract class M3WebView extends M3WebLanes {
 		return false;
 	}
 
+    /** Whether every item moves with the scroll offset; else a scroll is a new layout. */
+    boolean follows() {
+        return (aspects() & A_R) != 0;
+    }
+
 	/** Scrolls to a logical offset; a short move is a blit plus the exposed strip. */
 	public void scrollTo(long offset) {
+        settle();
 		long max = Math.max(0, logicalExtent() - viewLength());
 		long to = Math.max(0, Math.min(max, offset));
 		long dy = scroll - to;
@@ -164,8 +198,10 @@ public abstract class M3WebView extends M3WebLanes {
 			damage(planes[SCROLLBAR * 6], planes[SCROLLBAR * 6 + 1], planes[SCROLLBAR * 6 + 2], planes[SCROLLBAR * 6 + 3]);
 		}
 		if (Math.abs(dy) < viewLength()) { // every family declares D (M3WebChecks.viewport)
-			blit += (int) dy;
-			int at = viewOrigin() + (dy > 0 ? 0 : viewLength() + (int) dy), len = (int) Math.abs(dy);
+            // mirrored items move the other way
+            int move = (int) (rtl && scrollsHorizontally() ? -dy : dy);
+            blit += move;
+            int at = viewOrigin() + (move > 0 ? 0 : viewLength() + move), len = Math.abs(move);
 			if (scrollsHorizontally()) {
 				damage(at, 0, len, height);
 			} else {
@@ -174,7 +210,7 @@ public abstract class M3WebView extends M3WebLanes {
 		} else {
 			damageAll();
 		}
-		fire(-1, D_SCROLL);
+        fire(-1, follows() ? D_SCROLL : D_SCROLL | D_LAYOUT);
 	}
 
 	/** Blit distance accumulated since the last call (positive moves pixels down); the toolkit copies before repainting. */
@@ -194,15 +230,18 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** {@code k}: 0 first visible, 1 end visible, 2 first resident, 3 end resident. */
 	public int window(int k) {
+        settle();
 		return window[k];
 	}
 
 	public int residentCount() {
+        settle();
 		return window[3] - window[2];
 	}
 
 	/** Scroll bar projection into {@code out}: thumb offset and thumb length in a track of {@code track} pixels. */
 	public void thumb(int track, int[] out) {
+        settle();
 		core.thumb(logicalCount(), itemExtent, viewLength(), scroll, track, out);
 	}
 
@@ -214,6 +253,7 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** Moves a plane: damages its old and new bounds only, never the body. */
 	public void movePlane(int plane, int dx, int dy) {
+        settle();
 		int b = plane * 6;
 		damage(planes[b] + planes[b + 4], planes[b + 1] + planes[b + 5], planes[b + 2], planes[b + 3]);
 		planes[b + 4] = dx;
@@ -224,6 +264,7 @@ public abstract class M3WebView extends M3WebLanes {
 
 	/** Plane geometry: {@code k} 0..3 bounds, 4..5 offset. */
 	public int plane(int plane, int k) {
+        settle();
 		return planes[plane * 6 + k];
 	}
 }

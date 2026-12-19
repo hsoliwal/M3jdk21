@@ -121,14 +121,21 @@ class M3FastDoubleSwar {
     /** The third byte lane of an int. */
     private static final int BYTE_2_MASK = 0xff0000;
 
-    private final static VarHandle readLongLE =
-            MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
-    private final static VarHandle readIntLE =
-            MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.LITTLE_ENDIAN);
-    private final static VarHandle readIntBE =
-            MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.BIG_ENDIAN);
-    private final static VarHandle readLongBE =
-            MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.BIG_ENDIAN);
+    /**
+     * Holds the views of byte arrays, which only the byte array methods use. They are made on
+     * the first use of such a method, not with this class, so that parsing a String or a char
+     * array makes no VarHandle and loads no java.lang.invoke class for them.
+     */
+    private static final class ByteViews {
+        static final VarHandle LONG_LE =
+                MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
+        static final VarHandle INT_LE =
+                MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.LITTLE_ENDIAN);
+        static final VarHandle INT_BE =
+                MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.BIG_ENDIAN);
+        static final VarHandle LONG_BE =
+                MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.BIG_ENDIAN);
+    }
 
     /**
      * Checks if '0' <= c && c <= '9'.
@@ -156,7 +163,7 @@ class M3FastDoubleSwar {
     }
 
     public static boolean isEightDigits(byte[] a, int offset) {
-        return isEightDigitsUtf8((long) readLongLE.get(a, offset));
+        return isEightDigitsUtf8((long) ByteViews.LONG_LE.get(a, offset));
     }
 
     /**
@@ -209,7 +216,7 @@ class M3FastDoubleSwar {
     }
 
     public static boolean isEightZeroes(byte[] a, int offset) {
-        return isEightZeroesUtf8((long) readLongLE.get(a, offset));
+        return isEightZeroesUtf8((long) ByteViews.LONG_LE.get(a, offset));
     }
 
     public static boolean isEightZeroes(CharSequence a, int offset) {
@@ -251,15 +258,15 @@ class M3FastDoubleSwar {
     }
 
     public static int readIntBE(byte[] a, int offset) {
-        return (int) readIntBE.get(a, offset);
+        return (int) ByteViews.INT_BE.get(a, offset);
     }
 
     public static long readLongBE(byte[] a, int offset) {
-        return (long) readLongBE.get(a, offset);
+        return (long) ByteViews.LONG_BE.get(a, offset);
     }
 
     public static long readLongLE(byte[] a, int offset) {
-        return (long) readLongLE.get(a, offset);
+        return (long) ByteViews.LONG_LE.get(a, offset);
     }
 
     /**
@@ -286,7 +293,8 @@ class M3FastDoubleSwar {
     }
 
     public static int tryToParseEightDigits(byte[] a, int offset) {
-        return M3FastDoubleSwar.tryToParseEightDigitsUtf8((long) readLongLE.get(a, offset));
+        return M3FastDoubleSwar.tryToParseEightDigitsUtf8(
+                (long) ByteViews.LONG_LE.get(a, offset));
     }
 
     /**
@@ -351,7 +359,7 @@ class M3FastDoubleSwar {
      * returns a negative value if {@code value} does not contain 8 digits
      */
     public static int tryToParseEightDigitsUtf8(byte[] a, int offset) {
-        return tryToParseEightDigitsUtf8((long) readLongLE.get(a, offset));
+        return tryToParseEightDigitsUtf8((long) ByteViews.LONG_LE.get(a, offset));
     }
 
     /**
@@ -444,7 +452,7 @@ class M3FastDoubleSwar {
      *               returns a negative value if {@code value} does not contain 8 digits
      */
     public static long tryToParseEightHexDigits(byte[] a, int offset) {
-        return tryToParseEightHexDigitsUtf8((long) readLongBE.get(a, offset));
+        return tryToParseEightHexDigitsUtf8((long) ByteViews.LONG_BE.get(a, offset));
     }
 
     /**
@@ -561,7 +569,7 @@ class M3FastDoubleSwar {
     }
 
     public static int tryToParseFourDigits(byte[] a, int offset) {
-        return tryToParseFourDigitsUtf8((int) readIntLE.get(a, offset));
+        return tryToParseFourDigitsUtf8((int) ByteViews.INT_LE.get(a, offset));
     }
 
     public static int tryToParseFourDigitsUtf16(long first) {
@@ -628,11 +636,11 @@ class M3FastDoubleSwar {
     }
 
     public static void writeIntBE(byte[] a, int offset, int value) {
-        readIntBE.set(a, offset, value);
+        ByteViews.INT_BE.set(a, offset, value);
     }
 
     public static void writeLongBE(byte[] a, int offset, long value) {
-        readLongBE.set(a, offset, value);
+        ByteViews.LONG_BE.set(a, offset, value);
     }
 
     public static double fma(double a, double b, double c) {

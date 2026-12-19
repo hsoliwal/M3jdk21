@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: getPixelRefOrigin reads x from the
+// high and y from the low half; native calls keep their objects reachable (reachabilityFence).
 package jdk.m3.graphics;
 
 import java.nio.*;
@@ -257,6 +259,7 @@ public class M3Bitmap extends M3Managed implements M3IHasImageInfo {
     public M3Bitmap setImmutable() {
         M3Stats.onNativeCall();
         _nSetImmutable(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -276,6 +279,7 @@ public class M3Bitmap extends M3Managed implements M3IHasImageInfo {
         M3Stats.onNativeCall();
         _imageInfo = null;
         _nReset(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -649,6 +653,7 @@ public class M3Bitmap extends M3Managed implements M3IHasImageInfo {
             _nSetPixelRef(_ptr, M3Native.getPtr(pixelRef), dx, dy);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(pixelRef);
         }
     }

@@ -1,5 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
+
+/*
+ * @test
+ * @summary Token patterns match whole tokens, as Pattern does with letters for them
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          TokenRegexTest.java
+ * @comment jtreg limits the time and lengthens it by its timeout factor, so the run turns
+ *          the fixed JUnit Timeout limit off; the test checks its own scaled limit
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          -Djunit.jupiter.execution.timeout.mode=disabled
+ *          jdk.m3.precompute.TokenRegexTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,14 +25,22 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /** Java 21 differential semantics for token-kind/atom/mask/UTF-16 tape matching. */
 final class TokenRegexTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static TokenRegex.Tape code() {
         // x="x";x : the quoted x is ONE string-literal token, not an identifier.
         return new TokenRegex.Tape("x=\"x\";x", 7,
@@ -115,8 +140,10 @@ final class TokenRegexTest {
         }
         var tape = TokenRegex.Tape.ofKinds(new Object(), kind.length, kind, start, end);
         var plan = TokenRegex.compile("^([kind=1]|[kind=1][kind=1])*[kind=2]$");
-        assertTrue(plan.matches(tape));
-        assertEquals(new TokenRegex.Span(0, n + 1, 0, n + 1), plan.find(tape));
+        assertTimeoutPreemptively(Duration.ofSeconds(seconds(12)), () -> {
+            assertTrue(plan.matches(tape));
+            assertEquals(new TokenRegex.Span(0, n + 1, 0, n + 1), plan.find(tape));
+        });
     }
 
     @Test

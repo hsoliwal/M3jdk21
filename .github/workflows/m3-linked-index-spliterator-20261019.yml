@@ -54,6 +54,14 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          # One module, no reactor: a -Dtest class that matches nothing must fail surefire itself.
           mvn -B -ntp -f m3/collections/pom.xml \
-            -Dtest=LinkedIndexSplitTest \
-            -Dsurefire.failIfNoSpecifiedTests=false test
+            -Dtest=LinkedIndexSplitTest test
+          reports=m3/collections/target/surefire-reports
+          for class in jdk.m3.collections.LinkedIndexSplitTest; do
+            report="$reports/TEST-$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done

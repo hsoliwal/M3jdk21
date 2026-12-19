@@ -57,22 +57,22 @@ public class StringSplitFamilyDonorTest {
 
     @Test
     void stringUtilsTest_testSplit_String() {
-        assertEquals(0, asString("").split().length);
+        assertEquals(0, asString("").splitByWhitespace().length);
 
         String str = "a b  .c";
-        String[] res = asString(str).split();
+        String[] res = asString(str).splitByWhitespace();
         assertEquals(3, res.length);
         assertEquals("a", res[0]);
         assertEquals("b", res[1]);
         assertEquals(".c", res[2]);
 
         str = " a ";
-        res = asString(str).split();
+        res = asString(str).splitByWhitespace();
         assertEquals(1, res.length);
         assertEquals("a", res[0]);
 
         str = "a" + WHITESPACE + "b" + NON_WHITESPACE + "c";
-        res = asString(str).split();
+        res = asString(str).splitByWhitespace();
         assertEquals(2, res.length);
         assertEquals("a", res[0]);
         assertEquals("b" + NON_WHITESPACE + "c", res[1]);

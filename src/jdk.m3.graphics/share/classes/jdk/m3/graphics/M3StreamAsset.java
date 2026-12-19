@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: read and peek check size against the
+// length of the buffer.
 package jdk.m3.graphics;
 
 import java.util.Objects;

@@ -12,7 +12,8 @@ import java.util.Random;
 
 /**
  * Differential dump (gate 3 of the relocation, recipe/csr-index-20261106/differential.sh). Replays the oracle
- * inputs of {@link M3CsrIndexContract} (the seven invalid inputs, the boundary rows 0..257 with filled owner
+ * inputs of {@link CsrIndexContract} (the seven invalid
+ * inputs, the boundary rows 0..257 with filled owner
  * arrays, and the 1,600 seeded rounds of uniform, skewed and ordered owners) through the CSR class named by
  * args[0], reached by reflection so that the donor class and the relocated class run the same driver. For every
  * input it prints the exception class of a refused call, or the complete starts and references lanes of

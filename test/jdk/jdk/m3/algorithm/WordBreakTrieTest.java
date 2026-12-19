@@ -1,4 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The word break over a trie gives the same results and monitor calls
+ * @comment The option -g, because the messages of two null pointer exceptions are compared, and
+ *          they contain the names of variables
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.algorithm:+open
+ * @compile -g --patch-module jdk.m3.collections=${test.src}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED WordBreakTrieTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.algorithm.WordBreakTrieTest
+ */
+
 package jdk.m3.algorithm;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

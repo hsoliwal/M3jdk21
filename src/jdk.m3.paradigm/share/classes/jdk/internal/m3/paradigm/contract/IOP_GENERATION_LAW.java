@@ -15,6 +15,7 @@
 package jdk.internal.m3.paradigm.contract;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * IOP_GENERATION_LAW - The Immutable Rules of IOP Code Generation.
@@ -536,13 +537,16 @@ public final class IOP_GENERATION_LAW {
      *            the operation to check
      * @return true if legal, false if forbidden
      * @m3.pattern synexia:iop
-     * @m3.algorithm Scans LLMForbidden values with noneMatch, uppercases operation in the default locale, replaces underscores in each enum name with spaces and checks substring absence. Null input retains its existing NullPointerException.
+     * @m3.algorithm Scans LLMForbidden values with noneMatch, uppercases operation with
+     *     Locale.ROOT, replaces underscores in each enum name with spaces and checks substring
+     *     absence. Null input retains its existing NullPointerException.
      * @m3.dataStructures Enum values array, sequential stream, String transformations and boolean result.
      */
     public static boolean isLLMOperationLegal(String operation) {
         return Arrays.stream(LLMForbidden.values())
                 .noneMatch(forbidden ->
-                        operation.toUpperCase().contains(forbidden.name().replace('_', ' ')));
+                        operation.toUpperCase(Locale.ROOT)
+                                .contains(forbidden.name().replace('_', ' ')));
     }
 
     /**
@@ -552,12 +556,15 @@ public final class IOP_GENERATION_LAW {
      *            the type of output
      * @return true if template should handle it
      * @m3.pattern synexia:iop
-     * @m3.algorithm Scans TemplateScope values with anyMatch, uppercases outputType in the default locale, replaces underscores in each enum name with spaces and checks substring presence. Null input retains its existing NullPointerException.
+     * @m3.algorithm Scans TemplateScope values with anyMatch, uppercases outputType with
+     *     Locale.ROOT, replaces underscores in each enum name with spaces and checks substring
+     *     presence. Null input retains its existing NullPointerException.
      * @m3.dataStructures Enum values array, sequential stream, String transformations and boolean result.
      */
     public static boolean shouldUseTemplate(String outputType) {
         return Arrays.stream(TemplateScope.values())
                 .anyMatch(
-                        scope -> outputType.toUpperCase().contains(scope.name().replace('_', ' ')));
+                        scope -> outputType.toUpperCase(Locale.ROOT)
+                                .contains(scope.name().replace('_', ' ')));
     }
 }

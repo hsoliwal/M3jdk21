@@ -10,9 +10,12 @@ import java.util.SplittableRandom;
 
 /**
  * Native parity probe of the native leaf (test scope): over the format oracle's seeded inputs
- * ({@link M3CompressionFormatOracle#input(int)}) the JNI batch kernel ({@link M3LzNative#commonPrefixes}) and the Java
- * kernel ({@link M3LzByteKernels#commonPrefixes}) must return identical prefix lanes. Each input contributes the lanes
- * an LZ parse over the direct-mapped {@link M3LzMatchCandidateIndex} asks for (candidate, position, bytes to the end)
+ * ({@link CompressionFormatOracle#input(int)}) the JNI batch
+ * kernel ({@link LzNative#commonPrefixes}) and the Java
+ * kernel ({@link LzByteKernels#commonPrefixes}) must return
+ * identical prefix lanes. Each input contributes the lanes
+ * an LZ parse over the direct-mapped {@link LzMatchCandidateIndex}
+ * asks for (candidate, position, bytes to the end)
  * plus seeded random lanes (identical offsets, zero limits, full spans included), at most 65,536 lanes per call, and
  * the input array must be unchanged after the call.
  *

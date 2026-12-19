@@ -5,6 +5,8 @@
  * @test
  * @summary String.splitInclusive retains literal delimiters lazily, preserving M3 composite ranges
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED StringRustSplitInclusiveTest
+ * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions
+ *      -XX:+UseM3StringStorage StringRustSplitInclusiveTest
  */
 
 import java.lang.reflect.Constructor;
@@ -110,6 +112,14 @@ public class StringRustSplitInclusiveTest {
         if (calls.get() != 1) throw new AssertionError("splitting was eager");
     }
 
+    /** Whether this VM runs with -XX:+UseM3StringStorage; without it no String has M3 storage. */
+    private static boolean storageOn() throws ReflectiveOperationException {
+        Method requested = String.class.getDeclaredMethod("m3StorageRequested");
+        requested.setAccessible(true);
+        return (boolean) requested.invoke(null);
+    }
+
+    /** M3-backed ranges with the M3 flag; without it the source and its chunks are flat. */
     private static void canonicalRanges() throws ReflectiveOperationException {
         Class<?> storageClass = Class.forName("java.lang.M3String");
         Method admitArrays = storageClass.getDeclaredMethod("admitArrays", char[][].class);
@@ -123,11 +133,13 @@ public class StringRustSplitInclusiveTest {
         String composite = constructor.newInstance(storage);
         Method m3 = String.class.getDeclaredMethod("m3");
         m3.setAccessible(true);
-        if (m3.invoke(composite) == null) throw new AssertionError("not an M3 source");
+        if ((m3.invoke(composite) == null) == storageOn()) {
+            throw new AssertionError("source M3 backing does not follow the M3 flag");
+        }
         List<String> chunks = composite.splitInclusive("--").toList();
         eq(List.of("ab--", "cd--", "ef"), chunks);
         for (String chunk : chunks) {
-            if (m3.invoke(chunk) == null) {
+            if ((m3.invoke(chunk) == null) == storageOn()) {
                 throw new AssertionError("M3 split chunk lost its canonical backing");
             }
         }

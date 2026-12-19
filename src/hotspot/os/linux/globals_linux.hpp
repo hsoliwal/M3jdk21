@@ -81,7 +81,7 @@
          "container memory limit at VM start. If the VM is not "        \
          "containerized, that maximum is half of the total physical "   \
          "memory. The maximum can be overridden with "                  \
-         "-XX:HiMemReportMaximum=<size>. Per default, the report is "   \
+         "-XX:HiMemReportMax=<size>. Per default, the report is "       \
          "printed to stderr. If HiMemReportDir is specified, that "     \
          "report is redirected to \"<report directory>/"                \
          "<sapmachine_himemalert>_pid<pid>_<timestamp>.log\".")         \

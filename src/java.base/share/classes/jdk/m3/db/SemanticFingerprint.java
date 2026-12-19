@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.db;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -161,12 +162,25 @@ public record SemanticFingerprint(
     }
 
     private static void frame(MessageDigest digest, String value) {
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = textBytes(value);
         digest.update((byte) (bytes.length >>> 24));
         digest.update((byte) (bytes.length >>> 16));
         digest.update((byte) (bytes.length >>> 8));
         digest.update((byte) bytes.length);
         digest.update(bytes);
+    }
+
+    /**
+     * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+     * surrogate by a question mark. No UTF-8 text starts with 0xff.
+     */
+    private static byte[] textBytes(String text) {
+        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+        if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+        ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES)
+                .put((byte) 0xff);
+        units.asCharBuffer().put(text);
+        return units.array();
     }
 
     private static long domainHash(String value) {
@@ -183,7 +197,7 @@ public record SemanticFingerprint(
 
     private static long fnv(long seed, String text) {
         long hash = seed;
-        for (byte value : text.getBytes(StandardCharsets.UTF_8)) {
+        for (byte value : textBytes(text)) {
             hash ^= Byte.toUnsignedInt(value);
             hash *= 0x100000001b3L;
         }

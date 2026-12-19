@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;
@@ -40,13 +42,21 @@ public class M3Blender extends M3RuntimeEffectChild {
     }
 
     public static <T extends M3RuntimeEffectChild> M3Blender makeRuntime(M3RuntimeEffect effect, M3Data uniforms, T[] children) {
-        M3Stats.onNativeCall();
-        int childCount = children == null ? 0 : children.length;
-        long[] childrenPtrs = new long[childCount];
-        for (int i = 0; i < childCount; i++) {
-            childrenPtrs[i] = M3Native.getPtr(children[i]);
+        try {
+            M3Stats.onNativeCall();
+            int childCount = children == null ? 0 : children.length;
+            long[] childrenPtrs = new long[childCount];
+            for (int i = 0; i < childCount; i++) {
+                childrenPtrs[i] = M3Native.getPtr(children[i]);
+            }
+            return new M3Blender(
+                    _nMakeRuntime(M3Native.getPtr(effect), M3Native.getPtr(uniforms),
+                            childrenPtrs));
+        } finally {
+            M3ReferenceUtil.reachabilityFence(effect);
+            M3ReferenceUtil.reachabilityFence(uniforms);
+            M3ReferenceUtil.reachabilityFence(children);
         }
-        return new M3Blender(_nMakeRuntime(M3Native.getPtr(effect), M3Native.getPtr(uniforms), childrenPtrs));
     }
 
     public M3Blender(long ptr) {

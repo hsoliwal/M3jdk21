@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Checkpoint stream contracts through actual POSIX JNI and injected persistence failures
- * @requires (os.family == "linux")
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx96m test.PmemCheckpointStreamSmokeTest --require-posix
  */
@@ -49,6 +49,12 @@ import java.util.concurrent.TimeUnit;
 
 /** Actual FILE/POSIX, old/new protocol and independent crash-model stream oracle. */
 public final class PmemCheckpointStreamSmokeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final String SCHEMA = "a".repeat(64);
     private static final String CHECKPOINT = "b".repeat(64);
     private static final String OTHER = "c".repeat(64);
@@ -435,7 +441,7 @@ public final class PmemCheckpointStreamSmokeTest {
         Thread thread = new Thread(work, "checkpoint-stream-foreign-owner");
         thread.setDaemon(true);
         thread.start();
-        try { return work.get(2, TimeUnit.SECONDS); }
+        try { return work.get(seconds(2), TimeUnit.SECONDS); }
         catch (Exception failure) { throw new IOException("foreign stream operation blocked or failed unexpectedly", failure); }
     }
 

@@ -20,7 +20,8 @@ import java.util.function.UnaryOperator;
 import java.util.zip.Deflater;
 
 /**
- * Reference-model oracle of {@link M3CompressedChunkCache}: seeded single-thread workloads (skewed reuse of a chunk
+ * Reference-model oracle of {@link CompressedChunkCache}:
+ * seeded single-thread workloads (skewed reuse of a chunk
  * pool with near-duplicates and identical copies, three wire profiles, window offsets, rare trims) run against the
  * cache and against an independent model, and every operation must agree on hit or miss, returned bytes, hit / miss /
  * eviction counters, retained entries, retained payload bytes and encoder calls.

@@ -26,6 +26,12 @@ import javax.swing.table.JTableHeader;
 import jdk.m3.swing.widgets.M3Grid;
 
 public final class M3GridAccessibleGroupedHeaderRobotTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static void check(boolean value, String label) {
         if (!value) throw new AssertionError(label);
     }
@@ -49,7 +55,7 @@ public final class M3GridAccessibleGroupedHeaderRobotTest {
         robot.delay(120);
         CountDownLatch fence = new CountDownLatch(1);
         EventQueue.invokeLater(fence::countDown);
-        if (!fence.await(3, TimeUnit.SECONDS)) {
+        if (!fence.await(seconds(3), TimeUnit.SECONDS)) {
             throw new AssertionError("Timed out waiting for the Swing EDT dispatch fence");
         }
     }

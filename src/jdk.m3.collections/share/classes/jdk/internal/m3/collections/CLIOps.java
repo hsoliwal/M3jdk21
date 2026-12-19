@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 /**
@@ -294,7 +295,7 @@ public final class CLIOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "parse" -> {

@@ -14,7 +14,6 @@
  *******************************************************************************/
 package jdk.internal.m3.paradigm.contract;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
@@ -22,6 +21,8 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+
+import jdk.internal.m3.paradigm.annotation.HashOps;
 
 /** Canonical hashing/normalization helpers for the executable pattern layer.
  * @m3.pattern synexia:bop
@@ -50,7 +51,7 @@ public final class PatternHash {
     public static String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = Objects.toString(value, "").getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = HashOps.textBytes(Objects.toString(value, ""));
             return HexFormat.of().formatHex(digest.digest(bytes));
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 unavailable", impossible);

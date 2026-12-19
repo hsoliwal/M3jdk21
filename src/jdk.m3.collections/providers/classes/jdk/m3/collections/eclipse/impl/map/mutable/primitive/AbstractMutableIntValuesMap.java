@@ -7,6 +7,8 @@
  * and the Eclipse Distribution License is available at
  * http://www.eclipse.org/org/documents/edl-v10.php.
  */
+// Modified 2026 by Hitesh Soliwal and contributors: containsAll and the values view's removeAll
+// of an int source of 4 or more values take one pass with a hash set.
 
 package jdk.m3.collections.eclipse.impl.map.mutable.primitive;
 

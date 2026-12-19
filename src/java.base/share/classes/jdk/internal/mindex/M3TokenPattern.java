@@ -4,6 +4,7 @@
  */
 package jdk.internal.mindex;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -78,7 +79,14 @@ public final class M3TokenPattern {
     private static String rootOf(String source, int flags) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = ("M3TKRX1\n" + flags + "\n" + source).getBytes(StandardCharsets.UTF_8);
+            String text = "M3TKRX1\n" + flags + "\n" + source;
+            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            if (!new String(bytes, StandardCharsets.UTF_8).equals(text)) {
+                // UTF-8 replaces an unpaired surrogate by a question mark: take the UTF-16 units.
+                ByteBuffer units = ByteBuffer.allocate(text.length() * Character.BYTES);
+                units.asCharBuffer().put(text);
+                bytes = units.array();
+            }
             return HexFormat.of().formatHex(digest.digest(bytes));
         } catch (NoSuchAlgorithmException missing) {
             throw new IllegalStateException("SHA-256 unavailable", missing);
@@ -259,6 +267,7 @@ public final class M3TokenPattern {
         private final Lanes l;
         private int at;
         private int depth;
+        private int negations;
 
         Parser(String source) {
             this.s = source;
@@ -316,7 +325,7 @@ public final class M3TokenPattern {
 
         private int parseQuantified() {
             int atom = parseAtom();
-            while (true) {
+            for (int stacked = 1; ; stacked++) {
                 skip();
                 if (eof()) {
                     return atom;
@@ -327,6 +336,9 @@ public final class M3TokenPattern {
                 else if (c == '+') { at++; atom = repeat(atom, 1, -1); }
                 else if (c == '{') { atom = parseBounds(atom); }
                 else { return atom; }
+                if (stacked > MAX_DEPTH) {
+                    throw error("more than " + MAX_DEPTH + " quantifiers on one atom");
+                }
             }
         }
 
@@ -463,7 +475,12 @@ public final class M3TokenPattern {
             at++;
             skip();
             if (peek('{') || peek('(') || peek('!')) {
-                return expr(P_NOT, parseBodyAtom(), 0);
+                if (++negations > MAX_DEPTH) {
+                    throw error("more than " + MAX_DEPTH + " nested negations");
+                }
+                int atom = parseBodyAtom();
+                negations--;
+                return expr(P_NOT, atom, 0);
             }
             String key = word("key");
             skip();
@@ -514,7 +531,11 @@ public final class M3TokenPattern {
             if (at == begin || (at == begin + 1 && s.charAt(begin) == '-')) {
                 throw error("expected an integer");
             }
-            return Long.parseLong(s, begin, at, 10);
+            try {
+                return Long.parseLong(s, begin, at, 10);
+            } catch (NumberFormatException outOfRange) {
+                throw error("integer out of range");
+            }
         }
 
         private int parseValueRow(byte key, int attrSlot) {

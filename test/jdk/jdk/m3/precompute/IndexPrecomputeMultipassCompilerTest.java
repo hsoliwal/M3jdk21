@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A precompute image is written once and checked when read
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          IndexPrecomputeMultipassCompilerTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.IndexPrecomputeMultipassCompilerTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,7 +24,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/0616288bfa7d91eb0abb754c7a29707f10318752/synexia-index-precompute/src/test/java/com/synexia/precompute/IndexPrecomputeMultipassCompilerTest.java blob c9bdf49ad132; recipe m3/ports/precompute/recipe/planner-family-20261107/relocate.py v4
 class IndexPrecomputeMultipassCompilerTest {
@@ -22,8 +35,6 @@ class IndexPrecomputeMultipassCompilerTest {
       "1111111111111111111111111111111111111111111111111111111111111111";
   private static final String FACET_HASH =
       "2222222222222222222222222222222222222222222222222222222222222222";
-
-  @TempDir Path temp;
 
   @Test
   void sourceAndProviderOrderDoNotChangeSealedBuildIdentity() throws Exception {
@@ -106,7 +117,8 @@ class IndexPrecomputeMultipassCompilerTest {
         64,
         true);
 
-    Path image = temp.resolve("generation.sypm");
+    // Windows cannot delete a mapped file, so it stays in the scratch directory of jtreg.
+    Path image = Files.createTempDirectory(Path.of("."), "images").resolve("generation.sypm");
     IndexPrecomputeManifestImage.writeCreateOnly(result.manifest(), image);
     assertThrows(
         java.nio.file.FileAlreadyExistsException.class,
@@ -133,7 +145,7 @@ class IndexPrecomputeMultipassCompilerTest {
         64,
         true);
 
-    Path image = temp.resolve("corrupt.sypm");
+    Path image = Files.createTempDirectory(Path.of("."), "images").resolve("corrupt.sypm");
     IndexPrecomputeManifestImage.writeCreateOnly(result.manifest(), image);
     byte[] bytes = Files.readAllBytes(image);
     bytes[48] ^= 0x01;

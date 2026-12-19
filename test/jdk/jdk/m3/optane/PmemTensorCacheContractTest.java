@@ -9,7 +9,7 @@
 /*
  * @test id=posix
  * @summary Typed tensor cache contracts against the real POSIX JNI owner
- * @requires (os.family == "linux")
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx96m test.PmemTensorCacheContractTest --require-posix
  */

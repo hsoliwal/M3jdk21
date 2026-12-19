@@ -151,8 +151,9 @@ public final class ContextSkillInventory {
     private static Match match(Skill skill, List<String> needles) {
         Set<String> haystack = searchable(skill);
         int fuzzy = needles.stream().mapToInt(needle -> bestTokenScore(needle, haystack)).sum();
-        long penalty = skill.unitCost() * 16L
-                + skill.latencyMicros()
+        // Each part stays below a quarter of the range, so a very high cost cannot wrap around.
+        long penalty = Math.min(skill.unitCost(), Long.MAX_VALUE >> 6) * 16L
+                + Math.min(skill.latencyMicros(), Long.MAX_VALUE >> 2)
                 + skill.memoryBytes() / 1024L;
         long quality = (long) skill.efficiencyBasisPoints() * 32L
                 + (long) skill.reliabilityBasisPoints() * 16L

@@ -8,7 +8,7 @@
  * @run main/othervm -Xmx512m M3PatternQueryTest
  */
 
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -44,14 +44,15 @@ public class M3PatternQueryTest {
             "a.b.c", "😀abc", "zzz", "abc\nabc", "def", "cbcd", "abc1def", "abcxdef",
             "x" + "abcd".repeat(50));
 
-    private static Field M3TQ_FIELD;
+    // The query a search uses; Pattern derives it on first use, not in compile().
+    private static Method m3TqOf;
     private static long checks;
     private static long constrained;
     private static long pruned;
 
     public static void main(String[] args) throws Exception {
-        M3TQ_FIELD = Pattern.class.getDeclaredField("m3Tq");
-        M3TQ_FIELD.setAccessible(true);
+        m3TqOf = Pattern.class.getDeclaredMethod("m3Tq");
+        m3TqOf.setAccessible(true);
         designPins();
         List<String> inputs = strings();
         List<String> expressions = expressions();
@@ -93,7 +94,7 @@ public class M3PatternQueryTest {
     }
 
     private static M3TQ queryOf(Pattern pattern) throws Exception {
-        return (M3TQ) M3TQ_FIELD.get(pattern);
+        return (M3TQ) m3TqOf.invoke(pattern);
     }
 
     private static void differential(Pattern pattern, List<String> inputs) throws Exception {

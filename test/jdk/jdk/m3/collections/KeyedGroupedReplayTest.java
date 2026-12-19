@@ -57,6 +57,7 @@ public final class KeyedGroupedReplayTest {
         replayAndImmutablePolicies();
         markerValidationAndBudgets();
         selfInterruptedCallbackIsRefused();
+        selfInterruptedMapperIsRefused();
         cancelledWorkersAreJoined();
         System.out.println("KEYED_GROUPED_REPLAY_PASS checks=" + CHECKS.get());
     }
@@ -486,6 +487,22 @@ public final class KeyedGroupedReplayTest {
             call.assertQuiescent();
         }
         equal(1, closed.get(), "self-interrupted callback closes source");
+    }
+
+    private static void selfInterruptedMapperIsRefused() throws Exception {
+        AtomicInteger closed = new AtomicInteger();
+        try (Invocation<List<Integer>> call = new Invocation<>(() ->
+                tracked(List.of(1, 2, 3, 4), ignored -> { }, closed::incrementAndGet)
+                        .parallelByKey(value -> value % 2).mapOrdered(value -> {
+                            if (value == 3) Thread.currentThread().interrupt();
+                            return value * 2;
+                        }, 2, 4, 4))) {
+            Throwable failure = raises(ExecutionException.class, call::get).getCause();
+            yes(failure instanceof IllegalStateException, "self-interrupted mapper refuses");
+            yes(failure.getCause() instanceof InterruptedException,
+                    "mapper interruption cause retained");
+        }
+        equal(1, closed.get(), "self-interrupted mapper closes source");
     }
 
     private static void cancelledWorkersAreJoined() throws Exception {

@@ -14,6 +14,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class comment and the error message
+// name the module jdk.m3.search.
 package org.apache.lucene.util;
 
 import java.io.IOException;
@@ -24,9 +26,9 @@ import java.io.InputStream;
  * {@link Class#forName(String,boolean,ClassLoader)} to open resources and classes, respectively.
  *
  * <p>To use this class with the Java Module System, you must open all modules on classpath that
- * contain resources to the {@code org.apache.lucene.core} module, otherwise resources can't be
- * looked up. It is recommended to use {@link ModuleResourceLoader} for such use cases as this would
- * limit to certain modules.
+ * contain resources to the {@code jdk.m3.search} module, otherwise resources can't be looked up. It
+ * is recommended to use {@link ModuleResourceLoader} for such use cases as this would limit to
+ * certain modules.
  *
  * @see ModuleResourceLoader
  */
@@ -64,7 +66,7 @@ public final class ClasspathResourceLoader implements ResourceLoader {
     if (stream == null) {
       throw new IOException(
           "Resource not found (if you use Java Module System, make sure to open "
-              + "module and package containing resources to 'org.apache.lucene.core' module): "
+              + "module and package containing resources to 'jdk.m3.search' module): "
               + resource);
     }
     return stream;

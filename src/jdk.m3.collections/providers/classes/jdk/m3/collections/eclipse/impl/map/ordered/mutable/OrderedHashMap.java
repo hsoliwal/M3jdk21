@@ -8,6 +8,7 @@
  * http://www.eclipse.org/org/documents/edl-v10.php.
  */
 // Modified 2026 by Hitesh Soliwal and contributors: O(1) getLast from the trailing pair.
+// Modified 2026 by Hitesh Soliwal and contributors: a head offset skips the leading removed pairs.
 
 package jdk.m3.collections.eclipse.impl.map.ordered.mutable;
 

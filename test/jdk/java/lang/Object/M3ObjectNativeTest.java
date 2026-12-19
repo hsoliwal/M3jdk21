@@ -41,6 +41,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class M3ObjectNativeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final class Holder {
         Object reference;
         int value;
@@ -60,7 +66,7 @@ public class M3ObjectNativeTest {
         }
 
         ObjectEvent take() throws InterruptedException {
-            ObjectEvent event = events.poll(30, TimeUnit.SECONDS);
+            ObjectEvent event = events.poll(seconds(30), TimeUnit.SECONDS);
             if (failure != null) {
                 throw new AssertionError("asynchronous delivery failed", failure);
             }
@@ -322,7 +328,7 @@ public class M3ObjectNativeTest {
         ObjectSubscription blocker = gate.listen(ObjectEvent.CONTENT, ignored -> {
             entered.countDown();
             try {
-                check(release.await(30, TimeUnit.SECONDS), "dispatch blocker timed out");
+                check(release.await(seconds(30), TimeUnit.SECONDS), "dispatch blocker timed out");
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
                 throw new AssertionError(failure);
@@ -336,7 +342,7 @@ public class M3ObjectNativeTest {
             ObjectEvent oldOrigin = event(oldEvents, oldChild, null,
                                           ObjectEvent.CONTENT, 1, oldChild);
             gate.contentChanged();
-            check(entered.await(30, TimeUnit.SECONDS), "dispatcher did not enter blocker");
+            check(entered.await(seconds(30), TimeUnit.SECONDS), "dispatcher did not enter blocker");
 
             // Commit the real JNI store, deliberately delaying its producer hook.
             storeReferenceOnly(holder, newChild);

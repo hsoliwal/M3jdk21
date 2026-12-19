@@ -29,6 +29,8 @@ public final class ItemSwapPressure implements ItemResidency.Pressure, Notificat
 	private final ItemSwapSpill spill;
 	private final MemoryMXBean memory = ManagementFactory.getMemoryMXBean ();
 	private final List<MemoryPoolMXBean> armed = new ArrayList<> ();
+    /** Thresholds that this class has set, by pool name: the value and the sources that use it. */
+    private static final Map<String, long []> SHARED = new HashMap<> ();
 	private volatile boolean urgent;
 	volatile int notifications;
 
@@ -47,14 +49,23 @@ public final class ItemSwapPressure implements ItemResidency.Pressure, Notificat
 	}
 
 	private void arm () {
-		for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans ()) {
-			if (pool.getType () != MemoryType.HEAP || !pool.isCollectionUsageThresholdSupported ()) continue;
-			long max = pool.getUsage ().getMax ();
-			if (max > 0 && pool.getCollectionUsageThreshold () == 0) {
-				pool.setCollectionUsageThreshold (max / 1000 * ItemResidency.SOFT_START);
-				armed.add (pool);
-			}
-		}
+        synchronized (SHARED) {
+            for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans ()) {
+                if (pool.getType () != MemoryType.HEAP
+                        || !pool.isCollectionUsageThresholdSupported ()) continue;
+                long max = pool.getUsage ().getMax ();
+                if (max > 0 && pool.getCollectionUsageThreshold () == 0) {
+                    long threshold = max / 1000 * ItemResidency.SOFT_START;
+                    pool.setCollectionUsageThreshold (threshold);
+                    SHARED.computeIfAbsent (pool.getName (), name -> new long [2]) [0] = threshold;
+                }
+                long [] shared = SHARED.get (pool.getName ());
+                if (shared != null && shared [0] == pool.getCollectionUsageThreshold ()) {
+                    shared [1]++;
+                    armed.add (pool);
+                }
+            }
+        }
 		if (memory instanceof NotificationEmitter) ((NotificationEmitter) memory).addNotificationListener (this, null, null);
 	}
 
@@ -85,7 +96,7 @@ public final class ItemSwapPressure implements ItemResidency.Pressure, Notificat
 		}
 	}
 
-	/** Removes the listener and disarms the thresholds this source armed. */
+    /** Removes the listener; the last source that uses a threshold set here disarms it. */
 	public void close () {
 		if (memory instanceof NotificationEmitter) {
 			try {
@@ -94,7 +105,15 @@ public final class ItemSwapPressure implements ItemResidency.Pressure, Notificat
 				// already removed
 			}
 		}
-		for (MemoryPoolMXBean pool : armed) pool.setCollectionUsageThreshold (0);
-		armed.clear ();
+        synchronized (SHARED) {
+            for (MemoryPoolMXBean pool : armed) {
+                long [] shared = SHARED.get (pool.getName ());
+                if (shared == null || --shared [1] > 0) continue;
+                SHARED.remove (pool.getName ());
+                if (pool.getCollectionUsageThreshold () == shared [0])
+                    pool.setCollectionUsageThreshold (0);
+            }
+            armed.clear ();
+        }
 	}
 }

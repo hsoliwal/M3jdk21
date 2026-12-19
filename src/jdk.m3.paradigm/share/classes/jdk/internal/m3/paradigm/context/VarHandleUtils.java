@@ -170,11 +170,14 @@ public final class VarHandleUtils {
         }
 
         Object newValue = factory.create();
-        if (compareAndSet(handle, instance, null, newValue)) {
-            return newValue;
+        while (!compareAndSet(handle, instance, null, newValue)) {
+            // Null here means that the value of the winner was cleared since.
+            current = getAcquire(handle, instance);
+            if (current != null) {
+                return current;
+            }
         }
-
-        return getAcquire(handle, instance);
+        return newValue;
     }
 
     /** Factory for creating lazy-initialized values. */

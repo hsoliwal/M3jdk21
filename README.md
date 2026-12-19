@@ -117,11 +117,10 @@ disabled in one configuration remains outside that configuration's proof.
 The current release status and platform gaps are recorded in the canonical
 Synexia queue linked above.
 
-The former `m3/build.sh` quickstart still expects the historical `m3/core/src`
-layout and is not the current build route. Do not infer a working standalone
-`jdk.m3.text` JAR from those older instructions. The source example below explains
-ownership and UTF-16 ranges; it is not a verified JShell session or a public
-module-export guarantee.
+`m3/build.sh` does not build the runtime. It compiles only the text foundation,
+`src/java.base/share/classes/jdk/m3/text`, and runs its tests. It needs a JDK 21 in
+the variable `M3JDK` and writes `m3/build/jdk.m3.text.jar`. The source example below
+explains ownership and UTF-16 ranges; it is not a public module-export guarantee.
 
 ```java
 import jdk.m3.text.*;
@@ -171,8 +170,8 @@ not claim full String replacement, full regex precompute, full jtreg compatibili
 qualified arrays/collections/Eclipse integration, or performance superiority.
 Candidate source can exist without those gates being complete. Read the exact
 commit-bound receipts in the [canonical Synexia release queue](https://github.com/hsoliwal/com.synexia/tree/develop/synexia-openrewrite-recipes/recipe-crates/m3jdk21-release-admission-20261029/revisions/20261117/queue); this guide grants no claim upgrade.
-The historical `m3/recipes/` scripts and recipe-bearing `m3/pom.xml` are
-inventoried migration residue, not supported product transformation commands.
+The recipe-bearing `m3/pom.xml` and the recipes below `m3/tooling/migration-recipes/`
+are inventoried migration residue, not supported product transformation commands.
 
 <!-- fork-homepage-guide:end -->
 

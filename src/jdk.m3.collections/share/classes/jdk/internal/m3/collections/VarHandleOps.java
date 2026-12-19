@@ -16,6 +16,7 @@ package jdk.internal.m3.collections;
 
 import java.lang.invoke.*;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.function.*;
 /**
  * VarHandleOps — VarHandle factory, typed array handles, generic/int/long/boolean
@@ -149,7 +150,7 @@ public final class VarHandleOps {
     // --- CLI ---
     public static void main(String[] args) {
         if (args.length == 0) { log.info("VarHandleOps CLI: list|demo"); System.exit(1); }
-        switch (args[0].toLowerCase()) {
+        switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> log.info("Ops: findVarHandle, arrayHandle, get/set, CAS, int/long/boolean ops, fences, lazyInit, counter/flag");
             case "demo" -> { int[] a = {0, 0, 0}; var vh = intArrayHandle(); log.info("Init: {}", Arrays.toString(a)); vh.set(a, 0, 10); log.info("set(0,10): {}", Arrays.toString(a)); boolean ok = vh.compareAndSet(a, 1, 0, 20); log.info("CAS(1,0->20)={}: {}", ok, Arrays.toString(a)); int p = (int) vh.getAndAdd(a, 2, 5); log.info("getAndAdd(2,5)={}: {}", p, Arrays.toString(a)); }
             default -> { log.error("Unknown: {}", args[0]); System.exit(1); }

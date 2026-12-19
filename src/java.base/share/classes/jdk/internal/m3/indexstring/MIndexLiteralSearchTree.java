@@ -4,6 +4,7 @@ package jdk.internal.m3.indexstring;
 import java.util.concurrent.ProgressMonitor;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -11,7 +12,7 @@ import java.util.TreeMap;
 /**
  * Frozen UTF-16 literal trie with Aho-Corasick failure links.
  *
- * <p>This is the character-domain companion to {@link MIndexTokenTrie}. It serves precomputed
+ * <p>This is the character-domain companion of a token trie. It serves precomputed
  * literal alternatives and keyword sets without regex execution. Runtime state is entirely
  * primitive arrays; compilation-only maps are discarded by {@link Builder#freeze()}.</p>
  */
@@ -98,6 +99,41 @@ public final class MIndexLiteralSearchTree {
       for (int target : edgeTarget) {
         if (target < 0 || target >= states) {
           throw new IllegalArgumentException("literal search image edge target");
+        }
+      }
+      checkSearchEnds(firstEdge, edgeCount, edgeTarget, failure, outputLength);
+    }
+
+    /**
+     * Every failure link has to lead closer to the root, otherwise a search never ends, and no
+     * output is longer than the way to its state, otherwise a match starts before the text.
+     */
+    private static void checkSearchEnds(
+        int[] firstEdge, int[] edgeCount, int[] edgeTarget, int[] failure, int[] outputLength) {
+      int states = firstEdge.length;
+      int[] depth = new int[states];
+      Arrays.fill(depth, states); // not reached
+      depth[ROOT_STATE] = 0;
+      int[] reached = new int[states];
+      int count = 1;
+      for (int next = 0; next < count; next++) {
+        int state = reached[next];
+        int end = firstEdge[state] + edgeCount[state];
+        for (int edge = firstEdge[state]; edge < end; edge++) {
+          int target = edgeTarget[edge];
+          if (depth[target] == states) {
+            depth[target] = depth[state] + 1;
+            reached[count++] = target;
+          }
+        }
+      }
+      for (int next = 0; next < count; next++) {
+        int state = reached[next];
+        if (state != ROOT_STATE && depth[failure[state]] >= depth[state]) {
+          throw new IllegalArgumentException("literal search image failure link");
+        }
+        if (outputLength[state] > depth[state]) {
+          throw new IllegalArgumentException("literal search image output length");
         }
       }
     }

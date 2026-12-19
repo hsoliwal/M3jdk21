@@ -6,8 +6,8 @@
 /*
  * @test
  * @summary A circuit breaker recovers after a trial call threw an error and admits only its trial
- *          calls; a retry delay never overflows; a parallel run reports its timeout; a file watcher
- *          starts again after it was stopped
+ *          calls; a retry delay never overflows; a parallel run reports its timeout, also when a
+ *          task ignores its interrupt; a file watcher starts again after it was stopped
  * @modules java.logging
  *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
  * @run main/othervm ResilienceContractsTest
@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -44,6 +46,7 @@ public class ResilienceContractsTest {
         delaysDouble();
         delaysNeverOverflow();
         parallelReportsTheTimeout();
+        parallelLeavesDeafTasks();
         watcherStartsAgain();
     }
 
@@ -153,6 +156,32 @@ public class ResilienceContractsTest {
         });
         check(thrown(() -> IVirtualExecutor.withTimeout(Duration.ofMillis(50)).parallel(slow))
                 .getClass(), TimeoutException.class, "a task that never ends");
+    }
+
+    /** A task that ignores its interrupt does not hold the caller after the timeout. */
+    private static void parallelLeavesDeafTasks() {
+        AtomicBoolean started = new AtomicBoolean();
+        AtomicBoolean ended = new AtomicBoolean();
+        CountDownLatch release = new CountDownLatch(1);
+        List<Callable<String>> deaf = List.of(() -> {
+            started.set(true);
+            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+            while (release.getCount() > 0 && System.nanoTime() < end) {
+                try {
+                    release.await(1, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    // Keep waiting: this is the task that the test is about.
+                }
+            }
+            ended.set(true);
+            return "c";
+        });
+        do {
+            check(thrown(() -> IVirtualExecutor.withTimeout(Duration.ofMillis(200)).parallel(deaf))
+                    .getClass(), TimeoutException.class, "a task that ignores its interrupt");
+        } while (!started.get());
+        check(ended.get(), false, "the caller waited for the end of the task");
+        release.countDown();
     }
 
     private static void watcherStartsAgain() throws Exception {

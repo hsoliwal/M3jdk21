@@ -27,6 +27,7 @@ import jdk.internal.m3.collections.RateLimiter;
 import jdk.internal.m3.collections.ThreadOps;
 import jdk.internal.m3.paradigm.context.IBulkhead;
 import jdk.internal.m3.paradigm.context.IRateLimiter;
+import jdk.internal.m3.paradigm.context.IVirtualExecutor;
 
 public class TimedWaitTest {
     private static final Duration SHORT = Duration.ofMillis(50);
@@ -101,6 +102,16 @@ public class TimedWaitTest {
             return "value";
         }, LONG));
         check(refused.getClass(), ExecutionException.class, "a failing callable");
+        IVirtualExecutor.ScopedExecutor scoped = IVirtualExecutor.withTimeout(LONG);
+        check(scoped.supplyAsync(() -> "value").get(), "value", "scoped supplyAsync");
+        check(scoped.runAsync(() -> { }).thenApply(none -> "ran").get(), "ran",
+                "scoped runAsync");
+        Exception scopedFailure = failure(() -> scoped.supplyAsync(() -> {
+            failing.run();
+            return "value";
+        }).get());
+        check(scopedFailure.getCause().getClass(), IllegalStateException.class,
+                "a failing scoped supplier");
     }
 
     private static void timeouts() throws Exception {
@@ -115,18 +126,32 @@ public class TimedWaitTest {
         Exception virtual = (Exception) timedOut((task, timeout) ->
                 IBulkhead.virtualThreads(1).execute(task::call, timeout));
         check(virtual.getCause().getClass(), TimeoutException.class, "virtual threads");
+        Exception supplied = (Exception) timedOut((task, timeout) ->
+                IVirtualExecutor.withTimeout(timeout).supplyAsync(task::call).get());
+        check(supplied.getCause().getClass(), TimeoutException.class, "scoped supplyAsync");
+        Exception ran = (Exception) timedOut((task, timeout) ->
+                IVirtualExecutor.withTimeout(timeout).runAsync(task).get());
+        check(ran.getCause().getClass(), TimeoutException.class, "scoped runAsync");
     }
 
-    /** The outcome of a wait that times out; its task must have been interrupted. */
+    /**
+     * The outcome of a wait that times out; its task must have been interrupted. A task that was
+     * given up before it started never runs, so the wait is repeated with a longer timeout.
+     */
     private static Object timedOut(Wait wait) throws Exception {
-        Stuck task = new Stuck();
+        Stuck task;
         Object outcome;
-        try {
-            outcome = wait.run(task, SHORT);
-        } catch (Exception thrown) {
-            outcome = thrown;
-        }
-        check(Thread.interrupted(), false, "no interrupt after a timeout");
+        Duration timeout = SHORT;
+        do {
+            task = new Stuck();
+            try {
+                outcome = wait.run(task, timeout);
+            } catch (Exception thrown) {
+                outcome = thrown;
+            }
+            check(Thread.interrupted(), false, "no interrupt after a timeout");
+            timeout = timeout.multipliedBy(2);
+        } while (task.started.getCount() > 0);
         task.mustHaveBeenInterrupted();
         return outcome;
     }

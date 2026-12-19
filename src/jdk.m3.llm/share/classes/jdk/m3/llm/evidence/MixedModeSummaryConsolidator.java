@@ -4,7 +4,6 @@
 package jdk.m3.llm.evidence;
 
 import jdk.m3.llm.internal.Sha256;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
@@ -33,7 +32,7 @@ public final class MixedModeSummaryConsolidator {
             sourceId = token(sourceId, "sourceId");
             text = Objects.requireNonNull(text, "text");
             if (text.indexOf('\0') >= 0) throw new IllegalArgumentException("text");
-            String actual = Sha256.digest(text.getBytes(StandardCharsets.UTF_8));
+            String actual = Sha256.digest(Sha256.textBytes(text));
             if (contentSha256 == null || contentSha256.isBlank()) contentSha256 = actual;
             if (!actual.equals(contentSha256)) {
                 throw new IllegalArgumentException("evidence content hash mismatch");
@@ -244,7 +243,7 @@ public final class MixedModeSummaryConsolidator {
                             extractive.root(),
                             request.root(),
                             candidate.root(),
-                            Sha256.digest(rendered.getBytes(StandardCharsets.UTF_8)),
+                            Sha256.digest(Sha256.textBytes(rendered)),
                             Boolean.toString(serialPromotionRequired));
             if (root == null || root.isBlank()) root = expected;
             if (!root.equals(expected)) throw new IllegalArgumentException("mixed summary root mismatch");
@@ -490,7 +489,7 @@ public final class MixedModeSummaryConsolidator {
     }
 
     private static void frame(MessageDigest digest, String value) {
-        byte[] bytes = Objects.requireNonNull(value, "value").getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = Sha256.textBytes(Objects.requireNonNull(value, "value"));
         digest.update((byte) (bytes.length >>> 24));
         digest.update((byte) (bytes.length >>> 16));
         digest.update((byte) (bytes.length >>> 8));

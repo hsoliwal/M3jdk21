@@ -30,7 +30,11 @@ public final class InternArchiveGuard {
     private static final int HEADER_BYTES = 12 + DIGEST_BYTES;
     private InternArchiveGuard() { }
 
-    /** Caller chooses maximum inner archive bytes (including metadata). */
+    /**
+     * Caller chooses maximum inner archive bytes (including metadata).
+     *
+     * @throws IOException if the archive needs more than {@code maxArchiveBytes} bytes
+     */
     public static byte[] write(InternSpace space, int maxArchiveBytes) throws IOException {
         Objects.requireNonNull(space, "space");
         requireBudget(maxArchiveBytes);
@@ -53,6 +57,8 @@ public final class InternArchiveGuard {
      * Fails closed before invoking the original reader on oversized records,
      * malformed tuple arities, bad DAG references or trailing bytes.
      * Record budget is the sum of all four table counts, not a per-table limit.
+     *
+     * @throws IOException if the frame is truncated, too large or not a valid archive
      */
     public static InternSpace read(byte[] framed, int maxArchiveBytes, int maxRecords)
             throws IOException {

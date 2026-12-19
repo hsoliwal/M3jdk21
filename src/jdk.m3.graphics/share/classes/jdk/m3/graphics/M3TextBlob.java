@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the two-argument getIntercepts calls
+// the three-argument overload with a null paint instead of itself.
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;

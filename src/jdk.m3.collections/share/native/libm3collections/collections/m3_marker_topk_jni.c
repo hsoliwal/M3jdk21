@@ -42,6 +42,74 @@ static void sift_max(int32_t *heap, jint start, jint size, const unsigned char *
     }
     heap[node] = value;
 }
+/*
+ * The caller may change or free the buffers at any time. Every ID is read exactly once and that
+ * copy is checked, so keys are only read inside the key lane. Returns 0 for an ID outside of it.
+ */
+static int select_smallest(const unsigned char *ids, const unsigned char *keys, jlong key_count,
+        int32_t *heap, jint count, jint k) {
+    for (jint i = 0; i < k; i++) {
+        heap[i] = read_id(ids, i);
+        if (heap[i] < 0 || heap[i] >= key_count) return 0;
+    }
+    for (jint i = k / 2; i > 0;) sift_max(heap, --i, k, keys);
+    for (jint i = k; i < count; i++) {
+        int32_t candidate = read_id(ids, i);
+        if (candidate < 0 || candidate >= key_count) return 0;
+        if (compare(keys, candidate, heap[0]) < 0) {
+            heap[0] = candidate;
+            sift_max(heap, 0, k, keys);
+        }
+    }
+    for (jint end = k - 1; end > 0; end--) {
+        int32_t temp = heap[0]; heap[0] = heap[end]; heap[end] = temp;
+        sift_max(heap, 0, end, keys);
+    }
+    return 1;
+}
+
+/*
+ * Buffers of a java.lang.foreign.Arena are unmapped when the arena is closed, also during a native
+ * call, unless their session is held. java.util.zip holds it in Java with this internal interface;
+ * jdk.internal.access is not exported to this module, so the same calls are made here.
+ */
+static jobject nio_access;
+static jmethodID acquire_session;
+static jmethodID release_session;
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
+    (void) reserved;
+    JNIEnv *env = NULL;
+    if ((*vm)->GetEnv(vm, (void **) &env, JNI_VERSION_10) != JNI_OK) return JNI_ERR;
+    jclass secrets = (*env)->FindClass(env, "jdk/internal/access/SharedSecrets");
+    if (secrets == NULL) return JNI_ERR;
+    jmethodID getter = (*env)->GetStaticMethodID(env, secrets, "getJavaNioAccess",
+            "()Ljdk/internal/access/JavaNioAccess;");
+    if (getter == NULL) return JNI_ERR;
+    jobject access = (*env)->CallStaticObjectMethod(env, secrets, getter);
+    if ((*env)->ExceptionCheck(env) || access == NULL) return JNI_ERR;
+    jclass type = (*env)->FindClass(env, "jdk/internal/access/JavaNioAccess");
+    if (type == NULL) return JNI_ERR;
+    acquire_session = (*env)->GetMethodID(env, type, "acquireSession", "(Ljava/nio/Buffer;)V");
+    if (acquire_session == NULL) return JNI_ERR;
+    release_session = (*env)->GetMethodID(env, type, "releaseSession", "(Ljava/nio/Buffer;)V");
+    if (release_session == NULL) return JNI_ERR;
+    nio_access = (*env)->NewGlobalRef(env, access);
+    return nio_access == NULL ? JNI_ERR : JNI_VERSION_10;
+}
+
+static int hold(JNIEnv *env, jobject buffer) {
+    (*env)->CallVoidMethod(env, nio_access, acquire_session, buffer);
+    return !(*env)->ExceptionCheck(env);
+}
+
+static void let_go(JNIEnv *env, jobject buffer) {
+    jthrowable pending = (*env)->ExceptionOccurred(env);
+    if (pending != NULL) (*env)->ExceptionClear(env);
+    (*env)->CallVoidMethod(env, nio_access, release_session, buffer);
+    if (!(*env)->ExceptionCheck(env) && pending != NULL) (void) (*env)->Throw(env, pending);
+}
+
 JNIEXPORT jintArray JNICALL
 Java_jdk_internal_m3_collections_sketch_MarkerTopKNative_nativeSmallest(JNIEnv *env, jclass clazz,
         jobject idBuffer, jobject keyBuffer, jint count, jint k) {
@@ -57,32 +125,23 @@ Java_jdk_internal_m3_collections_sketch_MarkerTopKNative_nativeSmallest(JNIEnv *
     }
     jintArray output = (*env)->NewIntArray(env, k);
     if (output == NULL || k == 0) return output;
-    for (jint i = 0; i < count; i++) {
-        int32_t id = read_id(ids, i);
-        if (id < 0 || (jlong)id >= keyCapacity / 8) {
-            throw_exception(env, "java/lang/IllegalArgumentException", "native Top-K ID outside key lane");
-            return NULL;
-        }
-    }
     int32_t *heap = malloc((size_t) k * sizeof *heap);
     if (heap == NULL) {
         throw_exception(env, "java/lang/OutOfMemoryError", "native Top-K ID heap allocation");
         return NULL;
     }
-    for (jint i = 0; i < k; i++) heap[i] = read_id(ids, i);
-    for (jint i = k / 2; i > 0;) sift_max(heap, --i, k, keys);
-    for (jint i = k; i < count; i++) {
-        int32_t candidate = read_id(ids, i);
-        if (compare(keys, candidate, heap[0]) < 0) {
-            heap[0] = candidate;
-            sift_max(heap, 0, k, keys);
+    if (hold(env, idBuffer)) {
+        if (hold(env, keyBuffer)) {
+            if (select_smallest(ids, keys, keyCapacity / 8, heap, count, k)) {
+                (*env)->SetIntArrayRegion(env, output, 0, k, (jint *) heap);
+            } else {
+                throw_exception(env, "java/lang/IllegalArgumentException",
+                        "native Top-K ID outside key lane");
+            }
+            let_go(env, keyBuffer);
         }
+        let_go(env, idBuffer);
     }
-    for (jint end = k - 1; end > 0; end--) {
-        int32_t temp = heap[0]; heap[0] = heap[end]; heap[end] = temp;
-        sift_max(heap, 0, end, keys);
-    }
-    (*env)->SetIntArrayRegion(env, output, 0, k, (jint *) heap);
     free(heap);
     return output;
 }

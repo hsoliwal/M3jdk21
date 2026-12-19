@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.eclipse.core;
 
-import jdk.m3.arrays.M3Utf16ArrayView;
+import jdk.m3.arrays.Utf16ArrayView;
 import jdk.m3.ast.ASTHierarchy;
 import jdk.m3.collections.LongIndexProjection;
 import jdk.m3.file.M3NioFile;
@@ -24,7 +24,7 @@ public interface M3EclipseCore {
     M3StringPiece copyUtf16(CharSequence source);
 
     /** Snapshot mutable caller text through the established M3 arrays owner. */
-    M3Utf16ArrayView utf16(CharSequence source);
+    Utf16ArrayView utf16(CharSequence source);
 
     /** Own only immutable primitive index coordinates in the existing M3 class. */
     LongIndexProjection index(long[] source);

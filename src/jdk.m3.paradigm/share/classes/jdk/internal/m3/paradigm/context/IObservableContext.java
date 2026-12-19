@@ -178,13 +178,10 @@ public interface IObservableContext extends Flow.Publisher<IObservableContext.Co
 
         @Override
         public void subscribe(Flow.Subscriber<? super ContextChange> subscriber) {
-            flowSubscribers.add(subscriber);
-            subscriber.onSubscribe(new Flow.Subscription() {
-                @Override
-                public void request(long n) { /* unbounded */ }
-                @Override
-                public void cancel() { flowSubscribers.remove(subscriber); }
-            });
+            DemandSubscription<ContextChange> subscription =
+                    new DemandSubscription<>(subscriber, flowSubscribers);
+            flowSubscribers.add(subscription);
+            subscription.start();
         }
 
         private void emit(ChangeType type, Object oldVal, Object newVal) {

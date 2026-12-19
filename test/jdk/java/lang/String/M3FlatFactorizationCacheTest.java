@@ -148,6 +148,13 @@ public class M3FlatFactorizationCacheTest {
         if (!condition) throw new AssertionError("check " + checks + ": " + detail);
     }
 
+    /** Whether this VM runs with -XX:+UseM3StringStorage; without it no String has M3 storage. */
+    private static boolean storageOn() throws Exception {
+        Method requested = String.class.getDeclaredMethod("m3StorageRequested");
+        requested.setAccessible(true);
+        return (boolean) requested.invoke(null);
+    }
+
     public static void main(String[] args) throws Exception {
         bind();
         check(entries != null && entries.length() == 2 * SLOTS, "fixed cardinality");
@@ -200,7 +207,9 @@ public class M3FlatFactorizationCacheTest {
         check(m3.get(backed) == descriptor, "canonical String fixture");
         Object prior = entries.get(slot(backed, true));
         compare(flatHay, hay, backed);
-        check(entries.get(slot(backed, true)) == prior, "canonical String bypass");
+        Object after = entries.get(slot(backed, true));
+        check(storageOn() ? after == prior : after != prior,
+                "canonical String bypass; with M3 storage off it caches like a flat String");
         for (int trial = 0; trial < 64; trial++) {
             char[] source = new char[48];
             for (int i = 0; i < source.length; i++) source[i] = (char) (random.nextInt(4) + (trial % 2 == 0 ? 0x60 : 0xd800));

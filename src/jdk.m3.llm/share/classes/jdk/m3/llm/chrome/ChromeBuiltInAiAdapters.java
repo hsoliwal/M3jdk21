@@ -116,6 +116,8 @@ public final class ChromeBuiltInAiAdapters {
         /**
          * Detects only within an explicitly supplied language set so model output cannot invent a
          * new authority-bearing language identifier.
+         *
+         * @throws Exception if the language detection task fails
          */
         public ChromeMlTaskService.Result detect(String source, List<String> allowedLanguages)
                 throws Exception {

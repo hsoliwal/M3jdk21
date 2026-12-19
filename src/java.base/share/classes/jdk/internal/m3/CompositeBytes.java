@@ -242,6 +242,8 @@ public final class CompositeBytes implements AutoCloseable {
          * the initial boundary without reading, then one boundary per byte read.
          * A nonempty read returning zero is refused with IOException, preventing
          * an unbounded retry loop. Positive short reads are handled normally.
+         *
+         * @throws IOException if a read fails, or a read of a nonempty range returns no bytes
          */
         public long next() throws IOException {
             checkLiteralInterrupted();

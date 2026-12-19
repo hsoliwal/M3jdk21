@@ -14,7 +14,6 @@
  *******************************************************************************/
 package jdk.internal.m3.paradigm.context;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -93,9 +92,7 @@ public record ImmutableKey(
     private static void update(
             MessageDigest digest,
             String value) {
-        digest.update(
-                value.getBytes(
-                        StandardCharsets.UTF_8));
+        digest.update(ImmutablePools.textBytes(value));
     }
 
     private static String require(

@@ -43,6 +43,8 @@ import sun.nio.cs.ArrayEncoder;
 final class M3String implements CharSequence {
     private static final int SPAN_SHIFT = Integer.SIZE;
     private static final long SPAN_MASK = 0xffff_ffffL;
+    /** Units of the UTF-16 window through which {@link #narrowShadow(int)} reads a text. */
+    private static final int SHADOW_WINDOW = 1 << 13;
 
     private static final M3StringAtom EMPTY_OWNER =
             new M3StringAtom(
@@ -58,6 +60,7 @@ final class M3String implements CharSequence {
     private static final M3String EMPTY = new M3String(EMPTY_OWNER, span(0, 0));
 
     private static volatile boolean ready;
+    /** True while this thread admits; reset to false, since remove() costs each String an entry. */
     private static final ThreadLocal<Boolean> ADMITTING = new ThreadLocal<>();
 
     /*
@@ -117,7 +120,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internCodePoints(source, offset, count);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -128,7 +131,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internCompactBytes(source, sourceOffset, length, sourceCoder);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -138,7 +141,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internLatin1Bytes(source, offset, length);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -148,7 +151,21 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internChars(source, offset, length);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * A String of the units without M3 storage, as a String made before admission was ready:
+     * the pool admits it only when an M3 operation asks for its storage. For the pieces of a
+     * builder, which the next edit may replace before anything reads them as M3 text.
+     */
+    static String unadmitted(char[] units, int count) {
+        ADMITTING.set(Boolean.TRUE);
+        try {
+            return new String(units, 0, count);
+        } finally {
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -216,7 +233,7 @@ final class M3String implements CharSequence {
                 admitted.add(value);
             }
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
         return joinValues(admitted);
     }
@@ -227,7 +244,7 @@ final class M3String implements CharSequence {
         try {
             return M3StringPool.internScalar(compactValue, coder);
         } finally {
-            ADMITTING.remove();
+            ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -278,6 +295,7 @@ final class M3String implements CharSequence {
      * <p>All descriptor lanes are snapshotted and every range and the total logical length are
      * validated before the first pool admission. The result retains only canonical atom/tuple
      * owners; caller arrays are never retained and no flat concatenated character payload is allocated.
+     * Each range is read once, into a copy that the pool admits.
      * A {@code null} result means the local pool declined a scalar admission.</p>
      */
     static M3String joinCharRanges(char[][] sources, int[] starts, int[] lengths) {
@@ -311,9 +329,12 @@ final class M3String implements CharSequence {
         try {
             for (int index = 0; index < checkedSources.length; index++) {
                 if (checkedLengths[index] == 0) continue;
-                M3String carry =
-                        M3StringPool.internChars(
-                                checkedSources[index], checkedStarts[index], checkedLengths[index]);
+                // The caller may still write its array (JDK-8311906): the pool decides the coder
+                // and copies the units in separate passes, so it admits a copy of the range.
+                int start = checkedStarts[index];
+                char[] range = Arrays.copyOfRange(
+                        checkedSources[index], start, start + checkedLengths[index]);
+                M3String carry = M3StringPool.internChars(range, 0, range.length);
                 if (carry == null) return null;
 
                 boolean placed = false;
@@ -340,7 +361,7 @@ final class M3String implements CharSequence {
             return result;
         } finally {
             if (wasAdmitting) ADMITTING.set(Boolean.TRUE);
-            else ADMITTING.remove();
+            else ADMITTING.set(Boolean.FALSE);
         }
     }
 
@@ -1477,12 +1498,49 @@ final class M3String implements CharSequence {
             if (length != 0) getBytes(latin1, 0, 0, String.LATIN1, length);
             return latin1;
         }
+        // A whole UTF-16 owner holds a unit above Latin-1, as owners keep the canonical coder.
+        boolean tuple = owner instanceof M3StringTuple;
+        boolean wide = !tuple && owner.coder == String.UTF16 && isWholeOwner();
+        // A long Latin-1 text of a UTF-16 owner is laid out in Latin-1 only, as on the stock
+        // path: no UTF-16 copy of the whole text, and no UTF-16 length limit.
+        if (String.COMPACT_STRINGS && prepared == null && !wide && length > SHADOW_WINDOW) {
+            byte[] latin1 = narrowShadow(length);
+            if (latin1 != null) return latin1;
+            wide = true;
+        }
         byte[] utf16 = StringUTF16.newBytesFor(length);
         if (length == 0) return utf16;
-        getBytes(utf16, 0, 0, String.UTF16, length);
-        if (!String.COMPACT_STRINGS || prepared != null) return utf16;
+        if (tuple) {
+            wide |= M3StringPool.copyBytesFromPath(owner, start(), end(), utf16, 0, String.UTF16);
+        } else {
+            getBytes(utf16, 0, 0, String.UTF16, length);
+        }
+        if (!String.COMPACT_STRINGS || prepared != null || wide) return utf16;
         byte[] latin1 = new byte[length];
         return StringUTF16.compress(utf16, 0, latin1, 0, length) == length ? latin1 : utf16;
+    }
+
+    /**
+     * The Latin-1 shadow of a text longer than {@link #SHADOW_WINDOW} units, read through a
+     * UTF-16 window of that size, or {@code null} once a unit above Latin-1 is read. The first
+     * window is read before the shadow is allocated, so a UTF-16 text rarely allocates it.
+     */
+    private byte[] narrowShadow(int length) {
+        byte[] window = StringUTF16.newBytesFor(SHADOW_WINDOW);
+        byte[] head = new byte[SHADOW_WINDOW];
+        getBytes(window, 0, 0, String.UTF16, SHADOW_WINDOW);
+        if (StringUTF16.compress(window, 0, head, 0, SHADOW_WINDOW) != SHADOW_WINDOW) return null;
+        byte[] latin1 = new byte[length];
+        System.arraycopy(head, 0, latin1, 0, SHADOW_WINDOW);
+        // Advance by the units read, so that at never passes length. A text of more than
+        // 2^31 - SHADOW_WINDOW units has a window at 2^31 - SHADOW_WINDOW, and adding
+        // SHADOW_WINDOW after it wraps at below zero.
+        for (int at = SHADOW_WINDOW, count; at < length; at += count) {
+            count = Math.min(SHADOW_WINDOW, length - at);
+            getBytes(window, at, 0, String.UTF16, count);
+            if (StringUTF16.compress(window, 0, latin1, at, count) != count) return null;
+        }
+        return latin1;
     }
 
     /** Fresh UTF-16 array shadow, filled in Java by the owners' bulk reads. */
@@ -1932,12 +1990,31 @@ final class M3String implements CharSequence {
      * refuses the replacement (the caller takes the Pattern path).
      */
     String replaceLiteralRegex(String original, String regex, String replacement, boolean firstOnly) {
-        int found = original.indexOf(regex);
+        int found = indexOfPlanned(original, regex);
         if (found < 0) return original;
         M3String admitted = canonicalize(replacement);
         if (admitted == null) return null;
         // A match must produce a String even when composition aliases an input descriptor.
         return new String(replaceMatches(null, original, regex, admitted, found, firstOnly));
+    }
+
+    /**
+     * {@code original.indexOf(regex)}. For an admitted regex of more than eight units that the
+     * source may contain, the search plan of the regex is prepared first: a literal regex is
+     * usually replaced again, and the direct search hands a hard text over to that plan.
+     */
+    private static int indexOfPlanned(String original, String regex) {
+        M3String body = regex.m3();
+        if (body == null || regex.length() <= 8) {
+            return original.indexOf(regex);
+        }
+        M3String source = original.m3();
+        if (source != null && M3StringPrecomputeBridge.provesAbsent(source, regex)) {
+            return -1;
+        }
+        M3StringSearchPrecompute.prepare(body);
+        // The rest of original.indexOf(regex), without its absence check again.
+        return String.indexOf(original.value(), original.coder(), original.length(), regex, 0);
     }
 
     /** Replaces every occurrence of a non-empty M3 target from its first match {@code found}. */

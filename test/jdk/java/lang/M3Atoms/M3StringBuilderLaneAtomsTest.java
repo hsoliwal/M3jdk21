@@ -190,13 +190,17 @@ class M3StringBuilderLaneAtomsTest {
             }
         }
     }
-    /** logicalCoder(flatCoder) is UTF16 once any UTF16 piece is held, else the flat coder. */
+    /**
+     * logicalCoder(flatCoder) is UTF16 once any UTF16 piece is held, else the flat coder. With
+     * compact strings off, every piece is a UTF16 String.
+     */
     @Test
     void logicalCoder() throws Throwable {
+        boolean compactStrings = (boolean) JAVA_STRING.constant("COMPACT_STRINGS");
         for (boolean wideFlat : new boolean[] {false, true}) {
             for (boolean widePiece : new boolean[] {false, true}) {
                 LaneScript script = new LaneScript(wideFlat, widePiece);
-                byte expected = widePiece ? UTF16 : script.flatCoder;
+                byte expected = widePiece || !compactStrings ? UTF16 : script.flatCoder;
                 assertEquals(expected, script.logicalCoder(), "logicalCoder wideFlat=" + wideFlat + " widePiece=" + widePiece);
             }
         }

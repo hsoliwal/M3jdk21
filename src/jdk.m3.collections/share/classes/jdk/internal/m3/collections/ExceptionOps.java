@@ -16,6 +16,7 @@ package jdk.internal.m3.collections;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -368,7 +369,7 @@ public final class ExceptionOps {
             System.exit(0); // FM-40: acceptable in CLI main()
         }
 
-        String command = args[0].toLowerCase();
+        String command = args[0].toLowerCase(Locale.ROOT);
 
         try {
             switch (command) {

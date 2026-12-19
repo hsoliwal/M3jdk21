@@ -3,6 +3,21 @@
 // Modified 2026 by Hitesh Soliwal and Contributors to the Synexia Project: align API projection identity checks with the existing bounded facade cache.
 // Modified 2026-10-29: restore caller-owned projection identity and owner-wide retention checks.
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Collection storage retains no entry, node, bucket or cell object per element
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          NoRetainedStructuralEntryTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.NoRetainedStructuralEntryTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.llm.chrome.aix;
 
+import jdk.m3.llm.internal.Sha256;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -225,7 +226,7 @@ public final class AiXMechanicalPlan {
     }
 
     static String hashCanonical(Object value) {
-        return AiXSourceSnapshot.sha(canonical(value).getBytes(StandardCharsets.UTF_8));
+        return AiXSourceSnapshot.sha(Sha256.textBytes(canonical(value)));
     }
 
     @SuppressWarnings("unchecked")

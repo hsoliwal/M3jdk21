@@ -44,6 +44,7 @@ public final class IndexPrecomputeMultipassCompiler {
 
   public static IndexPrecomputeMultipassCompiler system() {
     ClassLoader loader = Thread.currentThread().getContextClassLoader();
+    if (loader == null) loader = ClassLoader.getSystemClassLoader();
     return new IndexPrecomputeMultipassCompiler(
         IndexPrecomputeProviders.load(loader),
         IndexPrecomputeAccelerators.load(loader),

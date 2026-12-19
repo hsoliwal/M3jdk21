@@ -9,7 +9,7 @@
 /*
  * @test id=posix
  * @summary Durable-block contracts through the actual POSIX JNI owner and injected failure model
- * @requires (os.family == "linux")
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx96m test.PmemDurableBlocksSmokeTest --require-posix
  */

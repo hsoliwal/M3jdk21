@@ -107,6 +107,10 @@ public final class TokenPattern<T> {
         owner.root = new Pattern.Start(matchRoot);
         owner.capturingGroupCount = build.groups;
         owner.localCount = build.locals;
+        // As in Pattern.compile, an outermost greedy loop remembers the positions
+        // where it failed. Without references to groups a repeated attempt at such
+        // a position fails again, and trying it takes exponential time.
+        for (Pattern.Loop loop : build.closures) loop.posIndex = owner.localTCNCount++;
         names = Map.copyOf(build.names);
         owner.namedGroups = names;
         engine = owner;
@@ -425,7 +429,10 @@ public final class TokenPattern<T> {
     private static Fragment repeatFragment(Plan plan, Build build, int minimum,
                                            int maximum, Quantifier quantifier) {
         int local = build.locals++;
+        int outer = build.closures.size();
         Fragment group = groupFragment(plan, build, local, 0);
+        // The outcome of an inner loop also depends on the state of this one.
+        build.closures.subList(outer, build.closures.size()).clear();
         Pattern.GroupHead head = (Pattern.GroupHead) group.head;
         Pattern.GroupTail tail = (Pattern.GroupTail) group.tail;
         Pattern.Qtype type = switch (quantifier) {
@@ -458,6 +465,7 @@ public final class TokenPattern<T> {
         loop.cmax = maximum;
         loop.body = head;
         tail.next = loop;
+        if (type == Pattern.Qtype.GREEDY && maximum == Integer.MAX_VALUE) build.closures.add(loop);
         return new Fragment(new Pattern.Prolog(loop), loop);
     }
 
@@ -486,6 +494,7 @@ public final class TokenPattern<T> {
         int groups = 1;
         int locals;
         final Map<String, Integer> names = new LinkedHashMap<>();
+        final List<Pattern.Loop> closures = new ArrayList<>();
     }
 
     private static final class TokenNode<T> extends Pattern.Node {

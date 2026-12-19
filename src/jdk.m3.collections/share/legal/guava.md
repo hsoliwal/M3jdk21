@@ -15,6 +15,9 @@ The changes were mechanical. The tool that made them, its parameters and its pro
 
 - the packages `com.google.common` and `com.google.thirdparty` are named `jdk.m3.collections.guava` and
   `jdk.m3.collections.guava.thirdparty`;
+- 2026-12-18: the system property `guava.concurrent.generate_cancellation_cause` relocated as well,
+  to `jdk.m3.collections.guava.concurrent.generate_cancellation_cause`: the original name turns on
+  the cancellation causes of an application's own Guava;
 - the annotations of JSpecify (4,483 uses, 451 imports), of Error Prone and of J2ObjC (1,493 uses, 470 imports) were
   removed. They are nullness declarations and hints for tools; no instruction depends on them. A program that reads
   them by reflection finds none;
@@ -23,8 +26,8 @@ The changes were mechanical. The tool that made them, its parameters and its pro
   became code text, 3 heading levels).
 
 Compiled before and after these changes, every one of the 1,921 classes has the same members and the same
-instructions. The 15 `package-info` classes of the original are not generated any more: they existed only to carry a
-nullness annotation.
+instructions (the 2026-12-18 property name apart, which changes one string constant). The 15 `package-info`
+classes of the original are not generated any more: they existed only to carry a nullness annotation.
 
 ### Later changes made by Synexia (2026-11-17)
 
@@ -39,7 +42,8 @@ The module shares one equality strategy among its collection providers, Eclipse 
   License, Version 2.0, Synexia).
 
 In this adapter change, nothing else in `Equivalence` changed; the classes of the provider were
-otherwise as compiled from the library. The following separate addition extends that baseline.
+otherwise as compiled from the library, apart from the changes in the sections below. The following
+separate addition extends that baseline.
 
 ### Paired Java callbacks added by Synexia (2026-11-17)
 
@@ -63,6 +67,23 @@ briefly, ends the iteration; and if the entry it would return next was removed a
 it throws `ConcurrentModificationException` instead of returning it. `entries()` returns
 `AbstractMap.SimpleImmutableEntry` objects instead of the class's former `ValueEntry` objects. The source retains
 its original copyright and license and records this modification.
+
+### Later changes recorded on 2026-12-19
+
+These changes came in later commits and were not recorded here at the time. Each changed file carries a
+line "Modified 2026 by Synexia contributors" that says what changed.
+
+- `fdacf83245c` (2026-11-17), `collect.ImmutableRangeSet`: `asSet().indexOf` finds the range by a
+  binary search over prefix offsets.
+- `25835a9ed18` (2026-11-17), `graph.DirectedGraphConnections`: the connections of a stable-order
+  graph sit in a slot lane with `EMPTY` tombstones instead of an `ArrayList`.
+- `cdfbc8df021` (2026-11-17), `escape.CharEscaper`, `escape.UnicodeEscaper` and `escape.Platform`:
+  the destination buffer grows geometrically, through new helpers in `Platform`.
+- `eab283d20db` (2026-11-18), `util.concurrent.CollectionFuture`: the collected values sit in an
+  `Object[]` with `EMPTY` slots instead of a list of `Present` wrappers.
+- The files of `b76bf743c56` (`base.Equivalence`, section "Paired Java callbacks") and of
+  `7c98b948b7e` (`util.concurrent.AbstractFutureState`, the 2026-12-18 property) now carry such a
+  line as well.
 
 ### License
 

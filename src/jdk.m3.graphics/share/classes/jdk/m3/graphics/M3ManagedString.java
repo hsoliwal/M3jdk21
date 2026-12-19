@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;
@@ -27,6 +29,7 @@ public class M3ManagedString extends M3Managed {
         assert s != null : "Can't insrert with s == null";
         M3Stats.onNativeCall();
         _nInsert(_ptr, offset, s);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -34,18 +37,21 @@ public class M3ManagedString extends M3Managed {
         assert s != null : "Can't append with s == null";
         M3Stats.onNativeCall();
         _nAppend(_ptr, s);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
     public M3ManagedString remove(int from) {
         M3Stats.onNativeCall();
         _nRemoveSuffix(_ptr, from);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
     public M3ManagedString remove(int from, int length) {
         M3Stats.onNativeCall();
         _nRemove(_ptr, from, length);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

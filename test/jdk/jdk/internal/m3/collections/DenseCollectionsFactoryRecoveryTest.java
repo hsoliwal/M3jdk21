@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
+
+/*
+ * @test
+ * @summary The dense collections factories keep their callers, return independent owners and honour
+ *          queue order
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          DenseCollectionsFactoryRecoveryTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.DenseCollectionsFactoryRecoveryTest
+ */
+
 package jdk.internal.m3.collections;
 
 import jdk.m3.collections.LongLongPriorityQueue;

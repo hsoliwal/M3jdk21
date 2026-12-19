@@ -12,13 +12,13 @@ final class ObjectSignalOps {
 
     static {
         boolean loaded = false;
-        if (!Boolean.getBoolean("m3.objectsignal.disableNative")) {
-            try {
+        try {
+            if (!Boolean.getBoolean("m3.objectsignal.disableNative")) {
                 System.loadLibrary("m3signalorder");
                 loaded = true;
-            } catch (UnsatisfiedLinkError ignored) {
-                loaded = false;
             }
+        } catch (UnsatisfiedLinkError | SecurityException ignored) {
+            loaded = false;
         }
         AVAILABLE = loaded;
     }

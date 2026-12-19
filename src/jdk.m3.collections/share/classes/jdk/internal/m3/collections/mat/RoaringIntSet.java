@@ -388,8 +388,11 @@ public final class RoaringIntSet {
         @Override
         public void forEachRemaining(IntConsumer action) {
             Objects.requireNonNull(action, "action");
+            // Advance by the ordinals decoded, so that next never passes end. A set of more than
+            // 2^31 - BLOCK values, which run containers hold in a few megabytes, has a block that
+            // starts at 2^31 - BLOCK or above, where next + BLOCK wraps below zero.
             for (int to; next < end; next = to) {
-                to = Math.min(end, next + BLOCK);
+                to = next + Math.min(BLOCK, end - next);
                 for (int value : decodeOrdinals(next, to)) action.accept(value);
             }
         }

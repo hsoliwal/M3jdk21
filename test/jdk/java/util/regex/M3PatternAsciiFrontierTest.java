@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /** Target-native test oracle, not a production JNI dispatch policy or new regex parser. */
@@ -70,6 +71,11 @@ public final class M3PatternAsciiFrontierTest {
     private static void check(boolean condition, String message) {
         ASSERTIONS.incrementAndGet();
         if (!condition) throw new AssertionError(message);
+    }
+    /** As check(boolean, String), but the message is made only when the check fails. */
+    private static void check(boolean condition, Supplier<String> message) {
+        ASSERTIONS.incrementAndGet();
+        if (!condition) throw new AssertionError(message.get());
     }
     private static Object derive(Pattern pattern) throws Exception {
         return DERIVE.invoke(null, ROOT.get(pattern));
@@ -130,7 +136,7 @@ public final class M3PatternAsciiFrontierTest {
             ascii &= input.charAt(i) < 128;
         }
         int expected = prepared.pattern.matcher(new StringBuilder(input)).matches() ? 1 : 0;
-        check(actual == expected, "SEMANTIC_DIVERGENCE pattern=" + prepared.pattern
+        check(actual == expected, () -> "SEMANTIC_DIVERGENCE pattern=" + prepared.pattern
                 + " input=" + escape(input) + " expected=" + expected + " actual=" + actual);
         if (prepared.masks != null) {
             long[] before = prepared.masks.clone();
@@ -204,7 +210,7 @@ public final class M3PatternAsciiFrontierTest {
         }
         check(prepare("a*".repeat(257), 0) == null, "ORIGINAL_256_ATOM_BUDGET");
         for (String unsupported : List.of("a", "a+", "a*?", "a*+", "(a*)", "a|b", "(?=a)a*", "(a)\\1", "a*$", "^a*")) {
-            check(prepare(unsupported, 0) == null, "ADMISSION_WIDENED: " + unsupported);
+            check(prepare(unsupported, 0) == null, () -> "ADMISSION_WIDENED: " + unsupported);
         }
         Prepared p = prepare(".*", 0);
         try { match(p.plan, null); throw new AssertionError("NULL_ACCEPTED"); }
@@ -308,13 +314,14 @@ public final class M3PatternAsciiFrontierTest {
                 default -> "[ab]*.";
             }, family == 3 ? Pattern.DOTALL : 0);
             long[] saved = p.masks.clone();
+            int size = count, form = family;
             for (String input : List.of("", "a", "b", "ab", "a".repeat(count - 1),
                     "a".repeat(count), "a".repeat(63) + "b", "ab".repeat(65),
                     "a".repeat(65) + "\u00e9", "b\u0085ab", "z\ud800", "b" + "a".repeat(193) + "\udc00")) {
                 int expected = input.chars().anyMatch(c -> Character.isSurrogate((char) c))
                         ? unicodeOracle.matcher(new StringBuilder(input)).matches() ? 1 : 0
                         : wideJavaOracle(p, input);
-                check(match(p.plan, input) == expected, "WIDE_PARITY:" + count + ":" + family);
+                check(match(p.plan, input) == expected, () -> "WIDE_PARITY:" + size + ":" + form);
                 boolean ascii = input.chars().allMatch(c -> c < 128);
                 check(nativeMatch(p, input) == (ascii ? expected : -1), "WIDE_JNI_PARITY");
                 digest.update((byte) expected); tested++;

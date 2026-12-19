@@ -30,6 +30,8 @@ public class M3EmbedModel extends M3WebModel implements M3EmbedApi {
 	public static final int MODES = 5;
 	public static final int PARAGRAPH = 0, HEADING = 1, BULLET = 2, CODE = 3;
 	private int panX, panY, clock;
+    private int dragX, dragY;
+    private boolean zonePressed;
 
 	public M3EmbedModel(String concept, int role, int mode, int shape, int variant) {
 		super(concept, role, mode, shape, variant);
@@ -59,7 +61,7 @@ public class M3EmbedModel extends M3WebModel implements M3EmbedApi {
 	public void markdown(String source) {
 		clear();
 		boolean code = false;
-		for (String line : source.split("\n", -1)) {
+        for (String line : source.split("\\R", -1)) {
 			if (line.startsWith("```")) {
 				code = !code;
 				continue;
@@ -198,8 +200,10 @@ public class M3EmbedModel extends M3WebModel implements M3EmbedApi {
 		for (int i = 0; i < count; i++) {
 			int b = i * 4, done = Math.max(0, Math.min(100, value[i]));
 			label(p, i, text[i], rects[b] + pad(), rects[b + 1], rects[b + 2] - 2 * pad(), rects[b + 3] - 6, 0);
-			p.rect(rects[b] + pad(), rects[b + 1] + rects[b + 3] - 5, (rects[b + 2] - 2 * pad()) * done / 100, 3,
-					theme.slot(done == 100 ? M3WebTheme.SUCCESS : M3WebTheme.ACCENT));
+            int bar = (rects[b + 2] - 2 * pad()) * done / 100;
+            p.rect(rtl ? rects[b] + rects[b + 2] - pad() - bar : rects[b] + pad(),
+                    rects[b + 1] + rects[b + 3] - 5, bar, 3,
+                    theme.slot(done == 100 ? M3WebTheme.SUCCESS : M3WebTheme.ACCENT));
 		}
 	}
 
@@ -224,11 +228,37 @@ public class M3EmbedModel extends M3WebModel implements M3EmbedApi {
 			return true;
 		}
 		if (mode == VIDEO && (key == KEY_LEFT || key == KEY_RIGHT) && count > 0) {
-			seek(aux[0] + ((key == KEY_RIGHT) != rtl ? 5 : -5));
+            seek(aux[0] + (key == KEY_RIGHT ? 5 : -5)); // as the track, which is never mirrored
 			return true;
 		}
+        if (mode == UPLOAD && focus < 0 && (key == KEY_SPACE || key == KEY_ENTER)) {
+            fire(-1, D_ACTION); // the drop zone
+            return true;
+        }
 		return mode == MAP && mapKey(key);
 	}
+
+    /** The strip below a film has the button and the track. */
+    @Override
+    protected void activateAt(int item, int x, int y) {
+        int c = controls(), track = Math.max(1, width - 3 * c);
+        if (mode != VIDEO || y < plane(OVERLAY, 1)) {
+            activate(item);
+        } else if (x < c) {
+            play(!isPlaying());
+        } else if (x < c + track) {
+            seek((int) ((long) value[0] * (x - c) / track));
+        }
+    }
+
+    @Override
+    protected void onDrag(int x, int y) {
+        if (mode == MAP && (x != dragX || y != dragY)) {
+            pan(x - dragX, y - dragY);
+            dragX = x;
+            dragY = y;
+        }
+    }
 
 	private boolean mapKey(int key) {
 		switch (key) {
@@ -251,9 +281,18 @@ public class M3EmbedModel extends M3WebModel implements M3EmbedApi {
 
 	@Override
 	public void pointer(int kind, int x, int y, int mods) {
-		if (mode == UPLOAD && kind == P_UP && y < 3 * rowHeight()) {
-			fire(-1, D_ACTION);
-		}
+        boolean zone = mode == UPLOAD && x >= 0 && x < width && y >= 0 && y < 3 * rowHeight();
+        boolean click = kind == P_UP && zone && zonePressed && !is(-1, DISABLED);
+        if (kind == P_DOWN) {
+            dragX = x;
+            dragY = y;
+            zonePressed = zone;
+        } else if (kind == P_UP) {
+            zonePressed = false;
+        }
+        if (click) {
+            fire(-1, D_ACTION);
+        }
 		super.pointer(kind, x, y, mods);
 	}
 

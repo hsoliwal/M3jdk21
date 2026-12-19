@@ -88,9 +88,10 @@ public class M3TokenModel extends M3WebModel implements M3TokenApi {
 	/** Upper-case first letters of the first two words. */
 	public static String initials(String name) {
 		StringBuilder b = new StringBuilder(2);
+        int words = 0;
 		for (String w : (name == null ? "" : name).trim().split("\\s+")) {
-			if (!w.isEmpty() && b.length() < 2) {
-				b.append(Character.toUpperCase(w.charAt(0)));
+            if (!w.isEmpty() && words++ < 2) {
+                b.appendCodePoint(Character.toUpperCase(w.codePointAt(0)));
 			}
 		}
 		return b.toString();
@@ -131,7 +132,7 @@ public class M3TokenModel extends M3WebModel implements M3TokenApi {
 
 	private void emitItem(M3WebPaint p, int i, int x, int y, int w, int h) {
 		switch (mode) {
-		case SWITCH: emitSwitch(p, i, x, y, h); break;
+        case SWITCH: emitSwitch(p, i, x, y, w, h); break;
 		case LED: emitLed(p, i, x, y, h); break;
 		case ICON: M3WebGlyphs.glyph(p, aux[i], x, y, h, theme.ink(variant, flags[i])); break;
 		case KEYCAP: emitKeycap(p, i, x, y, w, h); break;
@@ -153,20 +154,24 @@ public class M3TokenModel extends M3WebModel implements M3TokenApi {
 		}
 		surface(p, i, x, y, w, h);
 		int tw = removable && mode == CHIP ? w - h / 2 : w;
-		label(p, i, display(i), x, y, tw, h, M3WebPaint.CENTER | (mode == INITIALS ? M3WebPaint.BOLD : 0));
+        label(p, i, display(i), rtl ? x + w - tw : x, y, tw, h,
+                M3WebPaint.CENTER | (mode == INITIALS ? M3WebPaint.BOLD : 0));
 		if (removable && mode == CHIP) {
-			M3WebGlyphs.glyph(p, M3WebGlyphs.I_CLOSE, x + w - h * 3 / 4, y + h / 4, h / 2, theme.ink(variant, flags[i]));
+            M3WebGlyphs.glyph(p, M3WebGlyphs.I_CLOSE, rtl ? x + h / 4 : x + w - h * 3 / 4,
+                    y + h / 4, h / 2, theme.ink(variant, flags[i]));
 		}
 	}
 
-	private void emitSwitch(M3WebPaint p, int i, int x, int y, int h) {
+    private void emitSwitch(M3WebPaint p, int i, int left, int y, int w, int h) {
+        int x = rtl ? left + w - 2 * h : left; // of the track; on is at its end
 		boolean on = (flags[i] & CHECKED) != 0;
 		int t = animating && i == focus ? phase : on ? 1000 : 0;
 		int track = on ? theme.fill(variant == V_DEFAULT ? V_PRIMARY : variant, flags[i]) : theme.slot(M3WebTheme.BORDER);
 		p.round(x, y + h / 6, 2 * h, h * 2 / 3, h / 3, track);
-		int d = h * 2 / 3 - 4, tx = x + 2 + (2 * h - d - 4) * t / 1000;
+        int d = h * 2 / 3 - 4, tx = x + 2 + (2 * h - d - 4) * (rtl ? 1000 - t : t) / 1000;
 		p.oval(tx, y + h / 6 + 2, d, d, theme.slot(M3WebTheme.SURFACE));
-		label(p, i, text[i], x + 2 * h + gap(), y, Math.max(0, rects[i * 4 + 2] - 2 * h - gap()), h, 0);
+        label(p, i, text[i], rtl ? left : x + 2 * h + gap(), y,
+                Math.max(0, w - 2 * h - gap()), h, 0);
 	}
 
 	private void emitLed(M3WebPaint p, int i, int x, int y, int h) {
@@ -198,6 +203,17 @@ public class M3TokenModel extends M3WebModel implements M3TokenApi {
 		label(p, i, text[i], x, y, w, h, M3WebPaint.CENTER | M3WebPaint.BOLD | M3WebPaint.MONO);
 	}
 
+    /** The cross at the end of a removable chip takes it away. */
+    @Override
+    protected void activateAt(int item, int x, int y) {
+        int zone = rects[item * 4 + 3] * 3 / 4;
+        if (removable && mode == CHIP && (rtl ? x < zone : x >= rects[item * 4 + 2] - zone)) {
+            remove(item);
+        } else {
+            activate(item);
+        }
+    }
+
 	@Override
 	protected void activate(int item) {
 		switch (mode) {
@@ -212,7 +228,8 @@ public class M3TokenModel extends M3WebModel implements M3TokenApi {
 
 	@Override
 	protected boolean onKey(int key, int ch, int mods) {
-		if (removable && focus >= 0 && (key == KEY_DELETE || key == KEY_BACKSPACE)) {
+        if (removable && focus >= 0 && (flags[focus] & DISABLED) == 0
+                && (key == KEY_DELETE || key == KEY_BACKSPACE)) {
 			remove(focus);
 			return true;
 		}

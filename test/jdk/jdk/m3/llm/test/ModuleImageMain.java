@@ -1,5 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The module jdk.m3.llm exports its packages and summarizes a text in the image
+ * @modules jdk.m3.llm
+ * @run main/othervm jdk.m3.llm.test.ModuleImageMain
+ */
+
 package jdk.m3.llm.test;
 
 import jdk.m3.llm.chrome.ChromeMlRunner;

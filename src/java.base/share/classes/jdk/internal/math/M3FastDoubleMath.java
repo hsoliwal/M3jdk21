@@ -96,6 +96,8 @@ class M3FastDoubleMath {
      * of 10 greater than 308.
      */
     final static int DOUBLE_MAX_EXPONENT_POWER_OF_TEN = 308;
+    /** A significand below 2^64 times this power of ten is under half of the smallest double. */
+    private static final int DOUBLE_ZERO_EXPONENT_POWER_OF_TEN = -343;
     /**
      * When mapping numbers from decimal to binary, we go from w * 10^q to
      * m * 2^p, but we have 10^q = 5^q * 2^q, so effectively we are trying to match
@@ -817,6 +819,8 @@ class M3FastDoubleMath {
                 if (!Double.isNaN(withoutRounding) && roundedUp == withoutRounding) {
                     return withoutRounding;
                 }
+            } else {
+                return valueOutOfRange(isNegative, exponentOfTruncatedSignificand);
             }
 
             // We have to take a slow path.
@@ -825,9 +829,35 @@ class M3FastDoubleMath {
         } else if (DOUBLE_MIN_EXPONENT_POWER_OF_TEN <= exponent && exponent <= DOUBLE_MAX_EXPONENT_POWER_OF_TEN) {
             result = tryDecToDoubleWithFastAlgorithm(isNegative, significand, exponent);
         } else {
-            result = Double.NaN;
+            result = valueOutOfRange(isNegative, exponent);
         }
         return result;
+    }
+
+    /**
+     * The value of a nonzero significand times a power of ten outside the table range, where the
+     * power alone decides it: at least 10^309 is over the largest double, and less than
+     * 2^64 * 10^-343 rounds to zero.
+     *
+     * @param isNegative whether the number is negative
+     * @param exponent   the power of ten; the parsers pass {@link Integer#MIN_VALUE} for a
+     *                   literal that only the original converter may decide
+     * @return infinity or zero with the sign, or {@link Double#NaN} if the original converter has
+     *         to decide: a power close to the smallest double, or one beyond
+     *         {@link M3AbstractFloatValueParser#MAX_DECIDED_EXPONENT}
+     */
+    private static double valueOutOfRange(boolean isNegative, int exponent) {
+        final double value;
+        if (exponent > DOUBLE_MAX_EXPONENT_POWER_OF_TEN
+                && exponent <= M3AbstractFloatValueParser.MAX_DECIDED_EXPONENT) {
+            value = Double.POSITIVE_INFINITY;
+        } else if (exponent <= DOUBLE_ZERO_EXPONENT_POWER_OF_TEN
+                && exponent >= -M3AbstractFloatValueParser.MAX_DECIDED_EXPONENT) {
+            value = 0.0;
+        } else {
+            return Double.NaN;
+        }
+        return isNegative ? -value : value;
     }
 
     /**

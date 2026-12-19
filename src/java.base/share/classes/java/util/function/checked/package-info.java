@@ -18,9 +18,11 @@
  * To}, for example {@code IntLongToDoubleFunction}. An index is an int or long argument, not a
  * separate callback hierarchy.
  *
- * <p>The original {@link java.util.function} package remains unchanged. New subpackages avoid
- * introducing competing simple names into existing wildcard imports. Clients that opt into these
- * packages should use explicit imports when simple names overlap.
+ * <p>The original {@link java.util.function} package keeps all its types and methods. Three of them
+ * have one more default method, which runs the function with a progress monitor: {@code
+ * Function.applyScoped}, {@code Consumer.acceptScoped} and {@code Supplier.getScoped}. New
+ * subpackages avoid introducing competing simple names into existing wildcard imports. Clients
+ * that opt into these packages should use explicit imports when simple names overlap.
  *
  * <p>Every interface has one non-generic abstract method and can target a lambda or method
  * reference. No interface implies purity, scheduling, serialization, synchronization, memoization,

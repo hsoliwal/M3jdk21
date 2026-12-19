@@ -17,8 +17,9 @@ current candidate use the [runtime guide](../m3/runtime-integration/README.md),
 At the reviewed source revision, the ownership path is:
 
 1. [`String`](../src/java.base/share/classes/java/lang/String.java) retains the VM-visible
-   `byte[] value` field and a volatile internal `M3String m3`. A non-null descriptor does
-   not license an old layout reader to treat the compatibility sentinel as the text.
+   `byte[] value` field and a volatile internal `M3String m3`. `value` always holds the
+   bytes of the text, also when `m3` is set; see the
+   [layout invariant](m3/string-lane/STRING_LAYOUT_INVARIANT.md).
 2. [`M3String`](../src/java.base/share/classes/java/lang/M3String.java) has two instance
    fields: a final `M3StringOwner owner` and final packed `long value`. The coordinate
    is a UTF-16 start/length range, not a pointer, encoded-byte offset or public token ID.
@@ -29,8 +30,9 @@ At the reviewed source revision, the ownership path is:
    VM-local canonical admission, weak-owner cleanup and bounded retention. A budget
    refusal must preserve the original operation through its flat fallback; it must not
    be interpreted as empty text or a valid null operand.
-5. `materialize()` creates a JNI compatibility shadow; `compatibilityValue()` supplies
-   the VM layout sentinel. Neither changes the canonical owner into a Java payload array.
+5. `M3String.materialize()` returns a fresh byte array of the text, which becomes the
+   `value` of an M3-backed String. It does not change the canonical owner into a Java
+   payload array.
 
 These are internal implementation landmarks, not a new supported application API.
 Content equality, Java object identity, `intern()` identity and owner/range identity

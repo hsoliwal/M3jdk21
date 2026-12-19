@@ -2,6 +2,17 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary The residual levels and partial reconstructions have known values
+ * @modules jdk.m3.llm/jdk.m3.llm.model:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmQuantizerTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.model.M3NcmQuantizerTest
+ */
+
 package jdk.m3.llm.model;
 
 import java.util.ArrayList;

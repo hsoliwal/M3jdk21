@@ -15,6 +15,7 @@
 package jdk.internal.m3.collections;
 
 import java.io.PrintStream;
+import java.util.Locale;
 /**
  * Console/terminal output utilities.
  *
@@ -265,7 +266,7 @@ public final class ConsoleOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "colors" -> {

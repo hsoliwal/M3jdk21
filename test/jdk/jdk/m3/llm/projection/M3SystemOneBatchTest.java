@@ -1,5 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The answers of a batch are exact distributions over the choices
+ * @modules jdk.m3.llm/jdk.m3.llm.projection:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3SystemOneBatchTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.projection.M3SystemOneBatchTest
+ */
+
 package jdk.m3.llm.projection;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,11 +31,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 
 /** Product-facing contracts using a synthetic logits backend, never a Jev model. */
-@Timeout(15)
 final class M3SystemOneBatchTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(5);
+
     private static final String SOURCE = "exact immutable source \uD800 / \uDC00 / \0";
     private static final M3SemanticIdentity.Model MODEL = new M3SemanticIdentity.Model(
             "1".repeat(64), "2".repeat(64), "3".repeat(64), "4".repeat(64));
@@ -131,7 +148,9 @@ final class M3SystemOneBatchTest {
             try {
                 if (index < 2) {
                     firstTwo.countDown();
-                    if (!firstTwo.await(5, TimeUnit.SECONDS)) throw new AssertionError("missing parallel worker");
+                    if (!firstTwo.await(WAIT, TimeUnit.SECONDS)) {
+                        throw new AssertionError("missing parallel worker");
+                    }
                 }
                 if ((index & 1) == 0) Thread.sleep(15);
                 return switch (index % 3) {
@@ -160,7 +179,9 @@ final class M3SystemOneBatchTest {
         Throwable observed = assertThrows(IllegalStateException.class, () -> evaluate(schema,
                 (context, question, identity) -> {
                     bothStarted.countDown();
-                    if (!bothStarted.await(5, TimeUnit.SECONDS)) throw new AssertionError("missing peer");
+                    if (!bothStarted.await(WAIT, TimeUnit.SECONDS)) {
+                        throw new AssertionError("missing peer");
+                    }
                     if (question.id().equals("fail")) throw marker;
                     try {
                         new CountDownLatch(1).await();
@@ -171,7 +192,7 @@ final class M3SystemOneBatchTest {
                     }
                 }, 2));
         assertSame(marker, observed);
-        assertTrue(peerInterrupted.await(5, TimeUnit.SECONDS));
+        assertTrue(peerInterrupted.await(WAIT, TimeUnit.SECONDS));
     }
 
     @Test
@@ -197,12 +218,12 @@ final class M3SystemOneBatchTest {
                 failure.set(thrown);
             }
         });
-        assertTrue(started.await(5, TimeUnit.SECONDS));
+        assertTrue(started.await(WAIT, TimeUnit.SECONDS));
         caller.interrupt();
-        caller.join(5_000);
+        caller.join(TimeUnit.SECONDS.toMillis(WAIT));
         assertFalse(caller.isAlive());
         assertInstanceOf(InterruptedException.class, failure.get());
-        assertTrue(workerInterrupted.await(5, TimeUnit.SECONDS));
+        assertTrue(workerInterrupted.await(WAIT, TimeUnit.SECONDS));
     }
 
     @Test

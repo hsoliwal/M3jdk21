@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.svg;
 
 import jdk.m3.graphics.*;
@@ -37,12 +39,14 @@ public class M3SVGDOM extends M3RefCnt {
     public M3SVGDOM setContainerSize(float width, float height) {
         M3Stats.onNativeCall();
         _nSetContainerSize(_ptr, width, height);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
     public M3SVGDOM setContainerSize(M3Point size) {
         M3Stats.onNativeCall();
         _nSetContainerSize(_ptr, size._x, size._y);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -54,6 +58,7 @@ public class M3SVGDOM extends M3RefCnt {
             _nRender(_ptr, M3Native.getPtr(canvas));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }

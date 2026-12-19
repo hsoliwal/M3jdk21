@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 root = Path(__file__).resolve().parents[3]
 expected = {
-  "src/java.base/share/classes/java/lang/M3StringFacts.java": "a74a79835772a1ebcec8b29283e377e5273036685f4aaa35b6b1c0baa236bd7a",
+  "src/java.base/share/classes/java/lang/M3StringFacts.java": "8d984b6d6170e21d7887179979d2730444b42df612751724cd92daa3e8afc5f4",
   "src/java.base/share/classes/java/lang/M3StringRegexDp.java": "3a27ef72d4ee9e1abedba1be37843b5ca9260b2953002b5e57f84b3399cd013a",
   "test/jdk/java/lang/String/M3StringRegexDpTest.java": "05236a2f1fd79624e71737fba095626f12bcf413af0875c282c91d35c578d822",
 }

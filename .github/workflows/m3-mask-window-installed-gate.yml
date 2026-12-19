@@ -12,6 +12,10 @@ name: 'M3JDK21 #3624 installed mask-window jtreg'
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   prepare-pinned-jtreg:
     if: github.repository == 'hsoliwal/M3jdk21' && github.ref == 'refs/heads/codex/m3jdk21-hosted-gate-3624-20261211'

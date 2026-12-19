@@ -258,6 +258,7 @@ public final class M3SystemOneBatch {
      * evaluation, but cannot control a backend's own retention or external side effects.</p>
      *
      * @param scope null for content-derived whole-context identity
+     * @throws InterruptedException if the calling thread is interrupted while it waits
      */
     public static M3SystemOneBatch evaluate(
             String context, Schema schema, String modelName, M3SemanticIdentity.Model model,

@@ -3,6 +3,7 @@ package jdk.m3.swing.viewport;
 
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Insets;
 import java.awt.Rectangle;
 
 import javax.swing.Icon;
@@ -11,6 +12,9 @@ import javax.swing.UIManager;
 import javax.swing.event.TreeSelectionListener;
 import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.AbstractLayoutCache;
+import javax.swing.tree.DefaultTreeSelectionModel;
+import javax.swing.tree.TreeModel;
+import javax.swing.tree.TreeSelectionModel;
 
 /**
  * {@link BasicTreeUI} for {@link M3VirtualTreeModel}: the layout cache is {@link M3TreeRows}, and
@@ -28,6 +32,9 @@ public class M3TreeUI extends BasicTreeUI {
 	private final M3PackedCellRenderer stamp = new M3PackedCellRenderer ();
 	private final Rectangle clip = new Rectangle (), cell = new Rectangle ();
 	private long rowsPainted;
+    /** The selection model of a tree that shows a foreign model, and the one in its place. */
+    private M3TreeSelectionModel keyed;
+    private TreeSelectionModel plain;
 
 	@Override
 	protected AbstractLayoutCache createLayoutCache () {
@@ -38,6 +45,42 @@ public class M3TreeUI extends BasicTreeUI {
 		}
 		return super.createLayoutCache ();
 	}
+
+    /** Another model needs another layout cache, and the selection model has to speak its keys. */
+    @Override
+    protected void setModel (TreeModel model) {
+        if (tree != null) chooseSelection (model);
+        if (treeState != null && treeState.getModel () != model
+                && (treeState instanceof M3TreeRows || model instanceof M3VirtualTreeModel)) {
+            completeEditing ();
+            treeState = createLayoutCache ();
+            configureLayoutCache ();
+        }
+        super.setModel (model);
+    }
+
+    /** Only the nodes of a packed model have keys; a foreign model gets a selection by path. */
+    private void chooseSelection (TreeModel model) {
+        TreeSelectionModel now = tree.getSelectionModel ();
+        if (model instanceof M3TreeModelBase m) {
+            M3TreeSelectionModel s = now instanceof M3TreeSelectionModel k ? k
+                    : now != null && now == plain ? keyed : null;
+            if (s != null) s.follow (m);
+            if (s != null && s != now) replaceSelection (s);
+            keyed = null;
+            plain = null;
+        } else if (now instanceof M3TreeSelectionModel s) {
+            keyed = s;
+            plain = new DefaultTreeSelectionModel ();
+            replaceSelection (plain);
+        }
+    }
+
+    private void replaceSelection (TreeSelectionModel next) {
+        completeEditing ();
+        next.setSelectionMode (tree.getSelectionModel ().getSelectionMode ());
+        tree.setSelectionModel (next);
+    }
 
 	/** The UI's row x (indent by path level), exposed to {@link M3TreeRows}. */
 	public int rowX (int row, int level) {
@@ -74,9 +117,12 @@ public class M3TreeUI extends BasicTreeUI {
 		}
 		if (g.getClipBounds (clip) == null || clip.isEmpty ()) clip.setBounds (0, 0, tree.getWidth (), tree.getHeight ());
 		int rh = rows.getRowHeight (), n = rows.getRowCount ();
-		int first = Math.max (0, clip.y / rh), last = Math.min (n - 1, (clip.y + clip.height - 1) / rh);
+        Insets insets = tree.getInsets ();
+        boolean leftToRight = tree.getComponentOrientation ().isLeftToRight ();
+        int top = clip.y - insets.top, bottom = top + clip.height - 1;
+        int first = Math.max (0, top / rh), last = bottom < 0 ? -1 : Math.min (n - 1, bottom / rh);
 		M3TreeSelectionModel sel = tree.getSelectionModel () instanceof M3TreeSelectionModel s ? s : null;
-		int lead = sel == null ? -1 : sel.leadKey ();
+        int lead = sel == null ? tree.getLeadSelectionRow () : sel.leadKey ();
 		boolean focus = tree.hasFocus ();
 		Color selBg = UIManager.getColor ("Tree.selectionBackground"), selFg = UIManager.getColor ("Tree.selectionForeground");
 		Icon expanded = getExpandedIcon (), collapsed = getCollapsedIcon ();
@@ -86,13 +132,20 @@ public class M3TreeUI extends BasicTreeUI {
 			for (int row = first; row <= last; row++) {
 				int key = rows.keyAt (row), level = rows.levelOf (key);
 				rows.bounds (row, level, cell);
+                cell.x = leftToRight ? cell.x + insets.left
+                        : tree.getWidth () - insets.right - cell.x - cell.width;
+                cell.y += insets.top;
 				boolean leaf = model.childCountOf (key) == 0;
 				if (!leaf && (handles || !(level == 0 || (level == 1 && !rootVisible)))) {
 					Icon icon = model.isExpandedKey (key) ? expanded : collapsed;
-					if (icon != null) drawCentered (tree, g, icon, cell.x - getRightChildIndent () + 1, cell.y + cell.height / 2);
+                    int middle = leftToRight ? cell.x - getRightChildIndent () + 1
+                            : cell.x + cell.width + getRightChildIndent () - 1;
+                    if (icon != null)
+                        drawCentered (tree, g, icon, middle, cell.y + cell.height / 2);
 				}
-				boolean selected = sel != null && sel.isKeySelected (key);
-				stamp.bind (tree, model, key, 0, selected, focus && key == lead, selBg, selFg);
+                boolean selected = sel == null ? tree.isRowSelected (row) : sel.isKeySelected (key);
+                boolean isLead = lead == (sel == null ? row : key);
+                stamp.bind (tree, model, key, 0, selected, focus && isLead, selBg, selFg);
 				rendererPane.paintComponent (g, stamp, tree, cell.x, cell.y, cell.width, cell.height, true);
 				rowsPainted++;
 			}

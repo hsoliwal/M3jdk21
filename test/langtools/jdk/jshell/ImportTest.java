@@ -175,6 +175,16 @@ public class ImportTest extends KullaTesting {
     }
 
     @Test
+    public void testImportOfTypeAddedToJava21() {
+        // JDK 21 has no java.util.concurrent.ProgressMonitor
+        assertImportKeyMatch("import java.util.concurrent.*;", "java.util.concurrent.*",
+                TYPE_IMPORT_ON_DEMAND_SUBKIND, added(VALID));
+        assertImportKeyMatch("import javax.swing.*;", "javax.swing.*",
+                TYPE_IMPORT_ON_DEMAND_SUBKIND, added(VALID));
+        assertEval("ProgressMonitor.class.getName()", "\"javax.swing.ProgressMonitor\"");
+    }
+
+    @Test
     public void testImportWithComment() {
         assertImportKeyMatch("import java.util.List;//comment", "List", SINGLE_TYPE_IMPORT_SUBKIND, added(VALID));
         assertEval("List l = null;");

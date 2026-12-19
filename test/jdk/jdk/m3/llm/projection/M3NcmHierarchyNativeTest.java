@@ -1,5 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The whole codec gives equal results in every available mode
+ * @modules jdk.m3.llm/jdk.m3.llm.projection:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmHierarchyNativeTest.java
+ * @comment jtreg limits the time and lengthens it by its timeout factor, so the run turns
+ *          the fixed JUnit Timeout limits off; the waits in the test are scaled
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          -Djunit.jupiter.execution.timeout.mode=disabled
+ *          jdk.m3.llm.projection.M3NcmHierarchyNativeTest
+ */
+
 package jdk.m3.llm.projection;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,6 +37,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Whole-codec proofs for the declared FP32 profile and its selected primitive backend. */
 final class M3NcmHierarchyNativeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final Budget DEFAULT = M3NcmOps.DEFAULT_BUDGET;
 
     @Test void requestedNativeModeIsObservableAndCannotSilentlyFallback() {
@@ -249,7 +269,7 @@ final class M3NcmHierarchyNativeTest {
                     return null;
                 }));
                 start.countDown();
-                for (Future<Void> task : tasks) task.get(10, TimeUnit.SECONDS);
+                for (Future<Void> task : tasks) task.get(seconds(10), TimeUnit.SECONDS);
             }
         }
         assertBits(new float[]{0,0,2,2}, source);
@@ -257,11 +277,23 @@ final class M3NcmHierarchyNativeTest {
 
     @Test @Timeout(30) void oldJavaOverloadsDoNotInitializeTheNativeLoader(@TempDir Path directory) throws Exception {
         Path output = directory.resolve("java-defaults.log");
-        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Xlog:class+init=info", "-cp", System.getProperty("java.class.path"),
-                JavaDefaultsProbe.class.getName()).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        var command = new ArrayList<String>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.add("-Xlog:class+init=info");
+        String patch = System.getProperty("test.classes");
+        if (patch != null) {
+            // Under jtreg this class is a patch of the module, not on the class path.
+            command.add("--add-modules=jdk.m3.llm");
+            command.add("--patch-module=jdk.m3.llm=" + patch);
+        }
+        command.add("-cp");
+        command.add(System.getProperty("java.class.path"));
+        command.add(JavaDefaultsProbe.class.getName());
+        Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(output.toFile()).start();
         try {
-            assertTrue(process.waitFor(20, TimeUnit.SECONDS), "default Java probe timed out");
+            assertTrue(process.waitFor(seconds(20), TimeUnit.SECONDS),
+                    "default Java probe timed out");
             String log = Files.readString(output);
             assertEquals(0, process.exitValue(), log);
             assertTrue(log.contains("JAVA_DEFAULTS_COMPLETE"), log);

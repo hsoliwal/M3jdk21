@@ -9,14 +9,17 @@
  *          immediates, tuples and slices of Latin-1 and UTF-16 text, materialize() and
  *          charShadow() hold the text of the flat String of the same spelling, are fresh arrays
  *          on every call, the byte shadow is laid out in the canonical coder, and
- *          new String(M3String) holds exactly that text with that coder
- * @modules java.base/java.lang:open
+ *          new String(M3String) holds exactly that text with that coder. Ranges with prepared
+ *          facts are checked too, and materialize() of a whole UTF-16 owner allocates only the
+ *          UTF-16 array, without a Latin-1 attempt
+ * @modules java.base/java.lang:open java.management jdk.management
  * @run main M3StringJavaShadowTest
  * @run main/othervm -XX:-CompactStrings M3StringJavaShadowTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
  *      M3StringJavaShadowTest
  */
 
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -31,12 +34,14 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public class M3StringJavaShadowTest {
-    private static final int[] SIZES = {1, 2, 7, 8, 11, 16, 255, 256, 1023, 1024, 1025, 4099};
+    private static final int[] SIZES =
+            {1, 2, 7, 8, 11, 15, 16, 17, 33, 255, 256, 1023, 1024, 1025, 4096, 4099};
     private static final Map<String, Integer> OWNERS = new TreeMap<>();
     private static Method internChars;
     private static Method concat;
     private static Method slice;
     private static Method materialize;
+    private static Method facts;
     private static Method charShadow;
     private static Method coder;
     private static Method owner;
@@ -53,6 +58,7 @@ public class M3StringJavaShadowTest {
         for (String text : texts()) {
             shapes(text);
         }
+        allocations();
         System.out.println("owners " + OWNERS);
         System.out.println("M3StringJavaShadowTest checks=" + checks + " refused=" + refused);
     }
@@ -64,6 +70,7 @@ public class M3StringJavaShadowTest {
         concat = method(pool, "concat", m3, m3);
         slice = method(m3, "slice", int.class, int.class);
         materialize = method(m3, "materialize");
+        facts = method(m3, "facts");
         charShadow = method(m3, "charShadow");
         coder = method(m3, "coder");
         owner = method(m3, "owner");
@@ -147,7 +154,49 @@ public class M3StringJavaShadowTest {
             if (range[0] >= 0 && range[0] < range[1] && range[1] <= n) {
                 Object part = invoke(slice, storage, range[0], range[1]);
                 verify(part, text.substring(range[0], range[1]), shape + " slice");
+                // Prepared facts let a Latin-1 range of a UTF-16 owner be narrowed directly.
+                Object known = invoke(slice, storage, range[0], range[1]);
+                invoke(facts, known);
+                verify(known, text.substring(range[0], range[1]), shape + " slice with facts");
             }
+        }
+    }
+
+    /**
+     * A whole UTF-16 owner holds a unit above Latin-1, so materialize() allocates the UTF-16
+     * array and nothing of the size of the text besides it.
+     */
+    private static void allocations() throws Throwable {
+        if (!(ManagementFactory.getThreadMXBean()
+                instanceof com.sun.management.ThreadMXBean threads)
+                || !threads.isThreadAllocatedMemorySupported()) {
+            System.out.println("thread allocation counting unavailable; allocation check skipped");
+            return;
+        }
+        threads.setThreadAllocatedMemoryEnabled(true);
+        String text = spell(8192, 1);
+        Object atom = intern(text);
+        Object tuple = null;
+        for (int piece = 0; piece < 8; piece++) {
+            Object part = intern(text.substring(piece * 1024, piece * 1024 + 1024));
+            if (atom == null || part == null) {
+                return;
+            }
+            tuple = tuple == null ? part : invoke(concat, null, tuple, part);
+        }
+        for (Object storage : new Object[] {atom, tuple}) {
+            String label = invoke(owner, storage).getClass().getSimpleName() + " of "
+                    + text.length() + " UTF-16 units";
+            long least = Long.MAX_VALUE;
+            for (int round = 0; round < 8; round++) {
+                long before = threads.getCurrentThreadAllocatedBytes();
+                byte[] bytes = (byte[]) invoke(materialize, storage);
+                least = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
+                check(bytes.length == 2 * text.length(), label + ": materialize is UTF-16");
+            }
+            check(least < 2 * text.length() + text.length() / 2,
+                    label + ": materialize allocated " + least + " bytes for "
+                            + 2 * text.length() + " bytes of value");
         }
     }
 

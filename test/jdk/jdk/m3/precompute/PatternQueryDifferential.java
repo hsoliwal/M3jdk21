@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A regular expression finds the same in a String as in any other CharSequence
+ * @modules java.base/jdk.m3.precompute java.base/java.util.regex:+open
+ * @compile --patch-module java.base=${test.src} PatternQueryDifferential.java
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          jdk.m3.precompute.PatternQueryDifferential
+ */
+
 package jdk.m3.precompute;
 
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -10,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * G7r driver for the M3TQ general-pattern absence gate: over the frozen
- * {@link M3RegexOracleCorpus}, every {@code Pattern} search on a {@code String} (gated) must
+ * {@link RegexOracleCorpus}, every {@code Pattern} search on a {@code String} (gated) must
  * agree with the same search on a non-String {@code CharSequence} (the engine without the gate)
  * in result, spans, {@code hitEnd} and {@code requireEnd}; the digest of the ungated outcomes is
  * printed so a stock JDK run and a {@code --patch-module} run can be compared byte for byte.
@@ -25,12 +35,13 @@ public final class PatternQueryDifferential {
     public static void main(String[] args) throws Exception {
         List<String> expressions = RegexOracleCorpus.expressions();
         List<String> inputs = RegexOracleCorpus.strings();
-        Field queryField = null;
+        // Pattern derives its query on first use (m3Tq()), not in compile().
+        Method queryOf = null;
         try {
-            queryField = Pattern.class.getDeclaredField("m3Tq");
-            queryField.setAccessible(true);
+            queryOf = Pattern.class.getDeclaredMethod("m3Tq");
+            queryOf.setAccessible(true);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
-            queryField = null;
+            queryOf = null;
         }
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long checks = 0;
@@ -39,7 +50,7 @@ public final class PatternQueryDifferential {
         long found = 0;
         for (String regex : expressions) {
             Pattern pattern = Pattern.compile(regex);
-            Object query = queryField == null ? null : queryField.get(pattern);
+            Object query = queryOf == null ? null : queryOf.invoke(pattern);
             boolean hasQuery = query != null && (boolean) query.getClass().getMethod("hasConstraints").invoke(query);
             if (hasQuery) {
                 constrained++;
@@ -76,7 +87,7 @@ public final class PatternQueryDifferential {
         }
         System.out.println("M3_PATTERN_QUERY_DIFFERENTIAL pairs=" + ((long) expressions.size() * inputs.size())
                 + " checks=" + checks + " found=" + found + " ungatedDigest=" + hex
-                + " gate=" + (queryField == null ? "ABSENT" : "PRESENT")
+                + " gate=" + (queryOf == null ? "ABSENT" : "PRESENT")
                 + " constrainedPatterns=" + constrained + " prunedSearches=" + pruned);
     }
 

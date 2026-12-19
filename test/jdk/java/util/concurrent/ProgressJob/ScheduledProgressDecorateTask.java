@@ -26,7 +26,13 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ScheduledProgressDecorateTask {
-    private static final long WAIT_SECONDS = 10L;
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT_SECONDS = seconds(10);
     private static final AtomicInteger CHECKS = new AtomicInteger();
 
     public static void main(String[] args) throws Exception {

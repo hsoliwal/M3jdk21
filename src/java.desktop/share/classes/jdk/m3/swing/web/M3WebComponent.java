@@ -25,21 +25,26 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.geom.AffineTransform;
+import java.beans.PropertyChangeEvent;
 import java.util.Arrays;
 
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import jdk.m3.swing.web.model.M3WebModel;
 import jdk.m3.swing.web.model.M3WebPaint;
 import jdk.m3.swing.web.model.M3WebStates;
+import jdk.m3.swing.web.model.M3WebView;
 
 /**
  * One lightweight JComponent per M3 web widget (pattern M3P-CORE-1, Swing side of the M3JDK port).
@@ -74,8 +79,11 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	private Color[] colors = new Color[16];
 	private Font[] fonts = new Font[4];
 	private int nc, nf;
+    private transient Font baseFont;
 	private boolean pending, partVisible, dirtyAll = true;
 	private transient java.awt.image.BufferedImage body;
+    /** Size of the body plane in user space, its scale, and its origin within a device pixel. */
+    private final double[] grid = new double[6];
 	private final Rectangle dirty = new Rectangle(), rendered = new Rectangle();
 
 	public M3WebComponent(M model) {
@@ -85,7 +93,18 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		setOpaque(true);
 		enableEvents(java.awt.AWTEvent.KEY_EVENT_MASK | java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.MOUSE_MOTION_EVENT_MASK
 				| java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK | java.awt.AWTEvent.FOCUS_EVENT_MASK | java.awt.AWTEvent.HIERARCHY_EVENT_MASK);
+        addPropertyChangeListener("enabled", this::follow);
+        addPropertyChangeListener("componentOrientation", this::follow);
 	}
+
+    /** The model knows what the component is told: whether it is enabled, and its direction. */
+    private void follow(PropertyChangeEvent e) {
+        if ("enabled".equals(e.getPropertyName())) {
+            model.setState(-1, M3WebStates.DISABLED, !isEnabled());
+        } else {
+            model.setRtl(!getComponentOrientation().isLeftToRight());
+        }
+    }
 
 	/**
 	 * Lays the model out at a size and drops its full-area damage: a resize repaints the whole control and a size
@@ -155,7 +174,8 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		if (kind == M3WebStates.P_DOWN && isRequestFocusEnabled()) {
 			requestFocusInWindow();
 		}
-		if (kind != 0) {
+        // the other buttons belong to the application, for a context menu
+        if (kind == M3WebStates.P_EXIT || kind != 0 && e.getButton() == MouseEvent.BUTTON1) {
 			model.pointer(kind, e.getX(), e.getY(), mods(e.getModifiersEx()));
 		}
 	}
@@ -163,14 +183,21 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	@Override
 	protected void processMouseMotionEvent(MouseEvent e) {
 		super.processMouseMotionEvent(e);
-		model.pointer(e.getID() == MouseEvent.MOUSE_DRAGGED ? M3WebStates.P_DRAG : M3WebStates.P_MOVE, e.getX(), e.getY(),
+        boolean drag = e.getID() == MouseEvent.MOUSE_DRAGGED && SwingUtilities.isLeftMouseButton(e);
+        model.pointer(drag ? M3WebStates.P_DRAG : M3WebStates.P_MOVE, e.getX(), e.getY(),
 				mods(e.getModifiersEx()));
 	}
 
 	@Override
 	protected void processMouseWheelEvent(MouseWheelEvent e) {
 		super.processMouseWheelEvent(e);
+        int before = model.generation();
 		model.pointer(M3WebStates.P_WHEEL, e.getX(), e.getWheelRotation(), mods(e.getModifiersEx()));
+        java.awt.Container parent = getParent();
+        if (model.generation() == before && parent != null && !e.isConsumed()) {
+            // nothing to scroll here: an enclosing scroll pane may take it
+            parent.dispatchEvent(SwingUtilities.convertMouseEvent(this, e, parent));
+        }
 	}
 
 	@Override
@@ -202,40 +229,102 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 	/** Model delta: damage-only repaint while showing; while hidden only remember that damage exists. */
 	private void changed(int item, int mask) {
 		if (!partVisible) {
+            // blits and damage add up in no order until then, so the next paint renders everything
 			pending = true;
+            dirtyAll = true;
 			return;
 		}
 		int dy = model.takeBlit();
-		if (dy != 0 && body != null) { // the body plane is never dirtyAll once painted
+        if (dy != 0 && (mask & M3WebView.D_LAYOUT) != 0) {
+            dirtyAll = true; // some items did not move with the scroll offset
+        } else if (dy != 0 && body != null && !dirtyAll) {
 			blit(dy);
 		}
 		if (model.takeDamage(damage)) {
-			Rectangle r = new Rectangle(damage[0], damage[1], damage[2], damage[3]);
-			if (dirty.isEmpty()) {
-				dirty.setBounds(r);
-			} else {
-				dirty.add(r);
-			}
-			repaint(dy != 0 ? new Rectangle(0, 0, getWidth(), getHeight()) : new Rectangle(damage[0], damage[1], damage[2], damage[3]));
+            mark(new Rectangle(damage[0], damage[1], damage[2], damage[3]));
+            repaint(dy != 0 ? new Rectangle(0, 0, getWidth(), getHeight())
+                    : whole(new Rectangle(damage[0], damage[1], damage[2], damage[3])));
 		}
 		if (model.isAnimating() && !timer.isRunning()) {
 			timer.start();
 		}
 	}
 
+    /** With a broken scale or origin a region shares the device pixels at its edge: they count. */
+    private Rectangle whole(Rectangle r) {
+        if (body != null && !(whole(grid[2]) && whole(grid[3]) && grid[4] == 0 && grid[5] == 0)) {
+            r.grow(1, 1);
+        }
+        return r;
+    }
+
+    private static boolean whole(double pixels) {
+        return Math.abs(pixels - Math.rint(pixels)) < 1e-3;
+    }
+
+    private void mark(Rectangle r) {
+        if (dirty.isEmpty()) {
+            dirty.setBounds(r);
+        } else {
+            dirty.add(r);
+        }
+    }
+
+    /** Marks a region that must be rendered again, and the place where a scroll took its pixels. */
+    private void markMoved(int x, int y, int w, int h, int dy) {
+        if (w > 0 && h > 0) {
+            boolean across = model.scrollsHorizontally();
+            mark(new Rectangle(x, y, w, h));
+            mark(new Rectangle(across ? x + dy : x, across ? y : y + dy, w, h));
+        }
+    }
+
+    /** Only the body scrolls: a header or an overlay stays in place with its focus margin. */
+    private void markPlane(int plane, int dy) {
+        int w = model.plane(plane, 2), h = model.plane(plane, 3);
+        if (w > 0 && h > 0) {
+            markMoved(model.plane(plane, 0) + model.plane(plane, 4) - 3,
+                    model.plane(plane, 1) + model.plane(plane, 5) - 3, w + 6, h + 6, dy);
+        }
+    }
+
 	/** Short scroll: moves the retained body plane along the model's axis inside the viewport rect. */
 	private void blit(int dy) {
-		Graphics2D g = body.createGraphics();
-		int o = model.viewOrigin(), len = model.viewLength();
-		if (model.scrollsHorizontally()) {
-			g.setClip(o, 0, len, getHeight());
-			g.copyArea(o + Math.max(0, -dy), 0, len - Math.abs(dy), getHeight(), dy, 0);
-		} else {
-			g.setClip(0, o, getWidth(), len);
-			g.copyArea(0, o + Math.max(0, -dy), getWidth(), len - Math.abs(dy), 0, dy);
-		}
-		g.dispose();
-	}
+        boolean across = model.scrollsHorizontally();
+        double scale = grid[across ? 2 : 3], origin = grid[across ? 4 : 5];
+        if (!whole(dy * scale)) {
+            dirtyAll = true; // the items come to lie at another place within the device pixels
+            return;
+        }
+        markMoved(dirty.x, dirty.y, dirty.width, dirty.height, dy);
+        markPlane(M3WebView.HEADER, dy);
+        markPlane(M3WebView.OVERLAY, dy);
+        int o = model.viewOrigin(), end = o + model.viewLength();
+        int size = across ? getWidth() : getHeight();
+        for (int edge : new int[] {o, end}) {
+            if (edge > 0 && edge < size && !whole(origin + edge * scale)) {
+                // the device pixel there shows both sides
+                markMoved(across ? edge - 1 : 0, across ? 0 : edge - 1,
+                        across ? 2 : getWidth(), across ? getHeight() : 2, dy);
+            }
+        }
+        int from = Math.max(0, pixel(origin + o * scale));
+        int len = pixel(origin + end * scale) - from, d = (int) Math.rint(dy * scale);
+        Graphics2D g = body.createGraphics();
+        if (across) {
+            g.setClip(from, 0, len, body.getHeight());
+            g.copyArea(from + Math.max(0, -d), 0, len - Math.abs(d), body.getHeight(), d, 0);
+        } else {
+            g.setClip(0, from, body.getWidth(), len);
+            g.copyArea(0, from + Math.max(0, -d), body.getWidth(), len - Math.abs(d), 0, d);
+        }
+        g.dispose();
+    }
+
+    /** The first device pixel with its centre at or behind a place. */
+    private static int pixel(double place) {
+        return (int) Math.ceil(place - 0.5 - 1e-6);
+    }
 
 	/** One animation frame from the Swing timer (package-visible for the component contract). */
 	void tick() {
@@ -244,41 +333,94 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		}
 	}
 
-	/** Retained body plane: re-renders only the dirty region (or everything after a resize), then blits the plane. */
-	@Override
-	protected void paintComponent(Graphics g) {
-		int w = Math.max(1, getWidth()), h = Math.max(1, getHeight());
-		if (body == null || body.getWidth() != w || body.getHeight() != h) {
-			body = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
-			dirtyAll = true;
-		}
-		if (dirtyAll || !dirty.isEmpty()) {
-			render(dirtyAll ? new Rectangle(0, 0, w, h) : dirty.intersection(new Rectangle(0, 0, w, h)));
-		}
-		g.drawImage(body, 0, 0, null);
-	}
+    /**
+     * Retained body plane with one pixel per device pixel: re-renders only the dirty region (or
+     * everything after a resize or a change of the scale), then blits the plane.
+     */
+    @Override
+    protected void paintComponent(Graphics g) {
+        int w = Math.max(1, getWidth()), h = Math.max(1, getHeight());
+        Font font = getFont();
+        if (font != null && !font.equals(baseFont)) {
+            baseFont = font;
+            nf = 0;
+            dirtyAll = true;
+        }
+        Graphics g2 = g.create();
+        g2.clipRect(0, 0, w, h);
+        AffineTransform at = g2 instanceof Graphics2D d ? d.getTransform() : new AffineTransform();
+        boolean upright = (at.getType()
+                & ~(AffineTransform.TYPE_TRANSLATION | AffineTransform.TYPE_MASK_SCALE)) == 0;
+        if (g2 instanceof Graphics2D d
+                && (isPaintingForPrint() || !upright || at.getScaleX() > 5 || at.getScaleY() > 5)) {
+            // a printer or a turned picture: no plane of that size, and no loss of sharpness
+            render(d, new Rectangle(0, 0, w, h));
+        } else {
+            double left = Math.floor(at.getTranslateX() + 1e-3);
+            double top = Math.floor(at.getTranslateY() + 1e-3);
+            fit(w, h, at.getScaleX(), at.getScaleY(),
+                    at.getTranslateX() - left, at.getTranslateY() - top);
+            if (g2 instanceof Graphics2D d) {
+                d.setTransform(AffineTransform.getTranslateInstance(left, top));
+            }
+            g2.drawImage(body, 0, 0, null);
+        }
+        g2.dispose();
+    }
 
-	private void render(Rectangle clip) {
-		Graphics2D g2 = body.createGraphics();
-		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g2.setClip(clip);
-		g2.setColor(color(model.theme().slot(0)));
-		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
-		model.paint(paint);
-		for (int i = 0; i < paint.count(); i++) {
-			if (paint.intersects(i, clip.x, clip.y, clip.width, clip.height)) {
-				replay(g2, i);
-			}
-		}
-		g2.dispose();
-		rendered.setBounds(clip);
-		dirty.setBounds(0, 0, 0, 0);
-		dirtyAll = false;
-	}
+    /** Brings the body plane up to date for a size, a scale and an origin within a device pixel. */
+    private void fit(int w, int h, double scaleX, double scaleY, double x, double y) {
+        double[] now = {w, h, scaleX, scaleY, x < 2e-3 ? 0 : x, y < 2e-3 ? 0 : y};
+        boolean same = body != null;
+        for (int i = 0; i < now.length; i++) {
+            same &= Math.abs(now[i] - grid[i]) < 1e-3;
+        }
+        if (!same) {
+            System.arraycopy(now, 0, grid, 0, now.length);
+            int columns = Math.max(1, pixel(grid[4] + w * scaleX));
+            int lines = Math.max(1, pixel(grid[5] + h * scaleY));
+            if (body == null || body.getWidth() != columns || body.getHeight() != lines) {
+                body = new java.awt.image.BufferedImage(columns, lines,
+                        java.awt.image.BufferedImage.TYPE_INT_RGB);
+            }
+            dirtyAll = true;
+        }
+        if (dirtyAll || !dirty.isEmpty()) {
+            Rectangle all = new Rectangle(0, 0, w, h);
+            Rectangle clip = dirtyAll ? all : dirty.intersection(all);
+            Graphics2D g = body.createGraphics();
+            g.translate(grid[4], grid[5]);
+            g.scale(scaleX, scaleY);
+            render(g, whole(new Rectangle(clip)));
+            g.dispose();
+            rendered.setBounds(clip);
+            dirty.setBounds(0, 0, 0, 0);
+            dirtyAll = false;
+        }
+    }
+
+    private void render(Graphics2D g, Rectangle clip) {
+        g.clipRect(clip.x, clip.y, clip.width, clip.height);
+        g.setColor(color(model.theme().slot(0)));
+        g.fillRect(clip.x - 1, clip.y - 1, clip.width + 2, clip.height + 2);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        model.paint(paint);
+        for (int i = 0; i < paint.count(); i++) {
+            if (paint.intersects(i, clip.x, clip.y, clip.width, clip.height)) {
+                replay(g, i);
+            }
+        }
+    }
 
 	/** Back-buffer read: the pixel of the retained body plane (0 before the first paint). */
 	public int planePixel(int x, int y) {
-		return body == null || x < 0 || y < 0 || x >= body.getWidth() || y >= body.getHeight() ? 0 : body.getRGB(x, y) & 0xffffff;
+        if (body == null || x < 0 || y < 0 || x >= grid[0] || y >= grid[1]) {
+            return 0;
+        }
+        int column = Math.max(0, pixel(grid[4] + x * grid[2]));
+        int line = Math.max(0, pixel(grid[5] + y * grid[3]));
+        return body.getRGB(Math.min(column, body.getWidth() - 1),
+                Math.min(line, body.getHeight() - 1)) & 0xffffff;
 	}
 
 	/** The region the last paint re-rendered into the body plane (the D aspect: equals the model damage). */
@@ -305,7 +447,12 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		switch (paint.get(i, M3WebPaint.F_OP)) {
 		case M3WebPaint.TEXT: text(g, paint.text(paint.get(i, M3WebPaint.F_REF)), x, y, w, h, arg); break;
 		case M3WebPaint.GRADIENT: g.setPaint(new GradientPaint(x, y, g.getColor(), x + w, y, color(arg))); g.fillRect(x, y, w, h); break;
-		case M3WebPaint.ARC: g.setStroke(new BasicStroke(2f)); g.drawArc(x, y, w, h, arg, paint.get(i, M3WebPaint.F_REF)); break;
+        case M3WebPaint.ARC:
+            Stroke thin = g.getStroke();
+            g.setStroke(new BasicStroke(2f));
+            g.drawArc(x, y, w, h, arg, paint.get(i, M3WebPaint.F_REF));
+            g.setStroke(thin); // for the lines of the next records
+            break;
 		default: poly(g, i, arg);
 		}
 	}
@@ -328,6 +475,10 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		if ((style & M3WebPaint.UNDERLINE) != 0) {
 			c.drawLine(tx - x, ty - y + 1, tx - x + tw, ty - y + 1);
 		}
+        if ((style & M3WebPaint.STRIKE) != 0) {
+            int sy = ty - y + Math.round(fm.getLineMetrics(s, c).getStrikethroughOffset());
+            c.drawLine(tx - x, sy, tx - x + tw, sy);
+        }
 		c.dispose();
 	}
 

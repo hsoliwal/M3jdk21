@@ -6,10 +6,13 @@
 /*
  * @test
  * @summary M3JDK 21 StringReader hands String ranges to trusted encoders in bounded windows
+ * @modules jdk.management
  * @run main M3StringReaderTransferTest
  */
 
+import com.sun.management.ThreadMXBean;
 import java.io.*;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.*;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
@@ -85,6 +88,28 @@ public class M3StringReaderTransferTest {
             "trace bytes");
         check(encoder.longestInput <= 8192,"bounded encoder input");
     }
+    /** The memory for a transfer does not grow with the text: one window serves all of it. */
+    private static void oneWindow() throws Exception {
+        long shortText = transferAllocation("a".repeat(4 * 8192));
+        long longText = transferAllocation("a".repeat(64 * 8192));
+        System.out.println("allocated for 4 windows " + shortText + ", for 64 " + longText);
+        check(longText - shortText < 60 * 1024, "64 windows allocate " + longText
+            + " bytes, 4 windows " + shortText);
+    }
+    private static long transferAllocation(String text) throws Exception {
+        ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long least = Long.MAX_VALUE;
+        for (int i = 0; i < 5; i++) {
+            long before = threads.getCurrentThreadAllocatedBytes();
+            OutputStream sink = OutputStream.nullOutputStream();
+            try (OutputStreamWriter out = new OutputStreamWriter(sink, StandardCharsets.UTF_8);
+                 StringReader in = new StringReader(text)) {
+                check(in.transferTo(out) == text.length(), "window count");
+            }
+            least = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
+        }
+        return least;
+    }
     private static void fileWriter() throws Exception {
         Path p = Files.createTempFile("m3-string-reader-", ".txt");
         try {
@@ -97,6 +122,7 @@ public class M3StringReaderTransferTest {
     }
     public static void main(String[] a)throws Exception {
         traceWindows();
+        oneWindow();
         fileWriter();
         String[] cases={"", "a", "abc", "abc\u0000\u00ff\u0100", "\ud800", "\udc00", "a\ud83d\ude00b", "\r\n\u2028", "xy\ud800\udc00\ud800z"};
         for (String s:cases)for(Charset cs:new Charset[]{StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.ISO_8859_1})testText(s,cs);

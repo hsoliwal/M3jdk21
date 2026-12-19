@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.paragraph;
 
 import jdk.m3.graphics.*;
@@ -91,6 +93,7 @@ public class M3Paragraph extends M3Managed {
     public M3Paragraph layout(float width) {
         M3Stats.onNativeCall();
         _nLayout(_ptr, width);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -100,6 +103,7 @@ public class M3Paragraph extends M3Managed {
             _nPaint(_ptr, M3Native.getPtr(canvas), x, y);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }
@@ -172,6 +176,7 @@ public class M3Paragraph extends M3Managed {
     public M3Paragraph markDirty() {
         M3Stats.onNativeCall();
         _nMarkDirty(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -187,6 +192,7 @@ public class M3Paragraph extends M3Managed {
     public M3Paragraph updateAlignment(M3Alignment alignment) {
         M3Stats.onNativeCall();
         _nUpdateAlignment(_ptr, alignment.ordinal());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -201,6 +207,7 @@ public class M3Paragraph extends M3Managed {
             }
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(_text);
         }
     }
@@ -213,6 +220,7 @@ public class M3Paragraph extends M3Managed {
             }
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(paint);
             M3ReferenceUtil.reachabilityFence(_text);
         }
@@ -226,6 +234,7 @@ public class M3Paragraph extends M3Managed {
             }
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(paint);
             M3ReferenceUtil.reachabilityFence(_text);
         }

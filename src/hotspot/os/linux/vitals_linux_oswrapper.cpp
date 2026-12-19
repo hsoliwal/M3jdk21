@@ -57,6 +57,7 @@ ALL_VALUES_DO(DEFINE_VARIABLE)
 #undef DEFINE_VARIABLE
 
 time_t OSWrapper::_last_update = 0;
+Lock OSWrapper::_lock("OSWrapperLock");
 
 static const int num_seconds_until_update = 1;
 
@@ -81,6 +82,10 @@ public:
   }
 
   bool read(const char* filename) {
+
+    if (_buf == NULL) {
+      return false;
+    }
 
     FILE* f = ::fopen(filename, "r");
     if (f == NULL) {
@@ -355,7 +360,7 @@ public:
     // Cgroup limits defaults to PAGE_COUNTER_MAX in the kernel; so a very large number means "no limit"
     // Note that on 64-bit, the default is LONG_MAX aligned down to pagesize; but I am not sure this is
     // always true, so I just assume a very high value.
-    const size_t practically_infinite = LP64_ONLY(128 * K * G) NOT_LP64(4 * G);
+    const value_t practically_infinite = LP64_ONLY(128 * K * G) NOT_LP64((value_t)4 * G);
     if (v->lim > practically_infinite)    v->lim = INVALID_VALUE;
     if (v->slim > practically_infinite)   v->slim = INVALID_VALUE;
     if (v->limsw > practically_infinite)  v->limsw = INVALID_VALUE;
@@ -374,6 +379,17 @@ const char* CGroups::_file_slim = NULL;
 const char* CGroups::_file_kusg = NULL;
 
 void OSWrapper::update_if_needed() {
+  if (VMError::is_error_reported()) {
+    update_values();
+    return;
+  }
+  // A caller that finds the values current waits here until an update by
+  // another thread has refilled them.
+  AutoLock autolock(&_lock);
+  update_values();
+}
+
+void OSWrapper::update_values() {
 
   time_t t;
   time(&t);

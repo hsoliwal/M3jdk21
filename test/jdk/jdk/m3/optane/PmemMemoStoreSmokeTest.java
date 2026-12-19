@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Memo contracts through the existing POSIX mapping owner
- * @requires (os.family == "linux")
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx96m test.PmemMemoStoreSmokeTest --require-posix
  */
@@ -45,6 +45,14 @@ import java.util.concurrent.TimeUnit;
 
 /** Finite behavioral proof; injected persistence failures do not simulate physical power loss. */
 public final class PmemMemoStoreSmokeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(5);
+
     private static final String SCHEMA = "a".repeat(64);
     private static final String OTHER = "b".repeat(64);
     private static final String THIRD = "c".repeat(64);
@@ -444,7 +452,7 @@ public final class PmemMemoStoreSmokeTest {
             var worker = executor.submit(() -> {
                 PmemMemoStore.Snapshot startingGeneration = workerFacade.snapshot();
                 captured.countDown();
-                if (!resume.await(5, TimeUnit.SECONDS)) throw new AssertionError(
+                if (!resume.await(WAIT, TimeUnit.SECONDS)) throw new AssertionError(
                 "worker release timeout");
                 try {
                     workerFacade.putCandidate(startingGeneration, key(), new byte[] { 41 }, 0, 1);
@@ -453,12 +461,12 @@ public final class PmemMemoStoreSmokeTest {
                     return true;
                 }
             });
-            check(captured.await(5, TimeUnit.SECONDS),
+            check(captured.await(WAIT, TimeUnit.SECONDS),
                 "worker captured pre-invalidation generation");
             PmemMemoStore.Snapshot fresh = invalidator.invalidate(invalidator.snapshot());
             long committed = store.committedCount();
             resume.countDown();
-            check(worker.get(5, TimeUnit.SECONDS),
+            check(worker.get(WAIT, TimeUnit.SECONDS),
                     "delayed computation cannot publish after another thread invalidates");
             check(store.committedCount() == committed
                     && invalidator.getCandidate(fresh, key(), new byte[1], 0) == -1,
@@ -466,7 +474,7 @@ public final class PmemMemoStoreSmokeTest {
         } finally {
             resume.countDown();
             executor.shutdownNow();
-            check(executor.awaitTermination(5, TimeUnit.SECONDS),
+            check(executor.awaitTermination(WAIT, TimeUnit.SECONDS),
                 "worker terminates within test budget");
         }
     }

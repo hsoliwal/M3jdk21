@@ -16,6 +16,13 @@ static void throw_illegal_state(JNIEnv *env, const char *message) {
   if (type != NULL) (void) (*env)->ThrowNew(env, type, message);
 }
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static void borrow_failed(JNIEnv *env) {
+  if ((*env)->ExceptionCheck(env)) return;
+  jclass type = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+  if (type != NULL) (void) (*env)->ThrowNew(env, type, "derivative regex array acquisition");
+}
+
 JNIEXPORT jbyteArray JNICALL
 Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
     JNIEnv *env,
@@ -65,16 +72,21 @@ Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
   }
 
   jint *powers = (*env)->GetIntArrayElements(env, power_array, NULL);
-  if (powers == NULL) return NULL;
+  if (powers == NULL) {
+    borrow_failed(env);
+    return NULL;
+  }
   jbyte *accepting = (*env)->GetByteArrayElements(env, accepting_array, NULL);
   if (accepting == NULL) {
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
   jbyte *live = (*env)->GetByteArrayElements(env, live_array, NULL);
   if (live == NULL) {
     (*env)->ReleaseByteArrayElements(env, accepting_array, accepting, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
   jint *classes_values = (*env)->GetIntArrayElements(env, class_array, NULL);
@@ -82,6 +94,7 @@ Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
     (*env)->ReleaseByteArrayElements(env, live_array, live, JNI_ABORT);
     (*env)->ReleaseByteArrayElements(env, accepting_array, accepting, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
   jint *lengths = (*env)->GetIntArrayElements(env, length_array, NULL);
@@ -90,6 +103,7 @@ Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
     (*env)->ReleaseByteArrayElements(env, live_array, live, JNI_ABORT);
     (*env)->ReleaseByteArrayElements(env, accepting_array, accepting, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
   jint *offsets = (*env)->GetIntArrayElements(env, offset_array, NULL);
@@ -99,6 +113,7 @@ Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
     (*env)->ReleaseByteArrayElements(env, live_array, live, JNI_ABORT);
     (*env)->ReleaseByteArrayElements(env, accepting_array, accepting, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
 
@@ -121,6 +136,7 @@ Java_jdk_m3_precompute_RegexDerivativeNative_nativeMatchRunsBatch(
     (*env)->ReleaseByteArrayElements(env, live_array, live, JNI_ABORT);
     (*env)->ReleaseByteArrayElements(env, accepting_array, accepting, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, power_array, powers, JNI_ABORT);
+    borrow_failed(env);
     return NULL;
   }
 

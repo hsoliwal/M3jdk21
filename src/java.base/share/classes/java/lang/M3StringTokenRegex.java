@@ -77,9 +77,9 @@ final class M3StringTokenRegex {
                 // The native selector consumes the entire supplied array; capacity is not input.
                 long[] input = tokens.size == tokens.fingerprints.length
                         ? tokens.fingerprints : Arrays.copyOf(tokens.fingerprints, tokens.size);
-                int candidate = matches0(input, fingerprints, kinds, quantifiers);
-                if (candidate == 0) return false;
-                if (candidate != 1) throw new InternalError("invalid M3 token regex native result");
+                // Only a rejection is final. The Java matcher checks a candidate, and it also
+                // answers when the native code could not copy the arrays (-1).
+                if (matches0(input, fingerprints, kinds, quantifiers) == 0) return false;
             } catch (UnsatisfiedLinkError unavailable) {
                 nativeUnavailable = true;
             }

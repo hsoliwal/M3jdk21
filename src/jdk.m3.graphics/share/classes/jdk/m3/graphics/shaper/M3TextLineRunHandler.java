@@ -1,10 +1,11 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library.
 package jdk.m3.graphics.shaper;
 
 import jdk.m3.graphics.*;
 import jdk.m3.graphics.impl.*;
 
 public class M3TextLineRunHandler<T> extends M3Managed implements M3RunHandler {
-    static { M3Library.staticLoad(); }
 
     public final M3ManagedString _text;
 

@@ -69,11 +69,22 @@ final class PmemCorpusAtom {
         Path path = absolute.resolve(relative);
         // Refuse symlinks at all path components; never silently resolve aliases.
         for (Path cursor = path; cursor != null; cursor = cursor.getParent()) {
-            if (Files.isSymbolicLink(cursor)) throw new IOException("symlink path refused");
+            if (isLinkOrJunction(cursor)) throw new IOException("symlink path refused");
         }
         if (!Files.isDirectory(absolute, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("missing real root directory");
         return path;
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
 
     private static BasicFileAttributes stat(Path path, long expectedLength) throws IOException {
@@ -87,7 +98,7 @@ final class PmemCorpusAtom {
     private static void sameFile(Path path, BasicFileAttributes before, long expectedLength)
             throws IOException {
         for (Path cursor = path; cursor != null; cursor = cursor.getParent()) {
-            if (Files.isSymbolicLink(cursor)) throw new IOException("source path changed to symlink");
+            if (isLinkOrJunction(cursor)) throw new IOException("source path changed to symlink");
         }
         BasicFileAttributes after = stat(path, expectedLength);
         if (!Objects.equals(before.fileKey(), after.fileKey())

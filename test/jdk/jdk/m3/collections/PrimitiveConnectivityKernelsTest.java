@@ -1,4 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Low-link and connectivity kernels agree with edge and vertex removal, also on deep
+ *          chains
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PrimitiveConnectivityKernelsTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.PrimitiveConnectivityKernelsTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.*;

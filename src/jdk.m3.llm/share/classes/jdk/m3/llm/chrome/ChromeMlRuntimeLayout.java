@@ -58,7 +58,11 @@ public record ChromeMlRuntimeLayout(Path workingDirectory, Path runner, Path chr
     public Identity validate() throws IOException { return validate(ExpectedHashes.none()); }
     public Identity validate(ExpectedHashes expected) throws IOException { return validate(expected, AUDIT_LIMIT); }
 
-    /** Streaming hash audit with a separate total time budget. Never loads a DLL or a model. */
+    /**
+     * Streaming hash audit with a separate total time budget. Never loads a DLL or a model.
+     *
+     * @throws IOException if a file cannot be read or is not as expected, or the time limit passes
+     */
     public Identity validate(ExpectedHashes expected, Duration limit) throws IOException {
         Objects.requireNonNull(expected, "expected"); Objects.requireNonNull(limit, "limit");
         if (limit.isNegative() || limit.isZero() || limit.compareTo(AUDIT_LIMIT) > 0) {

@@ -24,6 +24,12 @@ import jdk.m3.text.SharedLexiconImage;
 
 /** Portable value identity only: no shared Java object or immutable-file guarantee. */
 public final class M3PortableAtomValueTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static int checks;
     private static void ok(boolean value, String why) {
         if (!value) throw new AssertionError(why);
@@ -83,7 +89,7 @@ public final class M3PortableAtomValueTest {
         command.add(M3PortableAtomValueTest.class.getName());
         command.add("--child"); command.add(image.toString()); command.add(wire);
         Process process = new ProcessBuilder(command).inheritIO().start();
-        ok(process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0,
+        ok(process.waitFor(seconds(30), TimeUnit.SECONDS) && process.exitValue() == 0,
                 "second JVM verified image key");
     }
     public static void main(String[] args) throws Exception {

@@ -766,6 +766,55 @@ def include_concurrent_owner_source_successor_20261217(previous_rows, receipt=_C
                                     *_CONCURRENT_OWNERS_20261217_SEAL[1:])
 
 
+_NATIVE_KERNELS_20261217_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-native-kernels.tsv'
+_NATIVE_KERNELS_20261217_SEAL = (
+    _NATIVE_KERNELS_20261217_RECEIPT,
+    'c93bfe60f0e2a3d74c267fcf3678cd14001f85bf68cd10f4576e88d4fe51a929',
+    'd296c699a613a20b1a1511d691e9564cd370bce397c464ca5c8669749b81ff37',
+    3, 2232, 2226,
+)
+
+
+def include_native_kernel_source_successor_20261217(previous_rows, receipt=_NATIVE_KERNELS_20261217_RECEIPT):
+    """Admit the kernels that check the values they use and report failed copies, and their tests."""
+    return admit_source_transitions(previous_rows, 'Native kernel custody 20261217', receipt,
+                                    *_NATIVE_KERNELS_20261217_SEAL[1:])
+
+
+_MODULE_REPAIRS_20261218_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-module-repairs.tsv')
+_MODULE_REPAIRS_20261218_SEAL = (
+    _MODULE_REPAIRS_20261218_RECEIPT,
+    '1b88e924b08642a640eb528810e9909c6ec52fb819a478f5aa47353d76878270',
+    '2e5fe6f96a7c081d6751f4080e2318167d23fbdb98f1f77a68fab00d15ba58d8',
+    610, 2245, 2239,
+)
+
+
+def include_module_repair_source_successor_20261218(previous_rows,
+        receipt=_MODULE_REPAIRS_20261218_RECEIPT):
+    """Admit the repaired module sources of December 17 and 18 and their new tests."""
+    return admit_source_transitions(previous_rows, 'Module repair custody 20261218', receipt,
+                                    *_MODULE_REPAIRS_20261218_SEAL[1:])
+
+
+_MODULE_REPAIRS_20261219_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-module-repairs-20261219.tsv')
+_MODULE_REPAIRS_20261219_SEAL = (
+    _MODULE_REPAIRS_20261219_RECEIPT,
+    'f784dec9368d2be03083e4e0202188834b3e50618bde667376c91efacdf09e1f',
+    '109f802352e83fe56a7252087d0b52736c8798c29a9afb614f0701419f31d661',
+    2, 2246, 2240,
+)
+
+
+def include_module_repair_source_successor_20261219(previous_rows,
+        receipt=_MODULE_REPAIRS_20261219_RECEIPT):
+    """Admit the repaired module source of December 19 (PagedArray) and its new test."""
+    return admit_source_transitions(previous_rows, 'Module repair custody 20261219', receipt,
+                                    *_MODULE_REPAIRS_20261219_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -783,6 +832,9 @@ SOURCE_TRANSITION_SEALS = {
     'catalog_owner_packages_source_successor_20261216': _CATALOG_OWNERS_20261216_SEAL,
     'elias_fano_terminal_source_successor_20261216': _ELIAS_TERMINAL_20261216_SEAL,
     'concurrent_owner_source_successor_20261217': _CONCURRENT_OWNERS_20261217_SEAL,
+    'native_kernel_source_successor_20261217': _NATIVE_KERNELS_20261217_SEAL,
+    'module_repair_source_successor_20261218': _MODULE_REPAIRS_20261218_SEAL,
+    'module_repair_source_successor_20261219': _MODULE_REPAIRS_20261219_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1034,14 +1086,17 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'concurrent_owner_source_successor_20261217':
-        raise SystemExit('Concurrent owner current selector drift')
+    if packet.get('source_set_successor_current') != 'module_repair_source_successor_20261219':
+        raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
     rows = include_factory_lookup_source_successor_20261216(rows)
     rows = include_catalog_owner_packages_source_successor_20261216(rows)
     rows = include_elias_fano_terminal_source_successor_20261216(rows)
     rows = include_concurrent_owner_source_successor_20261217(rows)
+    rows = include_native_kernel_source_successor_20261217(rows)
+    rows = include_module_repair_source_successor_20261218(rows)
+    rows = include_module_repair_source_successor_20261219(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

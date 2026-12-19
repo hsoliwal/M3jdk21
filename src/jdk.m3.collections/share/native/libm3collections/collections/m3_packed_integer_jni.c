@@ -20,6 +20,13 @@ static void throw_error(JNIEnv *env, const char *type, const char *message) {
     }
 }
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static void borrow_failed(JNIEnv *env) {
+    if (!(*env)->ExceptionCheck(env)) {
+        throw_error(env, "java/lang/OutOfMemoryError", "packed integer array acquisition");
+    }
+}
+
 static int require_array(JNIEnv *env, jlongArray array, const char *name) {
     if (array == NULL) {
         throw_error(env, "java/lang/NullPointerException", name);
@@ -129,6 +136,7 @@ JNIEXPORT jlongArray JNICALL Java_jdk_internal_m3_collections_packed_PackedNativ
     }
     jlong *values = (*env)->GetLongArrayElements(env, input, NULL);
     if (values == NULL) {
+        borrow_failed(env);
         return NULL;
     }
     if (!valid_values(env, values, count, width, is_signed)) {
@@ -143,6 +151,7 @@ JNIEXPORT jlongArray JNICALL Java_jdk_internal_m3_collections_packed_PackedNativ
     jlong *words = (*env)->GetLongArrayElements(env, output, NULL);
     if (words == NULL) {
         (*env)->ReleaseLongArrayElements(env, input, values, JNI_ABORT);
+        borrow_failed(env);
         return NULL;
     }
     uint64_t mask = width_mask(width);
@@ -175,6 +184,7 @@ JNIEXPORT jlongArray JNICALL Java_jdk_internal_m3_collections_packed_PackedNativ
     }
     jlong *words = (*env)->GetLongArrayElements(env, input, NULL);
     if (words == NULL) {
+        borrow_failed(env);
         return NULL;
     }
     unsigned tail_bits = (unsigned) (((uint64_t) count * width) & UINT64_C(63));
@@ -191,6 +201,7 @@ JNIEXPORT jlongArray JNICALL Java_jdk_internal_m3_collections_packed_PackedNativ
     jlong *values = (*env)->GetLongArrayElements(env, output, NULL);
     if (values == NULL) {
         (*env)->ReleaseLongArrayElements(env, input, words, JNI_ABORT);
+        borrow_failed(env);
         return NULL;
     }
     for (jsize index = 0; index < count; index++) {

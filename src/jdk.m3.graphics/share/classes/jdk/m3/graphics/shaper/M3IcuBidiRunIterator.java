@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library.
 package jdk.m3.graphics.shaper;
 
 import java.util.*;
@@ -5,7 +7,6 @@ import jdk.m3.graphics.*;
 import jdk.m3.graphics.impl.*;
 
 public class M3IcuBidiRunIterator extends M3ManagedRunIterator<M3BidiRun> {
-    static { M3Library.staticLoad(); }
 
     public M3IcuBidiRunIterator(M3ManagedString text, boolean manageText, int bidiLevel) {
         super(_nMake(M3Native.getPtr(text), bidiLevel), text, manageText);

@@ -82,6 +82,11 @@ public final class SourceSignalImage {
         if (bytes.length > MAX_BYTES || !text.startsWith(HEADER) || !text.endsWith("\n")) {
             throw new IllegalArgumentException("unsupported or oversized compiler image");
         }
+        // The sidecar is UTF-8, which turns an unpaired surrogate into '?': the seal and the
+        // stored names would then be those of another text.
+        if (!StandardCharsets.UTF_8.newEncoder().canEncode(text)) {
+            throw new IllegalArgumentException("compiler image has an unpaired surrogate");
+        }
         int trailer = text.lastIndexOf(TRAILER);
         if (trailer <= HEADER.length() || text.charAt(trailer - 1) != '\n'
                 || text.length() != trailer + TRAILER.length() + 65) {

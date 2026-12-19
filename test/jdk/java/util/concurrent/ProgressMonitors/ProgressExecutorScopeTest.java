@@ -31,6 +31,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ProgressExecutorScopeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(5);
+
     private static int assertions;
 
     private static final class Probe implements ProgressMonitor {
@@ -183,11 +191,11 @@ public class ProgressExecutorScopeTest {
             var all = pool.invokeAllMonitored(List.of(job(allMonitor, result, null)), allMonitor);
             check(all.size() == 1 && all.getFirst().get() == result, "invokeAll ProgressJob result");
             allMonitor.expectEvents("invokeAll ProgressJob", "check", "body", "check");
-            check(pool.invokeAnyMonitored(List.of(job(anyMonitor, result, null)), 5, TimeUnit.SECONDS,
-                    anyMonitor) == result, "invokeAny ProgressJob result");
+            check(pool.invokeAnyMonitored(List.of(job(anyMonitor, result, null)), WAIT,
+                    TimeUnit.SECONDS, anyMonitor) == result, "invokeAny ProgressJob result");
             anyMonitor.expectEvents("invokeAny ProgressJob", "check", "body", "check");
             check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
-                    .get(5, TimeUnit.SECONDS) == fallback, "bulk worker scope restored");
+                    .get(WAIT, TimeUnit.SECONDS) == fallback, "bulk worker scope restored");
         }
         check(ProgressMonitors.current() == fallback, "bulk caller scope restored");
     }
@@ -232,7 +240,7 @@ public class ProgressExecutorScopeTest {
                 release.await();
                 return null;
             });
-            check(entered.await(5, TimeUnit.SECONDS), "worker entered");
+            check(entered.await(WAIT, TimeUnit.SECONDS), "worker entered");
             Probe monitor = new Probe();
             Future<?> runnable;
             Future<Integer> callable;
@@ -255,12 +263,12 @@ public class ProgressExecutorScopeTest {
             }
             check(ProgressMonitors.current() == fallback, "capture does not retain caller scope");
             release.countDown();
-            blocked.get(5, TimeUnit.SECONDS);
-            runnable.get(5, TimeUnit.SECONDS);
-            check(callable.get(5, TimeUnit.SECONDS) == 21, "Callable result");
-            check("job".equals(job.get(5, TimeUnit.SECONDS)), "ProgressJob result");
+            blocked.get(WAIT, TimeUnit.SECONDS);
+            runnable.get(WAIT, TimeUnit.SECONDS);
+            check(callable.get(WAIT, TimeUnit.SECONDS) == 21, "Callable result");
+            check("job".equals(job.get(WAIT, TimeUnit.SECONDS)), "ProgressJob result");
             check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
-                    .get(5, TimeUnit.SECONDS) == fallback, "worker scope restored");
+                    .get(WAIT, TimeUnit.SECONDS) == fallback, "worker scope restored");
             // One precheck and one postcheck for each of the three wrapped tasks.
             check(monitor.checks.get() == 6, "cancellation checks for three wrapped tasks");
             check(monitor.completions.get() == 0, "borrowed monitor not done");
@@ -268,7 +276,7 @@ public class ProgressExecutorScopeTest {
         } finally {
             release.countDown();
             pool.shutdownNow();
-            check(pool.awaitTermination(5, TimeUnit.SECONDS), "worker terminates");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "worker terminates");
         }
     }
 
@@ -307,25 +315,25 @@ public class ProgressExecutorScopeTest {
                 throw problem;
             }, owner));
             try {
-                failed.get(5, TimeUnit.SECONDS);
+                failed.get(WAIT, TimeUnit.SECONDS);
                 throw new AssertionError("checked exception missing");
             } catch (ExecutionException expected) {
                 check(expected.getCause() == problem, "original exception identity");
             }
             check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
-                    .get(5, TimeUnit.SECONDS) == fallback, "failure restores scope");
+                    .get(WAIT, TimeUnit.SECONDS) == fallback, "failure restores scope");
             Future<?> blocker = pool.submit(() -> {
                 blocked.countDown();
                 release.await();
                 return null;
             });
-            check(blocked.await(5, TimeUnit.SECONDS), "blocker entered");
+            check(blocked.await(WAIT, TimeUnit.SECONDS), "blocker entered");
             AtomicBoolean invoked = new AtomicBoolean();
             Future<?> queued = pool.submit(ProgressMonitors.wrap(
                     (Runnable) () -> invoked.set(true), owner));
             check(queued.cancel(false), "queued Future cancelled");
             release.countDown();
-            blocker.get(5, TimeUnit.SECONDS);
+            blocker.get(WAIT, TimeUnit.SECONDS);
             try {
                 queued.get();
                 throw new AssertionError("cancelled Future completed");
@@ -337,7 +345,7 @@ public class ProgressExecutorScopeTest {
         } finally {
             release.countDown();
             pool.shutdownNow();
-            check(pool.awaitTermination(5, TimeUnit.SECONDS), "worker termination");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "worker termination");
         }
     }
 
@@ -354,12 +362,12 @@ public class ProgressExecutorScopeTest {
                 });
             }
             check("scheduled".equals(pool.schedule(task, 0, TimeUnit.MILLISECONDS)
-                    .get(5, TimeUnit.SECONDS)), "scheduled result");
+                    .get(WAIT, TimeUnit.SECONDS)), "scheduled result");
             check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
-                    .get(5, TimeUnit.SECONDS) == fallback, "scheduled worker restored");
+                    .get(WAIT, TimeUnit.SECONDS) == fallback, "scheduled worker restored");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(5, TimeUnit.SECONDS), "scheduled termination");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "scheduled termination");
         }
         ExecutorService rejected = Executors.newSingleThreadExecutor();
         rejected.shutdown();

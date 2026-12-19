@@ -5,9 +5,9 @@
 
 /*
  * @test
- * @summary Seal the seven-entry Object vtable reserved by HotSpot (the five Java 21
- *          virtual methods plus toAdapter and toAdpater) and its virtual dispatch
- *          through instance, override and array receivers
+ * @summary Seal the six-entry Object vtable reserved by HotSpot (the five Java 21
+ *          virtual methods plus toAdapter) and its virtual dispatch through
+ *          instance, override and array receivers
  * @run main/othervm ObjectVtableInventoryTest
  * @run main/othervm -Xint ObjectVtableInventoryTest
  */
@@ -25,6 +25,8 @@ import java.util.List;
  * overridable methods and that reservation drift apart, array receivers dispatch
  * through the wrong slot. This test seals the exact inventory by name, descriptor and
  * modifiers and drives every entry through megamorphic Object-typed call sites.
+ * The misspelled alias toAdpater was removed from Object on 2026-12-18; a class
+ * that declares a method of that name keeps it as its own method.
  */
 public class ObjectVtableInventoryTest {
     private static final List<String> OBJECT_VTABLE = List.of(
@@ -33,17 +35,15 @@ public class ObjectVtableInventoryTest {
             "finalize()V",
             "hashCode()I",
             "toAdapter(Ljava/lang/Class;)Ljava/lang/Object;",
-            "toAdpater(Ljava/lang/Class;)Ljava/lang/Object;",
             "toString()Ljava/lang/String;");
     private static final int ITERATIONS = 20_000;
     private static int checks;
 
-    static final class OverridesAlias {
+    static final class OwnAlias {
         int aliasCalls;
-        @Override
         public <T> T toAdpater(Class<T> type) {
             aliasCalls++;
-            return super.toAdpater(type);
+            return toAdapter(type);
         }
     }
 
@@ -60,7 +60,7 @@ public class ObjectVtableInventoryTest {
         inventory();
         Object[] receivers = {
             new Object(), new int[1], new long[1][1], new String[1], new Object[0],
-            new Runnable[0], new OverridesAlias(), new OverridesAdapter(), "text"
+            new Runnable[0], new OwnAlias(), new OverridesAdapter(), "text"
         };
         for (int i = 0; i < ITERATIONS; i++) {
             for (Object receiver : receivers) {
@@ -68,8 +68,7 @@ public class ObjectVtableInventoryTest {
             }
         }
         for (Object receiver : receivers) {
-            expectNullPointer(receiver, true);
-            expectNullPointer(receiver, false);
+            expectNullPointer(receiver);
         }
         overrides();
         System.out.println("PASS: " + checks + " Object vtable checks");
@@ -93,9 +92,14 @@ public class ObjectVtableInventoryTest {
         Deprecated deprecated = Object.class.getDeclaredMethod("finalize").getAnnotation(Deprecated.class);
         check(deprecated != null && deprecated.forRemoval() && "9".equals(deprecated.since()),
                 "finalize lost its Java 21 deprecation");
-        // The M3 entries are public, overridable and not native.
+        // The M3 entry is public, overridable and not native.
         modifiers("toAdapter", Modifier.PUBLIC, Class.class);
-        modifiers("toAdpater", Modifier.PUBLIC, Class.class);
+        try {
+            Object.class.getDeclaredMethod("toAdpater", Class.class);
+            throw new AssertionError("Object still declares the removed toAdpater alias");
+        } catch (NoSuchMethodException expected) {
+            checks++;
+        }
     }
 
     private static void modifiers(String name, int expected, Class<?>... parameters) throws Exception {
@@ -109,47 +113,44 @@ public class ObjectVtableInventoryTest {
     private static void dispatch(Object receiver) {
         Class<?> type = receiver.getClass();
         check(receiver.toAdapter(Object.class) == receiver, "toAdapter self", type);
-        check(receiver.toAdpater(Object.class) == receiver, "toAdpater self", type);
         check(receiver.toAdapter(type) == receiver, "toAdapter exact", type);
-        check(receiver.toAdpater(type) == receiver, "toAdpater exact", type);
         if (type.isArray()) {
             check(receiver.toAdapter(Cloneable.class) == receiver, "array Cloneable", type);
-            check(receiver.toAdpater(Serializable.class) == receiver, "array Serializable", type);
+            check(receiver.toAdapter(Serializable.class) == receiver, "array Serializable", type);
             check(receiver.toAdapter(String.class) == null, "array toAdapter String", type);
-            check(receiver.toAdpater(String.class) == null, "array toAdpater String", type);
-            check(receiver.toAdpater(int.class) == null, "array primitive", type);
+            check(receiver.toAdapter(int.class) == null, "array primitive", type);
         }
         check(receiver.equals(receiver), "equals", type);
         check(receiver.hashCode() == receiver.hashCode(), "hashCode", type);
         check(receiver.toString() != null, "toString", type);
     }
 
-    private static void expectNullPointer(Object receiver, boolean alias) {
+    private static void expectNullPointer(Object receiver) {
         try {
-            Object ignored = alias ? receiver.toAdpater(null) : receiver.toAdapter(null);
+            Object ignored = receiver.toAdapter(null);
             throw new AssertionError("null Class accepted by " + receiver.getClass()
-                    + (alias ? " toAdpater " : " toAdapter ") + ignored);
+                    + " toAdapter " + ignored);
         } catch (NullPointerException expected) {
             checks++;
         }
     }
 
     private static void overrides() {
-        OverridesAlias alias = new OverridesAlias();
+        OwnAlias alias = new OwnAlias();
         Object aliasView = alias;
         int before = alias.aliasCalls;
-        check(aliasView.toAdpater(Object.class) == alias, "alias override result");
-        check(alias.aliasCalls == before + 1, "alias override was not dispatched");
-        check(aliasView.toAdapter(Object.class) == alias, "adapter beside alias override");
-        check(alias.aliasCalls == before + 1, "toAdapter must not route through the alias");
+        check(alias.toAdpater(Object.class) == alias, "own toAdpater result");
+        check(alias.aliasCalls == before + 1, "own toAdpater was not called");
+        check(aliasView.toAdapter(Object.class) == alias, "toAdapter beside own toAdpater");
+        check(alias.aliasCalls == before + 1, "toAdapter must not route through toAdpater");
 
         OverridesAdapter adapter = new OverridesAdapter();
         Object adapterView = adapter;
         before = adapter.adapterCalls;
         check(adapterView.toAdapter(String.class) == null, "adapter override result");
         check(adapter.adapterCalls == before + 1, "adapter override was not dispatched");
-        check(adapterView.toAdpater(Object.class) == adapter, "alias delegating to adapter override");
-        check(adapter.adapterCalls == before + 2, "alias must delegate virtually to toAdapter");
+        check(adapterView.toAdapter(Object.class) == adapter, "adapter override identity");
+        check(adapter.adapterCalls == before + 2, "toAdapter must dispatch virtually");
     }
 
     private static void check(boolean condition, String message) {

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;
@@ -57,6 +59,7 @@ public class M3PixelRef extends M3RefCnt {
     public M3PixelRef notifyPixelsChanged() {
         M3Stats.onNativeCall();
         _nNotifyPixelsChanged(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -81,6 +84,7 @@ public class M3PixelRef extends M3RefCnt {
     public M3PixelRef setImmutable() {
         M3Stats.onNativeCall();
         _nSetImmutable(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

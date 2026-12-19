@@ -16,6 +16,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3BreakIterator__1nMake
     UErrorCode status = U_ZERO_ERROR;
     UBreakIterator* instance;
     std::optional<SkString> locale = skString(env, localeStr);
+    if (env->ExceptionCheck()) return 0;
     instance = ubrk_open(static_cast<UBreakIteratorType>(type), locale ? locale->c_str() : uloc_getDefault(), nullptr, 0, &status);
     if (U_FAILURE(status)) {
       env->ThrowNew(java::lang::RuntimeException::cls, u_errorName(status));

@@ -147,7 +147,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_equalRanges0(
             }
         } else {
             const jlong *values = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-            if (values == NULL) return;
+            if (values == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
             if (m3_use_monotone_sweep(targets, batch, size, 2U)) {
                 jsize lower = 0, upper = 0;
                 for (jsize i = 0; i < batch; ++i) {
@@ -282,7 +285,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_boundBatchInto0(
             for (jint i = 0; i < batch; ++i) positions[i] = 0;
         } else {
             const jlong *source = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-            if (source == NULL) return;  /* JVM left OOME pending. */
+            if (source == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
             m3_rank_bound_chunk(source, source_size, keys, batch, mode, positions);
             (*env)->ReleasePrimitiveArrayCritical(env, sorted, (void *) source, JNI_ABORT);
         }
@@ -362,7 +368,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_rangeCountInto0(
             for (jint i = 0; i < batch; i++) result[i] = 0;
         } else {
             const jlong *source = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-            if (source == NULL) return;  /* JVM left OOME pending. */
+            if (source == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
             for (jint i = 0; i < batch; i++) {
                 /* Equal endpoints are empty; no target+1 arithmetic. */
                 result[i] = (jint) (m3_bound(source, source_size, to[i], 0)
@@ -1439,7 +1448,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_equalRangesWindow0(
             for (jint i = 0; i < batch * 2; ++i) positions[i] = 0;
         } else {
             const jlong *values = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-            if (values == NULL) return;
+            if (values == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
             /* No JNI, blocking, allocation or callback while the owner is pinned. */
             m3_rank_equal_range_chunk(values, size, keys, batch, positions);
             (*env)->ReleasePrimitiveArrayCritical(env, sorted, (void *) values, JNI_ABORT);
@@ -1543,7 +1555,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_selectMergedInto0(
         const jlong *a = NULL, *b = NULL;
         if (left_size != 0) {
             a = (*env)->GetPrimitiveArrayCritical(env, left, NULL);
-            if (a == NULL) return;
+            if (a == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
         }
         if (right_size != 0) {
             if (left == right) {
@@ -1552,19 +1567,29 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_selectMergedInto0(
                 b = (*env)->GetPrimitiveArrayCritical(env, right, NULL);
                 if (b == NULL) {
                     if (a != NULL) (*env)->ReleasePrimitiveArrayCritical(env, left, (void *) a, JNI_ABORT);
+                    m3_rank_acquisition_failed(env);
                     return;
                 }
             }
         }
         /* GC-sensitive critical region: pure bounded arithmetic and loads. */
-        for (jint i = 0; i < count; ++i) {
-            answers[i] = m3_kth_merged_value(a, left_size, b, right_size, requested[i]);
+        jint answered = 0;
+        for (; answered < count; ++answered) {
+            /* This page is a second read of the caller's ranks: check the copy in use. */
+            const jlong rank = requested[answered];
+            if (rank < 0 || rank >= total) break;
+            answers[answered] = m3_kth_merged_value(a, left_size, b, right_size, rank);
         }
         if (b != NULL && right != left) {
             (*env)->ReleasePrimitiveArrayCritical(env, right, (void *) b, JNI_ABORT);
         }
         if (a != NULL) {
             (*env)->ReleasePrimitiveArrayCritical(env, left, (void *) a, JNI_ABORT);
+        }
+        if (answered != count) {
+            m3_kth_merged_throw(env, "java/lang/IndexOutOfBoundsException",
+                                "merged rank outside combined source");
+            return;
         }
         (*env)->SetLongArrayRegion(env, output, output_from + done, count, answers);
         if ((*env)->ExceptionCheck(env)) return;
@@ -1608,7 +1633,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_floorIndicesInto0(
             for (jint i = 0; i < count; ++i) indexes[i] = -1;
         } else {
             const jlong *values = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-            if (values == NULL) return;
+            if (values == NULL) {
+                m3_rank_acquisition_failed(env);
+                return;
+            }
             /* The existing bounded upper-bound kernel handles signed extremes. */
             for (jint i = 0; i < count; ++i) {
                 indexes[i] = (jint) m3_bound(values, size, keys[i], 1) - 1;
@@ -1799,7 +1827,10 @@ Java_jdk_internal_m3_collections_LongRankBatchNative_closestWindowStarts0(
         if ((*env)->ExceptionCheck(env)) return;
         /* Bounded critical region: C-only binary searches, no JNI calls/pointers retained. */
         const jlong *values = (*env)->GetPrimitiveArrayCritical(env, sorted, NULL);
-        if (values == NULL) return;
+        if (values == NULL) {
+            m3_rank_acquisition_failed(env);
+            return;
+        }
         for (jint i = 0; i < chunk; i++) {
             output[i] = m3_closest_window_start(values, size, k, requested[i]);
         }

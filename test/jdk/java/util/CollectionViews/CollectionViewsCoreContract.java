@@ -18,6 +18,12 @@ import java.util.function.Predicate;
 
 /** Actual java.base view contracts; JNI is qualified by the separate mask-window receiver tests. */
 public final class CollectionViewsCoreContract {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static long checks;
     private static int methods;
     private CollectionViewsCoreContract() { }
@@ -276,7 +282,7 @@ public final class CollectionViewsCoreContract {
                 for (int n = 0; n < 100; n++) if (!concurrent.contains(42))
                     throw new AssertionError("publication");
             }));
-            go.countDown(); for (Future<?> job : jobs) job.get(20, TimeUnit.SECONDS);
+            go.countDown(); for (Future<?> job : jobs) job.get(seconds(20), TimeUnit.SECONDS);
         }
         equal(calls.get(), 8 * 100 * 64);
     }

@@ -1,5 +1,20 @@
 /* Copyright 2026 Hitesh Soliwal and contributors.
  * SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary The empty-pattern KMP scan emits the last index once and every boundary in order
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections.text:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IntKmpEmptyBoundaryTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.text.IntKmpEmptyBoundaryTest
+ */
+
 package jdk.m3.collections.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

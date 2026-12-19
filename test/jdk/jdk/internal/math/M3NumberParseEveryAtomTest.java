@@ -856,14 +856,18 @@ public class M3NumberParseEveryAtomTest {
             assertEquals(d ? (Object) (-0.0) : (Object) (-0.0f), call(m, null, true, 0L, 7, true, 3));
             SplittableRandom r = new SplittableRandom(SEED + 11);
             int decided = 0, decidedTruncated = 0;
+            int margin = d ? 30 : 10;
             for (int n = 0; n < CASES; n++) {
                 long sig = Math.max(1L, Long.remainderUnsigned(r.nextLong(), TEN_POW_19) >>> r.nextInt(60));
-                int p = r.nextInt(hi - lo + 21) + lo - 10;
+                int p = r.nextInt(hi - lo + 2 * margin + 1) + lo - margin;
+                // The double kernel declines powers close to the smallest double.
+                boolean declined = d && p < lo && p > -343;
                 boolean neg = r.nextBoolean();
                 double v = ((Number) call(m, null, neg, sig, p, false, 0)).doubleValue();
                 if (p < lo || p > hi) {
-                    // The double kernel declines, the float kernel returns infinity or zero.
-                    assertEquals(d ? (Object) Double.NaN : (Object) decimalFloat(sig, p, neg),
+                    // Infinity or zero
+                    assertEquals(declined ? (Object) Double.NaN : d ? (Object) decimal(sig, p, neg)
+                            : (Object) decimalFloat(sig, p, neg),
                             d ? (Object) v : (Object) (float) v, sig + "e" + p);
                 } else if (!Double.isNaN(v)) {
                     assertEquals(d ? decimal(sig, p, neg) : decimalFloat(sig, p, neg), d ? v : (float) v, sig + "e" + p);
@@ -872,7 +876,7 @@ public class M3NumberParseEveryAtomTest {
                 long big = Long.remainderUnsigned(r.nextLong(), TEN_POW_19 - 1_000_000_000_000_000_000L) + 1_000_000_000_000_000_000L;
                 double t2 = ((Number) call(m, null, neg, big, 0, true, p)).doubleValue();
                 if (!Double.isNaN(t2)) {
-                    assertTrue(!d || p >= lo && p <= hi);
+                    assertTrue(!declined);
                     assertEquals(d ? decimal(big, p, neg) : decimalFloat(big, p, neg), d ? t2 : (float) t2);
                     assertEquals(d ? decimal(big + 1, p, neg) : decimalFloat(big + 1, p, neg), d ? t2 : (float) t2);
                     decidedTruncated++;
@@ -880,21 +884,26 @@ public class M3NumberParseEveryAtomTest {
             }
             assertTrue(decided > CASES / 2 && decidedTruncated > CASES / 2, decided + " " + decidedTruncated);
         });
-        if (!d) {
-            atom(t + ".valueOutOfRange(boolean,int)", () -> {
-                Method m = method(t, "valueOutOfRange", boolean.class, int.class);
-                for (int p : new int[] {hi + 1, 400, Integer.MAX_VALUE}) {
-                    assertEquals(Float.POSITIVE_INFINITY, call(m, null, false, p));
-                    assertEquals(Float.NEGATIVE_INFINITY, call(m, null, true, p));
-                }
-                for (int p : new int[] {lo - 1, -400, Integer.MIN_VALUE + 1}) {
-                    assertEquals(0.0f, call(m, null, false, p));
-                    assertEquals(-0.0f, call(m, null, true, p));
-                }
-                assertEquals(Float.NaN, call(m, null, false, Integer.MIN_VALUE));
-                assertEquals(Float.NaN, call(m, null, true, Integer.MIN_VALUE));
-            });
-        }
+        atom(t + ".valueOutOfRange(boolean,int)", () -> {
+            Method m = method(t, "valueOutOfRange", boolean.class, int.class);
+            double infinity = Double.POSITIVE_INFINITY;
+            for (int p : new int[] {hi + 1, 400, 1 << 30}) {
+                assertEquals(d ? (Object) infinity : (Object) (float) infinity,
+                        call(m, null, false, p));
+                assertEquals(d ? (Object) (-infinity) : (Object) (float) -infinity,
+                        call(m, null, true, p));
+            }
+            for (int p : new int[] {d ? -343 : lo - 1, -400, -(1 << 30)}) {
+                assertEquals(d ? (Object) 0.0 : (Object) 0.0f, call(m, null, false, p));
+                assertEquals(d ? (Object) (-0.0) : (Object) (-0.0f), call(m, null, true, p));
+            }
+            // A power beyond 2^30 may be an overflowed sum, MIN_VALUE marks a declined literal.
+            for (int p : new int[] {Integer.MIN_VALUE, -(1 << 30) - 1, d ? -342 : Integer.MIN_VALUE,
+                    d ? lo - 1 : Integer.MIN_VALUE, (1 << 30) + 1, Integer.MAX_VALUE}) {
+                assertEquals(d ? (Object) Double.NaN : (Object) Float.NaN, call(m, null, false, p));
+                assertEquals(d ? (Object) Double.NaN : (Object) Float.NaN, call(m, null, true, p));
+            }
+        });
         atom(t + ".tryDecTo" + w + "WithFastAlgorithm(boolean,long,int)",
                 () -> fastDecimal(method(t, "tryDecTo" + w + "WithFastAlgorithm", boolean.class, long.class, int.class), d, lo, hi, false));
         atom(t + ".tryDecTo" + w + "WithEiselLemire(boolean,long,int)",

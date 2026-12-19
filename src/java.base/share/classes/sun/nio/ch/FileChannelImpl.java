@@ -692,6 +692,40 @@ public class FileChannelImpl
     }
 
     /**
+     * Transfers bytes from this channel's file to the given channel's pipe.
+     */
+    private long transferToPipe(long position, int count, SinkChannelImpl target)
+        throws IOException
+    {
+        final FileChannelImpl source = this;
+        boolean completed = false;
+        try {
+            beginBlocking();
+            int sourceIndex = source.beforeTransfer();
+            try {
+                target.beforeTransferTo();
+                try {
+                    long n = transferToFileDescriptor(position, count, target.getFD());
+                    if (n == IOStatus.UNSUPPORTED
+                            || (n == IOStatus.UNAVAILABLE && target.isBlocking())) {
+                        // some systems send files to sockets only, and a virtual thread makes
+                        // the pipe non-blocking: write to the pipe, which waits until it has room
+                        return IOStatus.UNSUPPORTED_CASE;
+                    }
+                    completed = (n >= 0);
+                    return IOStatus.normalize(n);
+                } finally {
+                    target.afterTransferTo(completed);
+                }
+            } finally {
+                source.afterTransfer(completed, sourceIndex);
+            }
+        } finally {
+            endBlocking(completed);
+        }
+    }
+
+    /**
      * Transfers bytes from this channel's file from the given channel's file. This
      * implementation uses sendfile, copy_file_range or equivalent.
      */
@@ -703,12 +737,13 @@ public class FileChannelImpl
         return switch (target) {
             case FileChannelImpl fci  -> transferToFileChannel(position, count, fci);
             case SocketChannelImpl sci -> transferToSocketChannel(position, count, sci);
+            case SinkChannelImpl sink -> transferToPipe(position, count, sink);
             default -> IOStatus.UNSUPPORTED_CASE;
         };
     }
 
     /**
-     * Transfers bytes from this channel's file to the given channel's file or socket.
+     * Transfers bytes from this channel's file to the given channel's file, socket or pipe.
      * @return the number of bytes transferred, UNSUPPORTED_CASE if this transfer cannot
      * be done directly, or UNSUPPORTED if there is no direct support
      */

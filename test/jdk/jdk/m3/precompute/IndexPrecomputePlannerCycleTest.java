@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A dependency cycle is admitted as a whole or not at all
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          IndexPrecomputePlannerDump.java IndexPrecomputePlannerCycleTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.IndexPrecomputePlannerCycleTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,8 +28,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * Cyclic dependencies in the greedy pass of {@link M3IndexPrecomputePlanner} (more than
- * {@link M3IndexPrecomputePlanner#EXACT_LIMIT} candidates), recipe planner-cycle-fix-20261107. Contract, taken from the
+ * Cyclic dependencies in the greedy pass of {@link IndexPrecomputePlanner} (more than
+ * {@link IndexPrecomputePlanner#EXACT_LIMIT} candidates),
+ * recipe planner-cycle-fix-20261107. Contract, taken from the
  * exact search: a capability is admitted only with all of its dependencies, so a dependency cycle is one
  * dependency-closed group. Before the recipe the greedy closure recursed without end on a cycle (StackOverflowError).
  */

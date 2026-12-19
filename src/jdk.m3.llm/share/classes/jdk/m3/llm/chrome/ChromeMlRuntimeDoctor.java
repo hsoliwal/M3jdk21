@@ -132,7 +132,18 @@ public final class ChromeMlRuntimeDoctor {
         Path cursor = path.getRoot();
         for (Path component : path) {
             cursor = cursor.resolve(component);
-            if (Files.isSymbolicLink(cursor)) throw new IOException("SYMLINK_NOT_ALLOWED");
+            if (isLinkOrJunction(cursor)) throw new IOException("SYMLINK_NOT_ALLOWED");
+        }
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
         }
     }
 

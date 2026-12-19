@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -92,7 +93,11 @@ public final class SharedLexiconCatalog {
         this.recordCount = recordCount;
     }
 
-    /** Opens and validates the complete catalog before publishing it. */
+    /**
+     * Opens and validates the complete catalog before publishing it.
+     *
+     * @throws IOException if the catalog cannot be read or does not validate
+     */
     public static SharedLexiconCatalog open(Path exportDirectory) throws IOException {
         Objects.requireNonNull(exportDirectory);
         Path directory = exportDirectory.toAbsolutePath().normalize();
@@ -117,6 +122,8 @@ public final class SharedLexiconCatalog {
      * Opens and validates the manifest and sidecars without mapping any image.
      * A shard is opened, checked and published only when a lookup first needs it.
      * First-touch failures are not cached, so a repaired image can be retried.
+     *
+     * @throws IOException if the manifest or a sidecar cannot be read or does not validate
      */
     public static SharedLexiconCatalog openLazy(Path exportDirectory) throws IOException {
         Objects.requireNonNull(exportDirectory);
@@ -743,7 +750,12 @@ public final class SharedLexiconCatalog {
         if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..")
                 || fileName.indexOf('/') >= 0 || fileName.indexOf('\\') >= 0)
             throw malformed(lineNumber, "unsafe shard file");
-        Path path = directory.resolve(fileName).normalize();
+        Path path;
+        try {
+            path = directory.resolve(fileName).normalize();
+        } catch (InvalidPathException unsafe) {
+            throw malformed(lineNumber, "unsafe shard file");
+        }
         if (!path.getParent().equals(directory) || !path.getFileName().toString().equals(fileName))
             throw malformed(lineNumber, "unsafe shard file");
         return path;
@@ -783,7 +795,7 @@ public final class SharedLexiconCatalog {
                 decoded.append(current);
                 continue;
             }
-            if (at + 5 > value.length() || value.charAt(at) != 'u')
+            if (value.length() - at < 5 || value.charAt(at) != 'u')
                 throw malformed(lineNumber, "invalid UTF-16 sidecar escape");
             int unit = 0;
             for (int digit = 1; digit <= 4; digit++) {

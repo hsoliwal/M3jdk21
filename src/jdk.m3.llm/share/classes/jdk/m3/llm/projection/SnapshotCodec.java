@@ -15,11 +15,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.UUID;
 
 /** Canonical bounded snapshot codec. Digest validation precedes object publication. */
 public final class SnapshotCodec {
@@ -57,7 +60,11 @@ public final class SnapshotCodec {
         }
     }
 
-    /** Existing trusted directory only; equal content is idempotent, never overwritten. */
+    /**
+     * Existing trusted directory only; equal content is idempotent, never overwritten.
+     *
+     * @throws IOException if the snapshot cannot be written
+     */
     public static Path write(Path directory, InventorySnapshot snapshot) throws IOException {
         Path root = safe(directory);
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) throw new IOException("DIRECTORY_REQUIRED");
@@ -68,15 +75,21 @@ public final class SnapshotCodec {
         }
         byte[] data = payload(snapshot);
         byte[] trailer = HexFormat.of().parseHex(snapshot.root());
-        try (FileChannel channel = FileChannel.open(target, StandardOpenOption.CREATE_NEW,
-                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-            for (byte[] bytes : new byte[][] {data, trailer}) {
-                ByteBuffer buffer = ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) channel.write(buffer);
+        // The final name appears only once the whole file is there.
+        Path part = root.resolve(snapshot.root() + "." + UUID.randomUUID() + ".part");
+        try {
+            try (FileChannel channel = FileChannel.open(part, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                for (byte[] bytes : new byte[][] {data, trailer}) {
+                    ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                    while (buffer.hasRemaining()) channel.write(buffer);
+                }
+                channel.force(true);
             }
-            channel.force(true);
+            return Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(part);
         }
-        return target;
     }
 
     public static InventorySnapshot read(Path path) throws IOException {
@@ -118,9 +131,20 @@ public final class SnapshotCodec {
     private static Path safe(Path path) throws IOException {
         Path absolute = path.toAbsolutePath().normalize();
         for (Path part = absolute; part != null; part = part.getParent()) {
-            if (Files.isSymbolicLink(part)) throw new IOException("SYMLINK_REJECTED");
+            if (isLinkOrJunction(part)) throw new IOException("SYMLINK_REJECTED");
         }
         return absolute;
+    }
+
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
+        }
     }
 
     private static void string(DataOutputStream out, String value) throws IOException {

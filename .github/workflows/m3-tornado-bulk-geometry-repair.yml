@@ -41,7 +41,10 @@ jobs:
           resource=m3/tooling/migration-recipes/src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned/m3-tornado-geometry-20261013/Rv32iBulkExecutorAdapterTest.java.txt
           cmp "$target" "$resource"
           printf '%s  %s\n' 923a71806dbb8944bac79e323bb07b2fdd58ccdb024948de8a335a14f4e50468 "$target" | sha256sum --check
-          ! grep -F 'tornado.supports(task(4, 64))' "$target"
+          if grep -F 'tornado.supports(task(4, 64))' "$target"; then
+            echo "$target still checks the old work-group geometry task(4, 64)" >&2
+            exit 1
+          fi
           grep -F 'tornado.supports(task(4, 4))' "$target"
       - name: Compile and execute actual java.base task-geometry contract
         shell: bash

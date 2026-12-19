@@ -15,6 +15,7 @@ import com.sun.tools.javac.m3.M3PrimitiveImageCompiler;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -68,6 +69,32 @@ public final class M3PrimitiveFoldedImageTest {
             oldBits = bits;
         }
         return result;
+    }
+
+    /** False if this user of Windows may not create symbolic links, which is the default. */
+    private static boolean linked(Path link, Path target) throws IOException {
+        try {
+            Files.createSymbolicLink(link, target);
+            return true;
+        } catch (FileSystemException refused) {
+            if (System.getProperty("os.name").startsWith("Windows")) {
+                return false;
+            }
+            throw refused;
+        }
+    }
+
+    /** Makes a junction, which Windows has besides symbolic links; false on other systems. */
+    private static boolean junction(Path link, Path target) throws Exception {
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            return false;
+        }
+        Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J",
+                link.toAbsolutePath().toString(), target.toAbsolutePath().toString())
+                .redirectErrorStream(true).start();
+        String output = new String(mklink.getInputStream().readAllBytes());
+        check(mklink.waitFor() == 0 && Files.isDirectory(link), "junction: " + output);
+        return true;
     }
 
     private static void emit(Path out, Path slots, boolean fold, Path... sources) throws Exception {
@@ -192,13 +219,25 @@ public final class M3PrimitiveFoldedImageTest {
         }
         Path symbolic = work.resolve("symbolic.tsv");
         try {
-            Files.createSymbolicLink(symbolic, slots.toAbsolutePath());
-            reject(() -> emit(out, symbolic, true, source), out, slots, source);
+            if (linked(symbolic, slots.toAbsolutePath())) {
+                reject(() -> emit(out, symbolic, true, source), out, slots, source);
+            }
             Path parentLink = work.resolve("linked-parent");
-            Files.createSymbolicLink(parentLink, work.toAbsolutePath());
-            reject(() -> emit(out, parentLink.resolve("uncreated.tsv"), true, source), out, slots, source);
+            if (linked(parentLink, work.toAbsolutePath())) {
+                reject(() -> emit(out, parentLink.resolve("uncreated.tsv"), true, source),
+                        out, slots, source);
+            }
         } catch (UnsupportedOperationException unsupported) {
             System.out.println("SKIP_SYMLINK_UNSUPPORTED");
+        }
+        Path junction = work.resolve("junction-parent");
+        if (junction(junction, work)) {
+            try {
+                reject(() -> emit(out, junction.resolve("uncreated.tsv"), true, source),
+                        out, slots, source);
+            } finally {
+                Files.delete(junction);
+            }
         }
         check(Arrays.equals(image, Files.readAllBytes(out)) && Arrays.equals(sidecar, Files.readAllBytes(slots)), "final image intact");
         System.out.println("M3_FOLDED_IMAGE_PASS checks=" + checks + " legacyRows=" + old.size()

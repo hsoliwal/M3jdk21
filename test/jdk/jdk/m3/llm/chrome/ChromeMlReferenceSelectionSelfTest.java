@@ -23,6 +23,12 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** Exercises actual Java owners with a deterministic runner fixture, not real Nano inference. */
 public final class ChromeMlReferenceSelectionSelfTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static int checks;
     private static final ChromeMlContextAdvisor.Access ALLOW = p -> { };
     private static final ChromeMlContextAdvisor.Limits DEFAULT = ChromeMlContextAdvisor.Limits.standard();
@@ -205,13 +211,15 @@ public final class ChromeMlReferenceSelectionSelfTest {
         CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
         var p = packet(records());
         var a = new ChromeMlContextAdvisor((r, sink) -> { entered.countDown();
-            if (!release.await(5, TimeUnit.SECONDS)) throw new IOException("test timeout"); return result("[0]"); }, DEFAULT);
+            if (!release.await(seconds(5), TimeUnit.SECONDS)) throw new IOException("test timeout");
+            return result("[0]"); }, DEFAULT);
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var future = pool.submit(() -> select(a, p, "task", ALLOW, 65536));
-            check(entered.await(5, TimeUnit.SECONDS));
+            check(entered.await(seconds(5), TimeUnit.SECONDS));
             fails(IllegalStateException.class, "ADVISOR_BUSY", () -> select(a, p, "task", ALLOW, 65536));
             fails(IllegalStateException.class, "ADVISOR_BUSY", () -> a.advise(p, "legacy", ALLOW));
-            release.countDown(); check(value(future.get(5, TimeUnit.SECONDS), "size").equals(1));
+            release.countDown();
+            check(value(future.get(seconds(5), TimeUnit.SECONDS), "size").equals(1));
         } finally { release.countDown(); }
         List<ChromeMlContextPacket.Evidence> rows = new ArrayList<>();
         for (int i = 0; i < 16; i++) rows.add(evidence(String.format(java.util.Locale.ROOT, "id:%02d", i), "code atom " + i + " ".repeat(100)));

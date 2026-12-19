@@ -196,6 +196,15 @@ public class BasicListUI extends ListUI
     private static final int heightChanged = 1 << 8;
     private static final int widthChanged = 1 << 9;
     private static final int componentOrientationChanged = 1 << 10;
+    /** A combo box model selected another item; no cell changed. */
+    private static final int selectedItemChanged = 1 << 11;
+
+    /** The cell of the selected item of a combo box model at the last layout, and its size. */
+    private int selectedItemCell = -1;
+    private Dimension selectedItemSize;
+
+    /** The first of the widest cells at the last layout. */
+    private int widestCell;
 
     private static final int DROP_LINE_THICKNESS = 2;
 
@@ -205,11 +214,19 @@ public class BasicListUI extends ListUI
      */
     private static final int MEASURED_COMPONENTS_LIMIT = 8;
 
-    /** Row offsets over {@code cellHeights} for the M3 row path ({@code sun.swing.list.M3ListRows}). */
-    private final sun.swing.list.M3ListRows m3Rows = new sun.swing.list.M3ListRows();
+    /**
+     * Row offsets over {@code cellHeights} for the M3 row path
+     * ({@code sun.swing.list.M3ListRows}); null without -Dm3.swing.viewport=true.
+     */
+    private final sun.swing.list.M3ListRows m3Rows =
+            sun.swing.list.M3ListRows.ENABLED ? new sun.swing.list.M3ListRows() : null;
 
-    /** Row sizes kept between layouts for the M3 measurement path ({@code sun.swing.list.M3ListMeasure}). */
-    private final sun.swing.list.M3ListMeasure m3Measure = new sun.swing.list.M3ListMeasure();
+    /**
+     * Row sizes kept between layouts for the M3 measurement path
+     * ({@code sun.swing.list.M3ListMeasure}); null without -Dm3.swing.viewport=true.
+     */
+    private final sun.swing.list.M3ListMeasure m3Measure =
+            sun.swing.list.M3ListRows.ENABLED ? new sun.swing.list.M3ListMeasure() : null;
 
     /**
      * Constructs a {@code BasicListUI}.
@@ -1112,7 +1129,8 @@ public class BasicListUI extends ListUI
             break;
         default:
             x = insets.left;
-            if (m3Rows.indexes(this, cellHeights) && row < cellHeights.length) {
+            if (m3Rows != null && m3Rows.indexes(this, cellHeights)
+                    && row < cellHeights.length) {
                 y += m3Rows.startOf(row);
                 w = list.getWidth() - (insets.left + insets.right);
                 h = getRowHeight(index);
@@ -1232,7 +1250,7 @@ public class BasicListUI extends ListUI
             return -1;
         }
         else {
-            if (m3Rows.indexes(this, cellHeights)) {
+            if (m3Rows != null && m3Rows.indexes(this, cellHeights)) {
                 int m3Row = m3Rows.rowAt(size, insets.top, y0, closest);
                 if (m3Row != sun.swing.list.M3ListRows.STOCK) {
                     return m3Row;
@@ -1415,9 +1433,55 @@ public class BasicListUI extends ListUI
     protected void maybeUpdateLayoutState()
     {
         if (updateLayoutStateNeeded != 0) {
-            updateLayoutState();
+            if (updateLayoutStateNeeded != selectedItemChanged || isSelectedItemResized()) {
+                updateLayoutState();
+            }
             updateLayoutStateNeeded = 0;
         }
+    }
+
+    /**
+     * Returns whether a selection change of the combo box model can change the
+     * layout: a renderer may give the selected item of the model another size.
+     * Only the cells of the old and the new selected item are measured.
+     */
+    private boolean isSelectedItemResized() {
+        Dimension oldSize = selectedItemSize;
+        ListCellRenderer<Object> renderer = list.getCellRenderer();
+        ListModel<Object> model = list.getModel();
+        if (oldSize == null || renderer == null || selectedItemCell >= model.getSize()
+                || !oldSize.equals(measureCell(renderer, model, selectedItemCell))) {
+            return true;
+        }
+        selectedItemCell = indexOfSelectedItem(model);
+        if (selectedItemCell == -1) {
+            selectedItemSize = null;
+            return false;
+        }
+        Dimension size = measureCell(renderer, model, selectedItemCell);
+        selectedItemSize = size;
+        boolean isWidthKept = selectedItemCell == widestCell
+                ? size.width == cellWidth : size.width <= cellWidth;
+        return (list.getFixedCellWidth() == -1 && !isWidthKept)
+                || (cellHeights != null && cellHeights[selectedItemCell] != size.height);
+    }
+
+    private Dimension measureCell(ListCellRenderer<Object> renderer, ListModel<Object> model,
+            int index) {
+        Component c = renderer.getListCellRendererComponent(
+                list, model.getElementAt(index), index, false, false);
+        addMeasuredComponent(c);
+        return new Dimension(c.getPreferredSize());
+    }
+
+    private static int indexOfSelectedItem(ListModel<Object> model) {
+        // Only a selection change that measures no cell needs it; JDK 21 does not search.
+        if (!sun.swing.list.M3ListRows.ENABLED
+                || model.getClass() != DefaultComboBoxModel.class) {
+            return -1;
+        }
+        DefaultComboBoxModel<Object> combo = (DefaultComboBoxModel<Object>) model;
+        return combo.getIndexOf(combo.getSelectedItem());
     }
 
 
@@ -1430,7 +1494,10 @@ public class BasicListUI extends ListUI
      */
     protected void updateLayoutState()
     {
-        if (layoutOrientation == JList.VERTICAL && m3Measure.measure(this, list, rendererPane)) {
+        selectedItemCell = -1;
+        selectedItemSize = null;
+        if (layoutOrientation == JList.VERTICAL && m3Measure != null
+                && m3Measure.measure(this, list, rendererPane)) {
             cellWidth = m3Measure.cellWidth();
             cellHeight = -1;
             cellHeights = m3Measure.cellHeights();
@@ -1470,13 +1537,18 @@ public class BasicListUI extends ListUI
             ListCellRenderer<Object> renderer = list.getCellRenderer();
 
             if (renderer != null) {
+                selectedItemCell = indexOfSelectedItem(dataModel);
                 for(int index = 0; index < dataModelSize; index++) {
                     Object value = dataModel.getElementAt(index);
                     Component c = renderer.getListCellRendererComponent(list, value, index, false, false);
                     addMeasuredComponent(c);
                     Dimension cellSize = c.getPreferredSize();
-                    if (fixedCellWidth == -1) {
-                        cellWidth = Math.max(cellSize.width, cellWidth);
+                    if (index == selectedItemCell) {
+                        selectedItemSize = new Dimension(cellSize);
+                    }
+                    if (fixedCellWidth == -1 && cellSize.width > cellWidth) {
+                        cellWidth = cellSize.width;
+                        widestCell = index;
                     }
                     if (fixedCellHeight == -1) {
                         cellHeights[index] = cellSize.height;
@@ -1498,6 +1570,7 @@ public class BasicListUI extends ListUI
 
         columnCount = 1;
         if (layoutOrientation != JList.VERTICAL) {
+            selectedItemSize = null; // each cell can change the height of all rows
             updateHorizontalLayoutState(fixedCellWidth, fixedCellHeight);
         }
     }
@@ -2834,7 +2907,9 @@ public class BasicListUI extends ListUI
         // ListDataListener
         //
         public void intervalAdded(ListDataEvent e) {
-            m3Measure.added(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.added(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
 
             int minIndex = Math.min(e.getIndex0(), e.getIndex1());
@@ -2858,7 +2933,9 @@ public class BasicListUI extends ListUI
 
         public void intervalRemoved(ListDataEvent e)
         {
-            m3Measure.removed(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.removed(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
 
             /* Sync the SelectionModel with the DataModel.
@@ -2879,11 +2956,16 @@ public class BasicListUI extends ListUI
 
 
         public void contentsChanged(ListDataEvent e) {
-            // a combo box model's -1..-1 event is its selection change: no cell changed, nothing to measure //FLLDCIM: MARK — every-widget BasicListUI D
+            // a combo box model's -1..-1 event is its selection change: no cell changed, only the
+            // selected item can have another size //FLLDCIM: MARK — every-widget BasicListUI D
             if (BasicComboBoxUI.isSelectionChangeOnly(e)) {
+                updateLayoutStateNeeded |= selectedItemChanged;
+                redrawList();
                 return;
             }
-            m3Measure.changed(e.getIndex0(), e.getIndex1());
+            if (m3Measure != null) {
+                m3Measure.changed(e.getIndex0(), e.getIndex1());
+            }
             updateLayoutStateNeeded = modelChanged;
             redrawList();
         }

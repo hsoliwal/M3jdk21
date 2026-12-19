@@ -41,7 +41,7 @@ public final class Chrome2ApiProvider {
         Objects.requireNonNull(endpoint, "endpoint");
         String host = endpoint.getHost() == null
                 ? "local"
-                : endpoint.getHost().toLowerCase(java.util.Locale.ROOT);
+                : endpoint.getHost().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\[\\]]", "");
         int port = endpoint.getPort() < 0
                 ? ("https".equalsIgnoreCase(endpoint.getScheme()) ? 443 : 80)
                 : endpoint.getPort();
@@ -85,8 +85,8 @@ public final class Chrome2ApiProvider {
                 Duration.ofSeconds(120));
         String numericHost = endpoint.getHost();
         if (!("127.0.0.1".equals(numericHost)
-                || "::1".equals(numericHost)
-                || "0:0:0:0:0:0:0:1".equals(numericHost))) {
+                || "[::1]".equals(numericHost)
+                || "[0:0:0:0:0:0:0:1]".equals(numericHost))) {
             throw new IllegalArgumentException(
                     "Chrome2api local endpoint must use a numeric loopback address");
         }

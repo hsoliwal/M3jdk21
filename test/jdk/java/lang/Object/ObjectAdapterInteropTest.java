@@ -53,13 +53,19 @@ public final class ObjectAdapterInteropTest {
 
     private static native Object copyReferences0(Object value, int count, Throwable pending);
 
+    /** Native selectors: toAdapter, and toAdpater, the alias that Object no longer has. */
+    private static final int ADAPTER = 0;
+    private static final int REMOVED_ALIAS = 1;
+
     private static void nativeInvocation() throws Throwable {
         System.loadLibrary("ObjectAdapterInteropTest");
-        for (int selector = 0; selector < 2; selector++) {
-            for (int mode = 0; mode < 6; mode++) {
-                nativeDispatch(selector, mode);
-                nativeArrays(selector, mode);
-            }
+        for (int mode = 0; mode < 6; mode++) {
+            nativeDispatch(mode);
+            nativeArrays(mode);
+            int callMode = mode;
+            // GetMethodID raises NoSuchMethodError for the removed alias.
+            expect(NoSuchMethodError.class, () -> invokeAdapter0(
+                    new Object(), Object.class, REMOVED_ALIAS, callMode, true));
         }
         nativeReferences();
         nativeLoaders();
@@ -71,8 +77,9 @@ public final class ObjectAdapterInteropTest {
         expect(IllegalArgumentException.class, () -> copyReferences0(new Object(), 8_193, null));
     }
 
-    private static void nativeDispatch(int selector, int mode) {
-        String label = "JNI selector=" + selector + " mode=" + mode;
+    private static void nativeDispatch(int mode) {
+        int selector = ADAPTER;
+        String label = "JNI mode=" + mode;
         Hostile hostile = new Hostile();
         check(invokeAdapter0(hostile, Object.class, selector, mode, false) == hostile,
                 label + " base identity without Object hooks");
@@ -90,8 +97,8 @@ public final class ObjectAdapterInteropTest {
         expect(NullPointerException.class,
                 () -> invokeAdapter0(null, Object.class, selector, mode, true));
 
-        // A base nonvirtual alias body still makes a virtual toAdapter call.
-        boolean reachesOverride = mode < 3 || selector == 1;
+        // A nonvirtual call (modes 3 to 5) runs Object.toAdapter, not the override.
+        boolean reachesOverride = mode < 3;
         OverrideReceiver receiver = new OverrideReceiver();
         check(invokeAdapter0(receiver, String.class, selector, mode, false) == null,
                 label + " null override result is not a pending exception");
@@ -124,19 +131,12 @@ public final class ObjectAdapterInteropTest {
         }
 
         NativeAliasReceiver alias = new NativeAliasReceiver();
-        boolean reachesAlias = selector == 1 && mode < 3;
-        check(invokeAdapter0(alias, String.class, selector, mode, false)
-                == (reachesAlias ? alias.value : null), label + " alias override dispatch");
-        check(alias.calls == (reachesAlias ? 1 : 0), label + " exact alias count");
+        check(invokeAdapter0(alias, String.class, selector, mode, false) == null,
+                label + " toAdapter does not call an own toAdpater");
         alias.failure = new IllegalArgumentException("alias-sentinel");
-        if (reachesAlias) {
-            exactFailure(alias.failure,
-                    () -> invokeAdapter0(alias, String.class, selector, mode, true));
-        } else {
-            check(invokeAdapter0(alias, String.class, selector, mode, false) == null,
-                    label + " nonvirtual alias bypasses alias override");
-        }
-        check(alias.calls == (reachesAlias ? 2 : 0), label + " alias failure count");
+        check(invokeAdapter0(alias, String.class, selector, mode, false) == null,
+                label + " toAdapter does not call a throwing own toAdpater");
+        check(alias.calls == 0, label + " own toAdpater call count");
 
         NativeWrongResult wrong = new NativeWrongResult();
         check(invokeAdapter0(wrong, String.class, selector, mode, false)
@@ -151,7 +151,8 @@ public final class ObjectAdapterInteropTest {
         java.lang.ref.Reference.reachabilityFence(receiver);
     }
 
-    private static void nativeArrays(int selector, int mode) {
+    private static void nativeArrays(int mode) {
+        int selector = ADAPTER;
         Object[] arrays = {new boolean[1], new byte[1], new short[1], new char[1],
                 new int[1], new long[1], new float[1], new double[1],
                 new Object[1], new String[1], new int[1][1], new Object[1][1]};
@@ -196,17 +197,15 @@ public final class ObjectAdapterInteropTest {
         Class<?> foreignArray = Array.newInstance(second, 1).getClass();
         check(first != second && first.getName().equals(second.getName()),
                 "JNI loader fixture distinguishes name from identity");
-        for (int selector = 0; selector < 2; selector++) {
-            for (int mode = 0; mode < 6; mode++) {
-                check(invokeAdapter0(value, first, selector, mode, false) == value,
-                        "JNI defining-loader identity");
-                check(invokeAdapter0(value, second, selector, mode, false) == null,
-                        "JNI same-name foreign class refuses");
-                check(invokeAdapter0(array, array.getClass(), selector, mode, false) == array,
-                        "JNI defining-loader array identity");
-                check(invokeAdapter0(array, foreignArray, selector, mode, false) == null,
-                        "JNI foreign array class refuses");
-            }
+        for (int mode = 0; mode < 6; mode++) {
+            check(invokeAdapter0(value, first, ADAPTER, mode, false) == value,
+                    "JNI defining-loader identity");
+            check(invokeAdapter0(value, second, ADAPTER, mode, false) == null,
+                    "JNI same-name foreign class refuses");
+            check(invokeAdapter0(array, array.getClass(), ADAPTER, mode, false) == array,
+                    "JNI defining-loader array identity");
+            check(invokeAdapter0(array, foreignArray, ADAPTER, mode, false) == null,
+                    "JNI foreign array class refuses");
         }
         check(copyReferences0(first, 64, null) == first, "JNI Class reference identity");
         check(copyReferences0(value, 64, null) == value, "JNI isolated instance reference identity");
@@ -217,12 +216,13 @@ public final class ObjectAdapterInteropTest {
         java.lang.ref.Reference.reachabilityFence(array);
     }
 
+    /** Declares its own toAdpater, a name that Object no longer has. */
     private static final class NativeAliasReceiver {
         private final String value = new String("native-alias");
         private int calls;
         private RuntimeException failure;
 
-        @Override public <T> T toAdpater(Class<T> type) {
+        public <T> T toAdpater(Class<T> type) {
             calls++;
             if (failure != null) throw failure;
             return type.cast(value);
@@ -244,7 +244,9 @@ public final class ObjectAdapterInteropTest {
         check(hostile.toAdapter(Hostile.class) == hostile, "concrete identity");
         check(hostile.toAdapter(Marker.class) == hostile, "interface identity");
         check(hostile.toAdapter(CharSequence.class) == null, "unsupported reference target");
-        check(hostile.toAdpater(Marker.class) == hostile, "legacy alias identity");
+        expect(NoSuchMethodException.class, () -> Object.class.getMethod("toAdpater", Class.class));
+        NativeAliasReceiver own = new NativeAliasReceiver();
+        check(own.toAdpater(String.class) == own.value && own.calls == 1, "own toAdpater runs");
         Object integer = Integer.valueOf(123);
         check(integer.toAdapter(Integer.class) == integer, "wrapper identity");
         check(integer.toAdapter(Number.class) == integer, "superclass identity");
@@ -264,7 +266,6 @@ public final class ObjectAdapterInteropTest {
         check(ints.toAdapter(Object[].class) == null, "primitive array is not reference array");
         check("abc".toAdapter(java.security.SHA256Adapter.class) != null, "existing explicit SHA adapter route");
         expect(NullPointerException.class, () -> hostile.toAdapter(null));
-        expect(NullPointerException.class, () -> hostile.toAdpater(null));
     }
 
     private static void independentLoaders() throws Exception {
@@ -290,17 +291,14 @@ public final class ObjectAdapterInteropTest {
 
     private static void virtualInvocation() throws Throwable {
         Method current = Object.class.getMethod("toAdapter", Class.class);
-        Method legacy = Object.class.getMethod("toAdpater", Class.class);
         MethodType signature = MethodType.methodType(Object.class, Class.class);
         MethodHandle currentHandle = MethodHandles.lookup().findVirtual(Object.class, "toAdapter", signature);
-        MethodHandle legacyHandle = MethodHandles.lookup().findVirtual(Object.class, "toAdpater", signature);
+        expect(NoSuchMethodException.class,
+                () -> MethodHandles.lookup().findVirtual(Object.class, "toAdpater", signature));
         List<Invoker> invokers = List.of(
                 (receiver, type) -> receiver.toAdapter(type),
-                (receiver, type) -> receiver.toAdpater(type),
                 (receiver, type) -> reflected(current, receiver, type),
-                (receiver, type) -> reflected(legacy, receiver, type),
-                (receiver, type) -> (Object) currentHandle.invokeExact(receiver, type),
-                (receiver, type) -> (Object) legacyHandle.invokeExact(receiver, type));
+                (receiver, type) -> (Object) currentHandle.invokeExact(receiver, type));
         RuntimeException runtimeFailure = new IllegalStateException("sentinel-runtime");
         Error errorFailure = new AssertionError("sentinel-error");
         String value = new String("converted");

@@ -3,6 +3,21 @@
 // Materialized from hsoliwal/com.synexia@8513abf8eb0d911873c9127a138007a42dd4ab60
 // Source: m3-primitives/src/test/java/jdk/internal/m3/util/PrimitiveCollectionFacadesTest.java
 // Source-Git-blob: 4f0705ba4f58a7bbb8e2947c119b2483b5273c06
+
+/*
+ * @test
+ * @summary Primitive collection facades keep lane widths and owner contracts
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PrimitiveCollectionFacadesTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.PrimitiveCollectionFacadesTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

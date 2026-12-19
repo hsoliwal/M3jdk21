@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * Deterministic create-only mmap image for {@link M3IndexPrecomputeManifest}.
+ * Deterministic create-only mmap image for {@link IndexPrecomputeManifest}.
  *
  * <p>The canonical manifest text is the payload. Its SHA-256 is stored both in the fixed header and
  * footer. Opening verifies file geometry, header/footer equality, payload SHA-256 and canonical
@@ -59,12 +59,21 @@ public final class IndexPrecomputeManifestImage {
     image.put(root);
     image.flip();
 
-    try (FileChannel channel = FileChannel.open(
+    FileChannel channel = FileChannel.open(
         absolute,
         StandardOpenOption.CREATE_NEW,
-        StandardOpenOption.WRITE)) {
+        StandardOpenOption.WRITE);
+    try (channel) {
       while (image.hasRemaining()) channel.write(image);
       channel.force(true);
+    } catch (IOException | RuntimeException | Error failure) {
+      // An incomplete image would refuse every later attempt to create it.
+      try {
+        Files.deleteIfExists(absolute);
+      } catch (IOException | RuntimeException cleanup) {
+        failure.addSuppressed(cleanup);
+      }
+      throw failure;
     }
   }
 

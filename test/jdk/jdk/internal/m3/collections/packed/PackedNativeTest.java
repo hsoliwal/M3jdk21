@@ -3,6 +3,21 @@
  * SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary Packed bit storage agrees with a bit-at-a-time oracle and refuses out-of-range values
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.packed:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PackedNativeTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.packed.PackedNativeTest
+ */
+
 package jdk.internal.m3.collections.packed;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -14,9 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.net.JarURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -54,7 +73,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void all64BitPatternsAreValidInEitherInterpretation() {
+    void width64AcceptsEveryBitPattern() {
         long[] values = {Long.MIN_VALUE, Long.MAX_VALUE, -1L, 0L, 1L,
                 0x0123456789abcdefL, 0xfedcba9876543210L};
         for (boolean signed : new boolean[] {false, true}) {
@@ -69,7 +88,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void publicValidationIsIndependentOfNativePreference() {
+    void validationIgnoresNativePreference() {
         for (boolean preferNative : new boolean[] {false, true}) {
             for (int width : new int[] {Integer.MIN_VALUE, -1, 0, 65, Integer.MAX_VALUE}) {
                 assertThrows(IllegalArgumentException.class,
@@ -84,14 +103,16 @@ class PackedNativeTest {
             assertThrows(IllegalArgumentException.class,
                     () -> PackedNative.unpack(new long[0], -1, 1, false, preferNative));
             assertThrows(IllegalArgumentException.class,
-                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 64, false, preferNative));
+                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 64, false,
+                            preferNative));
             assertThrows(IllegalArgumentException.class,
-                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 1, false, preferNative));
+                    () -> PackedNative.unpack(new long[0], Integer.MAX_VALUE, 1, false,
+                            preferNative));
         }
     }
 
     @Test
-    void everyNarrowWidthRejectsOutOfRangeValuesWithoutChangingInput() {
+    void narrowWidthRangeRefusalKeepsInput() {
         IntStream.rangeClosed(1, 63).forEach(width -> {
             long unsignedOverflow = 1L << width;
             long signedBoundary = 1L << (width - 1);
@@ -105,7 +126,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void exactWordCountAndTailAreRequired() {
+    void requiresExactWordCountAndTail() {
         for (boolean preferNative : new boolean[] {false, true}) {
             assertThrows(IllegalArgumentException.class,
                     () -> PackedNative.unpack(new long[] {0}, 0, 1, false, preferNative));
@@ -124,12 +145,13 @@ class PackedNativeTest {
     }
 
     @Test
-    void nativeEntrypointsDefendAgainstBypassedJavaChecks() {
+    void nativeEntrypointsCheckTheirArguments() {
         requireNative();
         assertThrows(NullPointerException.class, () -> directPack(null, 0, false));
         assertThrows(NullPointerException.class, () -> directUnpack(null, -1, 0, false));
         for (int width : new int[] {Integer.MIN_VALUE, -1, 0, 65, Integer.MAX_VALUE}) {
-            assertThrows(IllegalArgumentException.class, () -> directPack(new long[0], width, false));
+            assertThrows(IllegalArgumentException.class,
+                    () -> directPack(new long[0], width, false));
             assertThrows(IllegalArgumentException.class,
                     () -> directUnpack(new long[0], -1, width, false));
         }
@@ -158,7 +180,7 @@ class PackedNativeTest {
     }
 
     @Test
-    void independentNativeCallsDoNotShareMutableStorage() throws Exception {
+    void nativeCallsShareNoMutableStorage() throws Exception {
         requireNative();
         try (var executor = Executors.newFixedThreadPool(4)) {
             var jobs = IntStream.range(0, 256).mapToObj(job -> (Callable<Boolean>) () -> {
@@ -174,14 +196,25 @@ class PackedNativeTest {
     }
 
     @Test
-    void missingLibraryFallsBackInAnIndependentJvm() throws Exception {
+    void childJvmWithoutLibraryFallsBack() throws Exception {
         String classPath = System.getProperty("surefire.test.class.path",
                 System.getProperty("java.class.path"));
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         String absentPath = Path.of(System.getProperty("java.io.tmpdir"),
                 "m3-packed-no-library-20261029").toString();
-        Process process = new ProcessBuilder(java, "-Xcheck:jni", "-Djava.library.path=" + absentPath,
-                "-cp", classPath, FallbackProbe.class.getName()).redirectErrorStream(true).start();
+        List<String> command = new ArrayList<>(List.of(java, "-Xcheck:jni",
+                "-Djava.library.path=" + absentPath, "-cp", classPath));
+        String testClasses = System.getProperty("test.classes");
+        if (testClasses != null) {
+            // jtreg patched this class into jdk.m3.collections and put JUnit on the boot class
+            // path; the probe JVM needs both.
+            command.addAll(List.of("-Xbootclasspath/a:" + junitJar(),
+                    "--patch-module", "jdk.m3.collections=" + testClasses,
+                    "--add-reads", "jdk.m3.collections=ALL-UNNAMED", "--add-exports",
+                    "jdk.m3.collections/jdk.internal.m3.collections.packed=ALL-UNNAMED"));
+        }
+        command.add(FallbackProbe.class.getName());
+        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
         boolean finished = process.waitFor(30, TimeUnit.SECONDS);
         if (!finished) {
             process.destroyForcibly();
@@ -190,6 +223,13 @@ class PackedNativeTest {
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.exitValue(), output);
         assertTrue(output.contains("M3_PACKED_FALLBACK_PASS"), output);
+    }
+
+    /** The JUnit jar, which jtreg puts on the boot class path of the test JVM. */
+    private static String junitJar() throws Exception {
+        URL entry = ClassLoader.getSystemResource("org/junit/jupiter/api/Assertions.class");
+        return Path.of(((JarURLConnection) entry.openConnection()).getJarFileURL().toURI())
+                .toString();
     }
 
     private static void requireNative() {
@@ -219,7 +259,8 @@ class PackedNativeTest {
     }
 
     private static long[] values(int width, boolean signed, int count) {
-        SplittableRandom random = new SplittableRandom(0x13c7e5a9L ^ width ^ (signed ? 0x4000L : 0L));
+        SplittableRandom random =
+                new SplittableRandom(0x13c7e5a9L ^ width ^ (signed ? 0x4000L : 0L));
         long mask = width == 64 ? -1L : (1L << width) - 1L;
         long[] values = IntStream.range(0, count).mapToLong(index -> {
             long raw = random.nextLong() & mask;
@@ -264,7 +305,8 @@ class PackedNativeTest {
     }
 
     private static long[] directUnpack(long[] words, int count, int width, boolean signed) {
-        return invoke("unpackNative", new Class<?>[] {long[].class, int.class, int.class, boolean.class},
+        return invoke("unpackNative",
+                new Class<?>[] {long[].class, int.class, int.class, boolean.class},
                 words, count, width, signed);
     }
 

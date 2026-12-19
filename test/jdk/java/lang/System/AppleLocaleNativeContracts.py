@@ -280,6 +280,11 @@ public class AppleLocaleNativeContracts {
         check(value(run("a".repeat(125), "en_US", 0, true, 0, 0)) == null, "one past capacity");
         check(value(run("a".repeat(128), "en_US", 0, true, 0, 0)) == null, "conversion capacity");
         check(value(run("en", "en_", 0, true, 0, 0)) == null, "empty region");
+        for (String[] tag : new String[][]{{"ca-ES-valencia", "ca_ES"}, {"en-US-extra", "en_US"},
+                {"de-DE-u-ca-gregory", "de_DE"}, {"zh-Hans-CN-x-a", "zh_CN@Hans"},
+                {"sl-rozaj-biske", "sl"}, {"en-1A", "en"}, {"-x-y", null}}) {
+            check(equal(tag[1], value(run(tag[0], "es_ES", 0, true, 0, 0))), "longer tag " + tag[0]);
+        }
         for (String invalid : new String[]{"en-", "en-U", "en-1234", "en-Latin", "en-abcdefg",
                 "en-Latn-", "en-Latn-USA", "en-Latn-1A2", "en-Latn-12", "en-La-n-US",
                 "en-La1n-US", "en-Latn/US", "en-Latn--US", "en-US-extra", "en-1A"}) {

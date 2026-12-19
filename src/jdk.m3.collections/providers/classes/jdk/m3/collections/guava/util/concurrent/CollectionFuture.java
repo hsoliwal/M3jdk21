@@ -12,6 +12,8 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: collected values sit in an Object[] with EMPTY slots
+// instead of Present wrappers.
 package jdk.m3.collections.guava.util.concurrent;
 
 import static jdk.m3.collections.guava.collect.Lists.newArrayListWithCapacity;

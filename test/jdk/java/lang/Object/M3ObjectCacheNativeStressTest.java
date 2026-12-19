@@ -18,6 +18,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class M3ObjectCacheNativeStressTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static native boolean notifyContent(Object source);
 
     private static void check(boolean condition, String reason) {
@@ -95,7 +101,7 @@ public final class M3ObjectCacheNativeStressTest {
             check(subscription.isClosed() != enabled, "enabled vs disabled subscription");
             check(notifyContent(trackedSource), "tracked JNI notification");
             if (enabled) {
-                check(delivery.await(20, TimeUnit.SECONDS), "asynchronous JNI delivery");
+                check(delivery.await(seconds(20), TimeUnit.SECONDS), "asynchronous JNI delivery");
             } else {
                 check(delivery.getCount() == 1L, "disabled notification delivered");
             }
@@ -127,7 +133,7 @@ public final class M3ObjectCacheNativeStressTest {
             }
             ready.await();
             start.countDown();
-            check(done.await(40, TimeUnit.SECONDS), "JNI worker deadline");
+            check(done.await(seconds(40), TimeUnit.SECONDS), "JNI worker deadline");
             if (failure.get() != null) throw new AssertionError("concurrent JNI lookup", failure.get());
             check(M3Object.of(trackedSource) == tracked, "subscribed owner unchanged");
             check(notifyContent(trackedSource), "post-churn JNI notification");

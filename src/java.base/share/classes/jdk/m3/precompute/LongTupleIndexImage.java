@@ -12,10 +12,12 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 
-/** Deterministic OS-mappable image for {@link M3FrozenLongTupleIndex}. */
+/** Deterministic OS-mappable image for {@link FrozenLongTupleIndex}. */
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/0616288bfa7d91eb0abb754c7a29707f10318752/synexia-index-precompute/src/main/java/com/synexia/precompute/LongTupleIndexImage.java blob b47d2be30fc5; recipe m3/ports/precompute/recipe/planner-family-20261107/relocate.py v4
 public final class LongTupleIndexImage {
   private static final long MAGIC = 0x5359505455504c31L; // SYPTUPL1
@@ -62,6 +64,13 @@ public final class LongTupleIndexImage {
     }
   }
 
+  /**
+   * Maps an image that {@link #write} made. The whole image is read once, to compare the keys and
+   * values with the stored root hash and to find every row by its tuple.
+   *
+   * @throws IllegalArgumentException if the image is damaged or is not a tuple image
+   * @throws IOException if the image cannot be read or has a size no tuple image has
+   */
   public static LongTupleIndexView map(Path input) throws IOException {
     Objects.requireNonNull(input, "input");
     MappedByteBuffer mapped;
@@ -84,6 +93,7 @@ public final class LongTupleIndexImage {
     int capacity = mapped.getInt(24);
     require(arity >= 1 && arity <= 4, "bad tuple arity");
     require(rows >= 0 && capacity >= 2 && Integer.bitCount(capacity) == 1, "bad tuple dimensions");
+    require(rows <= capacity / 2 && mapped.getInt(60) == 0, "bad tuple dimensions");
 
     byte[] root = new byte[32];
     ByteBuffer rootView = mapped.duplicate();
@@ -99,9 +109,14 @@ public final class LongTupleIndexImage {
     int valuesOffset = Math.addExact(keysOffset, Math.toIntExact(keysBytes));
     int slotsOffset = Math.addExact(valuesOffset, Math.toIntExact(valuesBytes));
 
-    return new Mapped(
+    IndexPrecomputeCapability capability = capabilities[capabilityOrdinal];
+    ByteBuffer content = mapped.slice(keysOffset, slotsOffset - keysOffset);
+    require(MessageDigest.isEqual(root, rootHash(capability, arity, content)),
+        "tuple image root mismatch");
+
+    Mapped view = new Mapped(
         mapped,
-        capabilities[capabilityOrdinal],
+        capability,
         arity,
         rows,
         capacity,
@@ -109,6 +124,22 @@ public final class LongTupleIndexImage {
         keysOffset,
         valuesOffset,
         slotsOffset);
+    view.requireSlots();
+    return view;
+  }
+
+  /** The root hash of {@link FrozenLongTupleIndex}; the image has the same big-endian bytes. */
+  private static byte[] rootHash(
+      IndexPrecomputeCapability capability, int arity, ByteBuffer content) {
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      String domain = FrozenLongTupleIndex.rootDomain(capability, arity);
+      digest.update(PrecomputeHashes.textBytes(domain));
+      digest.update(content);
+      return digest.digest();
+    } catch (NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException("SHA-256 unavailable", impossible);
+    }
   }
 
   private static void require(boolean condition, String message) {
@@ -188,16 +219,40 @@ public final class LongTupleIndexImage {
     }
 
     private int lookup(long[] tuple, int defaultValue) {
+      int row = row(hash(tuple), tuple);
+      return row < 0 ? defaultValue : value(row);
+    }
+
+    /** The row of a tuple, or -1. */
+    private int row(long hash, long[] tuple) {
       int mask = capacity - 1;
-      int slot = PrecomputeHashes.slot(hash(tuple), mask);
+      int slot = PrecomputeHashes.slot(hash, mask);
       for (int probes = 0; probes < capacity; probes++) {
         int encoded = slot(slot);
-        if (encoded == 0) return defaultValue;
+        if (encoded == 0) return -1;
         int row = encoded - 1;
-        if (same(row, tuple)) return value(row);
+        if (same(row, tuple)) return row;
         slot = (slot + 1) & mask;
       }
-      return defaultValue;
+      return -1;
+    }
+
+    /** The root hash does not cover the slots: each row needs one, where its tuple is found. */
+    private void requireSlots() {
+      int used = 0;
+      for (int index = 0; index < capacity; index++) {
+        int encoded = slot(index);
+        require(encoded >= 0 && encoded <= rows, "tuple slot out of range");
+        if (encoded != 0) used++;
+      }
+      require(used == rows, "tuple slot count mismatch");
+      long[] tuple = new long[arity];
+      for (int row = 0; row < rows; row++) {
+        int base = keysOffset + row * arity * Long.BYTES;
+        for (int i = 0; i < arity; i++) tuple[i] = image.getLong(base + i * Long.BYTES);
+        long hash = arity == 2 ? hashPair(tuple[0], tuple[1]) : hash(tuple);
+        require(row(hash, tuple) == row, "tuple row not found");
+      }
     }
 
     private boolean same(int row, long[] tuple) {

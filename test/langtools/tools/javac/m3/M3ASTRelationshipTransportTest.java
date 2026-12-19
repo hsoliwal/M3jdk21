@@ -125,6 +125,7 @@ public class M3ASTRelationshipTransportTest {
         failedEarlierTransport(root, wire);
         failedRelationshipTransport(root);
         prospectiveOutputAlias(root);
+        prospectiveJunctionAlias(root);
         sourceModuleScope(root, wire);
         check(!compile(root.resolve("g"), root.resolve("no-output.tsv"),
                 "class Uses { Missing value; }", CONTEXT, false), "unresolved type diagnostics remain errors");
@@ -243,6 +244,26 @@ public class M3ASTRelationshipTransportTest {
             System.out.println("M3_AST_RELATIONSHIP_SYMLINK_CHECK_NOT_AVAILABLE " + unavailable.getClass().getSimpleName());
             return;
         }
+        refuseAliasedOutputs(real, link);
+    }
+
+    /** A junction of Windows is no symbolic link, but it is another name of the directory too. */
+    private static void prospectiveJunctionAlias(Path root) throws Exception {
+        if (!System.getProperty("os.name").startsWith("Windows")) return;
+        Path real = Files.createDirectory(root.resolve("junction-output-parent"));
+        Path junction = root.resolve("junction");
+        Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J",
+                junction.toString(), real.toString()).redirectErrorStream(true).start();
+        String output = new String(mklink.getInputStream().readAllBytes());
+        check(mklink.waitFor() == 0 && Files.isDirectory(junction), "junction: " + output);
+        try {
+            refuseAliasedOutputs(real, junction);
+        } finally {
+            Files.delete(junction);
+        }
+    }
+
+    private static void refuseAliasedOutputs(Path real, Path link) throws Exception {
         Path relation = real.resolve("shared.tsv");
         Path trace = link.resolve("shared.tsv");
         var compiler = ToolProvider.getSystemJavaCompiler();

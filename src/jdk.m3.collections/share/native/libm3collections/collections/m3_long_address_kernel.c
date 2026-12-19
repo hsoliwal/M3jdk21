@@ -15,6 +15,13 @@
  */
 enum { M3_GATHER_CHUNK = 256 };
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static void m3_borrow_failed(JNIEnv *env) {
+    if ((*env)->ExceptionCheck(env)) return;
+    jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+    if (error != NULL) (*env)->ThrowNew(env, error, "native array acquisition");
+}
+
 JNIEXPORT void JNICALL
 Java_jdk_m3_collections_LongAddressKernel_gatherNative(
         JNIEnv *env, jclass ignored, jlongArray payload, jintArray addresses,
@@ -60,7 +67,10 @@ Java_jdk_m3_collections_LongAddressKernel_gatherNative(
                 if ((*env)->ExceptionCheck(env)) return;
             } else {
                 const jlong *values = (*env)->GetPrimitiveArrayCritical(env, payload, NULL);
-                if (values == NULL) return;
+                if (values == NULL) {
+                    m3_borrow_failed(env);
+                    return;
+                }
                 /* No callbacks, allocation, blocking, or unrelated JNI calls while pinned. */
                 for (jint i = 0; i < valid; i++) result[i] = values[index[i]];
                 (*env)->ReleasePrimitiveArrayCritical(env, payload, (void *) values, JNI_ABORT);
@@ -161,15 +171,29 @@ Java_jdk_m3_collections_LongAddressKernel_gatherSelectedNative(
         (*env)->GetByteArrayRegion(env, row_states, address_from + done, count, states);
         if ((*env)->ExceptionCheck(env)) return 0;
         jint selected = 0;
+        jboolean inside = JNI_TRUE;
         const jlong *values = (*env)->GetPrimitiveArrayCritical(env, payload, NULL);
-        if (values == NULL) return 0;
+        if (values == NULL) {
+            m3_borrow_failed(env);
+            return 0;
+        }
         /* No callbacks, allocations or JNI calls while holding the GC-critical payload. */
         for (jint i = 0; i < count; i++) {
             if (m3_match_bits(states[i], required, forbidden)) {
+                /* This page is a second read of the caller's array: check the copy in use. */
+                if (indices[i] < 0 || indices[i] >= payload_length) {
+                    inside = JNI_FALSE;
+                    break;
+                }
                 gathered[selected++] = values[indices[i]];
             }
         }
         (*env)->ReleasePrimitiveArrayCritical(env, payload, (void *) values, JNI_ABORT);
+        if (inside == JNI_FALSE) {
+            m3_throw(env, "java/lang/IndexOutOfBoundsException",
+                    "masked physical address outside payload");
+            return 0;
+        }
         if (selected > 0) {
             (*env)->SetLongArrayRegion(env, output, output_from + written, selected, gathered);
             if ((*env)->ExceptionCheck(env)) return 0;
@@ -325,7 +349,10 @@ Java_jdk_internal_m3_collections_LaneAlgorithms_partition3Long0(
         return 0;
     }
     jlong *lane = (*env)->GetLongArrayElements(env, array, NULL);
-    if (lane == NULL) return 0;
+    if (lane == NULL) {
+        m3_borrow_failed(env);
+        return 0;
+    }
     jint low = from, mid = from, high = to;
     while (mid < high) {
         const jlong value = lane[mid];
@@ -357,7 +384,10 @@ Java_jdk_internal_m3_collections_LaneAlgorithms_partition3Int0(
         return 0;
     }
     jint *lane = (*env)->GetIntArrayElements(env, array, NULL);
-    if (lane == NULL) return 0;
+    if (lane == NULL) {
+        m3_borrow_failed(env);
+        return 0;
+    }
     jint low = from, mid = from, high = to;
     while (mid < high) {
         const jint value = lane[mid];

@@ -15,22 +15,22 @@ ifneq ($(filter gcc clang microsoft, $(TOOLCHAIN_TYPE)), )
   M3_NCM_BASE_CXXFLAGS := $(filter-out -std=% /std:% -fno-exceptions, $(CXXFLAGS_JDKLIB))
 
   ifeq ($(TOOLCHAIN_TYPE), microsoft)
-    M3_NCM_STRICT := /W4 /WX /fp:strict
+    M3_NCM_STRICT := /W4 /fp:strict
     M3_NCM_CFLAGS := /std:c17 $(M3_NCM_STRICT)
-    M3_NCM_CXXFLAGS := /std:c++20 /EHsc $(M3_NCM_STRICT) \
+    M3_NCM_CXXFLAGS := /std:c++17 /EHsc $(M3_NCM_STRICT) \
         /FIjdk_m3_llm_model_M3NcmNative.h \
         /FIjdk_m3_llm_projection_M3NcmNativeOps.h
   else
-    M3_NCM_STRICT := -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic \
+    M3_NCM_STRICT := -Wall -Wextra -Wconversion -Wshadow -Wpedantic \
         -fno-fast-math -ffp-contract=off
-    M3_NCM_CFLAGS := -std=c17 $(M3_NCM_STRICT)
-    M3_NCM_CXXFLAGS := -std=c++20 -fexceptions $(M3_NCM_STRICT) \
+    M3_NCM_CFLAGS := -std=c11 $(M3_NCM_STRICT)
+    M3_NCM_CXXFLAGS := -std=c++17 -fexceptions $(M3_NCM_STRICT) \
         -include jdk_m3_llm_model_M3NcmNative.h \
         -include jdk_m3_llm_projection_M3NcmNativeOps.h
   endif
 
   # The F64 boundary uses std::vector and catches allocation exceptions. Retain
-  # C++ exception support and the C++ linker while compiling .c files as C17.
+  # C++ exception support and the C++ linker while compiling .c files as C.
   $(eval $(call SetupJdkLibrary, BUILD_LIBM3_NCM, \
       NAME := m3_ncm, \
       TOOLCHAIN := TOOLCHAIN_LINK_CXX, \

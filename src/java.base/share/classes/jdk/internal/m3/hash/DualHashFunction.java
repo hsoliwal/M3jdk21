@@ -1,6 +1,8 @@
 /*
  * Changed by Synexia (2026-10-31): zero-allocation-hashing 0.16 (Apache License 2.0) absorbed into java.base
  * as jdk.internal.m3.hash; the changes are listed in src/java.base/share/legal/zero-allocation-hashing.md.
+ * Changed by Synexia (2026-12-17): checkResult computes the result length from bitsLength()
+ * instead of reading a transient field, which is 0 in a deserialized copy.
  */
 package jdk.internal.m3.hash;
 
@@ -14,12 +16,11 @@ abstract class DualHashFunction extends LongTupleHashFunction {
 
     private static final long serialVersionUID = 0L;
 
-    private transient final int resultLength = newResultArray().length;
     private void checkResult(final long[] result) {
         if (null == result) {
             throw new NullPointerException();
         }
-        if (result.length < resultLength) {
+        if (result.length < (bitsLength() + Long.SIZE - 1) / Long.SIZE) {
             throw new IllegalArgumentException(RESULT_TOO_SHORT);
         }
     }

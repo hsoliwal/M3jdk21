@@ -74,6 +74,26 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 		relayout(current, D_VALUE);
 	}
 
+    /** The current segment stays current when an earlier one goes. */
+    @Override
+    public void remove(int item) {
+        check(item);
+        current = current == item ? -1 : current > item ? current - 1 : current;
+        super.remove(item);
+    }
+
+    @Override
+    public void clear() {
+        current = -1;
+        super.clear();
+    }
+
+    @Override
+    public void setLogicalCount(int n) {
+        current = current < n ? current : -1;
+        super.setLogicalCount(n);
+    }
+
 	/** Display label: the text, or the 1-based number for text-less segments (pages). */
 	@Override
 	public String labelOf(int item) {
@@ -97,6 +117,7 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 
 	/** Scrolls the minimum so the segment is inside the visible window. */
 	public void reveal(int item) {
+        settle();
 		long start = (long) item * itemExtent, end = start + itemExtent;
 		if (start < scroll) {
 			scrollTo(start);
@@ -121,7 +142,20 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 				setRect(i, pos, 0, ext, cross);
 			}
 		}
-		setPlane(OVERLAY, 0, Math.max(0, height - rowHeight()), width, rowHeight());
+        // the track and the dots stay in place when the segments scroll
+        int track = mode == SEGMENTED || mode == TOGGLE ? rowHeight() : 0;
+        int dots = mode == CAROUSEL ? rowHeight() : 0;
+        setPlane(HEADER, 0, 0, width, track);
+        setPlane(OVERLAY, 0, Math.max(0, height - rowHeight()), width, dots);
+    }
+
+    /** Every star up to the hovered or chosen one is lit. */
+    @Override
+    protected void damageItem(int item) {
+        super.damageItem(item);
+        for (int i = window[2]; mode == RATING && i < Math.min(item, window[3]); i++) {
+            super.damageItem(i);
+        }
 	}
 
 	private int crossExtent() {
@@ -131,7 +165,9 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 	@Override
 	protected void emit(M3WebPaint p) {
 		if (mode == SEGMENTED || mode == TOGGLE) {
-			p.round(0, 0, Math.min(width, (int) Math.min(Integer.MAX_VALUE, logicalExtent())), rowHeight(), radius(), M3WebTheme.mix(theme.slot(M3WebTheme.FG), theme.slot(M3WebTheme.SURFACE), 6));
+            int track = (int) Math.min(width, logicalExtent());
+            p.round(rtl ? width - track : 0, 0, track, rowHeight(), radius(),
+                    M3WebTheme.mix(theme.slot(M3WebTheme.FG), theme.slot(M3WebTheme.SURFACE), 6));
 		}
 		for (int i = window[2]; i < window[3]; i++) {
 			int b = i * 4;
@@ -183,7 +219,10 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 	private void crumb(M3WebPaint p, int i, int x, int y, int w, int h) {
 		boolean last = i == count - 1;
 		int g = h / 2, tw = w - (last ? 0 : g);
-		p.text(rtl ? x + g : x, y, tw, h, theme.slot(last ? M3WebTheme.FG : M3WebTheme.ACCENT), font() | (last ? M3WebPaint.BOLD : M3WebPaint.UNDERLINE), labelOf(i));
+        p.text(rtl ? x + w - tw : x, y, tw, h,
+                theme.slot(last ? M3WebTheme.FG : M3WebTheme.ACCENT),
+                font() | (last ? M3WebPaint.BOLD : M3WebPaint.UNDERLINE)
+                        | (rtl ? M3WebPaint.RIGHT : 0), labelOf(i));
 		if (!last) {
 			M3WebGlyphs.glyph(p, rtl ? M3WebGlyphs.I_PREV : M3WebGlyphs.I_NEXT, rtl ? x : x + w - g, y + h / 4, g, theme.slot(M3WebTheme.MUTED));
 		}
@@ -227,7 +266,9 @@ public class M3SegmentsModel extends M3WebModel implements M3SegmentsApi {
 		int d = 8, n = Math.min(count, 12), x0 = (width - n * 2 * d) / 2, y = plane(OVERLAY, 1) + (rowHeight() - d) / 2;
 		p.translate(plane(OVERLAY, 4), plane(OVERLAY, 5));
 		for (int k = 0; k < n; k++) {
-			p.oval(x0 + k * 2 * d, y, d, d, theme.slot(k == Math.floorMod(current, n) ? M3WebTheme.ACCENT : M3WebTheme.BORDER));
+            p.oval(rtl ? width - x0 - k * 2 * d - d : x0 + k * 2 * d, y, d, d,
+                    theme.slot(k == Math.floorMod(current, n)
+                            ? M3WebTheme.ACCENT : M3WebTheme.BORDER));
 		}
 		p.translate(0, 0);
 	}

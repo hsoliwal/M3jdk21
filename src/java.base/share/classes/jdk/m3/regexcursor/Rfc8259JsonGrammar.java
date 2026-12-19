@@ -15,6 +15,8 @@ import java.util.function.IntSupplier;
  * <p>The source token scanner is deliberately small and exact: it identifies
  * lexical spans but delegates their classification/validation to the common
  * versioned {@link GrammarSpecification} trie and compiled regex programs.
+ * Only strings are validated by the scanner itself: the regex matcher recurses
+ * once per character of a string and would overflow the stack on a long one.
  * No per-token String, Pattern, Matcher or AST node is retained. Syntax uses
  * the same packed LL(1) table as any other language grammar.</p>
  *
@@ -314,7 +316,10 @@ public final class Rfc8259JsonGrammar {
             char initial = source.charAt(from);
             switch (initial) {
                 case '{', '}', '[', ']', ':', ',' -> position++;
-                case '"' -> position = scanString(source, position);
+                case '"' -> {
+                    position = scanString(source, position);
+                    return STRING;
+                }
                 default -> {
                     if (initial == '-' || isDigit(initial)) position = scanNumber(source, position);
                     else if (initial >= 'a' && initial <= 'z')
@@ -345,11 +350,10 @@ public final class Rfc8259JsonGrammar {
         while (i < length) {
             char unit = source.charAt(i++);
             if (unit == '"') return i;
-            if (unit == '\\') {
-                if (i == length) break;
-                // The precompiled JSON regex validates every escape and every
-                // exactly-four-digit Unicode escape; this scan finds span only.
-                i++;
+            if (unit < ' ') {
+                throw new IllegalArgumentException("unescaped control character");
+            } else if (unit == '\\') {
+                i = scanEscape(source, i);
             } else if (Character.isHighSurrogate(unit)) {
                 if (i == length || !Character.isLowSurrogate(source.charAt(i))) {
                     throw new IllegalArgumentException("unpaired raw high surrogate");
@@ -360,6 +364,22 @@ public final class Rfc8259JsonGrammar {
             }
         }
         throw new IllegalArgumentException("unterminated JSON string");
+    }
+
+    /** Checks the escape after a backslash and returns the offset behind it. */
+    private static int scanEscape(CharSequence source, int offset) {
+        int i = offset, length = source.length();
+        char unit = i < length ? source.charAt(i++) : 0;
+        if (unit == 'u') {
+            for (int end = i + 4; i < end; i++) {
+                if (i == length || !isHexDigit(source.charAt(i))) {
+                    throw new IllegalArgumentException("invalid JSON Unicode escape");
+                }
+            }
+        } else if ("\"\\/bfnrt".indexOf(unit) < 0) {
+            throw new IllegalArgumentException("invalid JSON escape");
+        }
+        return i;
     }
 
     private static int scanNumber(CharSequence source, int offset) {
@@ -379,4 +399,8 @@ public final class Rfc8259JsonGrammar {
     }
 
     private static boolean isDigit(char c) { return c >= '0' && c <= '9'; }
+
+    private static boolean isHexDigit(char c) {
+        return isDigit(c) || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F';
+    }
 }

@@ -3,7 +3,7 @@
 package jdk.m3.eclipse.core.impl;
 
 import jdk.m3.arrays.M3Arrays;
-import jdk.m3.arrays.M3Utf16ArrayView;
+import jdk.m3.arrays.Utf16ArrayView;
 import jdk.m3.ast.ASTHierarchy;
 import jdk.m3.collections.LongIndexProjection;
 import jdk.m3.eclipse.core.M3EclipseCore;
@@ -31,7 +31,7 @@ public final class M3EclipseCoreProvider implements M3EclipseCore {
         return copyArena.copyUtf16(codeUnits);
     }
 
-    @Override public M3Utf16ArrayView utf16(CharSequence source) {
+    @Override public Utf16ArrayView utf16(CharSequence source) {
         return M3Arrays.chars(Objects.requireNonNull(source, "source"));
     }
 
