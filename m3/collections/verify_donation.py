@@ -10,6 +10,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: preserve the LinearList chain and seal the eight reviewed master-source transitions observed in the December 6 merge audit.
 # Modified 2026 by Hitesh Soliwal and contributors: append the immutable bitmap-snapshot test oracle successor without changing the production owner or any historical receipt.
 # Modified 2026 by Hitesh Soliwal and contributors: seal the twenty-one installed sources that the December 6-7 master merges refined or added after the bitmap-oracle successor, through the same transition atom.
+# Modified 2026 by Hitesh Soliwal and contributors: leave a test that imports a provider-only class or the jtreg test library to its product test job; the standalone compile reads imports, not only folders.
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -21,6 +22,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -54,11 +56,47 @@ MOVED_JAVA_ROOTS = ('src/jdk.m3.collections/share/classes/jdk/m3/collections',
                     'test/jdk/jdk/m3/collections', 'test/jdk/jdk/internal/m3/collections')
 
 
+# The standalone jar holds share/classes only. A test that imports a class that only
+# providers/classes defines, or the jtreg test library, compiles in its product test job.
+# Decide by what a test imports, not only by its folder: a new test can land in any folder.
+PROVIDER_CLASSES = 'src/jdk.m3.collections/providers/classes'
+SHARE_CLASSES = 'src/jdk.m3.collections/share/classes'
+_IMPORT = re.compile(r'^[ \t]*import[ \t]+(?:static[ \t]+)?([\w.]+?)(\.\*)?[ \t]*;', re.M)
+
+
+def _provider_only(name, wildcard):
+    """True when an imported name resolves to providers/classes and not to share/classes."""
+    parts = name.split('.')
+    if wildcard:
+        return ((REPO / PROVIDER_CLASSES).joinpath(*parts).is_dir()
+                and not (REPO / SHARE_CLASSES).joinpath(*parts).is_dir())
+    for end in range(len(parts), 0, -1):
+        relative = '/'.join(parts[:end]) + '.java'
+        if (REPO / PROVIDER_CLASSES / relative).is_file():
+            return not (REPO / SHARE_CLASSES / relative).is_file()
+        if (REPO / SHARE_CLASSES / relative).is_file():
+            return False
+    return False
+
+
 def requires_collection_providers(path):
-    """Match the complete-module tests owned by the product-image and Vavr jobs."""
+    """Match the complete-module tests owned by the product-image and Vavr jobs.
+
+    That is a test under providers/, the Vavr BitSet test, or a test that imports the jtreg
+    test library (jdk.test.lib) or a class that only providers/classes defines.
+    """
     root = REPO / 'test/jdk/jdk/m3/collections'
-    return (path.is_relative_to(root / 'providers')
-            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java')
+    if (path.is_relative_to(root / 'providers')
+            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java'):
+        return True
+    if not path.is_file():
+        return False
+    for name, wildcard in _IMPORT.findall(path.read_text(encoding='utf-8')):
+        if name == 'jdk.test.lib' or name.startswith('jdk.test.lib.'):
+            return True
+        if _provider_only(name, bool(wildcard)):
+            return True
+    return False
 
 
 def located(path):

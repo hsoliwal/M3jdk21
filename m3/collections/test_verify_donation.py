@@ -8,6 +8,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: regression-test the LinearList index-bounds successor; the conditional-remove test reads its successor by name; the current source audit ends at the new successor.
 # Modified 2026 by Hitesh Soliwal and contributors: retain historical epoch assertions and exercise the eight-transition December 6 successor and its source/receipt/predecessor refusals.
 # Modified 2026 by Hitesh Soliwal and contributors: exercise the twenty-one-transition December 7 successor and its refusals; earlier epochs keep their sealed postimages while current bytes are checked against the complete chain.
+# Modified 2026 by Hitesh Soliwal and contributors: the standalone compile boundary reads imports; a test needing a provider-only class or jdk.test.lib stays with its product test job.
 """Prove current collections manifest custody and reject ambiguous donation JSON."""
 import contextlib
 import copy
@@ -60,6 +61,33 @@ class DonationPacketTest(unittest.TestCase):
         for name in ("ObjectStreamTest.java", "providers2/Fixture.java",
                      "vavr/collection/OtherTest.java", "nested/BitSetPrefixAllocationTest.java"):
             self.assertFalse(VERIFIER.requires_collection_providers(root / name), name)
+
+    def test_standalone_compile_boundary_reads_imports(self):
+        # A test outside providers/ that needs a provider-only class or the jtreg test
+        # library broke the standalone compile (5 tests, 36 javac errors, 2026-12-19).
+        cases = {
+            "import jdk.test.lib.process.ProcessTools;\n": True,
+            "import jdk.test.lib.Asserts;\n": True,
+            "import jdk.m3.collections.hppc.BitMixer;\n": True,
+            "import static jdk.m3.collections.hppc.BitMixer.mix;\n": True,
+            "import jdk.m3.collections.jctools.queues.*;\n": True,
+            "import java.util.List;\nimport jdk.m3.collections.Address28;\n": False,
+            "import jdk.m3.collections.*;\n": False,
+            "// import jdk.test.lib.Asserts;\n * import jdk.m3.collections.hppc.BitMixer;\n": False,
+            "import jdk.test.library.Other;\n": False,
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            for index, (imports, expected) in enumerate(cases.items()):
+                source = Path(scratch) / f"Case{index}.java"
+                source.write_text(imports + f"public class Case{index} {{}}\n", encoding="utf-8")
+                self.assertEqual(expected, VERIFIER.requires_collection_providers(source), imports)
+        tests = VERIFIER.REPO / "test/jdk"
+        for name in ("jdk/m3/collections/JctoolsPropertyTest.java",
+                     "jdk/m3/collections/HppcSeedPropertyTest.java",
+                     "jdk/m3/collections/GuavaCancellationPropertyTest.java",
+                     "jdk/internal/m3/collections/OpsCommandLocaleTest.java",
+                     "jdk/internal/m3/collections/PagedArrayExitTest.java"):
+            self.assertTrue(VERIFIER.requires_collection_providers(tests / name), name)
 
     def test_provider_sources_have_product_test_owners(self):
         repo = VERIFIER.REPO
