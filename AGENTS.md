@@ -396,7 +396,7 @@ it does not show that every rule passes today.
   methods pair their storage with bytes laid out from the operands, and 92615107f32 makes
   them by `String(M3String)` again; M3StringOwnBytesTest, no check yet for where `value` is
   built. Open: constructors that lay out bytes first, such as `String(byte[], byte)`, the
-  `Charset` decoders when they decode outside the storage (`String.java:592-600`), the
+  `Charset` decoders when they decode outside the storage (`String.java:599-604`), the
   deprecated `hibyte` constructor and the late admission of
   `ensureM3()`, keep the private bytes they built and admit a copy of them, so the String's
   `value` and its storage hold the same text but `value` is not copied from the storage)
@@ -407,7 +407,8 @@ it does not show that every rule passes today.
   file, #3673; jtreg tier1)
 - No new packages; the package layout baseline only shrinks. (STATED owner 2026-11-08,
   `doc/m3jdk-invariants.md:21` (#3238); `package_gate.py`, and for a pull request
-  `package_gate_delta.py`, which fails only for the violations it adds (6cce7675b37, #3555))
+  `package_gate_delta.py`, which fails for the violations it adds and for any change to the
+  frozen baseline (6cce7675b37, #3555))
 - The absorbed collections libraries live under `jdk.m3.collections.*`. (STATED owner
   2026-10-24, 91fac174efc with "the owner-approved R2 naming exception", #3138 #3149 #3157;
   fe35ea98841 renamed `com.m3` to `jdk.m3`; no check) See the open questions for the
@@ -803,8 +804,9 @@ it does not show that every rule passes today.
   catch-all groups tier4, jdk_all and all reach it, and no workflow runs those. All four pass
   on an image patched with the chain's jdk.m3.collections sources and fail without them, each
   on the fault its commit fixed. (INFERRED cb987c861b3, 046226b76c1, 7767f0e51fa;
-  `m3/ports/regex-cursor/pom.xml`, checks-superset-06, `m3/collections/pom.xml`; the other
-  bridges were compared on 2026-12-19: no chain commit breaks their compiles)
+  `m3/ports/regex-cursor/pom.xml`, checks-superset-06, `m3/collections/pom.xml`; local runs
+  of 2026-12-19 compiled every bridge at master and on the chain, with no failure caused by a
+  chain commit; their list and results are in the paired com.synexia record, not here)
 - Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
@@ -844,40 +846,43 @@ it does not show that every rule passes today.
   61271c77f2e; PackedNativeTest, SparseCopyFailureTest, ChromeMlWindowsArgumentsTest, which
   failed 2 of 5 on the Maven route before 61271c77f2e). A repair of one copy of a test
   pattern is applied to every copy: 61271c77f2e repaired the Chrome runner test of m3/llm,
-  but ToolProcessWindowsArgumentsTest of m3/paradigm (d4fea471f1a) starts its child the same
-  way and fails on that route, 1 of 299 tests of the bridge on 2026-12-19. (Open on that date)
+  but ToolProcessWindowsArgumentsTest of m3/paradigm (d4fea471f1a), which starts its child
+  the same way, failed on that route until 678bc07f104 gave it the same child command: the
+  Maven run of the module went from 1 failure in 299 tests to none, and jtreg stayed at 4 of
+  4. (INFERRED 61271c77f2e, 678bc07f104)
 - A correctness fix that adds work to a load or a precompute is measured for that work too,
   and its test bounds an operation count, not a wall time: 63b29289df1 bounded the parse and
-  changed no true or false answer in about 35,000 differential cases, but each grammar load
-  then looked up
-  every symbol of a production once per decision, 102,402,048 table lookups for 1,024
-  lookaheads and 100,000 symbols (compile from 0.7 s to 6 to 30 s). aefb42b584d makes it one
-  lookup per distinct nonterminal of a production per decision, 3,072 there, and
-  GrammarLongNullableProductionTest fails at the first lookup over that bound. (INFERRED
+  changed no true or false answer in its probe of 10,677 cases, nor in 34,996 differential
+  cases of a local check on 2026-12-19, but each grammar load then looked up the symbols of a
+  production once per decision, 102,402,048 table lookups for 1,024 lookaheads and 100,000
+  symbols (compile from 0.7 s to 6 to 30 s). aefb42b584d makes it one lookup per distinct
+  nonterminal of a production per decision, 3,072 there, and GrammarLongNullableProductionTest
+  fails at the first lookup over 4,096 in a load. (INFERRED
   63b29289df1, aefb42b584d; that test in tier1_part3. Open: m productions of d distinct
   nullable nonterminals, all predicted for k lookaheads, still cost k * m * d lookups)
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
   an unmet precondition fails it. A step that lets Maven pass when no test matched
   (`-Dsurefire.failIfNoSpecifiedTests=false`) is followed by a check that each class it names
-  has a report with tests in it. A jtreg result "Passed" for a JUnit test whose engine started
-  none of its methods, or aborted them on an assumption, counts as NOT_RUN for those methods.
-  (STATED #3666, "refuses an empty test list", f967a732826; 4ce109283e9 and 94cd7f29fc5 list
-  the aborted and not started methods as NOT_RUN; INFERRED 5fa086d5198: after 86161fde738
-  renamed three tests, the focused Maven steps of two members still named
-  M3IndexMaskCompactorTest, M3CountedBagTest and M3SpanIndexTest, and the flag would have let
-  those steps pass with nothing run; f70efdb7220 named them again. Master
+  has a report with tests in it. A jtreg result "Passed" for a JUnit test counts as NOT_RUN
+  for each method its engine skipped, did not start or aborted on an assumption.
+  (STATED #3666, "refuses an empty test list", f967a732826; 4ce109283e9 and 94cd7f29fc5 count
+  the skipped, aborted and not started methods and list those as NOT_RUN; INFERRED
+  5fa086d5198: after 86161fde738 renamed three tests, the focused Maven steps of two members
+  still named M3IndexMaskCompactorTest, M3CountedBagTest and M3SpanIndexTest, and the flag
+  would have let those steps pass with nothing run; f70efdb7220 named them again. Master
   passes the flag in 17 workflow files; 5fa086d5198 removed 6, and each of the 11 left has
   that report check. 9 need the flag, because `-am` also builds modules whose tests the list
   does not name; `m3-full-delivery-a3.yml:59` and its copy at `checks-superset-01.yml:3339`
   build only `m3-import` and do not)
 - No pull request check of the fork runs the upstream tier groups. `main.yml` runs them, with
-  `test.yml`, on a push to any branch but master and `pr/*` (`.github/workflows/main.yml:31-35`).
+  `test.yml`, on a push to any branch but master and `pr/*`, and on a manual dispatch
+  (`.github/workflows/main.yml:31-36`).
   A change is pushed to its branch and the tier1 result of that run is read before its pull
   request merges; until then its results on Windows and macOS are NOT_RUN. (INFERRED
   a2e8616163b, which broke M3RegexOwnerFactsTest, a tier1 test, in default mode: a local run
-  found it on 2026-12-19 and 81a7d9f35ae repaired it, while no check of the change ran the
-  test. Run 50136123309 of `main.yml` on 3a68bc01675 had tier1 green on linux-x64 and
-  windows-x64, with the macos-aarch64 builds cancelled. Open question)
+  found it and 81a7d9f35ae repaired it on 2026-12-18 (UTC); the branch was not pushed, so no
+  check ran the test. Run 50136123309 of `main.yml` on 3a68bc01675 had tier1 green on
+  linux-x64 and windows-x64, with the macos-aarch64 builds cancelled. Open question)
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
   `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
   8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
@@ -894,8 +899,9 @@ it does not show that every rule passes today.
   in `git show <commit>:<path>`, keeps that commit's spelling and is not renamed: on
   2026-12-19, 10 such paths on 9 lines of 9 workflows, 20 on 18 lines with their shard
   copies, named files their commit does not have, because the renames of fe35ea98841
-  (package names) and 754d737f01e (module paths) rewrote them; the `M3FilteredDeques.java`
-  read of `filtered-deque-owner-contract.yml` was rewritten by both of them.
+  (package names) and 754d737f01e (module paths) rewrote them: fe35ea98841 last wrote 2 and
+  754d737f01e 8, and 7 of the 10, among them the `M3FilteredDeques.java` read of
+  `filtered-deque-owner-contract.yml`, were rewritten by both.
   (STATED #3669 for 106 filters of 36 check
   members, #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738,
   f70efdb7220 renamed the names in three check members and counted fourteen more; on
@@ -921,11 +927,11 @@ it does not show that every rule passes today.
   never installed. e9cb9015cf1 repaired the script, the workflow and the eclipse core and
   restored the self-test; steps 3 and 4 still stop on October identities, an owner question)
 - A file restored from history comes back with the files it needs to compile and run, and
-  takes only the renames made since it was removed; its other bytes stay as they were, with
-  lines over 100 columns wrapped between tokens, so that the file with whitespace removed
+  takes only the renames made since its blob was written; its other bytes stay as they were,
+  with lines over 100 columns wrapped between tokens, so that the file with whitespace removed
   equals the restored blob with those renames. (INFERRED 836bdbb9d0c, which restored
   build.py without the self-test it compiles, and e9cb9015cf1, which restored that test
-  from blob 61784093b17; no check)
+  from blob 61784093b17 with the renames of 86161fde738 and 453f3e12ba5; no check)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
@@ -1085,9 +1091,9 @@ it does not show that every rule passes today.
   of them test the flag first, so the flag-off VM runs the code of JDK 21, or is keeping no M3
   storage enough?
 - Tier1 on pull requests: no pull request check runs the upstream tier groups; only a push to
-  a branch runs them, through `main.yml`, which on 3a68bc01675 was 67 jobs. Should tier1 also
-  run for pull requests into master, at that cost per run, or stay on branch pushes read by
-  hand before each merge?
+  a branch or a manual dispatch runs them, through `main.yml`, which on 3a68bc01675 was 67
+  jobs. Should tier1 also run for pull requests into master, at that cost per run, or stay on
+  branch pushes read by hand before each merge?
 - Tier groups: no group in `test/jdk/TEST.groups` names the 233 tests tagged in bulk, the 230
   changed tests that run in no workflow job, or the 404 that 20500aab379 tagged, so no tier
   runs them. The 463 take 3,862 s one after another, 443 of them under 30 s. Split them by
