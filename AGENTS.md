@@ -809,6 +809,14 @@ it does not show that every rule passes today.
   M3NcmHierarchyNativeTest)
 - Tests that a Maven bridge also compiles build under its `-Xlint:all,-module -Werror` flags.
   (INFERRED f5a92d8343c, 7e39f1455ee; LibraryLoadDenied, NcmLibraryLoadDenied)
+- A test that writes into its working directory leaves the source tree as it was checked
+  out: a Maven bridge starts its tests in the build directory, which `mvn clean` removes, and
+  jtreg in its scratch directory. Every Maven run of m3/paradigm left
+  `m3/paradigm/tool<digits>/child.log` next to the sources until 240b9a3c541 set surefire's
+  `workingDirectory` to the build directory, as f99665e21d6 did for the precompute port.
+  (INFERRED 66c42df9d51, f99665e21d6, 240b9a3c541; no shared check. On 2026-12-19 the other
+  tests under `test/jdk/jdk/m3` and `test/jdk/jdk/internal/m3` that write there run under
+  jtreg only, apart from two of the precompute port)
 - A change that moves code a Maven bridge or a pinned proof script compiles, or gives that
   code a new dependency, updates the bridge or script in the same change. The regex-cursor
   bridge compiles only `jdk/m3/regexcursor` and has stopped at compile since that code began
