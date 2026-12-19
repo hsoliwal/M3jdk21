@@ -4361,8 +4361,13 @@ jobs:
       - name: Enforce native-core-only dependency boundary
         run: |
           set -eu
-          for source in M3IndexedBiMap M3IndexedSetMultiMap M3ListMultiValueMap M3NativeFiveLibrarySdk; do
-            file=src/jdk.m3.collections/share/classes/jdk/m3/collections/"$source".java
+          dir=src/jdk.m3.collections/share/classes/jdk/internal/m3/collections
+          for source in IndexedBiMap IndexedSetMultiMap ListMultiValueMap NativeFiveLibrarySdk; do
+            file="$dir/$source.java"
+            if [ ! -f "$file" ]; then
+              echo "Dependency boundary input missing: $file" >&2
+              exit 2
+            fi
             if grep -nE '^import (com[.]google[.]common|org[.]apache[.]commons|org[.]eclipse[.]collections|org[.]springframework)' "$file"; then
               echo "External collection dependency in M3 core: $file"
               exit 1
