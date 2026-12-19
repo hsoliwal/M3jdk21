@@ -1297,6 +1297,21 @@ it does not show that every rule passes today.
   M3WebGen wrote `com.m3.swing.viewport` back into four files; 44336ccafce fixes the inputs
   and adds `.tmpl` to the text suffixes of `jdk_naming.py` and its Java mirror. Check:
   `jdk_naming.py plan` for templates; no check runs M3WebGen)
+- A step that picks which files it builds decides by what each file needs, not only by its
+  folder: a new file can land in any folder. (INFERRED 239611484cd, 36d86191758 and
+  4b742d13c9d, which added five jtreg tests outside `test/jdk/jdk/m3/collections/providers`;
+  the standalone compile of `m3/collections/verify_donation.py` left out tests by folder, took
+  these five in and failed with 36 javac errors on #3677. 0f465d67a97 reads each test's
+  imports. Check: `test_verify_donation.py` and step 03-test-compile of "M3 collection
+  contracts")
+- A reader of a ledger accepts every kind of entry its writer can produce. (INFERRED
+  ab0b87e59e1, which changed the sealed native source `m3_long_address_kernel.c`; the drift
+  audit listed it, but `installed_source_triage.py` accepted only `.java` paths and refused
+  the whole review queue. ea0f8e34772 lets a drift row be a `.c` or `.h` file. Check:
+  `installed_source_triage.py --self-test` and "Original 13-stage receipt composition")
+- Every jtreg test that is added runs in a CI job: a tier group or a job lists it. A test that
+  no job runs proves nothing. (INFERRED 36d86191758 and 4b742d13c9d, whose tests no group
+  listed; 533c6ac6cfb adds them to `tier1_part3`. No check yet)
 
 ### Open questions for the owner
 
@@ -1307,6 +1322,12 @@ it does not show that every rule passes today.
   pins the port's `M3WebModel.java`. The port copies of `M3ViewportKind` and `M3WebModel`
   still have the int overflows that 8bcc38f0fc6 repaired in java.desktop. Renew that seal,
   so the templates can be fixed and regenerated?
+
+- Seals that repairs on #3677 broke: "M3 Object toAdpater source and historical binary
+  qualification" pins `classLoader.cpp` and `Object.java` as they were before 8443409ef03,
+  which removed the misspelled `Object.toAdpater` twin as the owner asked; "M3 DB parse
+  proof" pins `SemanticFingerprint.java` as it was before c45642b92f4. Renew these seals to
+  the current bytes, or retire the two checks?
 
 - Fork overloads were renamed for exact method references (727a67c6d3d, 70297bb2ad0), while
   accepted API is not to be renamed as a cleanup.
