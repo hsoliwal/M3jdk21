@@ -164,7 +164,9 @@ public final class PackedLongLongPagedSortedMap implements LongLongSortedMap {
 
         long[] existingKeys = keysToArray();
         long[] existingValues = valuesToArray();
-        long[] mergedKeys = new long[existingKeys.length + unique];
+        // The sum wrapped below zero past Integer.MAX_VALUE (NegativeArraySizeException); addExact
+        // refuses it, as ensurePageCapacity refuses a sorted input too large for its pages.
+        long[] mergedKeys = new long[Math.addExact(existingKeys.length, unique)];
         long[] mergedValues = new long[mergedKeys.length];
 
         int left = 0;
