@@ -37,8 +37,17 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 
 No top-level type was moved to another file, and no documentation comment was changed otherwise.
 
-Compiled before and after these changes, every one of the 122 classes has the same members and the same
-instructions.
+Compiled before and after the changes of 2026-11-17, every one of the 122 classes had the same members and the
+same instructions.
+
+### Change made by Synexia (2026-12-05)
+
+Commit 1698c6c2286 changed `LinearList.set(long, V)`: an index below 0 or above the size is refused with
+`IndexOutOfBoundsException` before the ring buffer is addressed, and an index equal to the size still appends.
+Release 0.2.0 refused only an index above `Integer.MAX_VALUE`, so such an index was masked into the ring buffer
+and could overwrite a live element. `LinearList.java` records the change in a `Modified 2026` line before its
+`package` line. The tests `providers/LinearListSetBounds.java` and `providers/LinearListIndexBounds.java` under
+`test/jdk/jdk/m3/collections` check it.
 
 ### Exported packages
 
