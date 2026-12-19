@@ -3,6 +3,8 @@
  *  \______/___/\___\______/___/_____/___/\___\______/___/\___\
  *
  * Copyright 2014-2026 Vavr, https://vavr.io
+ * Modified 2026 by Hitesh Soliwal and contributors: the traversals use an array stack and queue,
+ * not recursion.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
