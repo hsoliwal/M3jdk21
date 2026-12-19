@@ -464,6 +464,12 @@ it does not show that every rule passes today.
   listed as an incompatibility in the release notes. A backported file is taken at its final
   GA state. (STATED #3673, which took JDK-8325730 out because Java 21 promises a new `String`,
   7cddf96da15, and #793, "The final GA donor wins"; no check)
+- A backport is compared with the JDK 21 code it replaces as well as with the upstream
+  commit, and keeps every check, platform case and fast path of that code. JDK-8310902 lost
+  the overlap check of `transferTo` from a file channel to itself (12449cd4882) and its
+  sendfile path to pipes (a45e8db422e); JDK-8307858 kept macOS, added iOS and lost AIX
+  (a84eeb3899b); the JEP 458 launcher lost two Java 21 main-method checks (e736c9042ee).
+  (STATED in each; the tests of each repair; other backports not checked)
 - A member added to a Java 21 class does not take the name of a popular Kotlin, Groovy or
   Scala extension of that class, unless it behaves the same or is listed as a Java 21
   incompatibility: such a member can take over calls that resolve to the extension today.
@@ -584,14 +590,31 @@ it does not show that every rule passes today.
   is true; `-XX:-CompactStrings` is a supported mode, in which the pool keeps every text in
   UTF-16. PoolFingerprintTest of c2756678efe expected Latin-1 for every narrow text and failed
   with the flag, with the pool right; 0ff9a4f2f78 reads the field and adds a run with the
-  flag. (INFERRED 0ff9a4f2f78; that test)
+  flag. (INFERRED 0ff9a4f2f78; that test. Open: M3StringBuilderRangeBulkTest and
+  M3StringPoolBoundsTest expect Latin-1 the same way, and so does the `LANE_LOGICAL_CODER`
+  pattern of `strings.java.tmpl`, which generates M3StringBuilderLaneAtomsTest; all three
+  fail with `-XX:-CompactStrings`)
+- Text from a caller's array or from a live builder is admitted from a copy: the String copies
+  first, as stock JDK 21 does after JDK-8311906, then scans the copy, chooses the coder and
+  admits the copy. Another thread may write the caller's array meanwhile; 46b42f58258 made
+  the store hash each window from one read, but the coder scan and the pool fingerprint read
+  the array again. (INFERRED 46b42f58258 and stock `String(AbstractStringBuilder, Void)`;
+  open at 641ba189ef1: with M3 storage that constructor passes `asb.getValue()` itself to
+  `admitCompactBytes` (`String.java:14385-14393`), and the ISO-8859-1 and ASCII decoders,
+  `m3JoinCharRanges` and the builder lane's `compose` admit live arrays too, so a racing
+  writer gives IllegalArgumentException from `M3StringAtom` or an atom whose fingerprint is
+  not of its units)
 - A loop over windows of a text or array whose length is an int steps by the units it read
   (`at += count`, with `count = Math.min(WINDOW, length - at)`), never by a fixed stride, and
   computes no unguarded `at + WINDOW`: a fixed stride wraps below zero when the length is
   within one window of `Integer.MAX_VALUE`. 5afe24100b0 repairs `M3String.narrowShadow`, whose
   stride of 8192 from 7250c96f96c wrapped that way. (INFERRED 5afe24100b0;
   M3StringNarrowShadowTest. Open: `CodeTextSignalBatchNative.java:76` steps its rows by 256
-  the same way; other first-party loops not yet checked; upstream and vendored loops stay)
+  the same way; a sweep of the 3,165 first-party M3 files under `src/` on 2026-12-19 found
+  three more, `LongSelect.select` (`group += 5`), `M3SorterLanes.sortLane`
+  (`lo + MIN_RUN`) and `RoaringIntSet.OrdinalSpliterator` (`next + BLOCK`), which a set of
+  2^31 - 1 values in about 1 MB reaches; the other 102 strided loops are bounded; the
+  top-level `m3/` tree was not swept; upstream and vendored loops stay)
 
 ### Collections, arrays, images and PMem
 
@@ -719,7 +742,11 @@ it does not show that every rule passes today.
   `java.io.tmpdir` whenever close() was not called. f4a5caa3945 restores the deletion: a
   cleaner action that holds only a weak reference to the store, one shutdown hook, and one
   method that all three paths call under one lock, which takes the file out of the set of
-  open files last. (INFERRED 1a300d1c3a9, f4a5caa3945; SwapStoreExitTest)
+  open files last. (INFERRED 1a300d1c3a9, f4a5caa3945; SwapStoreExitTest. Checked on
+  2026-12-19: of 20 first-party places that make such a file, 641ba189ef1 repaired
+  `M3Library._extract`, which left its file after a failed copy; open: `PagedArray` keeps
+  its page files until close, with no cleaner and no hook, in a package exported only to
+  `jdk.m3.paradigm`)
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
@@ -748,6 +775,11 @@ it does not show that every rule passes today.
   sentinel never escapes. (STATED owner 2026-11-17 in #3291, 947fc77f133; their tests)
 - Native mappings never use `MAP_FIXED`, which replaces what is mapped there. (STATED #1553;
   holds in `M3PrimitiveFixedArena.c`)
+- An index is checked against its documented range before it addresses a ring buffer: a mask
+  turns an index outside it into a write over a live element. Bifurcan 0.2.0 `LinearList.set`
+  checked only `idx > Integer.MAX_VALUE`; 1698c6c2286 refuses an index below 0 or above the
+  size. (INFERRED 1698c6c2286, review 6208863223 of #3580; LinearListIndexBounds, which no
+  `TEST.groups` entry names; other ring buffers not checked)
 
 ### java.desktop
 
@@ -783,6 +815,13 @@ it does not show that every rule passes today.
 
 - A third-party edit is recorded in the file header, as a "Modified 2026 by ..." line, and in
   `share/legal/<lib>.md`. (STATED `doc/m3jdk-invariants.md`, #3238; review only)
+- A legal file's sentence such as "nothing else changed" or "same members and instructions"
+  covers only the change it describes; every later behaviour edit adds its own header line
+  and its own entry. cbad0fe8557 changed eight eclipse-collections files with no header line,
+  `commons-collections.md:69` says that nothing else changed, and fbbede4934f added 262 lines
+  to vavr `BitSet` after its absorption. (INFERRED from those; review only. Open: a sweep on
+  2026-12-19 found 83 behaviour edits in 21 commits after absorption with neither record, 80
+  of them outside Bifurcan; native sources were not swept)
 - A hash pin moves with its file in the same change, and the old value is kept as superseded.
   An edit that only adds a tag or a comment still moves the pinned bytes, so the files of a
   change are searched for hash pins before it is committed: checks pin 20 of the 428 untagged
@@ -1008,6 +1047,75 @@ it does not show that every rule passes today.
 - An upstream jdk21u merge is reviewed beyond its conflict hunks: a clean auto-merge of
   8311906 broke the fork's `compress(...) != null` check in `String.java`. (STATED #1502;
   no check)
+- A merge carries the content of every parent it records. A merge that keeps one parent's
+  tree, or one parent's copy of a file that only the other parent changed, records history
+  only: it neither lands nor closes the pull request it names. 0890555a47c, with six
+  parents, kept its first parent's tree, so none of the 300 paths of #1080 reached master
+  (b1df0c0d60c); fc917d80ea3 wrote its first parent's files for `jdk.m3.logging`
+  (991c19c1740); 72 tests of October pull requests were never on master (88e01280eb8); the
+  freeze merges c39cf21d516 and e2f10f42ebf of 2026-11-01 changed no file, yet GitHub marks
+  #2226, #2244 and #2255 merged. (STATED b1df0c0d60c, 991c19c1740, e30499de831,
+  88e01280eb8; no check. Counted on 2026-12-19: of 3,234 fork merges from 2026-10-01, 167
+  kept the unchanged side of a path the other parent changed, two of them on purpose; none of
+  the 602 from 2026-11-15 on did)
+- A landing that folds many pull request heads into one merge lists, for each head, every
+  changed path where it kept master's side, and a copy of the head's side stored elsewhere in
+  the tree is not a landing: the pull request stays open until each such path lands or is
+  refused. #2489 kept master's side on conflicts and stored the other side under
+  `retained-variants/`; 58 pull requests closed as "contained" or "No content is lost" had
+  only such copies, which 72e47480582 (#2939) deleted on 2026-11-10. (INFERRED #2489; #2517,
+  "162 paths the superset landings dropped"; #2767; no check)
+- A conflicted file is resolved hunk by hunk, never by taking one side's whole file, and the
+  lines both parents added are checked in the result. The landing of 2026-10-28 took one
+  side per conflicted file: #1363 lost the no-op mask return of `M3CollectionMaskCompactor`
+  (684b79f4cd2), a retain merge kept the 21.0.9 `ThreadPerTaskExecutor`, whose `close()`
+  then returned before a cancelled task ended (1bd62d12e04), and the pull request copies of
+  other files waited under `retained-variants` until 2026-11-06 (5d846e834db, 5b19c60014c,
+  a1d954c4014). (STATED in each; no check)
+- Every file a merge changes is compiled and tested, not only the conflicted ones, and a
+  change lands only with the code it calls. The #1381 merge auto-merged `M3RX7.java`, which
+  both sides had rewritten, and java.base failed with duplicate members, as the resolver had
+  compiled only the modules of the conflicted files (9acd293b65e). 4a3b9841f57 called
+  `M3ASTPC.relationshipFacts`, which was never merged, so jdk.compiler failed from
+  2026-11-02 to 2026-11-06 (25c1a49fec6). (STATED 9acd293b65e, 25c1a49fec6, 5d38828298a;
+  widens the upstream-merge line above to fork merges; no check)
+- Losses found on 2026-12-19 and not yet restored: the JEP 493 runtime-link files of
+  cdf285660c2 and the test of 8122712fa07 never reached master; `rangeBoundaryFailures` of
+  5f1ac46f5a6 in `CopyMethods.java` and the contract tests of 6603a4d75ff and 987f7436580
+  were dropped by later landings, while their code holds; merge 816953bec63 kept #2103's
+  copies of six shared tests and so dropped the oracles of #2115. (Checked at 641ba189ef1)
+- A tool that edits files changes only the bytes it must and keeps paired lines such as
+  `#if` and `#endif` whole; its diff is read and its output built before it lands. The
+  installer 49791e92b1c of #1704 re-serialised every pom it touched and so broke custody pins
+  (d86e4ccd589 gave 406 poms their earlier bytes back), and a strip removed the `#endif` that
+  closes `#ifdef LINUX` in `vmError.cpp`, so linux-x64 HotSpot did not build (a43ad41dd1c).
+  (STATED d86e4ccd589, a43ad41dd1c; the line-ending and YAML/JSON lines below are special
+  cases; no check)
+- A record that others cite, such as a handover, a ledger or a seal table, is extended, never
+  replaced or overwritten in place. #3261 replaced the 652-line String lane handover
+  (39a326416a3 put it back and appended), and e579ea6c026 resealed the filtered-navigation
+  ledgers over their historical rows (5c869df7848 put them back as epoch records). (STATED
+  39a326416a3, 5c869df7848; no check)
+- A versioned image or bundle keeps the bytes of its version; new data goes into a new
+  version or a sidecar. 5b2d8b38a94 put phrase rewrites into the m3lex-family-v2 set and was
+  reverted the same day (f903588dbcb); the M3LEX001 version 3 index came back with version 1
+  and 2 images unchanged and `write()` still writing version 2 (3131855487b). (STATED
+  3131855487b, INFERRED f903588dbcb from its subject; no check)
+- Before an agent opens a pull request it searches the open and recently merged ones for the
+  same change, and an agent that restarts first reads what its earlier run left open.
+  (INFERRED #2767, a pre-restart copy of #2763; #1955, the same one-line change as #1954;
+  #463; no check)
+- Closing a pull request keeps its branch, which is history and evidence like a commit.
+  (STATED in 54 closing comments, such as #463, "no merge or branch deletion", and #2767;
+  the 147 closed-PR branches checked on 2026-12-19 all exist; no check)
+- A cross-compile job is compile evidence only, never runtime or device evidence: the Android
+  NDK and iOS arm64 jobs of `m3-jni-common.yml` (lines 82, 111-112) build and run nothing.
+  (STATED #2110, ad2661aaf90, 1b37e4999c6 and review 5696069854, "iOS remains compile-only
+  even if green"; `test_platform_ci_workflow.py:36-58`)
+- A Windows job sets `core.longpaths` before `actions/checkout`, as `m3/native/README.md:75-77`
+  says: the tree has 513 paths longer than MAX_PATH under the runner's checkout folder.
+  (STATED that README; 20 of 32 Windows jobs do; open: six that check out the whole tree
+  without it, three of them in `checks-superset-04/06/08.yml` on push and pull request)
 - A performance change is adopted only if it behaves identically and meets thresholds set in
   advance, and an allocation saving does not overrule a CPU veto. (STATED #2597,
   `m3/qualification/jbcoll-mask-compactor-perf-20261106/README.md:47-48` at 33ada768178:
@@ -1091,7 +1199,17 @@ it does not show that every rule passes today.
   (5fae2d55e40) and, on master's first-parent line, since 26320a320fe; they still are.
 - Stubs: #1385 marks unfinished code with `M3NotYetReceived`, while #3672 repaired classes
   whose every method threw; `AddressedBits` in the exported package `jdk.m3.arrays` still
-  only throws.
+  only throws. Counted on 2026-12-19: 22 classes only refuse (7 throw from every method, 2
+  are empty shells, 13 are scaffolds), no code or test uses 21 of them, and 7 are public types
+  of the exported `jdk.m3.arrays`; they came with the October scaffold batches 7c2accec550,
+  0779a14c158, e6809c1b6a3, bec1ebbaa35, ce0c31883f3 and 43152c6b09b, and all ship in the
+  image. Leave them out of the image, or keep them as declared API that refuses?
+- Graphics: `jdk.m3.graphics` is in the image, but `libm3graphics` is built only with
+  `SKIA_ENABLED` (`Lib.gmk:6`), so its classes fail with UnsatisfiedLinkError and then
+  NoClassDefFoundError. Build Skia into the release image, or leave the module out of it?
+- Standalone tools: #2185 and #2186 (closed 2026-10-31) kept legacy recipe files restorable
+  from seals, while #3025 (2026-11-14) moved workspace tooling to the convergence workspace.
+  Which of the two holds for tooling that checks still call?
 - Standalone: #2236 records the user rule that M3JDK builds, tests, gates and releases without
   com.synexia, while verifier pins need their recipes qualified there again.
 - Recipe first: October pull requests fix the recipe and never the output (#1184; #1050 says
