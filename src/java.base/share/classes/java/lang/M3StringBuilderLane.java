@@ -894,7 +894,7 @@ final class M3StringBuilderLane {
         int from = cached == null ? 0 : composedFlat;
         if (cached != null && first == pieces && flatCount - composedTail <= COPY_CHUNK_UNITS) {
             int tail = composedTail;
-            M3String chunk = M3String.admitCompactBytes(flat, tail, flatCount - tail, flatCoder);
+            M3String chunk = admitFlat(flat, tail, flatCount - tail, flatCoder);
             if (chunk == null) return null;
             M3String result = M3StringPool.concat(
                     cached.slice(0, cached.length() - (from - tail)), chunk);
@@ -907,7 +907,7 @@ final class M3StringBuilderLane {
         for (int i = first; i < pieces; i++) {
             int at = flatAt[i];
             if (at > from) {
-                M3String chunk = M3String.admitCompactBytes(flat, from, at - from, flatCoder);
+                M3String chunk = admitFlat(flat, from, at - from, flatCoder);
                 if (chunk == null) return null;
                 parts[n++] = chunk;
             }
@@ -919,7 +919,7 @@ final class M3StringBuilderLane {
             parts[n++] = storage.slice(start, start + (int) packed);
         }
         if (flatCount > from) {
-            M3String chunk = M3String.admitCompactBytes(flat, from, flatCount - from, flatCoder);
+            M3String chunk = admitFlat(flat, from, flatCount - from, flatCoder);
             if (chunk == null) return null;
             parts[n++] = chunk;
         }
@@ -939,6 +939,17 @@ final class M3StringBuilderLane {
             composedTail = from; // flatCount when the composition ends with a piece
         }
         return result;
+    }
+
+    /**
+     * Admits {@code count} flat units from unit {@code from} on. Another thread may still write
+     * the builder (JDK-8311906), and the pool decides the coder and copies the units in separate
+     * passes, so it admits a copy of the units, read once.
+     */
+    private static M3String admitFlat(byte[] flat, int from, int count, byte flatCoder) {
+        byte[] units = new byte[count << flatCoder];
+        System.arraycopy(flat, from << flatCoder, units, 0, units.length);
+        return M3String.admitCompactBytes(units, 0, count, flatCoder);
     }
 
     private static M3String storage(String piece) {

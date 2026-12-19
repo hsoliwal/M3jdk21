@@ -638,12 +638,19 @@ public final class String
             return null;
         }
 
+        // Another thread may still write the caller's bytes (JDK-8311906): the M3 pool decides
+        // the coder and copies the units in separate passes, so it admits a copy of the range.
         if (charset == ISO_8859_1.INSTANCE) {
-            return M3String.admitLatin1Bytes(bytes, offset, length);
+            return M3String.admitLatin1Bytes(
+                    Arrays.copyOfRange(bytes, offset, offset + length), 0, length);
         }
         if ((charset == UTF_8.INSTANCE || charset == US_ASCII.INSTANCE)
                 && StringCoding.countPositives(bytes, offset, length) == length) {
-            return M3String.admitLatin1Bytes(bytes, offset, length);
+            // The scan of the caller's bytes is only a filter; the scan of the copy decides
+            byte[] copy = Arrays.copyOfRange(bytes, offset, offset + length);
+            if (StringCoding.countPositives(copy, 0, length) == length) {
+                return M3String.admitLatin1Bytes(copy, 0, length);
+            }
         }
         return null;
     }
@@ -14385,19 +14392,6 @@ public final class String
         byte[] val = asb.getValue();
         int length = asb.length();
 
-        M3String direct =
-                maybeAdmitCompact(
-                        val,
-                        0,
-                        length,
-                        asb.getCoder());
-        if (direct != null) {
-            this.value = direct.materialize();
-            this.coder = shadowCoder(this.value, direct.length());
-            this.m3 = direct;
-            return;
-        }
-
         byte[] candidate;
         byte candidateCoder;
         if (asb.getCoder() == LATIN1) {
@@ -14413,6 +14407,15 @@ public final class String
                 candidate = Arrays.copyOfRange(val, 0, length << 1);
                 candidateCoder = UTF16;
             }
+        }
+        // Another thread may still write the builder (JDK-8311906): the M3 pool decides the
+        // coder and copies the units in separate passes, so it admits the copy, not the builder.
+        M3String direct = maybeAdmitCompact(candidate, 0, length, candidateCoder);
+        if (direct != null) {
+            this.value = direct.materialize();
+            this.coder = shadowCoder(this.value, direct.length());
+            this.m3 = direct;
+            return;
         }
         this.value = candidate;
         this.coder = candidateCoder;

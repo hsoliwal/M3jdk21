@@ -295,6 +295,7 @@ final class M3String implements CharSequence {
      * <p>All descriptor lanes are snapshotted and every range and the total logical length are
      * validated before the first pool admission. The result retains only canonical atom/tuple
      * owners; caller arrays are never retained and no flat concatenated character payload is allocated.
+     * Each range is read once, into a copy that the pool admits.
      * A {@code null} result means the local pool declined a scalar admission.</p>
      */
     static M3String joinCharRanges(char[][] sources, int[] starts, int[] lengths) {
@@ -328,9 +329,12 @@ final class M3String implements CharSequence {
         try {
             for (int index = 0; index < checkedSources.length; index++) {
                 if (checkedLengths[index] == 0) continue;
-                M3String carry =
-                        M3StringPool.internChars(
-                                checkedSources[index], checkedStarts[index], checkedLengths[index]);
+                // The caller may still write its array (JDK-8311906): the pool decides the coder
+                // and copies the units in separate passes, so it admits a copy of the range.
+                int start = checkedStarts[index];
+                char[] range = Arrays.copyOfRange(
+                        checkedSources[index], start, start + checkedLengths[index]);
+                M3String carry = M3StringPool.internChars(range, 0, range.length);
                 if (carry == null) return null;
 
                 boolean placed = false;
