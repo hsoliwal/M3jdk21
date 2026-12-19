@@ -413,6 +413,18 @@ it does not show that every rule passes today.
   2026-10-24, 91fac174efc with "the owner-approved R2 naming exception", #3138 #3149 #3157;
   fe35ea98841 renamed `com.m3` to `jdk.m3`; no check) See the open questions for the
   upstream-package line.
+- Recipes atomize and patternize; they do not change product code. A bug found in the product
+  is a defect of the recipe that should have caught it: the atomizer or patternizer that owns
+  its shape gets a JUnit case that fails before its repair and passes after, and every copy
+  it then finds is repaired. Every atomizer has its own JUnit tests. This holds for every
+  repository the owner owns or forked. (STATED owner 2026-12-19: the point of a recipe is to
+  atomize and patternize, not to change code; the whole point is fixing the recipes, with
+  JUnit tests for every atomizer; these are invariants for the repositories the owner owns or
+  forked. The recipes and their JUnit tests live in the convergence workspace. Open: the
+  repairs of this pull request were made in the product with
+  tests here, and their bug shapes are not yet patternizer rules: window loops with a fixed
+  stride, tests that expect Latin-1 without reading `COMPACT_STRINGS`, admission of a live
+  array, named temporary files without deletion, and merges that drop a parent's content)
 
 ### Java 21 API compatibility
 
@@ -1214,7 +1226,8 @@ it does not show that every rule passes today.
   com.synexia, while verifier pins need their recipes qualified there again.
 - Recipe first: October pull requests fix the recipe and never the output (#1184; #1050 says
   the same, but its merge 630e8fcf831 never reached master), while the clean output rule of
-  2026-11-14 and the December repairs edit the product directly.
+  2026-11-14 and the December repairs edit the product directly. Answered by the owner on
+  2026-12-19 for the recipes that find bugs: see the owner rule on recipes above.
 - Kotlin and Groovy: `String.capitalize()` and `uncapitalize()` (8a9f925f28f) take the names
   of Kotlin and Groovy extensions of `String`. Rename them, or list the clash as a Java 21
   incompatibility?
