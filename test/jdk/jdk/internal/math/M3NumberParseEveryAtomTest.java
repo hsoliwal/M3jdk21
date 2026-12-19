@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
+import java.lang.invoke.VarHandle;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
@@ -181,6 +182,10 @@ public class M3NumberParseEveryAtomTest {
         Field f = type(type).getDeclaredField(name);
         f.setAccessible(true);
         return f.get(target);
+    }
+
+    private static VarHandle view(String type, String name) throws ReflectiveOperationException {
+        return (VarHandle) field(type, name, null);
     }
 
     private static void setField(String type, String name, Object target, Object value) throws ReflectiveOperationException {
@@ -405,6 +410,18 @@ public class M3NumberParseEveryAtomTest {
                 assertTrue(type(t).isInstance(create(i, NONE)));
             }
         });
+        if (!bytes) {
+            // The holder of the one exception that rejected text throws, made on first use.
+            atom(t + "$Rejected.<init>()", () -> {
+                String r = t + "$Rejected";
+                assertEquals(type(r), create(r, NONE).getClass());
+                NumberFormatException e = (NumberFormatException) field(r, "EXCEPTION", null);
+                assertSame(e, field(r, "EXCEPTION", null));
+                assertEquals(field("M3AbstractNumberParser", "SYNTAX_ERROR", null), e.getMessage());
+                assertSame(e, e.fillInStackTrace());
+                assertEquals(0, e.getStackTrace().length);
+            });
+        }
         atom(t + ".skipWhitespace(" + cn + ",int,int)", () -> skipWhitespace(t, bytes));
         atom(t + ".parseExponentNumber(" + cn + ",int,int)", () -> exponentNumber(t, bytes));
         atom(t + ".parseLiteralTail(" + cn + "," + (bytes ? "byte" : "char") + ",int,int,boolean)", () -> literalTail(t, bytes));
@@ -1132,6 +1149,21 @@ public class M3NumberParseEveryAtomTest {
     static {
         String t = SWAR;
         atom(t + ".<init>()", () -> assertEquals(type(t), create(t, NONE).getClass()));
+        // The holder of the byte array views, made on the first byte array call.
+        atom(t + "$ByteViews.<init>()", () -> {
+            String v = t + "$ByteViews";
+            assertEquals(type(v), create(v, NONE).getClass());
+            byte[] b = new byte[16];
+            new SplittableRandom(SEED).nextBytes(b);
+            ByteBuffer le = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN);
+            ByteBuffer be = ByteBuffer.wrap(b).order(ByteOrder.BIG_ENDIAN);
+            for (int i = 0; i <= b.length - Long.BYTES; i++) {
+                assertEquals(le.getLong(i), (long) view(v, "LONG_LE").get(b, i));
+                assertEquals(be.getLong(i), (long) view(v, "LONG_BE").get(b, i));
+                assertEquals(le.getInt(i), (int) view(v, "INT_LE").get(b, i));
+                assertEquals(be.getInt(i), (int) view(v, "INT_BE").get(b, i));
+            }
+        });
         atom(t + ".isDigit(char)", () -> {
             Method m = method(t, "isDigit", char.class);
             for (int c = 0; c <= Character.MAX_VALUE; c++) {
