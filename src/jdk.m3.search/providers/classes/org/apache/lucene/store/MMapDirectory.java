@@ -14,6 +14,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: without MemorySegmentIndexInputProvider
+// it maps byte buffers instead of throwing LinkageError.
 package org.apache.lucene.store;
 
 import java.io.IOException;

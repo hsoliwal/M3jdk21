@@ -14,6 +14,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class comment and the error message
+// name the module jdk.m3.search.
 package org.apache.lucene.util;
 
 import java.io.IOException;
