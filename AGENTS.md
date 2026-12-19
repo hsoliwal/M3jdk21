@@ -613,12 +613,15 @@ it does not show that every rule passes today.
   first, as stock JDK 21 does after JDK-8311906, then scans the copy, chooses the coder and
   admits the copy. Another thread may write the caller's array meanwhile; 46b42f58258 made
   the store hash each window from one read, but the coder scan and the pool fingerprint read
-  the array again. (INFERRED 46b42f58258 and stock `String(AbstractStringBuilder, Void)`;
-  open at 641ba189ef1: with M3 storage that constructor passes `asb.getValue()` itself to
-  `admitCompactBytes` (`String.java:14385-14393`), and the ISO-8859-1 and ASCII decoders,
-  `m3JoinCharRanges` and the builder lane's `compose` admit live arrays too, so a racing
-  writer gives IllegalArgumentException from `M3StringAtom` or an atom whose fingerprint is
-  not of its units)
+  the array again. A scan of the caller's array may only filter, as the UTF-8 decoder's
+  all-ASCII check does; the scan of the copy decides. An admitted String's `value` is still
+  `materialize()` of its storage, never the copy. Up to 641ba189ef1, with M3 storage, the
+  builder constructor passed `asb.getValue()` itself to `admitCompactBytes`, and the
+  ISO-8859-1 and ASCII decoders, `m3JoinCharRanges` and the builder lane's `compose` admitted
+  live arrays too, so a racing writer gave IllegalArgumentException from `M3StringAtom` or an
+  atom whose fingerprint is not of its units; 9d5ff214d46 makes all four admit a copy.
+  (INFERRED 46b42f58258, 9d5ff214d46 and stock `String(AbstractStringBuilder, Void)`;
+  M3StringRacingCoderTest. Open: no check finds a new admission of a live array)
 - A loop over windows of a text or array whose length is an int steps by the units it read
   (`at += count`, with `count = Math.min(WINDOW, length - at)`), never by a fixed stride, and
   computes no unguarded `at + WINDOW`: a fixed stride wraps below zero when the length is
