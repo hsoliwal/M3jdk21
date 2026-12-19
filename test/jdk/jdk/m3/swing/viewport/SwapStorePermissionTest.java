@@ -5,28 +5,40 @@
 
 /*
  * @test
- * @summary Only the owner can open the swap file of a store, and a store does not use a file
- *          or a link that is already there
- * @modules java.desktop/jdk.m3.swing.viewport.engine.swap
+ * @summary Only the owner can open the swap file of a store, a store does not use a file or a
+ *          link that is already there, and an Error after the store made its file leaves no file
+ * @modules java.desktop/jdk.m3.swing.viewport.engine.swap:+open
  * @run main/othervm -Djava.awt.headless=true SwapStorePermissionTest
+ * @run main/othervm -Djava.awt.headless=true -Djava.security.manager=allow
+ *      SwapStorePermissionTest error
  */
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.security.Permission;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import jdk.m3.swing.viewport.engine.swap.FileSwapStore;
+import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOps;
 import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOpsSelector;
 
 public class SwapStorePermissionTest {
     private static final Path DESCRIPTORS = Path.of("/proc/self/fd");
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("error")) {
+            errorLeavesNoFile();
+            return;
+        }
         Path file = Path.of("owner.swap").toAbsolutePath();
         try (FileSwapStore store = open(file)) {
             byte[] record = {1, 2, 3};
@@ -73,6 +85,105 @@ public class SwapStorePermissionTest {
 
     private static FileSwapStore open(Path file) throws Exception {
         return new FileSwapStore(file, SwapPageBinaryOpsSelector.select(null));
+    }
+
+    /**
+     * An Error thrown after the store made its file, in the open of the file or, for a file
+     * without a name while open, in the delete of the name, reaches the caller as it was thrown,
+     * and the file is gone and no longer open. A security manager throws it from the check that
+     * the open or the delete makes.
+     */
+    @SuppressWarnings("removal")
+    private static void errorLeavesNoFile() throws Exception {
+        Constructor<FileSwapStore> constructor = FileSwapStore.class.getDeclaredConstructor(
+                Path.class, SwapPageBinaryOps.class, boolean.class);
+        constructor.setAccessible(true);
+        SwapPageBinaryOps ops = SwapPageBinaryOpsSelector.select(null);
+        boolean posix = Path.of(".").getFileSystem().supportedFileAttributeViews()
+                .contains("posix");
+        ErrorOnce manager = new ErrorOnce();
+        System.setSecurityManager(manager);
+        List<String> failures = new ArrayList<>();
+        for (boolean noName : posix ? new boolean[] {false, true} : new boolean[] {false}) {
+            Path file = Path.of(noName ? "delete-error.swap" : "open-error.swap")
+                    .toAbsolutePath();
+            Error error = new Error("test error for " + file);
+            manager.arm(file.toString(), noName, error);
+            try {
+                constructor.newInstance(file, ops, noName).close();
+                failures.add(file + ": no Error");
+            } catch (InvocationTargetException e) {
+                if (e.getCause() != error) failures.add(file + ": " + e.getCause());
+            }
+            if (!manager.disarm()) failures.add(file + ": the Error was not thrown");
+            if (Files.exists(file)) failures.add(file + ": the file is still there");
+            if (Files.isDirectory(DESCRIPTORS) && isOpen(file)) {
+                failures.add(file + ": the file is still open");
+            }
+        }
+        if (!failures.isEmpty()) throw new AssertionError(failures);
+    }
+
+    /** Whether a descriptor of this JVM still leads to {@code file}. */
+    private static boolean isOpen(Path file) throws IOException {
+        try (DirectoryStream<Path> descriptors = Files.newDirectoryStream(DESCRIPTORS)) {
+            for (Path descriptor : descriptors) {
+                if (Files.isRegularFile(descriptor)
+                        && Files.readSymbolicLink(descriptor).toString().startsWith(file + "")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Allows everything, and throws its Error once from the read or delete check of its file. */
+    @SuppressWarnings("removal")
+    private static final class ErrorOnce extends SecurityManager {
+        private volatile String file;
+        private volatile boolean onDelete;
+        private volatile Error error;
+        private volatile boolean thrown;
+
+        void arm(String file, boolean onDelete, Error error) {
+            this.file = file;
+            this.onDelete = onDelete;
+            this.thrown = false;
+            this.error = error;
+        }
+
+        /** Throws nothing more; returns whether the Error was thrown. */
+        boolean disarm() {
+            error = null;
+            return thrown;
+        }
+
+        @Override
+        public void checkPermission(Permission permission) {
+        }
+
+        @Override
+        public void checkPermission(Permission permission, Object context) {
+        }
+
+        @Override
+        public void checkRead(String name) {
+            fire(name, false);
+        }
+
+        @Override
+        public void checkDelete(String name) {
+            fire(name, true);
+        }
+
+        private void fire(String name, boolean delete) {
+            Error armed = error;
+            if (armed != null && delete == onDelete && name.equals(file)) {
+                error = null;
+                thrown = true;
+                throw armed;
+            }
+        }
     }
 
     private static void check(Object actual, Object expected, String what) {

@@ -80,7 +80,7 @@ public final class FileSwapStore implements SwapStore {
             if (ownerOnly.length > 0) {
                 Files.delete (file); // as DELETE_ON_CLOSE does on Unix
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (Throwable e) { // an Error too: the file must not stay; rethrown as it was
             try {
                 if (opened != null) {
                     opened.close ();
