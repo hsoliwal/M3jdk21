@@ -64,14 +64,27 @@ public final class CorpusManifestTextTest {
                 throw new AssertionError("text " + texts.indexOf(text) + " is changed by a reread");
             }
         }
-        // The values of an artifact make the same artifact, also without a period.
+        // The values of an artifact make the same artifact, also without a period: an absent
+        // period reads back as "" and is given as null again, since "" itself is refused.
         var first = artifact("r");
+        String period = first.period().isEmpty() ? null : first.period();
         var second = new M3LanguageCorpusManifest.Artifact(first.plane(), first.languageTag(),
                 first.corpusId(), first.tokenKind(), first.tokenizerVersion(),
                 first.normalizationVersion(), first.generation(), first.coordinateFingerprint(),
                 first.dictionarySha256(), first.outputSha256(), first.source(),
-                first.attribution(), first.rightsEvidence(), first.order(), first.period());
+                first.attribution(), first.rightsEvidence(), first.order(), period);
         if (!first.equals(second)) throw new AssertionError("copy of an artifact");
+        try {
+            new M3LanguageCorpusManifest.Artifact(first.plane(), first.languageTag(),
+                    first.corpusId(), first.tokenKind(), first.tokenizerVersion(),
+                    first.normalizationVersion(), first.generation(),
+                    first.coordinateFingerprint(), first.dictionarySha256(),
+                    first.outputSha256(), first.source(), first.attribution(),
+                    first.rightsEvidence(), first.order(), "");
+            throw new AssertionError("an empty period is accepted");
+        } catch (IllegalArgumentException expected) {
+            // the release contract refuses "" (M3LanguageCorpusManifestRefusalContractTest)
+        }
     }
 
     /** Each truncation and each changed byte is refused, or gives a manifest with another root. */

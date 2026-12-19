@@ -74,7 +74,8 @@ public final class M3LanguageCorpusManifest {
       Objects.requireNonNull(source, "source");
       attribution = text(attribution, "attribution");
       rightsEvidence = safeHttps(rightsEvidence);
-      period = period == null || period.isEmpty() ? "" : singleLine(period, "period");
+      // An absent period is null and reads back as ""; "" itself is refused (release contract).
+      period = period == null ? "" : singleLine(period, "period");
       if (order < 0 || order > 64) throw new IllegalArgumentException("order");
       if (plane == Plane.WORD_NGRAM ? order < 1 : order != 0) {
         throw new IllegalArgumentException("word n-gram order must be 1..64; other planes use 0");
