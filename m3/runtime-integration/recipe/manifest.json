@@ -215,7 +215,8 @@
         "e7ace11aea1f6e9f4a5da5827cbc4d97f43156c15968552511845c68e818f1b9",
         "a1234a7c09d96816a094952c97a965e063270660290ca6f1b0a6746d51c96485",
         "2c35435c5d6838b855052e60b0473bcc96a38acb86723f591fc9af102de5531c",
-        "6f4c6de5556f090f42ae9c56bcceba8cde7e234519277a18d97b93e1d110acf4"
+        "6f4c6de5556f090f42ae9c56bcceba8cde7e234519277a18d97b93e1d110acf4",
+        "8c57bfe95ea9cbb981d362a29e2f090423f6ab349e07a70159e1e2b73d2582ef"
       ]
     },
     "src/java.base/share/classes/java/lang/M3StringPositionPrecompute.java": {
@@ -260,7 +261,8 @@
         "4d9c531d5958d699ee9d07ea601ef2edc15d92376bc39005d919074cdc84e106",
         "05c01081edda8e8805670d2263c205e096074943da0a032c1432ef0ddd06639e",
         "ad48889e9aa17f97017fd9f8e79e07a4d68dfdc041ffec3e17b47c1531090586",
-        "a8e7023f658a81542d415527783a5d8eeeceb20819c25a2e7eff274a452e87a7"
+        "a8e7023f658a81542d415527783a5d8eeeceb20819c25a2e7eff274a452e87a7",
+        "9e7cc2ed045b1c9ef73e3e64f032dc55cc310dee4711da52c7e35b8b4526020c"
       ]
     },
     "src/java.base/share/classes/java/lang/StringConcatHelper.java": {
