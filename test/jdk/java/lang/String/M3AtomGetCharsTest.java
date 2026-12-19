@@ -29,14 +29,11 @@
  *          a native call for each unit.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.misc
- *          java.management
  * @run main M3AtomGetCharsTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3AtomGetCharsTest
  */
 
 import java.io.StringReader;
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadMXBean;
 import java.lang.ref.Reference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -50,6 +47,8 @@ public class M3AtomGetCharsTest {
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
     private static final int[] LENGTHS = {0, 1, 2, 63, 64, 65, 127, 128, 1000, 4095, 4096, 4097,
             8191, 8192, 8193, 20000};
+    /** Calls in each timed sample of bulkWork, so that a sample is many steps of the clock. */
+    private static final int REPS = 32;
     private static long checks;
     private static Method internChars;
     private static Method concat;
@@ -139,20 +138,24 @@ public class M3AtomGetCharsTest {
         long loop = Long.MAX_VALUE;
         long read = Long.MAX_VALUE;
         long equal = Long.MAX_VALUE;
-        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        // System.nanoTime, and REPS calls in each sample: thread CPU time moves in scheduler
+        // ticks of 15.6 ms on Windows, so every sample of one call read 0 there and 0 < 0 failed.
         for (int round = 0; round < 20; round++) {
-            long start = threads.getCurrentThreadCpuTime();
-            for (int i = 0; i < out.length; i++) out[i] = (char) (narrow[i] & 0xff);
-            loop = Math.min(loop, threads.getCurrentThreadCpuTime() - start);
-            start = threads.getCurrentThreadCpuTime();
-            getChars.invoke(atom, 0, 4_000, out, 0);
-            read = Math.min(read, threads.getCurrentThreadCpuTime() - start);
-            start = threads.getCurrentThreadCpuTime();
-            internChars.invoke(null, wide, 0, 4_000);
-            equal = Math.min(equal, threads.getCurrentThreadCpuTime() - start);
+            long start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) {
+                for (int i = 0; i < out.length; i++) out[i] = (char) (narrow[i] & 0xff);
+            }
+            loop = Math.min(loop, System.nanoTime() - start);
+            start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) getChars.invoke(atom, 0, 4_000, out, 0);
+            read = Math.min(read, System.nanoTime() - start);
+            start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) internChars.invoke(null, wide, 0, 4_000);
+            equal = Math.min(equal, System.nanoTime() - start);
         }
-        check(read < 5 * loop / 2, "getChars " + read + " ns, a loop " + loop + " ns");
-        check(equal < 10 * loop, "admission " + equal + " ns, a loop " + loop + " ns");
+        String calls = " ns for " + REPS + " calls";
+        check(read < 5 * loop / 2, "getChars " + read + ", a loop " + loop + calls);
+        check(equal < 10 * loop, "admission " + equal + ", a loop " + loop + calls);
         Reference.reachabilityFence(kept);
     }
 

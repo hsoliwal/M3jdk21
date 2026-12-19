@@ -7,13 +7,10 @@
  *          geometry, hash, case-hash, prefix/suffix, trim and strip fields; exercised on atoms and
  *          atom ranges that straddle the window boundaries
  * @modules java.base/java.lang:+open
- *          java.management
  * @run main M3StringFactsScanWindowTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringFactsScanWindowTest
  */
 
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -30,6 +27,8 @@ public class M3StringFactsScanWindowTest {
         "\ud83d", "\ude42", "🙂", "\ud800", "\udc00", "\u0000", "alpha", "  pad  ",
         "\u001f", "\u007f", "Title Case", "🙂\ud83d", "\ude42 \ud83d", "x\u0085y"
     };
+    /** Scans in each timed sample of sameWork, so that a sample is many steps of the clock. */
+    private static final int SCAN_REPS = 8;
     private static long checks;
     private static Method internChars;
     private static Method slice;
@@ -154,14 +153,18 @@ public class M3StringFactsScanWindowTest {
             latin1Time = Math.min(latin1Time, scanTime(latin1));
         }
         check(latin1Time < asciiTime * 7 / 4,
-                "ASCII " + asciiTime + " ns, with other units " + latin1Time + " ns");
+                "ASCII " + asciiTime + " ns, with other units " + latin1Time + " ns for "
+                        + SCAN_REPS + " scans");
     }
 
+    /**
+     * Nanoseconds of SCAN_REPS scans. System.nanoTime, as thread CPU time moves in scheduler
+     * ticks of 15.6 ms on Windows: one scan read 0 there for both texts, and 0 < 0 failed.
+     */
     private static long scanTime(Object text) throws Exception {
-        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
-        long start = threads.getCurrentThreadCpuTime();
-        scan.invoke(null, text);
-        return threads.getCurrentThreadCpuTime() - start;
+        long start = System.nanoTime();
+        for (int rep = 0; rep < SCAN_REPS; rep++) scan.invoke(null, text);
+        return System.nanoTime() - start;
     }
 
     private static void randomized() throws Exception {
