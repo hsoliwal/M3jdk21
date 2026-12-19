@@ -73,9 +73,13 @@ public final class CodeTextSignalBatchNative implements CodeTextSignalBatch {
         long[] result = new long[offsets.length];
         progress.begin("M3 JNI code-text lexical signals", result.length);
         try {
-            for (int from = 0; from < result.length; from += ROW_BATCH) {
+            // Advance by the rows analyzed, so that from never passes result.length. More than
+            // 2^31 - ROW_BATCH rows have a batch at 2^31 - ROW_BATCH, where from + ROW_BATCH
+            // wraps below zero.
+            for (int from = 0, count; from < result.length; from += count) {
                 progress.checkCanceled();
-                int to = Math.min(result.length, from + ROW_BATCH);
+                count = Math.min(ROW_BATCH, result.length - from);
+                int to = from + count;
                 long[] part = nativeAnalyzeRange(units, offsets, lengths, from, to);
                 if (part == null || part.length != to - from) {
                     throw new IllegalStateException("invalid JNI code-text result");

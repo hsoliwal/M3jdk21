@@ -466,7 +466,10 @@ public final class M3SorterLanes {
         while (lo < n) {
             int hi = runEnd(a, lo, n);
             if (hi - lo < MIN_RUN) {
-                int force = Math.min(n, lo + MIN_RUN);
+                // Extend by the rows left, so that force never passes n. A run that starts at
+                // 2^31 - MIN_RUN or above, in a lane of more than 2^31 - MIN_RUN rows, has
+                // lo + MIN_RUN wrap below zero.
+                int force = lo + Math.min(MIN_RUN, n - lo);
                 binaryInsertion(a, lo, force, hi);
                 hi = force;
             }
