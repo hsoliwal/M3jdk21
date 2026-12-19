@@ -5,6 +5,8 @@
 // readings.
 // Modified 2026-12-19: hold every atom that a window's first reading counts, and every atom of the
 // exhausted budget, so that a collection inside the window cannot free bytes the reading counted.
+// Modified 2026-12-19: with compact strings off, Latin-1 text takes two bytes a unit and the
+// budget counts as exhausted below one unit.
 /*
  * @test
  * @summary Pool bounds: the VM-local native byte budget is reserved at admission and released
@@ -13,11 +15,14 @@
  *          null instead of OutOfMemoryError, so every consumer keeps its flat result; the canonical
  *          tuple retention cap keeps composing without retention; a lexicon failure is reported
  *          once; a flat replace target drives the search without entering the pool and the results
- *          survive refusal flat
+ *          survive refusal flat. With compact strings off, the pool keeps Latin-1 text in UTF-16,
+ *          two bytes a unit.
  * @modules java.base/java.lang:+open
  * @run main/othervm -Dm3.string.pool.maxBytes=16777216 -Dm3.string.pool.maxTuples=64 M3StringPoolBoundsTest
  * @run main/othervm -Dm3.string.pool.maxBytes=16777216 -Dm3.string.pool.maxTuples=64 -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringPoolBoundsTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3StringPoolBoundsTest
+ * @run main/othervm -Dm3.string.pool.maxBytes=16777216 -Dm3.string.pool.maxTuples=64
+ *          -XX:-CompactStrings M3StringPoolBoundsTest
  */
 
 import java.io.ByteArrayOutputStream;
@@ -46,6 +51,8 @@ public class M3StringPoolBoundsTest {
     private static boolean flagOn;
     private static long maxLocalBytes;
     private static long maxRetainedTuples;
+    /** Bytes a unit of Latin-1 text takes: 1 if String.COMPACT_STRINGS, else 2. */
+    private static int narrowWidth;
 
     private static Method internChars;
     private static Method internUnit;
@@ -116,6 +123,8 @@ public class M3StringPoolBoundsTest {
         owner = accessible(m3.getDeclaredField("owner"));
         stringM3 = accessible(String.class.getDeclaredField("m3"));
         flagOn = (boolean) accessible(m3.getDeclaredField("ready")).get(null);
+        narrowWidth = accessible(String.class.getDeclaredField("COMPACT_STRINGS")).getBoolean(null)
+                ? 1 : 2;
         maxLocalBytes = (long) accessible(pool.getDeclaredField("MAX_LOCAL_BYTES")).get(null);
         maxRetainedTuples = (long) accessible(pool.getDeclaredField("MAX_RETAINED_TUPLES")).get(null);
         Class<?> atom = Class.forName("java.lang.M3StringAtom");
@@ -154,7 +163,7 @@ public class M3StringPoolBoundsTest {
         Object first = intern(latin1Chars(0x4c31, (int) latin1));
         check(first != null, "latin1 admission");
         long afterFirst = bytes();
-        checkDelta(afterFirst - baseline, latin1, "latin1 bytes accounted once");
+        checkDelta(afterFirst - baseline, latin1 * narrowWidth, "latin1 bytes accounted once");
         Object again = intern(latin1Chars(0x4c31, (int) latin1));
         check(owner.get(again) == owner.get(first), "same content hits the same atom");
         checkDelta(bytes() - afterFirst, 0L, "a hit reserves nothing");
@@ -184,11 +193,12 @@ public class M3StringPoolBoundsTest {
             return;
         }
         check(headroom >= MIB, "refusal proof needs at least 1 MiB of headroom, found " + headroom);
-        int length = (int) (headroom / 2L + 1L);
+        int length = (int) (headroom / (2L * narrowWidth) + 1L);
+        int heldBytes = length * narrowWidth;
         System.gc(); // a collection inside the window: the bytes counted in before stay pinned
         hold = intern(latin1Chars(0x5231, length));
         check(hold != null, "first half of the headroom is admitted");
-        checkDelta(bytes() - before, length, "first half accounted");
+        checkDelta(bytes() - before, heldBytes, "first half accounted");
         long afterHold = bytes();
 
         armSlowPath();
@@ -197,13 +207,13 @@ public class M3StringPoolBoundsTest {
         Object refused = intern(refusedSource);
         long elapsedMillis = (System.nanoTime() - started) / 1_000_000L;
         check(refused == null, "over budget: admission refused with null, not thrown");
-        checkRefusedAccounting(afterHold, length, refusedSource,
+        checkRefusedAccounting(afterHold, heldBytes, refusedSource,
                 "a refused admission leaves the accounting untouched");
         check(nextSlowReserveNanos.getLong(null) - System.nanoTime() > 0L, "a failed cycle arms the hold-off");
         System.out.println("refusal: GC-assisted cycle refused after " + elapsedMillis + " ms");
         char[] heldOffSource = latin1Chars(0x5233, length);
         check(intern(heldOffSource) == null, "held off: refused again without a cycle");
-        checkRefusedAccounting(afterHold, length, heldOffSource,
+        checkRefusedAccounting(afterHold, heldBytes, heldOffSource,
                 "held-off refusal leaves the accounting untouched");
         check(internUnit.invoke(null, 'é') != null, "the unit lane never refuses");
 
@@ -214,7 +224,7 @@ public class M3StringPoolBoundsTest {
         armSlowPath();
         Object admitted = intern(latin1Chars(0x5232, length));
         check(admitted != null, "the slow path reclaimed the dropped atom (gc + reference processing + drain)");
-        checkDelta(bytes() - before, length, "the reclaimed bytes were handed to the new atom");
+        checkDelta(bytes() - before, heldBytes, "the reclaimed bytes were handed to the new atom");
         admitted = null;
         check(gcUntil(() -> bytesQuiet() <= before + (flagOn ? NOISE : 0L)), "refusal proof cleaned up");
         PINNED.clear();
@@ -256,7 +266,8 @@ public class M3StringPoolBoundsTest {
                         }
                         if (atom != null) {
                             check(!(boolean) atomEquals.invoke(atom,
-                                            refusedSource, 0, refusedSource.length, (byte) 0),
+                                            refusedSource, 0, refusedSource.length,
+                                            (byte) (narrowWidth - 1)),
                                     "refused spelling retains no native owner");
                             Reference.reachabilityFence(atom);
                         }
@@ -409,7 +420,9 @@ public class M3StringPoolBoundsTest {
         String receiver = new String(contentChars);
         exhaust();
         long filled = bytes();
-        check(maxLocalBytes - filled < 4L, "budget exhausted to under four bytes: " + (maxLocalBytes - filled));
+        long remaining = maxLocalBytes - filled;
+        check(remaining < exhaustedBelow(),
+                "budget exhausted to under " + exhaustedBelow() + " bytes: " + remaining);
         String left = new String(leftChars);
         String right = new String(rightChars);
         check(stringM3.get(left) == null && stringM3.get(right) == null, "refused Strings are flat");
@@ -437,28 +450,41 @@ public class M3StringPoolBoundsTest {
     }
 
     /**
-     * Fills the budget with held junk atoms of shrinking sizes until fewer than four bytes remain
-     * in a pinned reading: no atom it counts can die later and give its bytes back.
+     * The budget counts as exhausted below this many bytes. Short Latin-1 text is immediate when
+     * compact strings are on, so the smallest native text the refusal block can admit is two
+     * UTF-16 units, 4 bytes. With compact strings off it is one unit, 2 bytes: an unrelated
+     * one-unit text such as "I" is then admitted whenever 2 bytes remain.
+     */
+    private static long exhaustedBelow() {
+        return narrowWidth == 1 ? 4L : 2L;
+    }
+
+    /**
+     * Fills the budget with held junk atoms of shrinking sizes until fewer than exhaustedBelow()
+     * bytes remain in a pinned reading: no atom it counts can die later and give its bytes back.
      */
     private static void exhaust() throws Exception {
         int seed = 0x6000;
-        for (int round = 0; round < 8 && maxLocalBytes - pinnedBytes() >= 4L; round++) {
+        long below = exhaustedBelow();
+        for (int round = 0; round < 8 && maxLocalBytes - pinnedBytes() >= below; round++) {
             seed = fill(seed);
         }
     }
 
     /** One exhaust pass: holds new junk atoms of shrinking sizes; returns the next seed. */
     private static int fill(int seed) throws Exception {
-        for (int size : new int[] {1 << 20, 1 << 16, 1 << 12, 256, 16, 4}) {
+        for (int size : new int[] {1 << 20, 1 << 16, 1 << 12, 256, 16, 4, 2}) {
+            if (size < exhaustedBelow()) continue;
             for (int attempts = 0; attempts < 64; attempts++) {
                 // Short Latin-1 text is immediate and reserves no native bytes.
-                // Two non-Latin-1 units keep the final four-byte filler in the native lane.
+                // Non-Latin-1 units keep the four- and two-byte fillers in the native lane.
                 char[] payload = size == 4
                         ? new char[] {'\u0100', (char) seed++}
-                        : latin1Chars(seed++, size);
+                        : size == 2 ? new char[] {(char) seed++} : latin1Chars(seed++, size);
                 Object junk = intern(payload);
                 if (junk == null) break;
-                check((long) atomBytes.invoke(owner.get(junk)) == size,
+                long expected = size <= 4 ? size : (long) size * narrowWidth;
+                check((long) atomBytes.invoke(owner.get(junk)) == expected,
                         "budget filler has the exact native byte size");
                 HOLDS.add(junk);
             }
