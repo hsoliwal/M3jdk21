@@ -34,6 +34,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           sparse-checkout: |
             m3/core
+            src/java.base/share/classes/jdk/m3/text
             m3/arrays
             src/jdk.m3.collections/share
             make/m3/arrays
@@ -119,6 +120,14 @@ jobs:
           assert totals == {'tests':8,'failures':0,'errors':0,'skipped':0}, totals
           print('CANONICAL_OPENREWRITE_TESTS_PASSED',totals)
           PY
+      - name: Install the m3-arrays and m3-collections snapshots that m3/file depends on
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml install -DskipTests 2>&1 \
+            | tee proof/m3-arrays-install.txt
+          mvn -B -ntp -f m3/collections/pom.xml install -DskipTests 2>&1 \
+            | tee proof/m3-collections-install.txt
       - name: Build real target M3File module with Java21 warnings-as-errors
         shell: bash
         run: |
@@ -150,8 +159,8 @@ jobs:
             > proof/eclipse-core-module-descriptor.txt
           grep -q 'provides jdk.m3.eclipse.core.M3EclipseCore' proof/eclipse-core-module-descriptor.txt
           grep -q 'org.m3jdk.file' proof/eclipse-core-module-descriptor.txt
-          git diff --exit-code -- m3/core/src m3/arrays/src m3/ast/src \
-            m3/collections/src m3/file/src m3/eclipse/optional-jmod/src
+          git diff --exit-code -- src/java.base/share/classes/jdk/m3/text m3/arrays/src \
+            m3/ast/src m3/collections/src m3/file/src m3/eclipse/optional-jmod/src
       - name: Upload exact-head binary and source-qualification evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -22,14 +22,25 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 DATE = "2026-10-18T00:00:00Z"
+JDK_M3 = ROOT / "src/jdk.m3.collections/share"
 MODULES = (
-    ("jdk.m3.text", ROOT / "m3/core/src", None),
+    # 30324b999e3 moved jdk.m3.text into java.base and removed its descriptor; that descriptor is
+    # the overlay, as 81ab72f1ea5 did for jdk.m3.arrays. For a stock JDK 21 only: on an M3JDK21
+    # image this module would split the package with java.base.
+    ("jdk.m3.text", (ROOT / "src/java.base/share/classes/jdk/m3/text",),
+     HERE / "module-overlays/jdk.m3.text/src/main/java/module-info.java"),
     ("jdk.m3.arrays", ROOT / "src/jdk.m3.collections/share/classes/jdk/m3/arrays", ROOT / "m3/arrays/src/main/java/module-info.java"),
     ("jdk.m3.ast", ROOT / "m3/ast/src/main/java", HERE / "module-overlays/jdk.m3.ast/src/main/java/module-info.java"),
-    ("jdk.m3.collections", ROOT / "m3/collections/src/main/java", None),
+    # 754d737f01e moved the sources and left the descriptor; m3/collections/pom.xml compiles the
+    # same two roots with it.
+    ("jdk.m3.collections", (JDK_M3 / "classes/jdk/internal/m3/collections",
+                            JDK_M3 / "classes/jdk/m3/collections"),
+     ROOT / "m3/collections/src/main/java/module-info.java"),
     ("org.m3jdk.file", ROOT / "m3/file/src/main/java", None),
     ("jdk.m3.eclipse.core", HERE / "src/main/java", None),
 )
+# 754d737f01e renamed m3/collections/NOTICE to this file; the other modules use m3/NOTICE.
+NOTICES = {"jdk.m3.collections": JDK_M3 / "legal/m3collections.md"}
 
 
 def run(*args: object) -> None:
@@ -42,14 +53,24 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def stage_module(javac: Path, out: Path, name: str, source: Path, overlay: Path | None) -> Path:
-    files = sorted(source.rglob("*.java"))
+def java_sources(name: str, source: Path | tuple[Path, ...]) -> list[Path]:
+    """All Java files under one source root or several; a missing root is refused by path."""
+    roots = (source,) if isinstance(source, Path) else source
+    for root in roots:
+        if not root.is_dir():
+            raise RuntimeError(f"{name}: missing module source root: {root.relative_to(ROOT)}")
+    return sorted(path for root in roots for path in root.rglob("*.java"))
+
+
+def stage_module(javac: Path, out: Path, name: str, source: Path | tuple[Path, ...],
+                 overlay: Path | None) -> Path:
+    files = java_sources(name, source)
     module_files = [path for path in files if path.name == "module-info.java"]
     if overlay is not None:
         if module_files:
             raise RuntimeError(f"{name}: native descriptor appeared; review before using overlay")
         if not overlay.is_file():
-            raise RuntimeError(f"{name}: missing reviewed descriptor")
+            raise RuntimeError(f"{name}: missing reviewed descriptor: {overlay.relative_to(ROOT)}")
         files.append(overlay)
     elif len(module_files) != 1:
         raise RuntimeError(f"{name}: requires exactly one canonical module descriptor")
@@ -72,14 +93,18 @@ def native_collections(jdk: Path, out: Path) -> Path:
         raise RuntimeError("native collection JMOD qualification currently requires Linux")
     destination = out / "native"
     destination.mkdir()
-    source = ROOT / "m3/collections/src/main/native/collections"
+    # 754d737f01e moved these sources into the JDK module.
+    source = JDK_M3 / "native/libm3collections/collections"
+    if not source.is_dir():
+        raise RuntimeError(f"missing native source root: {source.relative_to(ROOT)}")
     cc = os.environ.get("CC", "cc")
     common = [cc, "-std=c17", "-Wall", "-Wextra", "-Werror", "-O2", "-fPIC",
               "-I" + str(jdk / "include"), "-I" + str(jdk / "include/linux"),
               "-I" + str(out / "headers")]
     objects = []
-    for stem, owner in (("m3_index_mask_compactor", "M3IndexMaskCompactor"),
-                        ("m3_index_mask_window", "M3IndexMaskWindow")):
+    # javac -h names the headers after the classes, renamed by 86161fde738 and d188963e9aa.
+    for stem, owner in (("m3_index_mask_compactor", "IndexMaskCompactor"),
+                        ("m3_index_mask_window", "IndexMaskWindow")):
         obj = destination / (stem + ".o")
         run(*common, "-include", out / "headers" / ("jdk_m3_collections_" + owner + ".h"),
             "-c", source / (stem + ".c"), "-o", obj)
@@ -121,7 +146,7 @@ def main() -> None:
         legal = out / "legal" / name
         legal.mkdir(parents=True)
         license_file = ROOT / "m3/LICENSE"
-        notice_file = ROOT / ("m3/collections/NOTICE" if name == "jdk.m3.collections" else "m3/NOTICE")
+        notice_file = NOTICES.get(name, ROOT / "m3/NOTICE")
         for source_file in (license_file, notice_file):
             if not source_file.is_file():
                 raise RuntimeError(f"missing canonical legal notice: {source_file}")
@@ -132,7 +157,7 @@ def main() -> None:
         run(jmod, "create", "--date", DATE, "--class-path", folder,
             "--legal-notices", legal, *options, out_jmod)
         run(jmod, "describe", out_jmod)
-        sources = sorted(source.rglob("*.java"))
+        sources = java_sources(name, source)
         if overlay is not None:
             sources.append(overlay)
         source_digest = hashlib.sha256()
