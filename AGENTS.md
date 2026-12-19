@@ -673,6 +673,13 @@ it does not show that every rule passes today.
   FileChannel for all of them, so the owner opens the same file again, checks that it is the
   same file, and the thread keeps its interrupt status. (INFERRED 78ac1f653fa and four more
   repairs; their tests)
+- `PmemRegion.isOpen()` says whether `close()` has completed, not whether the next access
+  works. When the region cannot open its file again after an interrupt, every later access
+  refuses with a message that says why, and only `close()` makes `isOpen()` false; this is
+  the contract, not a defect. (STATED
+  `m3/optane/recipe/pmem-region-core-20261106/pmem-api.tsv:11`, "True until successful
+  close", from a1cbdc6d0e2; 78ac1f653fa, which stopped one interrupted reader from closing
+  the region for every other one, and a862cff1b57; PmemReaderInterruptTest)
 - A null file key (always on Windows) does not show that two paths name one file: compare
   them with `Files.isSameFile` or refuse. Size and times cannot replace the key. (STATED
   a862cff1b57, d71dda25ccd; PmemFileBackendJUnitTest. Checked on 2026-12-18: the other
@@ -719,8 +726,8 @@ it does not show that every rule passes today.
   stock and every difference is registered. Default-on needs an owner decision, and `=false`
   stays a kill switch. (STATED #1569, #1001; tests run both ways, not in tier1)
 - An unconditional change to a stock Swing or AWT class is only a backport or a registered
-  upstream defect; hidden-component savings are gated by the switch. (STATED #1471, INFERRED
-  #3667 and this change; tests)
+  upstream defect; hidden-component savings are gated by the switch. (STATED #1471,
+  42dc61c7c15 and dd993f3929e for hidden components; tests)
 - Without the switch, a Swing class also costs what it costs in stock JDK 21: no M3 row
   objects, client properties that act only with the switch, and no extra work for each row.
   (INFERRED da7bae770e9, b341deb7ba3, a072ecd9ac5; SuspendedRedrawDifferential,
@@ -729,7 +736,8 @@ it does not show that every rule passes today.
   behaviour; new Swing API is additive and marked as not Java SE 21. (STATED #1404 #3448
   #3165; partly by code gates)
 - No per-row objects, only objects the API returns, from small caches. Paint never loads data;
-  resident rows are the visible rows plus overscan. (STATED #3301, #3449; port tests)
+  resident rows are the visible rows plus overscan. (STATED #3301, #3449 for the objects;
+  `m3/docs/m3-swing-awt-viewport.md:98,175-176` for paint and overscan; port tests)
 - The component stays the one control, with no wrapper or extra scroller. (STATED
   `m3/docs/m3-swing-awt-viewport.md:95`, #2482 for the scroller; no check)
 - Stock TreePath identity, and removed nodes are freed. (STATED 8a5d541a267; RowPathIdentityTest)
@@ -826,14 +834,25 @@ it does not show that every rule passes today.
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
   an unmet precondition fails it. A step that lets Maven pass when no test matched
   (`-Dsurefire.failIfNoSpecifiedTests=false`) is followed by a check that each class it names
-  has a report with tests in it. (STATED #3666, "refuses an empty test list", f967a732826;
-  INFERRED 5fa086d5198: after 86161fde738 renamed three tests, the focused Maven steps of two
-  members still named M3IndexMaskCompactorTest, M3CountedBagTest and M3SpanIndexTest, and the
-  flag would have let those steps pass with nothing run; f70efdb7220 named them again. Master
+  has a report with tests in it. A jtreg result "Passed" for a JUnit test whose engine started
+  none of its methods, or aborted them on an assumption, counts as NOT_RUN for those methods.
+  (STATED #3666, "refuses an empty test list", f967a732826; 4ce109283e9 and 94cd7f29fc5 list
+  the aborted and not started methods as NOT_RUN; INFERRED 5fa086d5198: after 86161fde738
+  renamed three tests, the focused Maven steps of two members still named
+  M3IndexMaskCompactorTest, M3CountedBagTest and M3SpanIndexTest, and the flag would have let
+  those steps pass with nothing run; f70efdb7220 named them again. Master
   passes the flag in 17 workflow files; 5fa086d5198 removed 6, and each of the 11 left has
   that report check. 9 need the flag, because `-am` also builds modules whose tests the list
   does not name; `m3-full-delivery-a3.yml:59` and its copy at `checks-superset-01.yml:3339`
   build only `m3-import` and do not)
+- No pull request check of the fork runs the upstream tier groups. `main.yml` runs them, with
+  `test.yml`, on a push to any branch but master and `pr/*` (`.github/workflows/main.yml:31-35`).
+  A change is pushed to its branch and the tier1 result of that run is read before its pull
+  request merges; until then its results on Windows and macOS are NOT_RUN. (INFERRED
+  a2e8616163b, which broke M3RegexOwnerFactsTest, a tier1 test, in default mode: a local run
+  found it on 2026-12-19 and 81a7d9f35ae repaired it, while no check of the change ran the
+  test. Run 50136123309 of `main.yml` on 3a68bc01675 had tier1 green on linux-x64 and
+  windows-x64, with the macos-aarch64 builds cancelled. Open question)
 - A refusal in a shell step is an explicit `if ...; then exit N; fi`. Under `set -e` a line
   `! cmd` stops nothing unless it is the last command of the step. (STATED #3445; no check;
   8fc1a4d0420 repaired the seven refusals in five workflows that broke it, 14 lines with
@@ -846,7 +865,13 @@ it does not show that every rule passes today.
   `m3jdk-intlane-sparse-jmh-audit.yml`, which also starts on workflow_run)
 - A rename or move updates, in the same change, every place that names the file or class:
   workflow path filters and commands, `@run` lines, test selectors and `Class.forName` names,
-  and every path it writes exists after the change. (STATED #3669 for 106 filters of 36 check
+  and every path it writes exists after the change. A path read from a fixed past commit, as
+  in `git show <commit>:<path>`, keeps that commit's spelling and is not renamed: on
+  2026-12-19, 17 such paths on 13 lines of 9 workflows named files their commit does not
+  have, because the renames of fe35ea98841 (package names) and of 754d737f01e and
+  81ab72f1ea5 (module paths) rewrote them; the `M3FilteredDeques.java` read of
+  `filtered-deque-owner-contract.yml` was rewritten by both fe35ea98841 and 754d737f01e.
+  (STATED #3669 for 106 filters of 36 check
   members, #3671; JtregEntryPointBindingTest for `@run` only. Open: after 86161fde738,
   f70efdb7220 renamed the names in three check members and counted fourteen more; on
   2026-12-19, 85 members still named at least one file by its old M3 name, and baff68ccd90
@@ -1018,6 +1043,10 @@ it does not show that every rule passes today.
   initializes at startup and the paths listed under the flag-off rule run M3 code. Should each
   of them test the flag first, so the flag-off VM runs the code of JDK 21, or is keeping no M3
   storage enough?
+- Tier1 on pull requests: no pull request check runs the upstream tier groups; only a push to
+  a branch runs them, through `main.yml`, which on 3a68bc01675 was 67 jobs. Should tier1 also
+  run for pull requests into master, at that cost per run, or stay on branch pushes read by
+  hand before each merge?
 - Tier groups: no group in `test/jdk/TEST.groups` names the 233 tests tagged in bulk, the 230
   changed tests that run in no workflow job, or the 404 that 20500aab379 tagged, so no tier
   runs them. The 463 take 3,862 s one after another, 443 of them under 30 s. Split them by
