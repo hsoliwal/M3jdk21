@@ -8,11 +8,13 @@
  * @summary The pool fingerprint of text admitted from a String value is the one that mixing
  *          one unit at a time gave: Latin-1 and UTF-16 values, a UTF-16 value whose range
  *          fits Latin-1, lone surrogates and a pair, sizes around the 2048-unit window and
- *          source offsets; the same text admitted from a char[] finds the same atom
+ *          source offsets; the same text admitted from a char[] finds the same atom. With
+ *          compact strings off, the pool keeps every text in UTF-16.
  * @modules java.base/java.lang:open
  * @run main/othervm PoolFingerprintTest
  * @run main/othervm -Xint PoolFingerprintTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage PoolFingerprintTest
+ * @run main/othervm -XX:-CompactStrings PoolFingerprintTest
  */
 
 import java.lang.reflect.Field;
@@ -31,6 +33,7 @@ public class PoolFingerprintTest {
     private static Field owner;
     private static Field hash;
     private static Class<?> atomClass;
+    private static boolean compactStrings;
     private static int checks;
 
     public static void main(String[] args) throws ReflectiveOperationException {
@@ -54,10 +57,12 @@ public class PoolFingerprintTest {
         owner = Class.forName("java.lang.M3String").getDeclaredField("owner");
         hash = Class.forName("java.lang.M3StringOwner").getDeclaredField("structuralHash64");
         atomClass = Class.forName("java.lang.M3StringAtom");
+        Field compact = String.class.getDeclaredField("COMPACT_STRINGS");
         for (var member : new java.lang.reflect.AccessibleObject[] {
-                compactBytes, chars, owner, hash}) {
+                compactBytes, chars, owner, hash, compact}) {
             member.setAccessible(true);
         }
+        compactStrings = compact.getBoolean(null);
     }
 
     /** Random units up to {@code limit}, with the special units and a surrogate pair mixed in. */
@@ -79,7 +84,8 @@ public class PoolFingerprintTest {
     private static void checkText(char[] units, int pad) throws ReflectiveOperationException {
         boolean narrow = true;
         for (char unit : units) narrow &= unit <= 0xff;
-        byte target = narrow ? (byte) 0 : (byte) 1;
+        // The pool stores text in Latin-1 only when compact strings are on (String.COMPACT_STRINGS)
+        byte target = narrow && compactStrings ? (byte) 0 : (byte) 1;
         Object fromChars = chars.invoke(null, padded(units, pad), pad, units.length);
         if (narrow) checkValue(units, pad, (byte) 0, target, fromChars);
         checkValue(units, pad, (byte) 1, target, fromChars);
