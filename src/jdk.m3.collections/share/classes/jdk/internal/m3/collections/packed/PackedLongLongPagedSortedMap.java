@@ -661,6 +661,8 @@ public final class PackedLongLongPagedSortedMap implements LongLongSortedMap {
     }
 
     private static int divideCeiling(int value, int divisor) {
-        return (value + divisor - 1) / divisor;
+        // value >= 1 and divisor >= 4 at every call. (value + divisor - 1) / divisor wrapped once
+        // value + divisor passed 2^31; the callers then used 1 page and lost the entries past it.
+        return Math.ceilDiv(value, divisor);
     }
 }

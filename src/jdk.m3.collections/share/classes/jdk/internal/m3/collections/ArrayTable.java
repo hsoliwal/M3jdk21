@@ -66,7 +66,8 @@ public final class ArrayTable<R, C, V> {
         rowIndexLane = index(rowKeyLane);
         columnIndexLane = index(columnKeyLane);
         valueLane = new Object[Math.multiplyExact(rowKeyLane.length, columnKeyLane.length)];
-        stateMaskWords = new long[(valueLane.length + Long.SIZE - 1) / Long.SIZE];
+        // (length + 63) / 64 wrapped below zero for more than 2^31 - 64 cells
+        stateMaskWords = new long[Math.ceilDiv(valueLane.length, Long.SIZE)];
         this.rowKeys = view(rowKeyLane);
         this.columnKeys = view(columnKeyLane);
     }

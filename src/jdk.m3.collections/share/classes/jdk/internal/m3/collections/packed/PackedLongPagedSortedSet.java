@@ -577,6 +577,8 @@ public final class PackedLongPagedSortedSet implements LongSortedSet {
     }
 
     private static int divideCeiling(int value, int divisor) {
-        return (value + divisor - 1) / divisor;
+        // value >= 1 and divisor >= 4 at every call. (value + divisor - 1) / divisor wrapped once
+        // value + divisor passed 2^31; the callers then used 1 page and lost the values past it.
+        return Math.ceilDiv(value, divisor);
     }
 }
