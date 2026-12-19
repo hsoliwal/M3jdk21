@@ -53,6 +53,7 @@ CURRENT_TRANSITIONS = (
     ("elias_fano_terminal_source_successor_20261216", "include_elias_fano_terminal_source_successor_20261216"),
     ("concurrent_owner_source_successor_20261217", "include_concurrent_owner_source_successor_20261217"),
     ("native_kernel_source_successor_20261217", "include_native_kernel_source_successor_20261217"),
+    ("module_repair_source_successor_20261218", "include_module_repair_source_successor_20261218"),
 )
 
 
