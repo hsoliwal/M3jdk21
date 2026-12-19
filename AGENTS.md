@@ -798,9 +798,9 @@ it does not show that every rule passes today.
   which kept its spill files until close with no cleaner and no hook: it now registers them
   with one cleaner and one shutdown hook, which never takes the array's lock;
   PagedArrayExitTest covers six ways to end. The file is also deleted when an Error stops
-  the open that made it: a46b557b797 makes FileSwapStore's cleanup catch every Throwable;
-  SwapStorePermissionTest. Open: an Error from `new NamedFile` in FileSwapStore, outside
-  that cleanup)
+  the open that made it: a46b557b797 makes FileSwapStore's cleanup catch every Throwable,
+  and cc1575161f7 makes the record of a named file, whose class adds the shutdown hook,
+  inside that cleanup as its last step; SwapStorePermissionTest)
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
