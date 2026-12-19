@@ -15,6 +15,7 @@
  */
 
 // Modified 2026 by Synexia contributors: conversions to and from HashingStrategy.
+// Modified 2026 by Synexia contributors: fromFunctions(BiPredicate, ToIntFunction).
 package jdk.m3.collections.guava.base;
 
 import static jdk.m3.collections.guava.base.Preconditions.checkNotNull;

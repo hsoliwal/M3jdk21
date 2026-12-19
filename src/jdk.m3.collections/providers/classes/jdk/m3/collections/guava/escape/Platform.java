@@ -12,6 +12,7 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: buffer growth helpers of CharEscaper and UnicodeEscaper.
 package jdk.m3.collections.guava.escape;
 
 import static java.lang.System.arraycopy;

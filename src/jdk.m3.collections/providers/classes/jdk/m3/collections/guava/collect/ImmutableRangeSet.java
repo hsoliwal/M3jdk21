@@ -12,6 +12,8 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: asSet().indexOf finds the range by a binary search
+// over prefix offsets.
 package jdk.m3.collections.guava.collect;
 
 import static jdk.m3.collections.guava.base.Preconditions.checkArgument;

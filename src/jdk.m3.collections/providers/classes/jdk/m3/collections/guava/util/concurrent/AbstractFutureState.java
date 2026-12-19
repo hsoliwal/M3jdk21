@@ -12,6 +12,8 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: the cancellation-cause property is read as
+// jdk.m3.collections.guava.concurrent.generate_cancellation_cause.
 package jdk.m3.collections.guava.util.concurrent;
 
 import static jdk.m3.collections.guava.util.concurrent.AbstractFuture.getDoneValue;

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modified 2026 by Synexia contributors: stable-order connections sit in a slot lane with
+// EMPTY tombstones.
 package jdk.m3.collections.guava.graph;
 
 import static jdk.m3.collections.guava.base.Preconditions.checkArgument;
