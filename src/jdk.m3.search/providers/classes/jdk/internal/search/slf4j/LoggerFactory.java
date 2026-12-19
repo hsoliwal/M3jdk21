@@ -22,6 +22,8 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  *
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the provider and logger-name-mismatch
+// properties are read as jdk.internal.search.slf4j.provider and .detectLoggerNameMismatch.
 package jdk.internal.search.slf4j;
 
 import java.io.IOException;

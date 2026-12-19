@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the report-stream and verbosity
+// properties are read as jdk.internal.search.slf4j.internal.report.stream and .verbosity.
 package jdk.internal.search.slf4j.helpers;
 
 import java.io.PrintStream;
