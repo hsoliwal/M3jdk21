@@ -580,6 +580,18 @@ it does not show that every rule passes today.
   c2756678efe; AtomBulkStoreTest, M3StringNarrowShadowTest, PoolFingerprintTest. Open: the
   mixed-coder conversions, `localLatin1Bytes`, `localCodePoints` and the scan of
   `internCompactBytes` for a unit above 0xff still go unit by unit)
+- A test that expects a coder reads `String.COMPACT_STRINGS` and expects Latin-1 only when it
+  is true; `-XX:-CompactStrings` is a supported mode, in which the pool keeps every text in
+  UTF-16. PoolFingerprintTest of c2756678efe expected Latin-1 for every narrow text and failed
+  with the flag, with the pool right; 0ff9a4f2f78 reads the field and adds a run with the
+  flag. (INFERRED 0ff9a4f2f78; that test)
+- A loop over windows of a text or array whose length is an int steps by the units it read
+  (`at += count`, with `count = Math.min(WINDOW, length - at)`), never by a fixed stride, and
+  computes no unguarded `at + WINDOW`: a fixed stride wraps below zero when the length is
+  within one window of `Integer.MAX_VALUE`. 5afe24100b0 repairs `M3String.narrowShadow`, whose
+  stride of 8192 from 7250c96f96c wrapped that way. (INFERRED 5afe24100b0;
+  M3StringNarrowShadowTest. Open: `CodeTextSignalBatchNative.java:76` steps its rows by 256
+  the same way; other first-party loops not yet checked; upstream and vendored loops stay)
 
 ### Collections, arrays, images and PMem
 
@@ -701,6 +713,13 @@ it does not show that every rule passes today.
   repaired five writers, with ImageWriteFailureTest and PoolAndSortWriteFailureTest; writers
   whose readers refuse a partial file by its seal or record counts stay as they are; no
   shared check)
+- A temporary file that keeps its name while in use is deleted at close, when its owner is
+  collected without close, and when the JVM ends. 1a300d1c3a9 replaced `DELETE_ON_CLOSE` with
+  a RandomAccessFile, and the Windows swap file of FileSwapStore then stayed in
+  `java.io.tmpdir` whenever close() was not called. f4a5caa3945 restores the deletion: a
+  cleaner action that holds only a weak reference to the store, one shutdown hook, and one
+  method that all three paths call under one lock, which takes the file out of the set of
+  open files last. (INFERRED 1a300d1c3a9, f4a5caa3945; SwapStoreExitTest)
 - What a module loads at run time ships in the image and is declared: native libraries, data
   files, a `uses` line for each ServiceLoader lookup and the licence texts of bundled code.
   (INFERRED a007de79bf1, c3c26684a46, f7518bfcc07; PackagedArrayLibraryTest and the legal
@@ -838,7 +857,12 @@ it does not show that every rule passes today.
   with `ProcessTools.createLimitedTestJavaProcessBuilder`, which drops `test.java.opts`. Such
   a test counts as evidence only on an image built with the change, or when its children get
   the patch: AcceptedTextLoads failed in a patched run on 2026-12-19 and passes when its
-  children get the patch. (INFERRED from that run; no check)
+  children get the patch. (INFERRED from that run; no check) A VM flag given through
+  `-javaoptions`, such as `-XX:+UseM3StringStorage`, does not reach those children either, nor
+  a child started by the test's own ProcessBuilder: an M3-mode jtreg run then checks the test
+  JVM only, unless the test passes the flag on. On
+  2026-12-19 NativePrecomputeLoadingTest passed 9 of 9 JUnit methods in an M3-mode run whose
+  child JVMs ran in default mode. (INFERRED from that run's jtr file; no check)
 - A test that starts a child JVM gives it the module setup of the route it runs on. Under
   jtreg, which sets `test.classes`, the child gets `--patch-module <module>=<test.classes>`,
   and `-m` when its main class is in the module; under a Maven bridge it gets the class path
@@ -907,8 +931,9 @@ it does not show that every rule passes today.
   f70efdb7220 renamed the names in three check members and counted fourteen more; on
   2026-12-19, 85 members still named at least one file by its old M3 name, and baff68ccd90
   renamed those of six, leaving 79. 754d737f01e rewrote the copy commands of the two viewport
-  fixture jobs, `m3-sparse-viewport-geometry` and `m3-viewport-family-composed`, to
-  `src/jdk.m3.collections/share/classes/jdk/m3/collections/M3*.java`, a path no ref ever held;
+  fixture jobs, `m3-sparse-viewport-geometry` and `m3-viewport-family-composed`, to copy
+  `M3SparseExtents.java`, `M3HeapGrowth.java` and `M3WindowPlan.java` from
+  `src/jdk.m3.collections/share/classes/jdk/m3/collections/`, paths no ref ever held;
   their generated copies in checks-superset-05 and -09 have the same commands, so they stop
   before Maven and their 12 fixture tests run nowhere. Test selectors still name
   47 classes by the names they had before 86161fde738 (40), e75aa23906b (4) and 0a4bd1dea3e
