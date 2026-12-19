@@ -9,21 +9,26 @@
 package jdk.m3.swing.viewport.engine.swap;
 
 import java.io.*;
+import java.lang.ref.Cleaner;
+import java.lang.ref.WeakReference;
 import java.nio.*;
 import java.nio.file.*;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
+import jdk.internal.ref.CleanerFactory;
 import jdk.m3.swing.viewport.engine.PackedHeapGrowth;
 
 /**
  * Java {@link SwapStore} for desktop SWT: the fail-closed backend when the Synexia JNI SQLite
  * store is absent (SWT ships no native swap library). Session-scoped: one temporary file, read
  * and written with {@link RandomAccessFile}, which an interrupt does not close; on Unix it has
- * no name while it is open, elsewhere it is deleted at close. The OS page cache is the
- * second-level cache. Record bytes move through {@link SwapPageBinaryOps#copy} (Java ops, or a
- * native candidate under Java parity checking, see {@link SwapPageBinaryOpsSelector}).
+ * no name while it is open, elsewhere it is deleted at close or, without one, when the store is
+ * collected or the JVM ends. The OS page cache is the second-level cache. Record bytes move
+ * through {@link SwapPageBinaryOps#copy} (Java ops, or a native candidate under Java parity
+ * checking, see {@link SwapPageBinaryOpsSelector}).
  *
  * <p>Ids come from {@link #reserve(int)}: {@code (sequence << 32) | (block << 5) | class}, so a
  * record's location is in its id and no per-record heap index exists. Space is recycled through
@@ -36,7 +41,7 @@ public final class FileSwapStore implements SwapStore {
 	static final int BLOCK_SHIFT = 5, CLASS_BITS = 5, HEADER = 16, MAX_BLOCKS = 1 << (31 - CLASS_BITS);
 
     private final RandomAccessFile data;
-    private final Path name;
+    private final NamedFile named;
 	private final SwapPageBinaryOps ops;
 	private final int [][] free = new int [27][];
 	private final int [] freeCount = new int [27];
@@ -47,10 +52,22 @@ public final class FileSwapStore implements SwapStore {
 	private long live, fileBytes, reused;
 
 	public FileSwapStore (Path file, SwapPageBinaryOps ops) throws IOException {
+        this (file, Objects.requireNonNull (ops, "ops"),
+                file.getFileSystem ().supportedFileAttributeViews ().contains ("posix"));
+    }
+
+    /**
+     * With {@code posix} the file is for its owner only and has no name while it is open, as on
+     * Unix; without, as elsewhere, it keeps its name until close, the collection of the store or
+     * the end of the JVM.
+     *
+     * @throws IOException if the file is there already, or cannot be created or opened
+     */
+    FileSwapStore (Path file, SwapPageBinaryOps ops, boolean posix) throws IOException {
 		this.ops = Objects.requireNonNull (ops, "ops");
         // The records are application data, and the directory is usually shared by all users.
         FileAttribute<?> [] ownerOnly = {};
-        if (file.getFileSystem ().supportedFileAttributeViews ().contains ("posix")) {
+        if (posix) {
             ownerOnly = new FileAttribute<?> [] {PosixFilePermissions.asFileAttribute (
                     PosixFilePermissions.fromString ("rw-------"))};
         }
@@ -75,7 +92,7 @@ public final class FileSwapStore implements SwapStore {
             throw e;
         }
         data = opened;
-        name = ownerOnly.length > 0 ? null : file;
+        named = ownerOnly.length > 0 ? null : new NamedFile (this, opened, file);
 	}
 
 	/** A store in {@code java.io.tmpdir} using the selected page ops; deleted on close. */
@@ -273,12 +290,99 @@ public final class FileSwapStore implements SwapStore {
 
 	@Override
 	public synchronized void close () throws IOException {
-        try {
+        if (named == null) {
             data.close ();
-        } finally {
-            if (name != null) {
-                Files.deleteIfExists (name);
-            }
+        } else {
+            named.close ();
         }
 	}
+
+    /**
+     * The file of a store that keeps its name while it is open. It goes at close or, without
+     * one, when the store is collected (a cleaner closes and deletes it) or when the JVM ends
+     * (one hook closes each store still in use, which waits for a call in progress, and deletes
+     * the file of a store whose cleaner has not run). All three go through {@link #release},
+     * which leaves OPEN only after the file is closed and deleted: whoever comes second waits
+     * for the first and then does nothing, so the hook waits for a cleaner at work, and a file
+     * that is not in OPEN is done with.
+     */
+    private static final class NamedFile extends WeakReference<FileSwapStore> {
+        private static final Set<NamedFile> OPEN = ConcurrentHashMap.newKeySet ();
+
+        static {
+            try {
+                Thread hook = new Thread (null, NamedFile::deleteAll, "FileSwapStore files", 0,
+                        false);
+                hook.setContextClassLoader (null);
+                Runtime.getRuntime ().addShutdownHook (hook);
+            } catch (IllegalStateException | SecurityException e) {
+                // The JVM ends already, or may not add a hook: no delete at the end of the JVM.
+            }
+        }
+
+        private final RandomAccessFile data;
+        private final Path name;
+        private final Cleaner.Cleanable cleanable;
+
+        NamedFile (FileSwapStore store, RandomAccessFile data, Path name) {
+            super (store);
+            this.data = data;
+            this.name = name;
+            OPEN.add (this);
+            // The action refers to this weak reference, not to the store.
+            cleanable = CleanerFactory.cleaner ().register (store, this::collected);
+        }
+
+        /**
+         * Closes the file, deletes it and then takes it out of OPEN, each step also when the one
+         * before fails; does nothing if the file is out of OPEN already. The lock of the store,
+         * when a caller holds it, is taken before this one, never after.
+         */
+        synchronized void release () throws IOException {
+            if (!OPEN.contains (this)) {
+                return;
+            }
+            try {
+                data.close ();
+            } finally {
+                try {
+                    Files.deleteIfExists (name);
+                } finally {
+                    OPEN.remove (this);
+                }
+            }
+        }
+
+        /** The close of the store: the file goes, and the cleaner has nothing left to do. */
+        void close () throws IOException {
+            try {
+                release ();
+            } finally {
+                cleanable.clean ();
+            }
+        }
+
+        /** The action of the cleaner, when the store was collected without a close. */
+        private void collected () {
+            try {
+                release ();
+            } catch (IOException e) {
+                // The close or the delete failed, and nothing refers to the file any more.
+            }
+        }
+
+        private static void deleteAll () {
+            for (NamedFile file : List.copyOf (OPEN)) { // a cleaner may take files out meanwhile
+                try {
+                    FileSwapStore store = file.get ();
+                    if (store != null) {
+                        store.close ();
+                    }
+                    file.release (); // a store that is gone, or one still being made
+                } catch (IOException | RuntimeException e) {
+                    // This file stays; the others are still deleted.
+                }
+            }
+        }
+    }
 }
