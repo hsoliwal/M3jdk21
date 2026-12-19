@@ -570,11 +570,15 @@ it does not show that every rule passes today.
   A copy out of storage allocates one value in the coder of the result, with at most a
   bounded window more, and keeps the stock limits and order of OutOfMemoryError: 7250c96f96c
   narrows the Latin-1 text of a UTF-16 owner through a window of 8192 units, where
-  92615107f32 allocated three times the text and threw the UTF-16 length error.
-  (INFERRED from the owner rule on text living once, b465ddea325, 95e43ae4786 and 7250c96f96c;
-  AtomBulkStoreTest, M3StringNarrowShadowTest. Open: the mixed-coder conversions,
-  `localLatin1Bytes`, `localCodePoints` and the fingerprint loop of `M3StringPool` still go
-  unit by unit)
+  92615107f32 allocated three times the text and threw the UTF-16 length error. A bulk copy
+  that replaces checked reads of an array comes after a check of the whole range:
+  `internCompactBytes` runs `Objects.checkFromIndexSize` before c2756678efe copies the
+  UTF-16 units of its fingerprint into a char window of at most 2048 with `copyMemory`; the
+  mix stays one unit after another, so the fingerprint bits are the same.
+  (INFERRED from the owner rule on text living once, b465ddea325, 95e43ae4786, 7250c96f96c and
+  c2756678efe; AtomBulkStoreTest, M3StringNarrowShadowTest, PoolFingerprintTest. Open: the
+  mixed-coder conversions, `localLatin1Bytes`, `localCodePoints` and the scan of
+  `internCompactBytes` for a unit above 0xff still go unit by unit)
 
 ### Collections, arrays, images and PMem
 
@@ -795,9 +799,12 @@ it does not show that every rule passes today.
   test roots of the collections bridge (36d86191758, 7c98b948b7e, 7fdfe94f802, 239611484cd)
   stopped its test compile with 28 errors until 7767f0e51fa excluded them, as fc132d90e0d had
   excluded BitSetPrefixAllocationTest. Under jtreg, `tier1_part3` names the three property
-  tests (`test/jdk/TEST.groups:67-69`), and no group names OpsCommandLocaleTest. (INFERRED
-  cb987c861b3, 046226b76c1, 7767f0e51fa; `m3/ports/regex-cursor/pom.xml`, checks-superset-06,
-  `m3/collections/pom.xml`; the other bridges were not compared on 2026-12-19)
+  tests (`test/jdk/TEST.groups:67-69`), and no group names OpsCommandLocaleTest: only the
+  catch-all groups tier4, jdk_all and all reach it, and no workflow runs those. All four pass
+  on an image patched with the chain's jdk.m3.collections sources and fail without them, each
+  on the fault its commit fixed. (INFERRED cb987c861b3, 046226b76c1, 7767f0e51fa;
+  `m3/ports/regex-cursor/pom.xml`, checks-superset-06, `m3/collections/pom.xml`; the other
+  bridges were compared on 2026-12-19: no chain commit breaks their compiles)
 - Every test file has a jtreg `@test` tag, with JUnit tests run in the module or package they
   test, so jtreg runs it even when no Maven bridge does. A bridge that stops at compile runs
   none of its tests: no check ran the regex-cursor JUnit tests from 2026-11-18 on. (INFERRED
@@ -835,7 +842,20 @@ it does not show that every rule passes today.
   and `-m` when its main class is in the module; under a Maven bridge it gets the class path
   of its parent, and the jtreg command stays as it was. (INFERRED 94cd7f29fc5, 20500aab379,
   61271c77f2e; PackedNativeTest, SparseCopyFailureTest, ChromeMlWindowsArgumentsTest, which
-  failed 2 of 5 on the Maven route before 61271c77f2e)
+  failed 2 of 5 on the Maven route before 61271c77f2e). A repair of one copy of a test
+  pattern is applied to every copy: 61271c77f2e repaired the Chrome runner test of m3/llm,
+  but ToolProcessWindowsArgumentsTest of m3/paradigm (d4fea471f1a) starts its child the same
+  way and fails on that route, 1 of 299 tests of the bridge on 2026-12-19. (Open on that date)
+- A correctness fix that adds work to a load or a precompute is measured for that work too,
+  and its test bounds an operation count, not a wall time: 63b29289df1 bounded the parse and
+  changed no true or false answer in about 35,000 differential cases, but each grammar load
+  then looked up
+  every symbol of a production once per decision, 102,402,048 table lookups for 1,024
+  lookaheads and 100,000 symbols (compile from 0.7 s to 6 to 30 s). aefb42b584d makes it one
+  lookup per distinct nonterminal of a production per decision, 3,072 there, and
+  GrammarLongNullableProductionTest fails at the first lookup over that bound. (INFERRED
+  63b29289df1, aefb42b584d; that test in tier1_part3. Open: m productions of d distinct
+  nullable nonterminals, all predicted for k lookaheads, still cost k * m * d lookups)
 - A check fails when it ran nothing: an empty test list, an unknown profile, zero reports or
   an unmet precondition fails it. A step that lets Maven pass when no test matched
   (`-Dsurefire.failIfNoSpecifiedTests=false`) is followed by a check that each class it names
@@ -889,7 +909,14 @@ it does not show that every rule passes today.
   (3), in 106 places; none of the selected classes was lost, and each such step fails with
   "No tests matching" rather than passing empty. Of the `{@link}` targets, 3d6f6b3e6fb
   repaired eight in product code and 34946f51249 62 in tests; the last, in a preimage fixture
-  whose bytes FIXTURE_SHA256 pins, stays)
+  whose bytes FIXTURE_SHA256 pins, stays. Moves also left a build script behind, found on
+  2026-12-19 in m3-eclipse-core-optional-jmod: 30324b999e3 moved the jdk.m3.text sources into
+  java.base but left the root in `m3/eclipse/optional-jmod/build.py`, the sparse checkout
+  list and `git diff` pathspec of that workflow and the path in its Builder-seal manifest;
+  754d737f01e left that script's collections source root and NOTICE path; 11014bf0eed renamed
+  M3Utf16ArrayView to Utf16ArrayView with its users in m3/collections, but not in the eclipse
+  core, which no longer compiles; 836bdbb9d0c restored build.py from the retained copy of
+  #1538 without the image self-test it compiles, and c8c3e8164eb removed that copy)
 - A rename never changes a wire or data identity, such as a protocol literal, system property
   or schema id, without its readers, and never renames attribution, donor identities or
   proof bytes; files that name them on purpose are listed in `NAMING_KEEP.tsv`. (STATED
