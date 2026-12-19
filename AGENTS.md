@@ -1264,8 +1264,23 @@ it does not show that every rule passes today.
   every platform: `System.nanoTime` over a batch of calls, not the thread CPU time of one
   short call, which moves in ticks of 15.6 ms on Windows and reads 0 there. (INFERRED
   479d9ea47a7 and 21b883f6ab7, whose timing checks failed in tier 1 on Windows only with
-  "0 ns" on both sides; db528e1f226 repairs both. A search recipe for this shape is being
-  built in the convergence workspace; until then no check)
+  "0 ns" on both sides; db528e1f226 repairs both. A slack added to such a comparison makes
+  it vacuous: `CompositeBuilderWorkTest` passed with 0 and 0 because of its `+ 1_000_000`,
+  repaired by ca6dfe94fb3. Check: M3CoarseClockTimingSearchRecipe in the convergence
+  workspace, com.synexia #21168, which marks all three tests before their repairs)
+- A fix set goes through the fail-at-end lint lane before it is committed: javac
+  `-Xlint:all` with doclint, Error Prone, PMD, checkstyle, CPD, forbiddenapis and japicmp,
+  with findings reported on added lines only. jtreg never runs doclint on tests, so tier 1
+  cannot catch a malformed doc comment. (INFERRED db528e1f226 wrote `0 < 0` in a doc
+  comment, an error for doclint; the lane found it on its first run, and ce16c2619f2 writes
+  `{@code 0 < 0}` with byte-identical class files. Check: the lane, which still runs from
+  the convergence workspace's scratch and not in CI)
+- A red check that was skipped on the previous head is compared first with the known stale
+  seals and broken workflows: a path filter can start an old check that never passes on
+  today's tree. (INFERRED c7c5219b506, where a change to `M3RegExpCompiler` started a
+  custody check that refuses an October seal of `M3GpuToolJoinManifest.java`, unchanged
+  since fe35ea98841, and another started check compiles `core/src`, which does not exist;
+  no check)
 
 ### Open questions for the owner
 
