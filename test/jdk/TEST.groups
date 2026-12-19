@@ -70,6 +70,7 @@ tier1_part3 = \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
     jdk/m3/os/HostPageGeometry.java \
     jdk/m3/regexcursor/DeepNestingRefusalTest.java \
+    jdk/m3/regexcursor/GrammarLongNullableProductionTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
     jdk/m3/swing/viewport/DeepTreeRowsTest.java \
     m3/collections/PackagedArrayLibraryTest.java \

@@ -955,38 +955,57 @@ public final class GrammarSpecification {
      * in one step with the answer the expansion would give. That removes runs that grow
      * exponentially with the grammar, such as A1 -> A2 A2, ..., Ak -> epsilon on the empty
      * input. This is the least such set, so a decision whose expansion loops is not in it. A
-     * worklist finds it: a decision waits on one symbol of its production at a time, so there
-     * is at most one table lookup per symbol of the production of each decision, and none for
-     * a symbol equal to the one before it. Returns one bit per decision.
+     * worklist finds it over the distinct nonterminals of each production, sorted once (a
+     * production with a terminal keeps just that terminal): a decision waits on one of them at
+     * a time, so there is at most one table lookup per distinct nonterminal of the production
+     * of each decision, however often it repeats there. Returns one bit per decision.
      */
     private static long[] vanishingDecisions(int[] nonterminals, int[] offsets, int[] symbols,
             long[] keys, int[] values) {
+        int[] from = new int[offsets.length]; // the distinct units of production p from from[p]
+        int[] units = new int[symbols.length];
+        int used = 0;
+        for (int p = 0; p + 1 < offsets.length; p++) {
+            int first = used;
+            for (int at = offsets[p]; at < offsets[p + 1]; at++) {
+                if (symbols[at] > 0) {
+                    used = first;
+                    units[used++] = symbols[at];
+                    break;
+                }
+                units[used++] = symbols[at];
+            }
+            if (used - first > 1) {
+                Arrays.sort(units, first, used);
+                int last = first;
+                for (int at = first + 1; at < used; at++) {
+                    if (units[at] != units[last]) units[++last] = units[at];
+                }
+                used = last + 1;
+            }
+            from[p + 1] = used;
+        }
         int count = keys.length;
         long[] vanishing = new long[(count + 63) >>> 6];
-        int[] position = new int[count]; // the next symbol of the decision's production
+        int[] position = new int[count]; // the next unit of the decision's production
         int[] firstWaiting = new int[count];
         int[] nextWaiting = new int[count];
         int[] pending = new int[count];
         Arrays.fill(firstWaiting, -1);
         int size = 0;
         for (int e = count - 1; e >= 0; e--) {
-            position[e] = offsets[values[e]];
+            position[e] = from[values[e]];
             pending[size++] = e;
         }
         while (size > 0) {
             int e = pending[--size];
-            int start = offsets[values[e]];
-            int end = offsets[values[e] + 1];
+            int end = from[values[e] + 1];
             long lookahead = keys[e] & 0xffff_ffffL;
             int at = position[e];
             int wait = -1;
             boolean never = false;
             while (at < end && wait < 0 && !never) {
-                int symbol = symbols[at];
-                if (at > start && symbol == symbols[at - 1]) {
-                    at++;
-                    continue;
-                }
+                int symbol = units[at];
                 int nt = symbol > 0 ? -1 : Arrays.binarySearch(nonterminals, symbol);
                 int f = nt < 0 ? -1 : Arrays.binarySearch(keys, ((long) nt << 32) | lookahead);
                 if (f < 0) {
