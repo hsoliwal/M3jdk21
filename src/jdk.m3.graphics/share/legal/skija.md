@@ -42,7 +42,7 @@ The public API is otherwise the donor's, member for member: the javap surface is
 - Unsupported platform backends report `UnsupportedOperationException`; their supported-platform
   implementations retain the original Skia guards.
 - Native loading uses the module's installed library, retains the legacy loader properties and explicit
-  legacy filename support, and resets loader state if initialization fails. Since `d42563c00a6`
+  legacy filename support, and resets loader state if initialization fails. Since `6f4633a7709`
   (2026-12-18) a missing installed library is an `UnsatisfiedLinkError`: the loader no longer falls back
   to `System.loadLibrary`, it searches the library path only with `loadFromLibraryPath=true`, and
   `loadFromLibraryPath=false` has no effect any more.
@@ -70,7 +70,7 @@ that says what changed.
   passes the length as an `int`; `M3StreamAsset.read` and `peek` check the size against the length
   of the buffer. The commit also changed 35 native binding sources under `share/native/libm3graphics`
   (array, string and callback faults); they are not listed here one by one.
-- `69d4a96656c` (2026-12-17): `impl.M3Library` marks the library loaded only after `_nAfterLoad`. The
+- `9e2c6059e70` (2026-12-17): `impl.M3Library` marks the library loaded only after `_nAfterLoad`. The
   static initializers of `M3Canvas`, `M3Drawable`, `M3FontMgr`, `M3Image`, `M3PaintFilterCanvas`,
   `M3Path`, `skottie.M3Logger` and of six classes of `shaper` (`M3FontMgrRunIterator`,
   `M3HbIcuScriptRunIterator`, `M3IcuBidiRunIterator`, `M3ManagedRunIterator`,
@@ -78,7 +78,7 @@ that says what changed.
   constructors and factories of `M3Drawable`, `M3Image`, `M3Path` and `skottie.M3Logger`,
   `M3FontMgr.useSystemRenderingParams` and the holder of the default font manager load it before
   their native call.
-- `175569fc221` (2026-12-17): native calls keep their Java objects reachable until they return
+- `81198b42c82` (2026-12-17): native calls keep their Java objects reachable until they return
   (`reachabilityFence`), in `M3Bitmap`, `M3Blender`, `M3BreakIterator`, `M3Canvas`, `M3Codec`,
   `M3DirectContext`, `M3Document`, `M3Drawable`, `M3Font`, `M3ManagedString`, `M3Paint`,
   `M3PaintFilterCanvas`, `M3Path`, `M3PathBuilder`, `M3PathMeasure`, `M3Picture`, `M3PixelRef`,
@@ -88,9 +88,9 @@ that says what changed.
   `resources.M3CachingResourceProvider`, `resources.M3DataURIResourceProviderProxy`,
   `shaper.M3Shaper`, `skottie.M3Animation`, `skottie.M3AnimationBuilder`, `skottie.M3Logger`,
   `sksg.M3InvalidationController`, `svg.M3SVGCanvas` and `svg.M3SVGDOM`.
-- `d42563c00a6` (2026-12-18): `impl.M3Library.load` no longer falls back to `System.loadLibrary` (see
+- `6f4633a7709` (2026-12-18): `impl.M3Library.load` no longer falls back to `System.loadLibrary` (see
   "Native integration changes" above).
-- `156188aeb21` (2026-12-18): `M3Codec.isAnimated` returns `null` for an unknown answer instead of
+- `2ad5d7732d1` (2026-12-18): `M3Codec.isAnimated` returns `null` for an unknown answer instead of
   throwing.
 
 ### Skia legacy compatibility attribution

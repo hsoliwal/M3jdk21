@@ -88,7 +88,7 @@ not part of this comparison: it came in a later commit and changes three propert
 
 ### Later changes recorded on 2026-12-19
 
-- `042ba4d21db` (2026-12-18), `queues.MpmcArrayQueue`, `queues.atomic.MpmcAtomicArrayQueue`,
+- `239611484cd` (2026-12-18), `queues.MpmcArrayQueue`, `queues.atomic.MpmcAtomicArrayQueue`,
   `queues.atomic.unpadded.MpmcAtomicUnpaddedArrayQueue`, `queues.unpadded.MpmcUnpaddedArrayQueue`,
   `queues.varhandle.MpmcVarHandleArrayQueue`, `queues.varhandle.unpadded.MpmcVarHandleUnpaddedArrayQueue`,
   `util.SpscLookAheadUtil` and `util.PortableJvmInfo`: the relocated properties of the item "2026-12-18" above. It

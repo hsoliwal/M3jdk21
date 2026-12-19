@@ -516,7 +516,7 @@
     "src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/oops/OopUtilities.java": {
       "before": "d1f10780acf7d13ec54cf37eb2a49c1b845cc884ec30b583a6cd72521c213560",
       "after": "f964925e59e6b1ef233d3508a6ba901afc9c4bf1430b60fc6ea0f71d6999cc86",
-      "retired": "ec8aa72daf9e"
+      "retired": "40faca3e4e4d"
     }
   }
 }

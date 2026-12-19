@@ -72,7 +72,7 @@ class RecipeTest(unittest.TestCase):
         retired = {name: row["retired"] for name, row in manifest["files"].items() if "retired" in row}
         self.assertEqual({
             "src/java.base/share/native/libjava/String.c": "31b1943156e7",
-            "src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/oops/OopUtilities.java": "ec8aa72daf9e",
+            "src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/oops/OopUtilities.java": "40faca3e4e4d",
         }, retired)
 
     def test_tree_states_and_mixed_trees(self):

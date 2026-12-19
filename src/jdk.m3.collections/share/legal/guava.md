@@ -82,7 +82,7 @@ line "Modified 2026 by Synexia contributors" that says what changed.
 - `eab283d20db` (2026-11-18), `util.concurrent.CollectionFuture`: the collected values sit in an
   `Object[]` with `EMPTY` slots instead of a list of `Present` wrappers.
 - The files of `b76bf743c56` (`base.Equivalence`, section "Paired Java callbacks") and of
-  `e48c5e24acc` (`util.concurrent.AbstractFutureState`, the 2026-12-18 property) now carry such a
+  `7c98b948b7e` (`util.concurrent.AbstractFutureState`, the 2026-12-18 property) now carry such a
   line as well.
 
 ### License

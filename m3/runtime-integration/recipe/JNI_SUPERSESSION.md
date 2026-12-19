@@ -54,6 +54,6 @@ The older `runtime.patch` image (MIndexString era) remains stale for these two p
 
 ## SA `OopUtilities.java` is OpenJDK's file again (2026-12-17)
 
-Commit `ec8aa72daf9e` withdrew the change above. Every constructor fills `String.value`, also with
+Commit `40faca3e4e4d` withdrew the change above. Every constructor fills `String.value`, also with
 `-XX:+UseM3StringStorage`, so the reader of OpenJDK 21 is right in every mode, and it has no
 second copy of the storage layout to keep up to date. The manifest marks the entry `retired`.

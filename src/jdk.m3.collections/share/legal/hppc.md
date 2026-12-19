@@ -92,7 +92,7 @@ lists do not grow then.
 
 ### Later changes recorded on 2026-12-19
 
-- `0cb5d84102f` (2026-12-18), `Containers`: the relocated `tests.seed` property of the item "2026-12-18" above. It
+- `7fdfe94f802` (2026-12-18), `Containers`: the relocated `tests.seed` property of the item "2026-12-18" above. It
   came in a later commit, not from the tool of the absorption; `Containers.java` now carries a modification notice
   in its header that says so.
 

@@ -188,13 +188,13 @@ public class M3RuntimeCompatibilityHold {
         expectRun(output, "legacy-dual-current", current, legacy, "LegacyDualProbe", "", "LEGACY_RUNNABLE_CALLABLE_PRESERVED");
 
         // Deliberately omit --release: the candidate compiler must inspect the actual candidate Object API.
-        // The one error that d411b5e48f2 keeps: the JVM never selects an interface default
+        // The one error that 645a71bc3be keeps: the JVM never selects an interface default
         // method with the descriptor of Object.toAdapter.
         Result defaultSource = command(output, "default-source-current", executable(current, "javac"),
                 "-proc:none", "-XDrawDiagnostics", "-d", currentClasses.toString(), legacyInterface.toString());
         require(defaultSource.exit != 0 && defaultSource.output.contains("compiler.err.default.overrides.object.member"),
                 "expected Object/interface-default source incompatibility was not observed: " + defaultSource.output);
-        // Java 21 programs keep working (owner rule, AGENTS.md): since d411b5e48f2 javac compiles
+        // Java 21 programs keep working (owner rule, AGENTS.md): since 645a71bc3be javac compiles
         // a Java 21 class whose toAdapter has another return type. That method does not override
         // Object.toAdapter, so the class's own call sites run its method and calls of
         // Object.toAdapter run Object's. TypesAddedToJava21 covers the other source cases,
