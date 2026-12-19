@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library; useSystemRenderingParams and _DefaultHolder load it.
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: getPixelRefOrigin reads x from the
+// high and y from the low half; native calls keep their objects reachable (reachabilityFence).
 package jdk.m3.graphics;
 
 import java.nio.*;

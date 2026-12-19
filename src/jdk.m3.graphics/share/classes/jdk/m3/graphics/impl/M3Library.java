@@ -1,5 +1,7 @@
 // Modified 2026 by Hitesh Soliwal and Synexia contributors: _extract deletes its temporary file
 // when the copy or the move fails.
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: load takes the m3graphics library
+// of the runtime image (the library path only when asked) and marks it loaded after _nAfterLoad.
 package jdk.m3.graphics.impl;
 
 import java.io.*;

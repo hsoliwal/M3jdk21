@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library; the static factories load it before their native calls.
 package jdk.m3.graphics;
 
 import java.nio.*;

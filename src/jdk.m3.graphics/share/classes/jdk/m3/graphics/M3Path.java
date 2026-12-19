@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the constructors and factories, not
+// the class initializer, load the native library; native calls keep their objects reachable.
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: isAnimated returns null for an unknown
+// answer instead of throwing; native calls keep their objects reachable (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the constructor, not the class
+// initializer, loads the native library; native calls keep their objects reachable.
 package jdk.m3.graphics.skottie;
 
 import jdk.m3.graphics.*;
