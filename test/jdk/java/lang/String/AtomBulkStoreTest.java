@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary The M3 payload of a new String holds the bytes and the hash that storing it one
- *          unit at a time gave: Latin-1 and UTF-16 sources and targets, surrogates, sizes
+ *          unit at a time gave: Latin-1 and UTF-16 sources and targets, Latin-1 bytes stored
+ *          one or two bytes a unit, surrogates, sizes
  *          around a word and around the 4 KB copy chunk, source offsets, and the refusal of a
  *          unit above Latin-1 for a Latin-1 target
  * @modules java.base/java.lang:open java.base/jdk.internal.misc
@@ -32,6 +33,7 @@ public class AtomBulkStoreTest {
             {0, 0x7f, 0x80, 0xff, 0x100, 0xd800, 0xdbff, 0xdc00, 0xdfff, 0xfffe, 0xffff};
     private static Method compactBytes;
     private static Method chars;
+    private static Method latin1Bytes;
     private static Field address;
     private static Field width;
     private static Field hash;
@@ -54,11 +56,13 @@ public class AtomBulkStoreTest {
                 int.class, byte.class, byte.class, long.class, long.class);
         chars = atom.getDeclaredMethod("localChars", char[].class, int.class, int.class,
                 byte.class, long.class, long.class);
+        latin1Bytes = atom.getDeclaredMethod("localLatin1Bytes", byte[].class, int.class,
+                int.class, byte.class, long.class, long.class);
         address = atom.getDeclaredField("address");
         width = atom.getDeclaredField("storageWidth");
         hash = Class.forName("java.lang.M3StringOwner").getDeclaredField("javaHash");
         for (var member : new java.lang.reflect.AccessibleObject[] {
-                compactBytes, chars, address, width, hash}) {
+                compactBytes, chars, latin1Bytes, address, width, hash}) {
             member.setAccessible(true);
         }
     }
@@ -91,6 +95,7 @@ public class AtomBulkStoreTest {
             }
             for (byte target = 0; target <= 1; target++) {
                 if (narrow || target == 1) checkChars(units, pad, target);
+                if (narrow) checkLatin1Bytes(units, pad, target);
             }
         }
     }
@@ -108,6 +113,13 @@ public class AtomBulkStoreTest {
         System.arraycopy(units, 0, source, pad, units.length);
         Object atom = chars.invoke(null, source, pad, units.length, target, 0L, 0L);
         checkStored(atom, units, target, "chars ->" + target);
+    }
+
+    private static void checkLatin1Bytes(char[] units, int pad, byte target)
+            throws ReflectiveOperationException {
+        Object atom = latin1Bytes.invoke(null, value(units, pad, (byte) 0), pad, units.length,
+                target, 0L, 0L);
+        checkStored(atom, units, target, "latin1 bytes ->" + target);
     }
 
     /** A String value of {@code coder} with {@code pad} units before the text. */

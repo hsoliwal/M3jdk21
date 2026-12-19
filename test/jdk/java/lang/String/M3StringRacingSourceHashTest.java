@@ -24,8 +24,8 @@
 /*
  * @test
  * @summary A String made while another thread changes its source has the hash code of its own
- *          chars: the value of a StringBuilder, Latin-1 and UTF-16, and a char[] passed to
- *          String.m3JoinCharRanges
+ *          chars: the value of a StringBuilder, Latin-1 and UTF-16, a char[] passed to
+ *          String.m3JoinCharRanges, and a byte[] decoded as ISO-8859-1 or UTF-8
  * @modules java.base/java.lang:+open
  * @run main/othervm -Xmx256m M3StringRacingSourceHashTest
  * @run main/othervm -Xmx256m -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
@@ -35,6 +35,8 @@
  */
 
 import java.lang.reflect.Method;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -48,6 +50,7 @@ public class M3StringRacingSourceHashTest {
         builder(false);
         builder(true);
         chars();
+        decodedBytes();
     }
 
     /** The hash code that String.hashCode specifies for the chars of s. */
@@ -113,6 +116,28 @@ public class M3StringRacingSourceHashTest {
         } finally {
             finish(writer);
         }
+    }
+
+    /** The same race on a byte[] that a String constructor decodes as ISO-8859-1 or UTF-8. */
+    private static void decodedBytes() throws InterruptedException {
+        byte[] shared = new byte[LENGTH];
+        Arrays.fill(shared, (byte) 'a');
+        Thread writer = start(() -> editBytes(shared));
+        try {
+            for (int round = 0; round < ROUNDS; round++) {
+                Charset charset = round % 2 == 0 ? StandardCharsets.ISO_8859_1
+                        : StandardCharsets.UTF_8;
+                check(new String(shared, charset), "decoded " + charset, round);
+            }
+        } finally {
+            finish(writer);
+        }
+    }
+
+    /** Sets random bytes of shared to a or b until stop is set. */
+    private static void editBytes(byte[] shared) {
+        Random random = new Random(3);
+        while (!stop) shared[random.nextInt(shared.length)] = (byte) ('a' + random.nextInt(2));
     }
 
     private static Thread start(Runnable edits) {

@@ -309,21 +309,25 @@ final class M3StringAtom extends M3StringOwner {
         long address = UNSAFE.allocateMemory(bytes);
         boolean completed = false;
         try {
-            byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
-            long target = address;
-            int used = 0;
             int javaHash = 0;
-            for (int index = 0; index < length; index++) {
-                char unit = (char) (source[offset + index] & 0xff);
-                javaHash = 31 * javaHash + unit;
-                if (used == chunk.length) {
-                    target = copyOut(chunk, used, target);
-                    used = 0;
+            if (coder == String.LATIN1) {
+                javaHash = storeSameCoder(source, offset, length, coder, address);
+            } else {
+                byte[] chunk = new byte[(int) Math.min(bytes, COPY_CHUNK_BYTES)];
+                long target = address;
+                int used = 0;
+                for (int index = 0; index < length; index++) {
+                    char unit = (char) (source[offset + index] & 0xff);
+                    javaHash = 31 * javaHash + unit;
+                    if (used == chunk.length) {
+                        target = copyOut(chunk, used, target);
+                        used = 0;
+                    }
+                    chunk[used++] = 0;
+                    chunk[used++] = (byte) unit;
                 }
-                if (width != 1) chunk[used++] = 0;
-                chunk[used++] = (byte) unit;
+                copyOut(chunk, used, target);
             }
-            copyOut(chunk, used, target);
             M3StringAtom created = new M3StringAtom(
                     null,
                     address,
