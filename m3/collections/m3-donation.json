@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "module_repair_source_successor_20261218",
+  "source_set_successor_current": "module_repair_source_successor_20261219",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9110,5 +9110,53 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repairs: the module's tools read their commands in every locale, its digests and signal images tell unpaired surrogates apart, its native code falls back to Java when a library is refused, its batch, lazy, thread, sort, snapshot, plan and residency owners are repaired, and the bundled providers keep away from application properties; with tests."
+  },
+  "module_repair_source_successor_20261219": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-module-repairs-20261219.tsv",
+    "successor_receipt_sha256": "f784dec9368d2be03083e4e0202188834b3e50618bde667376c91efacdf09e1f",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "109f802352e83fe56a7252087d0b52736c8798c29a9afb614f0701419f31d661",
+    "inherited_rows": 2245,
+    "successor_rows": 2,
+    "refined_rows": 1,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2246,
+    "exact_java_source_membership": 2240,
+    "resulting_composed_manifest_sha256": "05324e8240f611a3f38ab22ab0d432cf7f0f4f558b3d60c6015806feadf7d26e",
+    "predecessor_successor": "module_repair_source_successor_20261218",
+    "current_source_identity": {
+      "receiver_preimage_commit": "4b742d13c9dafaf09ac963584bda9fe410063575",
+      "scope": "Only the listed source changes its custody digest; the new test is added."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/PagedArray.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PagedArray.java",
+        "before_sha256": "af712069a2187df5bfd175b338bdd02d4ae15abce54b5a7144898c575f75afcf",
+        "after_sha256": "acaae39aa97b797155b30829bf44c3ffaaf04045ebfd0ba2495dc04fff89b2be",
+        "commits": [
+          "4b742d13c9dafaf09ac963584bda9fe410063575"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/PagedArrayExitTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/PagedArrayExitTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "f660accb4bbdb4daa08a4fbbe400ec2627819cb7d3cab2f745ae8a0660f6bc4a",
+        "commits": [
+          "4b742d13c9dafaf09ac963584bda9fe410063575"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: a PagedArray that is never closed, or still open when the JVM ends, no longer leaves its spill files on disk; a cleaner and one shutdown hook delete them. With a test."
   }
 }

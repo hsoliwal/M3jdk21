@@ -54,6 +54,7 @@ CURRENT_TRANSITIONS = (
     ("concurrent_owner_source_successor_20261217", "include_concurrent_owner_source_successor_20261217"),
     ("native_kernel_source_successor_20261217", "include_native_kernel_source_successor_20261217"),
     ("module_repair_source_successor_20261218", "include_module_repair_source_successor_20261218"),
+    ("module_repair_source_successor_20261219", "include_module_repair_source_successor_20261219"),
 )
 
 

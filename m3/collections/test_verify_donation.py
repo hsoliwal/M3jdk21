@@ -84,7 +84,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "module_repair_source_successor_20261218":
+        if packet["source_set_successor_current"] == "module_repair_source_successor_20261219":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -370,7 +370,8 @@ class DonationPacketTest(unittest.TestCase):
         recorded = dict(previous)
         later = [line.split(chr(9)) for receipt in (VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT,
                                                     VERIFIER._NATIVE_KERNELS_20261217_RECEIPT,
-                                                    VERIFIER._MODULE_REPAIRS_20261218_RECEIPT)
+                                                    VERIFIER._MODULE_REPAIRS_20261218_RECEIPT,
+                                                    VERIFIER._MODULE_REPAIRS_20261219_RECEIPT)
                  for line in receipt.read_text(encoding="utf-8").splitlines()]
         for path, inherited, after in later:
             if path in {entry[0] for entry in entries}:
@@ -735,8 +736,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2245, len(rows))
-        self.assertEqual(2239, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2246, len(rows))
+        self.assertEqual(2240, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -753,7 +754,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(31, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(32, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -779,12 +780,14 @@ class SourceAuditTest(unittest.TestCase):
             "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
             self.CATALOG_SELF_TEST, self.ELIAS_FANO_LIST} | {
             path for path, inherited, _ in self.concurrent_owner_changes() + self.native_kernel_changes()
-            + self.module_repair_changes() if inherited != "ABSENT"}
+            + self.module_repair_changes()
+            + self.module_repair_20261219_changes() if inherited != "ABSENT"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
             tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST, self.REFERENCE_RING,
-            *self.NATIVE_KERNEL_TESTS, *self.MODULE_REPAIR_TESTS}
+            *self.NATIVE_KERNEL_TESTS, *self.MODULE_REPAIR_TESTS,
+            *self.MODULE_REPAIR_20261219_TESTS}
         # The module repair step also refines tests that the December 6 step or a later one
         # added; every epoch drifts only on the rows it holds.
         repaired_added = later_refined & (added | later_added)
@@ -1000,6 +1003,42 @@ class SourceAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
+    MODULE_REPAIR_20261219_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/PagedArrayExitTest.java"]
+
+    def module_repair_20261219_changes(self):
+        """The rows of the 2026-12-19 receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._MODULE_REPAIRS_20261219_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_module_repairs_20261219(self):
+        """The current rows before the module repairs of December 19."""
+        inherited = {path: before for path, before, _ in self.module_repair_20261219_changes()}
+        rows = self.audit.current_rows()
+        count = len(self.MODULE_REPAIR_20261219_TESTS)
+        self.assertEqual(self.MODULE_REPAIR_20261219_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_module_repair_20261219_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_module_repairs_20261219()
+        received = {path: digest for path, _, digest in self.module_repair_20261219_changes()}
+        apply = audit.verifier.include_module_repair_source_successor_20261219
+        self.assertEqual(2245, len(previous))
+        self.assertEqual(2, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._MODULE_REPAIRS_20261219_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
     def guarded_before_module_repairs(self, path):
         """guarded_source, with a digest the module repair step refined unwound to its start."""
         kind, actual = self.audit.guarded_source(path)
@@ -1023,14 +1062,14 @@ class SourceAuditTest(unittest.TestCase):
     def rows_before_module_repairs(self):
         """The current rows before the module repairs of December 17 and 18."""
         inherited = {path: before for path, before, _ in self.module_repair_changes()}
-        rows = self.audit.current_rows()
+        rows = self.rows_before_module_repairs_20261219()
         count = len(self.MODULE_REPAIR_TESTS)
         self.assertEqual(self.MODULE_REPAIR_TESTS, [path for path, _ in rows[-count:]])
         return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
 
     def test_module_repair_successor_admits_its_rows_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_module_repairs_20261219()
         previous = self.rows_before_module_repairs()
         received = {path: digest for path, _, digest in self.module_repair_changes()}
         apply = audit.verifier.include_module_repair_source_successor_20261218
@@ -1217,6 +1256,8 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "elias_fano_terminal_source_successor_20261216"),
             (None, "source_set_successor_current", "concurrent_owner_source_successor_20261217"),
             (None, "source_set_successor_current", "native_kernel_source_successor_20261217"),
+            (None, "source_set_successor_current", "module_repair_source_successor_20261218"),
+            ("module_repair_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
             ("module_repair_source_successor_20261218", "resulting_composed_manifest_sha256", "0" * 64),
             ("native_kernel_source_successor_20261217", "resulting_composed_manifest_sha256", "0" * 64),
             ("concurrent_owner_source_successor_20261217", "resulting_composed_manifest_sha256", "0" * 64),
