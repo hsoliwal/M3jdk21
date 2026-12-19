@@ -425,6 +425,14 @@ it does not show that every rule passes today.
   tests here, and their bug shapes are not yet patternizer rules: window loops with a fixed
   stride, tests that expect Latin-1 without reading `COMPACT_STRINGS`, admission of a live
   array, named temporary files without deletion, and merges that drop a parent's content)
+- The recipes are the framework for every invariant: each rule of this section, and each INV
+  row of the history record in the convergence workspace, maps by its ID to a recipe check
+  with its own JUnit tests, through one registry of invariant, recipe, JUnit test and kind
+  (source recipe, history check, build or test check, review only). A rule that no machine
+  check can cover is marked review only, with the reason. (STATED owner 2026-12-19: the
+  recipe is the invariant framework for all invariants. Open: no rule here is keyed to a
+  recipe check yet; the registry and the first four checks, for the bug shapes above, are
+  being built in the convergence workspace)
 
 ### Java 21 API compatibility
 
