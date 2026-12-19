@@ -85,7 +85,10 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 		@Override public int count(Object w, JComponent h) { return ((JComboBox<?>) h).getItemCount(); }
 		@Override public int extent(Object w, JComponent h) { return Math.max(1, h.getFontMetrics(h.getFont()).getHeight() + 4); }
 		@Override public int first(Object w, JComponent h) { return 0; }
-		@Override public int viewport(Object w, JComponent h) { return ((JComboBox<?>) h).getMaximumRowCount() * extent(w, h); }
+        @Override public int viewport(Object w, JComponent h) {
+            // in long: a large maximum row count wrapped the product below zero
+            return clamp((long) ((JComboBox<?>) h).getMaximumRowCount() * extent(w, h));
+        }
 		@Override public void rect(Object w, JComponent h, int item, int[] out) { SURFACE.rect(w, h, item >= 0 && item < count(w, h) ? 0 : 1, out); }
 	},
 	/** Value positions of JSlider, JProgressBar and a number JSpinner; an item redraw damages the surface. */
@@ -171,7 +174,10 @@ public enum M3ViewportKind implements M3ViewportMeasure {
             return rows == 0 ? 0 : Math.max(0, (last < 0 ? rows - 1 : last) - first(w, h) + 1);
         }
 		int e = extent(w, h), n = count(w, h) - first(w, h);
-		return Math.max(0, Math.min(n, (viewport(w, h) + e - 1) / e));
+        // e >= 1 for every kind that gets here. (viewport + e - 1) / e wrapped below zero once the
+        // viewport passed 2^31 - e (SURFACE and PLANE, where e is the viewport: past 2^30), and
+        // then no item was visible.
+        return Math.max(0, Math.min(n, Math.ceilDiv(viewport(w, h), e)));
 	}
 
 	@Override
