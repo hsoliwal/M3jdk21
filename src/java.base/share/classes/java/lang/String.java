@@ -9723,7 +9723,7 @@ public final class String
             };
             int end = at + 2;
             if (next == 'u') {
-                if (asciiHexRunEnd(at + 2, Math.min(length, at + 6)) < at + 6) {
+                if (length - at < 6 || asciiHexRunEnd(at + 2, at + 6) < at + 6) {
                     at = indexOf('\\', at + 2);
                     continue;
                 }
@@ -9831,7 +9831,7 @@ public final class String
             throw new IllegalArgumentException("Invalid escape sequence (\\" + next
                     + ") in a string literal");
         }
-        int end = asciiHexRunEnd(at + 2, Math.min(length, at + 6));
+        int end = asciiHexRunEnd(at + 2, at + Math.min(length - at, 6));
         if (end == at + 2) {
             throw new IllegalArgumentException("Invalid \\x escape in a string literal");
         }
@@ -9980,7 +9980,11 @@ public final class String
         return unit >= '0' && unit <= '9' || (unit | 0x20) >= 'a' && (unit | 0x20) <= 'f';
     }
 
-    /** The index after the run of ASCII hex digits from {@code from}, at most {@code max}. */
+    /**
+     * The index after the run of ASCII hex digits from {@code from}, at most {@code max}, which is
+     * at most the length. Callers bound it by the units left, not as {@code index + count}: in a
+     * Latin-1 string close to Integer.MAX_VALUE units long, that sum can overflow.
+     */
     private int asciiHexRunEnd(int from, int max) {
         int end = from;
         while (end < max && isAsciiHexDigit(charAt(end))) end++;
@@ -10025,7 +10029,7 @@ public final class String
             int start = at + 2;
             while (start < length && charAt(start) == 'u') start++;
             if (start < length && charAt(start) == '+') start++;
-            if (start + 4 > length) {
+            if (length - start < 4) {
                 throw new IllegalArgumentException("Less than 4 hex digits in unicode value: '"
                         + substring(at) + "' due to end of CharSequence");
             }
@@ -10056,12 +10060,12 @@ public final class String
      * {@link #unescapeCss()} reads it; returns the index after it.
      */
     private int appendCssHexEscape(StringBuilder out, int from, int length) {
-        int end = asciiHexRunEnd(from, Math.min(length, from + 6));
+        int end = asciiHexRunEnd(from, from + Math.min(length - from, 6));
         int point = Integer.parseInt(this, from, end, 16);
         end += cssWhitespaceAt(end, length);
         if (point >= 0xD800 && point <= 0xDBFF && end + 1 < length && charAt(end) == '\\'
                 && isAsciiHexDigit(charAt(end + 1))) {
-            int lowEnd = asciiHexRunEnd(end + 1, Math.min(length, end + 7));
+            int lowEnd = asciiHexRunEnd(end + 1, end + Math.min(length - end, 7));
             int low = Integer.parseInt(this, end + 1, lowEnd, 16);
             if (low >= 0xDC00 && low <= 0xDFFF) {
                 point = Character.toCodePoint((char) point, (char) low);
