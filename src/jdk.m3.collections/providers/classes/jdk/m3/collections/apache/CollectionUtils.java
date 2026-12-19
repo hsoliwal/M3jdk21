@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Synexia contributors: containsAll in one pass, removeCount as one bulk removal.
 package jdk.m3.collections.apache;
 
 import java.lang.reflect.Array;
