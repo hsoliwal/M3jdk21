@@ -24,7 +24,7 @@ hover-card	OVERLAY	TARGET	tooltip	ROUND	0	@synexia~Profile card
 tour	OVERLAY	TOUR	dialog	ROUND	0	Welcome;Create a project;Invite your team		
 qr-code	PLOT	QR	img	RECT	0	https://example.org		
 markdown-render	EMBED	MARKDOWN	article	RECT	0	# Title;- one;- two;plain text		
-virtual-list	COLLECTION	INFINITE	list	RECT	0	Row	SWT org.eclipse.swt.widgets.VirtualListModel (fork)	M3port com.m3.swing.viewport.M3VirtualListModel
+virtual-list	COLLECTION	INFINITE	list	RECT	0	Row	SWT org.eclipse.swt.widgets.VirtualListModel (fork)	M3port jdk.m3.swing.viewport.M3VirtualListModel
 date-range	PICKER	RANGE	grid	ROUND	0	20260101~20260110		
 sparkline	PLOT	SPARK	img	RECT	0	3;5;2;8;6;9;4		
 ribbon	COMMANDS	RIBBON	toolbar	ROUND	0	0~Paste~L;0~Cut;0~Copy;1~Bold;1~Italic;1~Underline		
