@@ -101,7 +101,7 @@ class CharArrayCopyRecipeTest(unittest.TestCase):
     def test_git_blob_uses_the_repository_nul_framing(self):
         source = RECIPE.ROOT / "src/java.base/share/classes/java/lang/M3String.java"
         self.assertEqual(
-            "410f1b2d147b6d1986c9e9b53fc2a826945dbabd",
+            "a34d48c8acc452cabfe371f286225f7d3faab6e5",
             RECIPE.git_blob(source.read_bytes()),
         )
         seal = MANIFEST["files"][RECIPE.ENGINE]
@@ -147,6 +147,20 @@ class CharArrayCopyRecipeTest(unittest.TestCase):
              "d0420ab1eac42f22351c411aa9b6f1c69bffdb52"),
             ("26187110b17f343702e06445956356d3318ca3ed",
              "410f1b2d147b6d1986c9e9b53fc2a826945dbabd"),
+            ("f10f0af1b28b885a99c86bd3239c5616d80d8b68",
+             "d0e5450979819d46ef3ba057afc7dba4263439b6"),
+            ("51fff3422124b935bd9842925adcc84562912f34",
+             "346cfcb17b72bb8e06648004fd5e2b91183ce100"),
+            ("b465ddea325ad89b7a716936e6fd7055febf9ff6",
+             "7c873e121509b3b6431ab522b1dab0aa1e6907e3"),
+            ("8362977e134151ead229e6161783bd05982cc2d3",
+             "1e387486e5a3629f95d11e1bbeb033bbda5ad13d"),
+            ("7250c96f96c90bc2f5336c4ac1a9d85e03054e02",
+             "0347dd51a69c513c0f0fd3c0c7b3650cdfe899b4"),
+            ("5afe24100b067f30c870f4d73e5b7ea96586a942",
+             "9de5cc32ece2d76f6c9bd9a24f0aeba82834842b"),
+            ("9d5ff214d4648aaf5f6ced8220b7e8d31d551c34",
+             "a34d48c8acc452cabfe371f286225f7d3faab6e5"),
         ]
         self.assertEqual(
             expected,

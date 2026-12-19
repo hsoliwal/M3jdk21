@@ -86,3 +86,33 @@ forwarding body is byte-identical to the one in
 `a39f876f0d3065d0754f8381e57aa097b6051e35`.
 
 This is source-identity evidence. The full JDK gate is pending.
+
+## Subsequent owner receipts — 2026-12-18
+
+Further versions of the replacement source, in commit order; the last one is the active seal:
+
+- `d0e5450979819d46ef3ba057afc7dba4263439b6`
+  from commit `f10f0af1b28b885a99c86bd3239c5616d80d8b68`
+- `346cfcb17b72bb8e06648004fd5e2b91183ce100`
+  from commit `51fff3422124b935bd9842925adcc84562912f34`
+- `7c873e121509b3b6431ab522b1dab0aa1e6907e3`
+  from commit `b465ddea325ad89b7a716936e6fd7055febf9ff6`
+- `1e387486e5a3629f95d11e1bbeb033bbda5ad13d`
+  from commit `8362977e134151ead229e6161783bd05982cc2d3`
+- `0347dd51a69c513c0f0fd3c0c7b3650cdfe899b4`
+  from commit `7250c96f96c90bc2f5336c4ac1a9d85e03054e02`
+- `9de5cc32ece2d76f6c9bd9a24f0aeba82834842b`
+  from commit `5afe24100b067f30c870f4d73e5b7ea96586a942`
+- `a34d48c8acc452cabfe371f286225f7d3faab6e5`
+  from commit `9d5ff214d4648aaf5f6ced8220b7e8d31d551c34`
+
+The manifest keeps every earlier receipt and appends these. In `M3String.java` the
+commits change only the thread-local mark `ADMITTING` and its use: after an admission it
+is set to false and is no longer removed, because removing it made a new entry for each
+String, and the new `unadmitted(char[], int)` sets it while it makes the reversed pieces
+of a builder, which are admitted when a String of the builder is asked for.
+The `M3String.getChars(int, int, char[], int)` forwarding body is byte-identical to the
+one in `410f1b2d147b6d1986c9e9b53fc2a826945dbabd`, and `M3StringOwner.java` keeps blob
+`20765665af34cb50d962da5a15df746653c5730a`.
+
+This is source-identity evidence. The full JDK gate is pending.

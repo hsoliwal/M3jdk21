@@ -53,7 +53,7 @@ jobs:
               echo "::error::Unreviewed source changed: $file"; exit 1;
             }
           }
-          check_blob src/java.base/share/classes/java/lang/M3StringPool.java 1b45896729850fc91fc44e305796437827b6bf4d
+          check_blob src/java.base/share/classes/java/lang/M3StringPool.java fc0efd807a805471441ca308dbde2f9b0bcea01f
           check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java 37848b09dc02751eeaa862b96bb5c791e8d38d2d
           check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java cc475cc379905c9bc5f70a24f854cf11a8bd27e5
           check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 665811163879e704f967008b98d17b07d4b58246
