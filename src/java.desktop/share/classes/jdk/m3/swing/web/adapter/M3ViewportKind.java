@@ -76,9 +76,24 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 	},
 	/** Vertical scroll bar units of a JScrollPane: the unit extent is the viewport over the visible amount. */
 	SCROLL(false) {
-		@Override public int count(Object w, JComponent h) { JScrollBar b = bar(h); return b.getMaximum() - b.getMinimum(); }
+        @Override public int count(Object w, JComponent h) {
+            // in long, held to the int range as RANGE does: maximum - minimum wrapped below zero
+            // for a range wider than Integer.MAX_VALUE, and so did value - minimum
+            JScrollBar b = bar(h);
+            return clamp((long) b.getMaximum() - b.getMinimum());
+        }
 		@Override public int extent(Object w, JComponent h) { return Math.max(1, h.getHeight() / Math.max(1, bar(h).getVisibleAmount())); }
-		@Override public int first(Object w, JComponent h) { JScrollBar b = bar(h); return b.getValue() - b.getMinimum(); }
+        @Override public int first(Object w, JComponent h) {
+            JScrollBar b = bar(h);
+            return clamp((long) b.getValue() - b.getMinimum());
+        }
+        @Override public int visible(Object w, JComponent h) {
+            // count - first stood for maximum - value; with both held to the int range it no
+            // longer does, so the units left are taken from the bar, in long
+            JScrollBar b = bar(h);
+            return (int) Math.max(0, Math.min((long) b.getMaximum() - b.getValue(),
+                    Math.ceilDiv(viewport(w, h), extent(w, h))));
+        }
 	},
 	/** JComboBox drop-down rows; an item redraw damages the field. */
 	COMBO(false) {
@@ -195,7 +210,8 @@ public enum M3ViewportKind implements M3ViewportMeasure {
 			return;
 		}
 		int f = first(w, h), e = extent(w, h);
-		boolean shown = item >= f && item < f + visible(w, h);
+        // in long: first + visible passes Integer.MAX_VALUE at the end of a wide scroll range
+        boolean shown = item >= f && item < (long) f + visible(w, h);
         Rectangle r = shown && rows() ? row(h, item) : null;
         if (r != null) {
             box(out, 0, r.y, h.getWidth(), r.height);
