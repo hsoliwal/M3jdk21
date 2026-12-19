@@ -651,8 +651,10 @@ it does not show that every rule passes today.
   and split, which chosen insertion indexes make deep, held for a hash pin. Not open: depth
   bounded by a result that cannot fit in memory. The subsets, permutations, parentheses and
   n-queens methods of `BacktrackingAlgorithms` overflow the default stack only from n of
-  about 2,800 up, where even the subsets number 2^2800, about 10^843; in 700 MB the largest
-  n that fits is 22 or less, as measured on 2026-12-19)
+  about 2,800 up (2,843 pairs of parentheses, 5,437 for permutations, about 6,500 for subsets
+  and n-queens), where each result has more than 10^1700 entries; the largest complete result
+  in 700 MB is at 22 for subsets, 10 for permutations and 14 for the other two, as measured
+  on 2026-12-19)
 - A work budget that fails closed comes from a reason the work must end, so it refuses only
   runs that never end, and all forms of one API apply the same budget. Work shown to be empty
   is skipped, not paid for. (INFERRED 63b29289df1, which replaced the budgets of 046226b76c1:
