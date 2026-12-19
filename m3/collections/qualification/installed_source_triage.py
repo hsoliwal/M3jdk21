@@ -42,12 +42,17 @@ def require(ok, reason):
         raise ValueError('HOLD: ' + reason)
 
 
-def identity(path):
+# The installed manifest seals native C sources next to Java, so a changed-in-place
+# (drift) row can be a .c or .h file. The missing and unlisted buckets stay Java-only.
+DRIFT_SUFFIXES = ('.java', '.c', '.h')
+
+
+def identity(path, suffixes=('.java',)):
     require(isinstance(path, str) and path.startswith('m3/collections/')
-            and path.endswith('.java'), 'bad path identity')
+            and path.endswith(suffixes), 'bad path identity: ' + str(path))
     p = PurePosixPath(path)
     require(p.as_posix() == path and '..' not in p.parts and '\\' not in path
-            and ('/src/main/' in path or '/src/test/' in path), 'unsafe Java path: ' + path)
+            and ('/src/main/' in path or '/src/test/' in path), 'unsafe source path: ' + path)
     return path
 
 
@@ -64,12 +69,12 @@ def source_paths(paths, kind):
     return set(ids)
 
 
-def receipts(rows, keys, name):
+def receipts(rows, keys, name, suffixes=('.java',)):
     require(isinstance(rows, list), 'bad ' + name)
     values = {}
     for row in rows:
         require(isinstance(row, dict) and set(row) == set(keys), 'malformed ' + name)
-        p = identity(row['path'])
+        p = identity(row['path'], suffixes)
         require(p not in values, 'duplicate receipt ' + name + ' ' + p)
         for key in keys:
             if key != 'path':
@@ -91,7 +96,8 @@ def review(doc, head):
     require(missing == declared, 'missing and Java-declared source paths diverge')
     before = receipts(doc['missing_source_preimages'], ('path', 'sha256'), 'preimages')
     after = receipts(doc['unlisted_java_postimages'], ('path', 'sha256'), 'postimages')
-    drift = receipts(doc['source_digest_drift'], ('path', 'expected', 'actual'), 'drift')
+    drift = receipts(doc['source_digest_drift'], ('path', 'expected', 'actual'), 'drift',
+                     DRIFT_SUFFIXES)
     require(set(before) == missing and set(after) == unlisted, 'source receipt path mismatch')
     require(not (set(drift) & (missing | unlisted)) and not (missing & unlisted),
             'overlapping source buckets')
@@ -212,8 +218,19 @@ def main():
         assert totals['review_units'] == 5 and totals['source_change_records'] == 7
         assert totals['candidate_moves'] == 2 and totals['additional_name_only_pairs'] == 1
         assert len({x['review_id'] for x in cases}) == 5
-        def rejected(modification, reason):
-            clone = json.loads(json.dumps(sample))
+        # A sealed native source changed in place is one more review unit (2026-12-19:
+        # m3_long_address_kernel.c drifted and the whole queue was refused).
+        native = 'm3/collections/src/main/native/collections/kernel.c'
+        with_native = json.loads(json.dumps(sample))
+        with_native['source_digest_drift'].append(
+            {'path': native, 'expected': 'e'*64, 'actual': 'f'*64})
+        with_native['counts']['source_digest_drift'] = 2
+        native_cases, native_totals = review(with_native, '1'*40)
+        assert native_totals['review_units'] == 6 and native_totals['changed_in_place'] == 2
+        assert [(x['category'], x['source_scope']) for x in native_cases
+                if x['historical_path'] == native] == [('CHANGED_IN_PLACE', 'MAIN')]
+        def rejected(modification, reason, base=None):
+            clone = json.loads(json.dumps(sample if base is None else base))
             modification(clone)
             try:
                 review(clone, '1'*40)
@@ -231,7 +248,15 @@ def main():
                  'source path traversal')
         rejected(lambda x:x['missing_source_preimages'].pop(), 'missing source preimage')
         rejected(lambda x:x['source_receipt_chain'].reverse(), 'historical transition order drift')
-        print('M3_INSTALLED_TRIAGE_SELF_TEST_PASS review_units=5 positive=1 negative=11')
+        rejected(lambda x:(x['java_unlisted_in_receipts'].__setitem__(2, native),
+                           x['unlisted_java_postimages'][2].update(path=native)),
+                 'native source in a Java-only bucket')
+        rejected(lambda x:x['source_digest_drift'][1].update(
+            path='m3/collections/src/main/native/collections/build.sh'),
+                 'drift row that is not a source kind', with_native)
+        rejected(lambda x:x['source_digest_drift'][1].update(path='m3/collections/native/kernel.c'),
+                 'native drift row outside src/main or src/test', with_native)
+        print('M3_INSTALLED_TRIAGE_SELF_TEST_PASS review_units=5 positive=2 negative=14')
         return 0
     if not args.inventory or not args.head or not args.output:
         p.error('--inventory, --head, --output are required')
