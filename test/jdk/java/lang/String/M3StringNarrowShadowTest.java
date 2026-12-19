@@ -26,7 +26,8 @@
  * @summary A long Latin-1 String whose M3 storage is a range of a UTF-16 text gets a value laid
  *          out in Latin-1 only, as on the stock path: repeat, concatenation, join and substring
  *          allocate about one copy of the result, and a Latin-1 repeat longer than the UTF-16
- *          maximum length is not refused with the UTF-16 length limit
+ *          maximum length is not refused with the UTF-16 length limit; a text of more than one
+ *          window, Latin-1 or with a wide unit at a window edge, keeps its value and coder
  * @modules java.base/java.lang:+open
  *          java.management
  *          jdk.management
@@ -39,6 +40,7 @@
 
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.function.Supplier;
 
 public class M3StringNarrowShadowTest {
@@ -46,6 +48,8 @@ public class M3StringNarrowShadowTest {
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     /** Units of each measured result. */
     private static final int UNITS = 1 << 20;
+    /** Units of the UTF-16 window through which M3String.narrowShadow reads a text. */
+    private static final int WINDOW = 1 << 13;
     private static Field value;
     private static Field coder;
     private static Field m3;
@@ -66,7 +70,56 @@ public class M3StringNarrowShadowTest {
         oneCopy("join", () -> String.join("", half, rest), expected);
         oneCopy("substring", () -> both.substring(1, UNITS - 1),
                 expected.substring(1, UNITS - 1));
+        windowEdges();
         beyondUtf16Limit(latin);
+    }
+
+    /**
+     * Texts of more than one window of M3String.narrowShadow: a Latin-1 text whose length is
+     * not a multiple of the window, and UTF-16 texts with one wide unit in the first window, in
+     * a later window or in the last, partial window. Each is made as a range of a UTF-16 text
+     * and as a concatenation of two such ranges, and must have the value bytes, coder and hash
+     * of the same text made from its chars.
+     */
+    private static void windowEdges() throws Exception {
+        int length = 3 * WINDOW + 5;
+        int[] wideAt = {-1, 0, 100, WINDOW - 1, WINDOW, WINDOW + 3000, 3 * WINDOW, length - 1};
+        for (int at : wideAt) {
+            char[] units = new char[length];
+            for (int i = 0; i < length; i++) {
+                units[i] = (char) ('a' + i % 26);
+            }
+            if (at >= 0) {
+                units[at] = (char) 0x100;
+            }
+            String name = at < 0 ? "Latin-1 text of " + length + " units"
+                    : "wide unit at " + at + " of " + length + " units";
+            same(name + ", range", range(units, 0, length, 3), units);
+            int split = WINDOW / 2;
+            same(name + ", concatenation",
+                    range(units, 0, split, 1).concat(range(units, split, length, 2)), units);
+        }
+        System.out.println("window edges: " + 2 * wideAt.length + " texts");
+    }
+
+    /** {@code units[from, to)} as a range, at offset, of a UTF-16 text that ends in a wide unit. */
+    private static String range(char[] units, int from, int to, int offset) {
+        char[] owner = new char[offset + to - from + 1];
+        Arrays.fill(owner, 0, offset, 'z');
+        System.arraycopy(units, from, owner, offset, to - from);
+        owner[owner.length - 1] = (char) 0x3a9;
+        return new String(owner).substring(offset, offset + to - from);
+    }
+
+    /** The text has the value bytes, coder and hash of the same text made from its chars. */
+    private static void same(String name, String text, char[] units) throws Exception {
+        String model = new String(units);
+        check(text.length() == units.length, name + ": length " + text.length());
+        check(coder.getByte(text) == coder.getByte(model),
+                name + ": coder " + coder.getByte(text) + ", expected " + coder.getByte(model));
+        check(Arrays.equals((byte[]) value.get(text), (byte[]) value.get(model)),
+                name + ": value bytes");
+        check(text.hashCode() == model.hashCode(), name + ": hash");
     }
 
     /** {@code "xy"} as a range of the UTF-16 text {@code "xy" + wide}. */

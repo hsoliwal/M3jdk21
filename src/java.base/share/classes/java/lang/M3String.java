@@ -1528,8 +1528,11 @@ final class M3String implements CharSequence {
         if (StringUTF16.compress(window, 0, head, 0, SHADOW_WINDOW) != SHADOW_WINDOW) return null;
         byte[] latin1 = new byte[length];
         System.arraycopy(head, 0, latin1, 0, SHADOW_WINDOW);
-        for (int at = SHADOW_WINDOW; at < length; at += SHADOW_WINDOW) {
-            int count = Math.min(SHADOW_WINDOW, length - at);
+        // Advance by the units read, so that at never passes length. A text of more than
+        // 2^31 - SHADOW_WINDOW units has a window at 2^31 - SHADOW_WINDOW, and adding
+        // SHADOW_WINDOW after it wraps at below zero.
+        for (int at = SHADOW_WINDOW, count; at < length; at += count) {
+            count = Math.min(SHADOW_WINDOW, length - at);
             getBytes(window, at, 0, String.UTF16, count);
             if (StringUTF16.compress(window, 0, latin1, at, count) != count) return null;
         }
