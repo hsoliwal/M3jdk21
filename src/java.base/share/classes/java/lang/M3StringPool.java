@@ -28,6 +28,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.Objects;
@@ -694,7 +695,7 @@ final class M3StringPool {
         Long routeKey = tupleRouteKey(left, right, javaHash, totalLength, coder);
 
         for (;;) {
-            TupleBucket bucket = TUPLES.computeIfAbsent(routeKey, ignored -> new TupleBucket());
+            TupleBucket bucket = tupleBucket(routeKey);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -762,6 +763,24 @@ final class M3StringPool {
         if (bucket == null) {
             LocalBucket made = new LocalBucket();
             bucket = LOCAL.putIfAbsent(fingerprint, made);
+            if (bucket == null) {
+                bucket = made;
+            }
+        }
+        return bucket;
+    }
+
+    /**
+     * Returns the bucket of a tuple route key, made if absent, without a lambda, for the
+     * reason given at {@code localBucket}. Concatenation reaches here while the class loader
+     * builds a class file name, and with system assertions enabled
+     * InvokerBytecodeGenerator's initializer concatenates through here as well.
+     */
+    private static TupleBucket tupleBucket(Long routeKey) {
+        TupleBucket bucket = TUPLES.get(routeKey);
+        if (bucket == null) {
+            TupleBucket made = new TupleBucket();
+            bucket = TUPLES.putIfAbsent(routeKey, made);
             if (bucket == null) {
                 bucket = made;
             }
@@ -1273,10 +1292,13 @@ final class M3StringPool {
             this.coders = coders;
             this.atoms = atoms;
             this.bigEndian = bigEndian;
-            this.exactIndex = preparedIndex != null
-                    ? preparedIndex
-                    : M3FrozenLexiconIndex.buildExact(
-                            offsets.length, this::exactKeyForRow, this::sameExactRows);
+            if (preparedIndex != null) {
+                this.exactIndex = preparedIndex;
+            } else {
+                FreezeRows freezeRows = new FreezeRows(this);
+                this.exactIndex =
+                        M3FrozenLexiconIndex.buildExact(offsets.length, freezeRows, freezeRows);
+            }
             // Heap geometry keeps its historical row view. Mapped geometry stays in the
             // image and has no heap row mirror, so this view is then empty.
             this.exactRows = exactIndex.rows();
@@ -1961,6 +1983,30 @@ final class M3StringPool {
             return true;
         }
 
+        /**
+         * The row key and duplicate test of a lexicon being frozen. A class, not method
+         * references: a lexicon can open while java.lang.invoke is still being initialized
+         * (see {@code localBucket}).
+         */
+        private static final class FreezeRows
+                implements M3FrozenLexiconIndex.ExactKeySource, M3FrozenLexiconIndex.ExactEquality {
+            private final Lexicon lexicon;
+
+            FreezeRows(Lexicon lexicon) {
+                this.lexicon = lexicon;
+            }
+
+            @Override
+            public long key(int row, long seed) {
+                return lexicon.exactKeyForRow(row, seed);
+            }
+
+            @Override
+            public boolean same(int leftRow, int rightRow) {
+                return lexicon.sameExactRows(leftRow, rightRow);
+            }
+        }
+
         private char mappedUnit(int offset, int index) {
             long at = bigEndian
                     ? baseAddress + offset + ((long) index << 1)
@@ -2024,11 +2070,7 @@ final class M3StringPool {
                 }
                 prior.put((long)position,new int[]{width,units,parts});position+=total;
             }
-            records.sort((a,b)->{
-                int common=Math.min(a[1],b[1]);
-                for(int i=0;i<common;i++){int diff=map.getChar(a[0]+i*2)-map.getChar(b[0]+i*2);if(diff!=0)return diff;}
-                return Integer.compare(a[1],b[1]);
-            });
+            records.sort(new ArenaRecordOrder(map));
             int n=records.size();int[] offsets=new int[n],lengths=new int[n],hashes=new int[n],ids=new int[n];
             M3StringAtom[] atoms = new M3StringAtom[n];
             byte[] coders = allocateCoders(n);
@@ -2037,6 +2079,28 @@ final class M3StringPool {
                     map.getLong(16)^map.getLong(24),true);
             result.namespaceHigh=map.getLong(16);result.namespaceLow=map.getLong(24);
             result.recordOffsets=ids;return result;
+        }
+
+        /**
+         * Orders arena records {payload offset, units, ...} by their big-endian UTF-16 units,
+         * then by length. A class, not a lambda (see {@code localBucket}).
+         */
+        private static final class ArenaRecordOrder implements Comparator<int[]> {
+            private final ByteBuffer map;
+
+            ArenaRecordOrder(ByteBuffer map) {
+                this.map = map;
+            }
+
+            @Override
+            public int compare(int[] a, int[] b) {
+                int common = Math.min(a[1], b[1]);
+                for (int i = 0; i < common; i++) {
+                    int diff = map.getChar(a[0] + i * 2) - map.getChar(b[0] + i * 2);
+                    if (diff != 0) return diff;
+                }
+                return Integer.compare(a[1], b[1]);
+            }
         }
 
         private static int compareRecords(

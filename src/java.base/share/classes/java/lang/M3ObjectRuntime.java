@@ -1006,10 +1006,22 @@ final class M3ObjectRuntime {
     private static void ensureWorkerLocked() {
         if (worker == null) {
             Thread thread = InnocuousThread.newSystemThread(
-                    "M3Object-dispatch", M3ObjectRuntime::dispatch);
+                    "M3Object-dispatch", new Dispatcher());
             thread.setDaemon(true);
             thread.start();
             worker = thread;
+        }
+    }
+
+    /**
+     * Runs {@code dispatch} on the worker thread. A class, not a method reference: the
+     * M3 classes of java.lang use no lambdas, since they can run while java.lang.invoke is
+     * still being initialized.
+     */
+    private static final class Dispatcher implements Runnable {
+        @Override
+        public void run() {
+            dispatch();
         }
     }
 

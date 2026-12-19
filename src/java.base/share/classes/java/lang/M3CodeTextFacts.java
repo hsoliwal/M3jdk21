@@ -461,7 +461,9 @@ final class M3CodeTextFacts {
         static Histogram of(long[] values) {
             Map<Long, Integer> counts = new HashMap<>();
             for (long value : values) {
-                counts.merge(value, 1, Integer::sum);
+                // No method reference: the M3 classes of java.lang use no lambdas.
+                Integer seen = counts.get(value);
+                counts.put(value, seen == null ? 1 : seen + 1);
             }
             TreeMap<Long, Integer> sorted = new TreeMap<>(counts);
             long[] keys = new long[sorted.size()];
