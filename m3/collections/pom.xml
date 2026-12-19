@@ -156,6 +156,9 @@
                      jdk.test.lib.process of test/lib, which this bridge does not compile; jtreg
                      runs it on the JDK image. -->
                 <testExclude>**/OpsCommandLocaleTest.java</testExclude>
+                <!-- PagedArrayExitTest is a jtreg main test as well. It starts child JVMs through
+                     jdk.test.lib.process, which this bridge does not compile. -->
+                <testExclude>**/PagedArrayExitTest.java</testExclude>
               </testExcludes>
             </configuration>
           </execution>
