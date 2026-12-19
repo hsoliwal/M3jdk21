@@ -19,6 +19,7 @@ public final class Uuid128SelfTest {
         checks = 0;
         parseFormatAndBytes();
         byteOrderIndependence();
+        offsetsNearIntMax();
         ordering();
         vectorAndHashIndex();
         storageFootprint();
@@ -53,6 +54,34 @@ public final class Uuid128SelfTest {
         little.flip();
         little.order(ByteOrder.LITTLE_ENDIAN);
         check(Uuid128.fromBigEndian(little).equals(value), "binary read ignores source byte order");
+    }
+
+    /**
+     * An offset whose sum with 16 passes Integer.MAX_VALUE is refused like any other offset
+     * without 16 bytes after it: the bound is the bytes left, which a sum near 2^31 cannot wrap.
+     */
+    private static void offsetsNearIntMax() {
+        Uuid128 value = Uuid128.parse("00112233-4455-6677-8899-aabbccddeeff");
+        int[] offsets = {Integer.MAX_VALUE - 15, Integer.MAX_VALUE - 7, Integer.MAX_VALUE};
+        for (int offset : offsets) {
+            refused(() -> Uuid128.fromBigEndian(new byte[16], offset), "UUID requires 16 bytes",
+                "read at offset " + offset);
+            byte[] target = new byte[16];
+            refused(() -> value.writeBigEndian(target, offset),
+                "target does not have 16 UUID bytes", "write at offset " + offset);
+            check(Arrays.equals(target, new byte[16]), "no byte written at offset " + offset);
+        }
+    }
+
+    private static void refused(Runnable call, String message, String what) {
+        try {
+            call.run();
+        } catch (IndexOutOfBoundsException e) {
+            check(e.getClass() == IndexOutOfBoundsException.class && message.equals(e.getMessage()),
+                what + ": " + e);
+            return;
+        }
+        check(false, what + ": no exception");
     }
 
     private static void ordering() {
