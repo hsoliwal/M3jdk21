@@ -286,10 +286,13 @@ abstract class ReferencePipeline<P_IN, P_OUT>
                     public void accept(P_OUT e) {
                         try (Stream<? extends R> result = mapper.apply(e)) {
                             if (result != null) {
-                                if (shorts)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more (mapMulti, for one,
+                                // pushes elements without asking).
+                                if (!shorts)
                                     result.sequential().forEach(sink);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }
@@ -337,10 +340,12 @@ abstract class ReferencePipeline<P_IN, P_OUT>
                     public void accept(P_OUT e) {
                         try (IntStream result = mapper.apply(e)) {
                             if (result != null) {
-                                if (fastPath == null)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more.
+                                if (fastPath != null)
                                     result.sequential().forEach(fastPath);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }
@@ -388,10 +393,12 @@ abstract class ReferencePipeline<P_IN, P_OUT>
                     public void accept(P_OUT e) {
                         try (DoubleStream result = mapper.apply(e)) {
                             if (result != null) {
-                                if (fastPath == null)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more.
+                                if (fastPath != null)
                                     result.sequential().forEach(fastPath);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }
@@ -440,10 +447,12 @@ abstract class ReferencePipeline<P_IN, P_OUT>
                     public void accept(P_OUT e) {
                         try (LongStream result = mapper.apply(e)) {
                             if (result != null) {
-                                if (fastPath == null)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more.
+                                if (fastPath != null)
                                     result.sequential().forEach(fastPath);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }
