@@ -59,19 +59,46 @@ tier1_part3 = \
     :jdk_foreign \
     :jdk_vector_sanity \
     build/BundledNoticesTest.java \
+    java/io/IOUtils/IOUtilsTest.java \
+    java/io/OutputStreamWriter/M3StringIOTest.java \
+    java/io/StringReader/M3NativeStringIoTest.java \
+    java/io/StringReader/M3StringReaderTransferTest.java \
+    java/net/InetAddress/AndroidRuntimeChecks.java \
     java/nio/Buffer \
     java/nio/channels/FileChannel/TransferToPipe.java \
+    java/nio/channels/FileChannel/TransferToSelf.java \
     java/nio/file/Path/PathOps.java \
     java/nio/file/Path/ResolveVarargsContract.java \
     com/sun/crypto/provider/Cipher \
     javax/management/Introspector/InheritedOperationsTest.java \
+    javax/swing/JBadgedLabel/BadgedLabelTest.java \
+    javax/swing/JComboBox/ComboBoxModelReloadTest.java \
+    javax/swing/JComboBox/M3ComboPopupListSelectionTest.java \
+    javax/swing/JComboBox/M3ComboSelectionKeepsDisplaySizeTest.java \
+    javax/swing/JList/ListMeasureRendererResidencyTest.java \
+    javax/swing/JList/M3ListMeasureCustomLabelUITest.java \
     javax/swing/JProgressBar/IndeterminateRendererTest.java \
+    javax/swing/JProgressCircle/ProgressCircleTest.java \
+    javax/swing/JRangeSlider/RangeSliderTest.java \
+    javax/swing/JSlider/M3SliderTicksOncePerColumnTest.java \
     javax/swing/JSlider/TranslucentSliderTicks.java \
+    javax/swing/JTable/RowAtPointBounds.java \
+    javax/swing/JTable/SparseRowSizesRangeTest.java \
+    javax/swing/JTable/TablePaintColumnWalkTest.java \
+    javax/swing/JToggleSwitch/ToggleSwitchTest.java \
     javax/swing/JTree/RowPathIdentityTest.java \
+    javax/swing/JViewport/CurrentSwingBlit.java \
     javax/swing/RepaintManager/SuspendedRedrawDifferential.java \
     javax/swing/RepaintManager/SuspendedRedrawTest.java \
     javax/swing/SerialVersionTest.java \
+    javax/swing/SwtNebulaParity/M3MasonryTest.java \
+    javax/swing/SwtNebulaParity/SharedModelParityTest.java \
+    javax/swing/SwtNebulaParity/ViewportDamageTest.java \
+    javax/swing/SwtNebulaParity/WebHiddenPaintTest.java \
     javax/swing/plaf/basic/BasicTreeUI/TreeRendererPaneEventsTest.java \
+    javax/swing/plaf/synth/SynthCssTest.java \
+    javax/swing/table/FireTableRowsChanged.java \
+    javax/swing/text/GapContent/GapContentLowerBoundTest.java \
     javax/swing/text/GapContent/MarkAdjustDifferential.java \
     javax/swing/tree/DefaultTreeSelectionModel/HiddenPathContinuity.java \
     jdk/classfile \
@@ -105,6 +132,44 @@ tier1_part3 = \
     jdk/internal/m3/paradigm/context/ToolProcessWindowsArgumentsTest.java \
     jdk/internal/mindex/AutomatonCopyOverflowTest.java \
     jdk/internal/mindex/ClassIndexOrderTest.java \
+    jdk/internal/mindex/DfaTokenAllocationFailure.java \
+    jdk/internal/mindex/M3BitLane28Checks.java \
+    jdk/internal/mindex/M3BitScanTest.java \
+    jdk/internal/mindex/M3ImageOccurrenceAdmissionTest.java \
+    jdk/internal/mindex/M3PrimitiveFixedArenaProbe.java \
+    jdk/internal/mindex/M3PrimitiveIdentityTest.java \
+    jdk/internal/mindex/M3QualifiedLexiconContract.java \
+    jdk/internal/mindex/M3RX7ArrayPowerContract.java \
+    jdk/internal/mindex/M3RX7LexicalContract.java \
+    jdk/internal/mindex/M3RX7TokenIndexContract.java \
+    jdk/internal/mindex/M3TokenPredicateCacheReuseTest.java \
+    jdk/internal/mindex/RX7FindConvergence.java \
+    jdk/internal/mindex/atoms/M3AutomatonAtomTest.java \
+    jdk/internal/mindex/atoms/M3AutomatonOpsAtomTest.java \
+    jdk/internal/mindex/atoms/M3BitsAtomTest.java \
+    jdk/internal/mindex/atoms/M3BoundaryAtomTest.java \
+    jdk/internal/mindex/atoms/M3CIAtomTest.java \
+    jdk/internal/mindex/atoms/M3ClassAtomTest.java \
+    jdk/internal/mindex/atoms/M3ClassFlagsAtomTest.java \
+    jdk/internal/mindex/atoms/M3ConstructorAtomTest.java \
+    jdk/internal/mindex/atoms/M3DescriptorAtomTest.java \
+    jdk/internal/mindex/atoms/M3FieldAtomTest.java \
+    jdk/internal/mindex/atoms/M3MemberAtomTest.java \
+    jdk/internal/mindex/atoms/M3MemberFlagsAtomTest.java \
+    jdk/internal/mindex/atoms/M3MemberKindAtomTest.java \
+    jdk/internal/mindex/atoms/M3MethodAtomTest.java \
+    jdk/internal/mindex/atoms/M3MindexAtomPerf.java \
+    jdk/internal/mindex/atoms/M3NotYetReceivedAtomTest.java \
+    jdk/internal/mindex/atoms/M3RX7TransitionsAtomTest.java \
+    jdk/internal/mindex/atoms/M3RecordComponentAtomTest.java \
+    jdk/internal/mindex/atoms/M3RegexDpPlanAtomTest.java \
+    jdk/internal/mindex/atoms/M3RelationImageAtomTest.java \
+    jdk/internal/mindex/atoms/M3StateRelationAtomTest.java \
+    jdk/internal/mindex/atoms/M3TokenEngineAtomTest.java \
+    jdk/internal/mindex/cb/jdk/m3/cb/CBProbe.java \
+    jdk/internal/mindex/cb/jdk/m3/cb/JNINull.java \
+    jdk/internal/mindex/cb/jdk/m3/cb/M3ClassRowLookupTest.java \
+    jdk/internal/mindex/descriptor/jdk/m3/descriptor/DescriptorTest.java \
     jdk/m3/algorithm/CountBitsLengthTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
@@ -166,11 +231,30 @@ tier1_part3 = \
     jdk/m3/text/CorpusManifestTextTest.java \
     jdk/m3/text/EscapeBoundNearIntMaxTest.java \
     jdk/m3/text/ImageWriteFailureTest.java \
+    m3/collections/CollectionViewsParityTest.java \
+    m3/collections/ConcurrentOwnersTest.java \
+    m3/collections/GrowthFailureTest.java \
+    m3/collections/HelperContractsTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
+    m3/collections/SynchronizedObjectMapsTest.java \
     m3/llm \
     m3/paradigm \
     sun/nio/cs/ISO8859x.java \
+    sun/nio/fs/AndroidUnixRuntimeChecks.java \
+    sun/swing/list/M3ListAtomsPerf.java \
+    sun/swing/list/M3ListMeasureAtomsTest.java \
+    sun/swing/list/M3ListRowsAtomsTest.java \
+    sun/swing/list/M3PrefixRowOffsetsAtomsTest.java \
+    sun/swing/list/M3RowOffsetsAtomsTest.java \
+    sun/swing/list/M3RowPiecesAtomsTest.java \
+    sun/swing/table/M3SorterLanesAtomsTest.java \
+    sun/swing/table/M3SparseSizesAtomsTest.java \
+    sun/swing/table/M3TableAtomsPerf.java \
     sun/swing/tree/LayoutCacheCountLimitsTest.java \
+    sun/swing/tree/M3ExpandedStateAtomsTest.java \
+    sun/swing/tree/M3FixedHeightLayoutCacheAtomsTest.java \
+    sun/swing/tree/M3TreeAtomsPerf.java \
+    sun/swing/tree/M3VariableHeightLayoutCacheAtomsTest.java \
     sun/swing/tree/RemovedNodesTest.java
 
 # When adding tests to tier2, make sure they end up in one of the tier2_partX groups
@@ -189,16 +273,23 @@ tier2_part2 = \
     :core_tools \
     :jdk_io \
     :jdk_nio \
+    -java/io/IOUtils/IOUtilsTest.java \
+    -java/io/OutputStreamWriter/M3StringIOTest.java \
+    -java/io/StringReader/M3NativeStringIoTest.java \
+    -java/io/StringReader/M3StringReaderTransferTest.java \
     -java/nio/Buffer \
+    -java/nio/channels/FileChannel/TransferToSelf.java \
     -java/nio/file/Path/PathOps.java \
     -java/nio/file/Path/ResolveVarargsContract.java \
     -sun/nio/cs/ISO8859x.java \
+    -sun/nio/fs/AndroidUnixRuntimeChecks.java \
     :jdk_other \
     :jdk_text \
     :jdk_time
 
 tier2_part3 = \
-    :jdk_net
+    :jdk_net \
+    -java/net/InetAddress/AndroidRuntimeChecks.java
 
 # These sub groups of tier3 allow for running certain tests separately from the
 # rest. When adding tests to tier3, in most cases they should be added to
