@@ -1,4 +1,45 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+# Start here: M3 and MOP in one page (owner, 2026-12-20)
+<!-- MOP-SIMPLE-CORE-PREAMBLE-2026-12-20-1 -->
+<!-- MOP-ONE-SCOPE-PER-LLM-PASS-2026-12-20-1 -->
+<!-- MOP-STUB-LOG-FILL-2026-12-20-1 -->
+<!-- MOP-LOCAL-CHROME-LLM-2026-12-20-1 -->
+<!-- MOP-EASE-RECORD-2026-12-20-1 -->
+
+Everything else in this file is detail. The work itself is one loop:
+
+1. **Pick one unit:** a file, package, module, project or recipe, at a pinned revision. One LLM
+   pass works on one unit and never edits a file outside it.
+2. **Pack it:** the unit's bytes and hashes, its parent's public contract, the rules that apply,
+   the gates, and earlier evidence for the same input.
+3. **Run one pass:** an existing recipe first, the local Chrome model next, a larger model only for
+   what is left. A model answer is only a candidate; the gates decide. New code and refactoring: a
+   recipe scaffolds stubs that log every call and state WHAT the method does, HOW, WHY, IN, OUT,
+   EFFECTS, COST and EXAMPLES; a driver runs them; each body is synthesized from that description
+   and its logged examples, one method per pass, and enters the source only through a recipe.
+4. **Gate it:** a gate that did not run, for any reason (not configured, skipped, no runner), has
+   the result NOT_RUN: never FAIL, never PASS. Other results are PASS or FAIL. Run diff, lint,
+   compile, tests, runtime, in that order, never failing fast (Maven `-fae`).
+5. **Record it:** if this input and pass were already recorded, reuse that result instead of
+   rerunning; otherwise keep the new one. Summarize a log cheapest first: compiler codes first,
+   then CAESAR goal classes, regex rules, Luhn ranking, and a model last.
+6. **Widen** to the parent unit only when every child passed.
+
+Recipes do two things to the code they read: they atomize it and patternize it. The same hand edit
+in more than two units becomes a recipe. A recipe bug is fixed in the recipe, with a JUnit that
+fails before the fix and passes after; the fixed recipe then runs on every copy of the bug, and a
+second run on its own output changes nothing.
+Agents: one session commits; each helper prepares one unit's candidate and never commits. Model
+sessions and worker threads come from the measured CPU, RAM, GPU and VRAM, never a fixed number.
+Kept easy on purpose: each way M3 was made easy for LLMs is recorded with its reason. Add to it;
+never remove without the owner's dated decision. This page stays first and under 40 lines.
+
+Full rules: owner invariants SYNEXIA-MOP-SIMPLE-CORE-1, SYNEXIA-MOP-ONE-SCOPE-PER-LLM-PASS-1,
+SYNEXIA-MOP-STUB-LOG-FILL-1 and SYNEXIA-MOP-LOCAL-CHROME-LLM-1, kept with `tools/mop/mop.py` in the
+owner's private Synexia workspace. This repository's own rules, licences and history stay in force;
+never rebase or force-push the default branch; licensing is the owner's call. Policy record only:
+not evidence that any code here has been processed or verified.
+
 
 ## Priority 0 — M3Scale mechanical build-failure admission (2026-12-06; existing canon, not a new authority)
 
@@ -1264,10 +1305,70 @@ it does not show that every rule passes today.
   every platform: `System.nanoTime` over a batch of calls, not the thread CPU time of one
   short call, which moves in ticks of 15.6 ms on Windows and reads 0 there. (INFERRED
   479d9ea47a7 and 21b883f6ab7, whose timing checks failed in tier 1 on Windows only with
-  "0 ns" on both sides; db528e1f226 repairs both. A search recipe for this shape is being
-  built in the convergence workspace; until then no check)
+  "0 ns" on both sides; db528e1f226 repairs both. A slack added to such a comparison makes
+  it vacuous: `CompositeBuilderWorkTest` passed with 0 and 0 because of its `+ 1_000_000`,
+  repaired by ca6dfe94fb3. Check: M3CoarseClockTimingSearchRecipe in the convergence
+  workspace, com.synexia #21168, which marks all three tests before their repairs)
+- A fix set goes through the fail-at-end lint lane before it is committed: javac
+  `-Xlint:all` with doclint, Error Prone, PMD, checkstyle, CPD, forbiddenapis and japicmp,
+  with findings reported on added lines only. jtreg never runs doclint on tests, so tier 1
+  cannot catch a malformed doc comment. (INFERRED db528e1f226 wrote `0 < 0` in a doc
+  comment, an error for doclint; the lane found it on its first run, and ce16c2619f2 writes
+  `{@code 0 < 0}` with byte-identical class files. Check: the lane, which still runs from
+  the convergence workspace's scratch and not in CI)
+- A red check that was skipped on the previous head is compared first with the known stale
+  seals and broken workflows: a path filter can start an old check that never passes on
+  today's tree. (INFERRED c7c5219b506, where a change to `M3RegExpCompiler` started a
+  custody check that refuses an October seal of `M3GpuToolJoinManifest.java`, unchanged
+  since fe35ea98841, and another started check compiles `core/src`, which does not exist;
+  no check)
+- A commit gate runs the tree's own naming checks, not only line checks:
+  `package_gate_delta.py` (no new package, source root or `M3`-prefixed type),
+  `check_public_names.py` (no dated or versioned new path) and `jdk_naming.py plan` (moves=0
+  rewrites=0 refusals=0). A check that was already red on the previous head is still read: a
+  new failure hides behind the old one. (INFERRED c7c5219b506, which added
+  `M3ModuleImageSelfTest`, `M3CodecIsAnimated`, a receipt named with a date and "M3JDK21" in
+  a comment; all three naming checks were red on the earlier head as well, so the list of new
+  reds missed them. ee18fc33891 renames the tests and fixes the comment. Check: the three
+  scripts, which CI runs as "M3JDK naming standard" and "Public JDK naming contract")
+- A rename covers a generator's inputs together with its outputs: templates, spec rows and
+  the generator itself. Regenerating from a committed tree writes nothing. (INFERRED
+  c9a1d41baaf, the JDK naming pass, which renamed the generated web widget files to
+  `jdk.m3.swing.viewport` but not two `.tmpl` templates and a row of `ADAPTERS.tsv`, so
+  M3WebGen wrote `com.m3.swing.viewport` back into four files; 44336ccafce fixes the inputs
+  and adds `.tmpl` to the text suffixes of `jdk_naming.py` and its Java mirror. Check:
+  `jdk_naming.py plan` for templates; no check runs M3WebGen)
+- A step that picks which files it builds decides by what each file needs, not only by its
+  folder: a new file can land in any folder. (INFERRED 239611484cd, 36d86191758 and
+  4b742d13c9d, which added five jtreg tests outside `test/jdk/jdk/m3/collections/providers`;
+  the standalone compile of `m3/collections/verify_donation.py` left out tests by folder, took
+  these five in and failed with 36 javac errors on #3677. 0f465d67a97 reads each test's
+  imports. Check: `test_verify_donation.py` and step 03-test-compile of "M3 collection
+  contracts")
+- A reader of a ledger accepts every kind of entry its writer can produce. (INFERRED
+  ab0b87e59e1, which changed the sealed native source `m3_long_address_kernel.c`; the drift
+  audit listed it, but `installed_source_triage.py` accepted only `.java` paths and refused
+  the whole review queue. ea0f8e34772 lets a drift row be a `.c` or `.h` file. Check:
+  `installed_source_triage.py --self-test` and "Original 13-stage receipt composition")
+- Every jtreg test that is added runs in a CI job: a tier group or a job lists it. A test that
+  no job runs proves nothing. (INFERRED 36d86191758 and 4b742d13c9d, whose tests no group
+  listed; 533c6ac6cfb adds them to `tier1_part3`. No check yet)
 
 ### Open questions for the owner
+
+- Web widgets: `m3/ports/swing-viewport/webwidgets/GENERATED.tsv` lists 464 of its 466 files
+  under their old `com/m3` paths and one stale hash (`M3WebComponent.java`, changed by
+  04ff2f92633 without the manifest). A regeneration rewrites it, but its sha256 is sealed by
+  the live recipe check `caller-visible-damage-20261112`, and `bindings.tsv` of that recipe
+  pins the port's `M3WebModel.java`. The port copies of `M3ViewportKind` and `M3WebModel`
+  still have the int overflows that 8bcc38f0fc6 repaired in java.desktop. Renew that seal,
+  so the templates can be fixed and regenerated?
+
+- Seals that repairs on #3677 broke: "M3 Object toAdpater source and historical binary
+  qualification" pins `classLoader.cpp` and `Object.java` as they were before 8443409ef03,
+  which removed the misspelled `Object.toAdpater` twin as the owner asked; "M3 DB parse
+  proof" pins `SemanticFingerprint.java` as it was before c45642b92f4. Renew these seals to
+  the current bytes, or retire the two checks?
 
 - Fork overloads were renamed for exact method references (727a67c6d3d, 70297bb2ad0), while
   accepted API is not to be renamed as a cleanup.
@@ -1347,3 +1448,16 @@ it does not show that every rule passes today.
   time as the rules for single tests do (under 30 s into `tier1_part3`, about 21 minutes more
   per Linux run; the rest into a `jdk_m3_*_long` group of `tier3_part1`), give them a
   test.yml lane of their own, or leave them to be named by hand?
+
+## One scope per LLM pass, log-driven scaffolding, local Chrome LLM (owner, 2026-12-20)
+<!-- MOP-ONE-SCOPE-PER-LLM-PASS-2026-12-20-1 -->
+<!-- MOP-STUB-LOG-FILL-2026-12-20-1 -->
+<!-- MOP-LOCAL-CHROME-LLM-2026-12-20-1 -->
+
+Every change that enters this repository also follows owner invariants **SYNEXIA-MOP-ONE-SCOPE-PER-LLM-PASS-1**, **SYNEXIA-MOP-STUB-LOG-FILL-1** and **SYNEXIA-MOP-LOCAL-CHROME-LLM-1**, kept in the private Synexia convergence workspace.
+
+- **One scope per LLM pass:** a model works on one bounded scope at a time (one file, one package, one module, one project or one recipe), with that scope's contract sealed and its gate run before the work widens to the next scope. Independent scopes may be prepared in parallel; admission stays serial.
+- **Log-driven scaffolding:** stubs generated from the contract log what each method receives, returns and changes. Runs of the stubs and of the reference implementation produce logs; regex rules and extractive summaries mine them into candidate invariants, which only gates or a test oracle promote. Methods are then filled one at a time, and the logs become characterization tests. Logging stays out of shipped product code.
+- **Local Chrome LLM first:** because each pass is that small, it goes first to the on-device model of Chrome's built-in AI (Gemini Nano): no per-call cost, and no source leaves the machine. Its answers stay candidates (`MODEL_CANDIDATE`, never self-certified) until diff, lint, compile, tests and runtime pass. Cloud fallback stays off for private sources unless the owner allows it, and an unavailable model means the pass did not run.
+
+Existing license, provenance, custody and repository-specific rules stay in force. This pointer is a policy record, not evidence that any code has already been transformed or verified.

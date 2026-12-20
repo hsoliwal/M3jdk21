@@ -148,6 +148,7 @@ final class FlatStore<T> {
     }
     static int grow(int old, int needed) {
         if (needed < 0 || needed > Integer.MAX_VALUE - 8) throw new IllegalStateException("Capacity exhausted");
-        return (int) Math.max(needed, Math.min(Integer.MAX_VALUE - 8L, Math.max(8L, old + (old >>> 1) + 1L)));
+        long grown = (long) old + (old >>> 1) + 1L; // in int, old + old / 2 wraps from 1431655766
+        return (int) Math.max(needed, Math.min(Integer.MAX_VALUE - 8L, Math.max(8L, grown)));
     }
 }

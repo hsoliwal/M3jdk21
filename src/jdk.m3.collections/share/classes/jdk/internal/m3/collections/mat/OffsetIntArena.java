@@ -48,7 +48,7 @@ public final class OffsetIntArena {
 
     public int rowCount() { return offsets.length - 1; }
     public int valueCount() { return arena.length; }
-    public long payloadBytes() { return 4L * (offsets.length + arena.length); }
+    public long payloadBytes() { return 4L * ((long) offsets.length + arena.length); }
 
     public int start(int row) {
         return offsets[Objects.checkIndex(row, rowCount())];
@@ -161,7 +161,8 @@ public final class OffsetIntArena {
         }
 
         private static int grow(int current, int required) {
-            long grown = Math.max(required, Math.max(2L, current + (current >>> 1) + 1L));
+            long grown = Math.max(required, Math.min(Integer.MAX_VALUE - 8L,
+                    Math.max(2L, (long) current + (current >>> 1) + 1L)));
             if (grown > Integer.MAX_VALUE - 8L) {
                 throw new IllegalStateException("offset arena capacity");
             }

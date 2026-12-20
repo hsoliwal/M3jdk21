@@ -80,7 +80,9 @@ public final class IndexPrecomputeDependencyImage {
 
     int capabilityCount = IndexPrecomputeCapability.values().length;
     int words = Math.max(1, (capabilityCount + Long.SIZE - 1) / Long.SIZE);
-    int sourceWords = Math.max(1, (sourceIds.size() + Long.SIZE - 1) / Long.SIZE);
+    // (size + 63) / 64 wrapped below zero for more than 2^31 - 64 sources, and the owner lane
+    // then had one word per capability, too short for the sources from the 65th on
+    int sourceWords = Math.max(1, Math.ceilDiv(sourceIds.size(), Long.SIZE));
     long[] owner = new long[Math.multiplyExact(capabilityCount, sourceWords)];
     int[] legacyOwner = new int[capabilityCount];
     java.util.Arrays.fill(legacyOwner, -1);

@@ -16,6 +16,7 @@ package jdk.m3.collections;
 
 import java.util.Arrays;
 import java.util.Objects;
+import jdk.internal.m3.collections.HeapGrowth;
 
 /**
  * Bounded cache of measured text extents keyed by (label, font id).
@@ -259,7 +260,10 @@ public final class TextExtentCache {
 		for (int i = 0; i < fontCount; i++) {
 			if (fontIds [i] == fontId) return;
 		}
-		if (fontCount == fontIds.length) fontIds = Arrays.copyOf (fontIds, fontCount * 2);
+        // fontCount * 2 has no int value from 2^30; grow refuses past the array limit instead.
+        if (fontCount == fontIds.length) {
+            fontIds = Arrays.copyOf (fontIds, HeapGrowth.grow (fontCount, fontCount + 1));
+        }
 		fontIds [fontCount++] = fontId;
 	}
 

@@ -108,10 +108,8 @@ public final class UidIntMap {
         int capacity = high.length == 0
                 ? MIN_CAPACITY
                 : high.length;
-        if (size != 0
-                && (size + 1) * LOAD_DENOMINATOR
-                > capacity * LOAD_NUMERATOR) {
-            capacity <<= 1;
+        if (size != 0) {
+            capacity = grownCapacity(capacity, size);
         }
         UidIntMap next =
                 create(capacity, size + 1);
@@ -140,12 +138,7 @@ public final class UidIntMap {
         if (size == 1) {
             return empty();
         }
-        int capacity = high.length;
-        if (capacity > MIN_CAPACITY
-                && (size - 1) * LOAD_DENOMINATOR
-                < (capacity >>> 1) * LOAD_NUMERATOR) {
-            capacity >>>= 1;
-        }
+        int capacity = shrunkCapacity(high.length, size);
         UidIntMap next =
                 create(capacity, size - 1);
         forEach((h, l, value) -> {
@@ -223,6 +216,26 @@ public final class UidIntMap {
                 h,
                 l,
                 value));
+    }
+
+    /** Slots for {@code size + 1} entries: doubled past the load factor, refused past 2^30. */
+    private static int grownCapacity(int capacity, int size) {
+        if ((size + 1L) * LOAD_DENOMINATOR <= (long) capacity * LOAD_NUMERATOR) {
+            return capacity;
+        }
+        if (capacity >= 1 << 30) {
+            throw new IllegalStateException("Capacity exhausted");
+        }
+        return capacity << 1;
+    }
+
+    /** Slots for {@code size - 1} entries: halved while the half still keeps the load factor. */
+    private static int shrunkCapacity(int capacity, int size) {
+        if (capacity > MIN_CAPACITY
+                && (size - 1L) * LOAD_DENOMINATOR < (long) (capacity >>> 1) * LOAD_NUMERATOR) {
+            return capacity >>> 1;
+        }
+        return capacity;
     }
 
     private static UidIntMap create(

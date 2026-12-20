@@ -3,6 +3,7 @@
 package jdk.m3.regexcursor;
 
 import java.util.Arrays;
+import jdk.internal.util.ArraysSupport;
 
 /**
  * PikeVM over a chunk cursor: captures and assertions with leftmost-first priority
@@ -40,16 +41,28 @@ final class CursorPikeVm {
         this.slots = 2 * (groupCount + 1);
         this.quitSurrogates = quitSurrogates;
         int n = nfa.size;
+        // CursorRegex refuses a pattern whose lanes do not fit (see fits); this is the backstop
+        int cells = Math.multiplyExact(n, slots);
         curDense = new int[n];
         curSparse = new int[n];
-        curSlots = new int[n * slots];
+        curSlots = new int[cells];
         nextDense = new int[n];
         nextSparse = new int[n];
-        nextSlots = new int[n * slots];
+        nextSlots = new int[cells];
         // Each state expands once per closure and pushes at most 3 ints (SAVE): 3n + 1 bound.
         stack = new int[3 * n + 2];
         scratch = new int[slots];
         result = new int[slots];
+    }
+
+    /**
+     * Whether the two capture lanes of {@code states} NFA states and {@code groupCount} groups,
+     * {@code states * 2 * (groupCount + 1)} ints each, fit in an int array. In int the product
+     * wrapped negative past {@code Integer.MAX_VALUE} (for {@code "^" + "()".repeat(n)} from
+     * n = 23,169), and the first search threw {@code NegativeArraySizeException}.
+     */
+    static boolean fits(int states, int groupCount) {
+        return (long) states * (2L * groupCount + 2) <= ArraysSupport.SOFT_MAX_ARRAY_LENGTH;
     }
 
     /**

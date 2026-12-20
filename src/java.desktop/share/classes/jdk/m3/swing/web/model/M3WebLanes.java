@@ -67,6 +67,9 @@ public abstract class M3WebLanes implements M3WebApi {
     void named(int item) { }
 
 	protected void grow(int cap) {
+        if (cap > (Integer.MAX_VALUE - 8) / 4) { // the rects lane holds 4 ints per item
+            throw new OutOfMemoryError("Required array length too large");
+        }
 		flags = Arrays.copyOf(flags, cap); value = Arrays.copyOf(value, cap); aux = Arrays.copyOf(aux, cap);
 		group = Arrays.copyOf(group, cap); rects = Arrays.copyOf(rects, cap * 4);
 		text = Arrays.copyOf(text, cap); detail = Arrays.copyOf(detail, cap);

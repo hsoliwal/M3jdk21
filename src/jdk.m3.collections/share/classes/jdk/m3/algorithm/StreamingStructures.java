@@ -59,7 +59,15 @@ public final class StreamingStructures {
         private final IntHeap lower = new IntHeap(false);
         private final IntHeap upper = new IntHeap(true);
 
-        public int size() { return lower.size() + upper.size(); }
+        /**
+         * Returns the values added; {@code Integer.MAX_VALUE} if more, as {@code Collection.size()}
+         * does (each heap holds up to 2^30 values, together 2^31).
+         *
+         * @return the values added, at most {@code Integer.MAX_VALUE}
+         */
+        public int size() {
+            return (int) Math.min((long) lower.size() + upper.size(), Integer.MAX_VALUE);
+        }
         public boolean isEmpty() { return size() == 0; }
 
         public void add(int value) {

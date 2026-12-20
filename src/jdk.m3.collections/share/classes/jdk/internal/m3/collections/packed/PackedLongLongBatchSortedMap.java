@@ -75,9 +75,13 @@ public final class PackedLongLongBatchSortedMap implements LongLongSortedMap {
     public int pendingSize() { return pendingSize; }
     public int sortedSize() { return sortedSize; }
     public long backingArrayPayloadBytes() {
-        return 16L * (sortedKeys.length + pendingKeys.length);
+        return 16L * ((long) sortedKeys.length + pendingKeys.length);
     }
-    @Override public int size() { return sortedSize + pendingSize; }
+    @Override public int size() {
+        // The sorted lanes grow to MAX_ARRAY_SIZE (PackedSupport.growArrayCapacity) and the pending
+        // lanes hold up to batchSize - 1 more: Integer.MAX_VALUE then, as Collection.size() does.
+        return (int) Math.min((long) sortedSize + pendingSize, Integer.MAX_VALUE);
+    }
     @Override public boolean isEmpty() { return size() == 0; }
 
     @Override

@@ -66,7 +66,8 @@ public final class ArrayTable<R, C, V> {
         rowIndexLane = index(rowKeyLane);
         columnIndexLane = index(columnKeyLane);
         valueLane = new Object[Math.multiplyExact(rowKeyLane.length, columnKeyLane.length)];
-        stateMaskWords = new long[(valueLane.length + Long.SIZE - 1) / Long.SIZE];
+        // (length + 63) / 64 wrapped below zero for more than 2^31 - 64 cells
+        stateMaskWords = new long[Math.ceilDiv(valueLane.length, Long.SIZE)];
         this.rowKeys = view(rowKeyLane);
         this.columnKeys = view(columnKeyLane);
     }
@@ -165,7 +166,10 @@ public final class ArrayTable<R, C, V> {
     }
 
     private static int[] index(Object[] keys) {
-        int[] table = new int[Integer.highestOneBit(Math.max(1, keys.length) << 1) << 1];
+        // In int the length was negative from 2^29 keys and 0 from 2^30. Under half full,
+        // 2^29 keys need 2^31 slots: toIntExact refuses that, as multiplyExact refuses the cells.
+        long length = Long.highestOneBit(Math.max(1, keys.length) * 2L) * 2;
+        int[] table = new int[Math.toIntExact(length)];
         for (int slot = 0; slot < keys.length; slot++) {
             int position = probe(keys, table, keys[slot]);
             if (table[position] != 0) {

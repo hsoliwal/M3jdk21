@@ -7,14 +7,14 @@
  * @test
  * @summary M3Codec.isAnimated returns null, as documented, when the codec cannot tell yet
  * @modules jdk.m3.graphics
- * @run main/othervm/native -Xcheck:jni M3CodecIsAnimated
+ * @run main/othervm/native -Xcheck:jni CodecIsAnimated
  */
 
 import java.io.File;
 import jdk.m3.graphics.M3Codec;
 import jdk.m3.graphics.impl.M3Library;
 
-public class M3CodecIsAnimated {
+public class CodecIsAnimated {
     public static void main(String[] args) {
         // A stub in place of libm3graphics: it answers n for a codec at address 100 + n.
         M3Library._loadFromFile(new File(System.getProperty("test.nativepath"),

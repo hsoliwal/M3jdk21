@@ -57,6 +57,10 @@ public final class CursorRegex {
         this.requiredMask = RegexLiterals.mask(needed);
         boolean automata = strategy == STRATEGY_DFA || strategy == STRATEGY_PIKEVM;
         this.anchored = automata ? CursorNfa.forward(ast, false) : null;
+        if (automata && !CursorPikeVm.fits(anchored.size, groupCount)) {
+            // Both strategies may run the PikeVM; its capture lanes would exceed an int array
+            throw new RegexRefusal("pikevm size");
+        }
         this.unanchored = strategy == STRATEGY_DFA ? CursorNfa.forward(ast, true) : null;
         this.reverse = strategy == STRATEGY_DFA ? CursorNfa.reverse(ast) : null;
         this.classes = strategy == STRATEGY_DFA

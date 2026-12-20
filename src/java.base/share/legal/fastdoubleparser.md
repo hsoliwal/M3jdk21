@@ -59,6 +59,12 @@ so the JDK converter parsed them a second time.
 M3FastDoubleMath (2026-12-18): a decimal literal with a power of ten above 308 or below -342 gets
 infinity or zero directly as well. Both kernels leave a power beyond 2^30 to the JDK converter.
 
+M3FftMultiplier (2026-12-20): fromFftVector takes the bit length and bit index of the product in
+long. From 2^28 bytes of product, which the decimal BigInteger parser reaches from 545,448,065
+digits, the donor's int bit length wrapped negative: each point went into the first four bytes
+of the product (or was lost), which put it out of the BigInteger range (ArithmeticException), so
+the JDK parser parsed those literals instead.
+
 ### LICENSE
 
 ```

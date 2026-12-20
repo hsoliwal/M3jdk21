@@ -36,6 +36,7 @@ import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.VariableHeightLayoutCache;
 
+import jdk.internal.util.ArraysSupport;
 import sun.security.action.GetBooleanAction;
 import sun.swing.SwingUtilities2;
 
@@ -300,7 +301,11 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (root == 0) {
             return 0;
         }
-        return (rootRow ? 1 : 0) + (expanded(root) ? below[root] : 0);
+        // A visible root with Integer.MAX_VALUE rows below it: Integer.MAX_VALUE, as
+        // Collection.size() does (the stock cache keeps a vector element per row and fails
+        // before it has that many)
+        long rows = (rootRow ? 1L : 0L) + (expanded(root) ? below[root] : 0);
+        return (int) Math.min(rows, Integer.MAX_VALUE);
     }
 
     @Override
@@ -371,6 +376,10 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     @Override
     public void invalidateSizes() {
         if (root != 0) {
+            // every loaded size becomes invalid: inval[TOP] then counts every loaded lane
+            if (loadedLanes(TOP) > Integer.MAX_VALUE) {
+                throw new OutOfMemoryError("Required array length too large");
+            }
             deepInvalidate(TOP);
         }
         if (!isFixedRowHeight() && getRowCount() > 0) {
@@ -651,11 +660,16 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (s == null) {
             s = states[p] = new int[4];
         } else if (c == s.length) {
-            s = states[p] = Arrays.copyOf(s, c * 2);
+            s = states[p] = Arrays.copyOf(s, grown(c));
         }
         slot[k] = c;
         s[c] = k;
         stateCount[p] = c + 1;
+    }
+
+    /** Twice {@code length}, as the stock Vector of child nodes grows; near the limit what fits. */
+    private static int grown(int length) {
+        return ArraysSupport.newLength(length, 1, length);
     }
 
     private void removeState(int p, int k) {
@@ -687,6 +701,10 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     /** Loads the children of {@code n}: the stock getLoadedChildren and first expand. */
     private void load(int n, int firstRow, boolean increment) {
         int c = treeModel.getChildCount(value[n]);
+        if (expanded(n) && n != root) {
+            checkRows(parent[n], c);
+        }
+        checkInvalid(n, c);
         set(n, LOADED, true);
         lanes(n, Math.max(c, 1));
         Object[] v = cv[n];
@@ -731,6 +749,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (i < 0 || i > c) {
             throw new ArrayIndexOutOfBoundsException(i + " > " + c);
         }
+        checkRows(n, 1);
+        checkInvalid(n, 1);
         if (c == cx[n].length) {
             grow(n, c + (c >> 1) + 4);
         }
@@ -969,6 +989,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         }
         int p = parent[n];
         int i = index[n];
+        if (n != root) {
+            checkRows(p, below[n]);
+        }
         int row = rowOf(p, i);
         if (!isFixedRowHeight() && ch[p][i] == 0) {
             updateSize(p, i, row);
@@ -1082,6 +1105,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         int[] h = ch[p];
         int oldRight = x[i] + w[i];
         int oldH = h[i];
+        if (nh == 0 && oldH != 0) {
+            checkInvalid(p, 1);
+        }
         x[i] = nx;
         w[i] = nw;
         h[i] = nh;
@@ -1113,6 +1139,30 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 inval[m] += d;
             }
         }
+    }
+
+    /**
+     * Refuses {@code d} more invalid sizes under {@code n} where the count of {@code n} or of
+     * an ancestor would pass Integer.MAX_VALUE; callers check before they change any state.
+     */
+    private void checkInvalid(int n, int d) {
+        for (int m = n; d > 0 && m != 0; m = parent[m]) {
+            if (inval[m] > Integer.MAX_VALUE - d) {
+                throw new OutOfMemoryError("Required array length too large");
+            }
+        }
+    }
+
+    /** Loaded child lanes under {@code n}: what inval[n] counts once every size is invalid. */
+    private long loadedLanes(int n) {
+        if (ch[n] == null) {
+            return 0;
+        }
+        long lanes = count[n];
+        for (int s = 0; s < stateCount[n]; s++) {
+            lanes += loadedLanes(states[n][s]);
+        }
+        return lanes;
     }
 
     private int validX(int p, int i) {
@@ -1298,6 +1348,22 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     }
 
     // ---- rows and heights (Fenwick trees over each node's children) -----------------------------
+
+    /**
+     * Refuses {@code rows} more rows below {@code n} where the row count of {@code n}, or of
+     * an expanded ancestor bubble passes them on to, would pass Integer.MAX_VALUE: the stock
+     * cache's Vector of visible rows refuses before that. Callers check before any change.
+     */
+    private void checkRows(int n, int rows) {
+        for (int m = n; rows > 0; m = parent[m]) {
+            if (below[m] > Integer.MAX_VALUE - rows) {
+                throw new OutOfMemoryError("Required array length too large");
+            }
+            if (m == root || !expanded(m)) {
+                return;
+            }
+        }
+    }
 
     /** The contribution of child state {@code k} to its parent's aggregates changed. */
     private void bubble(int k, int rows, int height) {
@@ -1624,7 +1690,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     }
 
     private static int[] buildLookup(Object[] v, int n) {
-        int[] t = new int[Integer.highestOneBit(n) << 2];
+        // From 2^29 children no int table length is 2 to 4 times n: refused, as the shift
+        // wrapped to a negative length or, from 2^30, to an empty table
+        int[] t = new int[Math.multiplyExact(Integer.highestOneBit(n), 4)];
         int mask = t.length - 1;
         for (int i = 0; i < n; i++) {
             int h = mix(v[i].hashCode()) & mask;

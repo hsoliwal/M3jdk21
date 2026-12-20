@@ -287,6 +287,10 @@ public final class PackedLongBitSet implements LongBitSet {
         ensureCapacityWords((bit >>> 6) + 1);
     }
     private void ensureCapacityWords(int n) {
-        if (n > words.length) words = Arrays.copyOf(words, Integer.highestOneBit(n - 1) << 1);
+        // Past 2^30 words the next power of two has no int value (the shift wrapped to a negative
+        // length): grow to exactly n words there, as java.util.BitSet grows to the words required
+        if (n > words.length) {
+            words = Arrays.copyOf(words, n > 1 << 30 ? n : Integer.highestOneBit(n - 1) << 1);
+        }
     }
 }

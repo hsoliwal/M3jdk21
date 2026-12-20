@@ -14,6 +14,8 @@ count per rule. apply: moves plus rewrites, only when the plan has no refusal an
 (a file outside a sparse checkout has unknown content; pass 1 missed such content-only files: RENAME_COMPLETENESS).
 In-scope text: the TEXT_SUFFIXES, pom.xml, and every ServiceLoader descriptor under META-INF/services/ (no suffix;
 pass 1 renamed such files but not the provider names inside them: SERVICE_DESCRIPTOR_SCOPE).
+A generator template (x.java.tmpl) is text too: pass 2 renamed the generated files but not their
+templates, so a regeneration wrote the old package back (TEMPLATE_SCOPE).
 --tree REV reads the files as blobs of REV instead of the checkout, and apply writes one commit to --ref through git
 fast-import, so a sparse or partial checkout renames the whole tree. Bytes are kept as they are (CRLF too; pass 1
 read text mode and dropped CRLF in 4 files). A second plan after apply finds nothing (fixed point).
@@ -70,7 +72,7 @@ COMMENT_LINE = re.compile(r"^\s*(?://|/\*|\*|#|<!--)")
 # every rule's pattern contains one of these, so a line without them is never rewritten (skips most of 1.1 GB of text)
 QUICK = re.compile(r"(?i)synexia|com[./_]{1,2}m3[./_]|m3([-_./])m3\1|m3[ _-]?jdk")
 TEXT_SUFFIXES = {".java", ".yml", ".yaml", ".xml", ".sh", ".py", ".mjs", ".js", ".properties", ".gradle", ".toml",
-                 ".cfg", ".ini", ".c", ".h", ".cpp", ".json", ".txt"}
+                 ".cfg", ".ini", ".c", ".h", ".cpp", ".json", ".txt", ".tmpl"}
 # extension-less text: a ServiceLoader descriptor is in scope by its directory (is_service_descriptor)
 SERVICE_DESCRIPTOR_DIR = "/META-INF/services/"
 # the first segment of every package a rule produces (jdk); a variable of that name obscures the renamed package

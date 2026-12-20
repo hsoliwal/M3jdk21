@@ -72,7 +72,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 	public void setValueText(String s) {
 		String v = s == null ? "" : s;
 		if (v.length() > buf.length) {
-			buf = Arrays.copyOf(buf, v.length() * 2);
+            buf = Arrays.copyOf(buf, twice(v.length()));
 		}
 		v.getChars(0, v.length(), buf, 0);
 		len = caret = v.length();
@@ -122,13 +122,22 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			return;
 		}
 		if (len == buf.length) {
-			buf = Arrays.copyOf(buf, len * 2);
+            buf = Arrays.copyOf(buf, twice(len));
 		}
 		System.arraycopy(buf, caret, buf, caret + 1, len - caret);
 		buf[caret++] = c;
 		len++;
 		changedText();
 	}
+
+    /** Twice {@code length} chars, or as many above {@code length} as an array may hold. */
+    private static int twice(int length) {
+        long grown = Math.max(length + 1L, Math.min(2L * length, Integer.MAX_VALUE - 8));
+        if (grown > Integer.MAX_VALUE) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
+        return (int) grown;
+    }
 
 	@Override
 	public void backspace() {

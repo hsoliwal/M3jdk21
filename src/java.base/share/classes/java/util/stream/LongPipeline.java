@@ -295,10 +295,12 @@ abstract class LongPipeline<E_IN>
                     public void accept(long e) {
                         try (LongStream result = mapper.apply(e)) {
                             if (result != null) {
-                                if (fastPath == null)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more.
+                                if (fastPath != null)
                                     result.sequential().forEach(fastPath);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }

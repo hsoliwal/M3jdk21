@@ -65,7 +65,8 @@ public final class EliasFanoLongList {
             throw new IllegalArgumentException("encoded upper lane exceeds Java array bounds");
         }
         highWords = new long[(int) words];
-        selectSamples = new int[(size + SAMPLE_RATE - 1) / SAMPLE_RATE];
+        // (size + 127) / 128 wrapped below zero for more than 2^31 - 128 values
+        selectSamples = new int[Math.ceilDiv(size, SAMPLE_RATE)];
 
         for (int i = 0; i < size; i++) {
             long value = sortedNonNegative[i];

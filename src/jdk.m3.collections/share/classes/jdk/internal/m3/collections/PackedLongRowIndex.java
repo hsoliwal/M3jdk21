@@ -46,7 +46,7 @@ final class PackedLongRowIndex {
         if (required < 0 || required > Integer.MAX_VALUE - 8)
             throw new IllegalArgumentException("array capacity overflow");
         return (int) Math.max(required, Math.min(Integer.MAX_VALUE - 8L,
-                Math.max(4L, current + (current >>> 1) + 1L)));
+                Math.max(4L, (long) current + (current >>> 1) + 1L)));
     }
 
     static int hash(long first, long second, boolean pair) {

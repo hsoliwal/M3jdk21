@@ -20,6 +20,8 @@ import jdk.m3.swing.viewport.engine.residency.ItemBitSet;
 //FLLDCIM: L2 — columnar primitive arrays, Xmx-aware growth, objects only when asked
 final class M3PackedColumn {
 	static final int AUTO = 0, INT = 1, LONG = 2, DOUBLE = 3, BOOLEAN = 4, STRING = 5, OBJECT = 6;
+    /** Most rows a STRING column holds: as many as two ints a row leave of an int array. */
+    private static final int STRING_ROWS = (Integer.MAX_VALUE - 8) / 2;
 
 	private int kind;
 	private int size;
@@ -144,11 +146,11 @@ final class M3PackedColumn {
 	void rotate (int from, int to, int shift) {
 		int n = to - from;
 		if (n <= 0) return;
-		int s = ((shift % n) + n) % n;
+        int s = rotated (0, shift, n);
 		if (s == 0) return;
 		Object [] tmp = new Object [n];
 		for (int i = 0; i < n; i++) tmp [i] = get (from + i);
-		for (int i = 0; i < n; i++) set (from + (i + s) % n, tmp [i]);
+        for (int i = 0; i < n; i++) set (from + rotated (i, shift, n), tmp [i]);
 	}
 
 	/** Truncates or pads (with nulls) to {@code rows}. */
@@ -177,9 +179,20 @@ final class M3PackedColumn {
 		return OBJECT;
 	}
 
+    /**
+     * Place of row {@code i} of {@code [0, n)} after a rotation by {@code shift}, as
+     * {@code Collections.rotate} places it: no sum passes Integer.MAX_VALUE above 2^30 rows.
+     */
+    private static int rotated (int i, int shift, int n) {
+        int s = shift % n;
+        if (s < 0) s += n;
+        return i < n - s ? i + s : i - (n - s);
+    }
+
 	private void adopt (int newKind) {
-		kind = newKind;
-		int cap = Math.max (size, 8);
+        int cap = Math.max (size, 8);
+        if (newKind == STRING) stringRows (cap); // refused before the kind changes
+        kind = newKind;
 		switch (kind) {
 			case INT: ints = new int [cap]; break;
 			case LONG: case DOUBLE: longs = new long [cap]; break;
@@ -205,11 +218,24 @@ final class M3PackedColumn {
 		switch (kind) {
 			case INT: if (rows > ints.length) ints = Arrays.copyOf (ints, PackedHeapGrowth.capacity (ints.length, rows, 4)); break;
 			case LONG: case DOUBLE: if (rows > longs.length) longs = Arrays.copyOf (longs, PackedHeapGrowth.capacity (longs.length, rows, 8)); break;
-			case STRING: if (2 * rows > ints.length) ints = Arrays.copyOf (ints, 2 * PackedHeapGrowth.capacity (ints.length / 2, rows, 8)); break;
+            case STRING: ints = stringLane (ints, rows); break;
 			case OBJECT: if (rows > objects.length) objects = Arrays.copyOf (objects, PackedHeapGrowth.capacity (objects.length, rows, 4)); break;
 			default: break;
 		}
 	}
+
+    /** Rows of the string lane: two ints (start, length) a row in one int array. */
+    private static int stringRows (int rows) {
+        if (rows > STRING_ROWS) throw new OutOfMemoryError ("required array size too large");
+        return rows;
+    }
+
+    /** The string lane {@code ints}, grown as the other lanes grow, for {@code rows} rows. */
+    private static int [] stringLane (int [] ints, int rows) {
+        if (2L * rows <= ints.length) return ints;
+        int cap = PackedHeapGrowth.capacity (ints.length / 2, stringRows (rows), 8);
+        return Arrays.copyOf (ints, 2 * Math.min (cap, STRING_ROWS));
+    }
 
     /** Gives the row's text up; the empty lanes keep {@link #compact} off the old characters. */
 	private void releaseString (int row) {

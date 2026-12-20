@@ -34,6 +34,7 @@ import javax.swing.tree.FixedHeightLayoutCache;
 import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreePath;
 
+import jdk.internal.util.ArraysSupport;
 import sun.security.action.GetBooleanAction;
 import sun.swing.SwingUtilities2;
 
@@ -476,8 +477,9 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
             smi[p] = new int[4];
             skid[p] = new int[4];
         } else if (n == smi[p].length) {
-            smi[p] = Arrays.copyOf(smi[p], n * 2);
-            skid[p] = Arrays.copyOf(skid[p], n * 2);
+            int capacity = grown(n);
+            smi[p] = Arrays.copyOf(smi[p], capacity);
+            skid[p] = Arrays.copyOf(skid[p], capacity);
         }
         System.arraycopy(smi[p], s, smi[p], s + 1, n - s);
         System.arraycopy(skid[p], s, skid[p], s + 1, n - s);
@@ -488,6 +490,11 @@ public class M3FixedHeightLayoutCache extends FixedHeightLayoutCache {
             slotOf[skid[p][j]] = j;
         }
         fb[p] = null;
+    }
+
+    /** Twice {@code length}, as the stock Vector of child nodes grows; near the limit what fits. */
+    private static int grown(int length) {
+        return ArraysSupport.newLength(length, 1, length);
     }
 
     private void removeSlot(int p, int s) {

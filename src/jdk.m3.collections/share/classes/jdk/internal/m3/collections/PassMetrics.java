@@ -73,7 +73,8 @@ public record PassMetrics(
      * @return energy value (always >= 0)
      */
     public double energy() {
-        return addCount + dropCount + consolidateCount + Math.abs(totalScoreDelta);
+        // the counts are added as doubles: exact, and no int sum wraps below zero
+        return (double) addCount + dropCount + consolidateCount + Math.abs(totalScoreDelta);
     }
 
     /**
@@ -90,10 +91,12 @@ public record PassMetrics(
     /**
      * Gets total event count.
      *
-     * @return adds + drops + consolidates
+     * @return adds + drops + consolidates; {@code Integer.MAX_VALUE} if the sum is larger, as
+     *         {@code Collection.size()} does ({@code Integer.MIN_VALUE} if it is smaller)
      */
     public int eventCount() {
-        return addCount + dropCount + consolidateCount;
+        return Math.clamp((long) addCount + dropCount + consolidateCount,
+                Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
     /**

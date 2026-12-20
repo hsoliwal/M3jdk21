@@ -184,7 +184,11 @@ public final class ScatterGatherIO {
      * @return array of byte buffers
      */
     public static ByteBuffer[] scatter(ByteBuffer source, int chunkSize) {
-        int chunks = (source.remaining() + chunkSize - 1) / chunkSize;
+        // The count is taken in long: the int sum remaining + chunkSize - 1 wrapped below zero for
+        // a chunk size near Integer.MAX_VALUE, and then no chunk or a negative array size came out.
+        // Where the int sum did not wrap, the quotient is the same, for any chunk size; it always
+        // fits an int.
+        int chunks = (int) (((long) source.remaining() + chunkSize - 1) / chunkSize);
         ByteBuffer[] buffers = new ByteBuffer[chunks];
         for (int i = 0; i < chunks; i++) { // NFL — byte-level ByteBuffer position-dependent state mutation
             int size = Math.min(chunkSize, source.remaining());

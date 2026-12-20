@@ -33,7 +33,9 @@ public final class RopeAtom extends RopeOwner {
             presence |= CursorFacts.bit(unit);
         }
         byte width = latin1 ? (byte) 1 : (byte) 2;
-        byte[] payload = new byte[length * width];
+        // From 2^30 units of width 2 the lane length has no int value: refused, where it wrapped
+        // to a negative length
+        byte[] payload = new byte[Math.multiplyExact(length, width)];
         for (int index = 0; index < length; index++) {
             store(payload, width, index, text.charAt(index));
         }

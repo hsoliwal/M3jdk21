@@ -431,7 +431,15 @@ public abstract class M3WebModel extends M3WebView {
 
 	/** Approximate advance of a string (0.55 em per char): deterministic on both toolkits. */
 	protected int textWidth(String s, int px) {
-		return s == null ? 0 : (s.length() * px * 55 + 99) / 100;
+        if (s == null) {
+            return 0;
+        }
+        // In long: s.length() * px * 55 and the rounding sum wrapped int for a long text (39
+        // million characters at 1 px, 3 million at 13 px) and the width came out negative. The
+        // product is at most 2^62; held to 2^40 either way it is exact where the width fits an
+        // int, and saturates at the int range where it does not.
+        long units = Math.clamp((long) s.length() * px, -1L << 40, 1L << 40);
+        return Math.clamp((units * 55 + 99) / 100, Integer.MIN_VALUE, Integer.MAX_VALUE);
 	}
 
 	/** Paints an item's surface by shape, variant and state. */

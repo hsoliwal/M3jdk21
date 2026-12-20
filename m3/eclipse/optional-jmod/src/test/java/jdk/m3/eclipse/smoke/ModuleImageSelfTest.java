@@ -12,8 +12,8 @@ import java.util.Arrays;
 import java.util.HexFormat;
 
 /** Executed by the linked image, requiring the real JRT owner and optional JNI. */
-public final class M3ModuleImageSelfTest {
-    private M3ModuleImageSelfTest() { }
+public final class ModuleImageSelfTest {
+    private ModuleImageSelfTest() { }
 
     public static void main(String[] args) throws Exception {
         boolean nativeRequired = args.length == 1 && args[0].equals("native");

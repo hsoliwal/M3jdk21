@@ -20,9 +20,11 @@ public final class RangeQueryStructures {
             Objects.requireNonNull(values, "values");
             length = values.length;
             int power = 1;
-            while (power < Math.max(1, length)) power <<= 1;
+            // multiplyExact: past 2^29 values the tree length, past 2^30 the power itself, has
+            // no int; << wrapped to a negative length or to 0, and a 0 power never stopped
+            while (power < Math.max(1, length)) power = Math.multiplyExact(power, 2);
             base = power;
-            tree = new long[base << 1];
+            tree = new long[Math.multiplyExact(base, 2)];
             System.arraycopy(values, 0, tree, base, values.length);
             for (int node = base - 1; node > 0; node--) {
                 tree[node] = Math.addExact(tree[node << 1], tree[(node << 1) | 1]);

@@ -14,6 +14,7 @@
  *******************************************************************************/
 package jdk.internal.m3.collections.mat;
 import java.util.Arrays;
+import jdk.internal.m3.collections.HeapGrowth;
 /**
  * <p>Lineage: absorbed from Synexia {@code
  * m3-mat-collections/src/main/java/jdk/internal/m3/matcollections/IntMultiMap.java}
@@ -24,8 +25,8 @@ import java.util.Arrays;
 public final class IntMultiMap{
   private final int[] keys,offsets,values;private final CollectionPlan plan;
   private IntMultiMap(int[] keys,int[] offsets,int[] values){this.keys=keys;this.offsets=offsets;
-          this.values=values;long b=4L*(keys.length+offsets.length+values.length);this.plan=new
-          CollectionPlan(StorageKind.MULTIMAP_CSR,b,values.length,
+          this.values=values;long b=4L*((long)keys.length+offsets.length+values.length);
+          this.plan=new CollectionPlan(StorageKind.MULTIMAP_CSR,b,values.length,
           keys.length,"sorted keys + offsets + flat values");}
   public static Builder builder(){return new Builder();} public int keyCount(){return keys.length;}
           public int pairCount(){return values.length;}public int[] keys(){return keys.clone();}
@@ -40,8 +41,10 @@ public final class IntMultiMap{
       }
 
     private int[] k=new int[16],v=new int[16];private int size;
-    public Builder put(int key,int value){if(size==k.length){k=Arrays.copyOf(k,k.length*2);
-            v=Arrays.copyOf(v,v.length*2);}k[size]=key;v[size]=value;size++;return this;}
+    // k.length*2 has no int value from 2^30; HeapGrowth.grow refuses past the array limit.
+    public Builder put(int key,int value){if(size==k.length){int n=HeapGrowth.grow(size,size+1);
+            int[] nk=Arrays.copyOf(k,n),nv=Arrays.copyOf(v,n);k=nk;v=nv;}k[size]=key;v[size]=value;
+            size++;return this;}
     /** Sort by signed key, then original insertion index, without boxing row ordinals. */
     public IntMultiMap build(){
       if(size==0)return new IntMultiMap(new int[0],new int[]{0},new int[0]);

@@ -12,7 +12,8 @@
 //   getSortedTransitions dropped; ArrayUtil.grow -> Arrays.copyOf; InPlaceMergeSorter -> stable index merge sort over
 //   int tuples; getStartPoints collects into an int lane instead of a HashSet<Integer>; Transition is a nested reusable
 //   cursor (never stored). Labels are plain ints: the UTF-16 unit alphabet is chosen by M3AutomatonOps, token-id
-//   alphabets (leaf TOKEN-REGEX) reuse this class unchanged.
+//   alphabets (leaf TOKEN-REGEX) reuse this class unchanged. copy computes both lane ends with
+//   Math.addExact before it changes anything (2026-12-20), where an int sum past 2^31 wrapped.
 package jdk.internal.mindex;
 
 import java.util.Arrays;
@@ -119,8 +120,12 @@ public final class M3Automaton {
 
     /** Appends all states and transitions of another (finished) automaton, renumbering its states. */
     public void copy(M3Automaton other) {
+        // Both lane ends first: an int sum past 2^31 wrapped, and the copied state rows,
+        // nextState and the accept bits were already written when the transition copy failed
+        int statesEnd = Math.addExact(nextState, other.nextState);
+        int transitionsEnd = Math.addExact(nextTransition, other.nextTransition);
         int stateOffset = getNumStates();
-        states = Arrays.copyOf(states, Math.max(states.length, nextState + other.nextState));
+        states = Arrays.copyOf(states, Math.max(states.length, statesEnd));
         System.arraycopy(other.states, 0, states, nextState, other.nextState);
         for (int i = 0; i < other.nextState; i += 2) {
             if (states[nextState + i] != -1) {
@@ -133,7 +138,7 @@ public final class M3Automaton {
         for (int s = otherAccept.nextSetBit(0); s >= 0 && s < otherNumStates; s = otherAccept.nextSetBit(s + 1)) {
             setAccept(stateOffset + s, true);
         }
-        transitions = Arrays.copyOf(transitions, Math.max(transitions.length, nextTransition + other.nextTransition));
+        transitions = Arrays.copyOf(transitions, Math.max(transitions.length, transitionsEnd));
         System.arraycopy(other.transitions, 0, transitions, nextTransition, other.nextTransition);
         for (int i = 0; i < other.nextTransition; i += 3) {
             transitions[nextTransition + i] += stateOffset;

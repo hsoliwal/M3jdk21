@@ -73,6 +73,7 @@ public final class IndexedCollectionView<K, E> {
     }
 
     private void reserve(int required) {
+        int next = hashCapacity(required, indexOffsetLane.length);
         if (required > elementLane.length) {
             long expanded = elementLane.length == 0 ? 8L
                     : (long) elementLane.length + (elementLane.length >>> 1) + 1;
@@ -80,13 +81,24 @@ public final class IndexedCollectionView<K, E> {
             elementLane = Arrays.copyOf(elementLane, capacity);
             indexKeyLane = Arrays.copyOf(indexKeyLane, capacity);
         }
-        if ((long) required * 2 > indexOffsetLane.length) {
-            int next = Math.max(16, indexOffsetLane.length);
-            while ((long) required * 2 > next) next <<= 1;
+        if (next != indexOffsetLane.length) {
             int[] replacement = new int[next];
             for (int i = 0; i < size; i++) putIndex(indexKeyLane, replacement, i);
             indexOffsetLane = replacement;
         }
+    }
+
+    /**
+     * Offset-lane length for required elements: current (at least 16) doubled while it is less
+     * than twice required, but not past 1 << 30, the largest power-of-two array length, like
+     * HashMap's table. Linear probing needs an empty bucket, so required must stay below it.
+     */
+    private static int hashCapacity(int required, int current) {
+        if ((long) required * 2 <= current) return current;
+        int next = Math.max(16, current);
+        while ((long) required * 2 > next && next < 1 << 30) next <<= 1;
+        if (required >= next) throw new OutOfMemoryError("Required array length too large");
+        return next;
     }
 
     public boolean add(E element) {

@@ -172,7 +172,7 @@ public class M3ImageInfo {
      * in 31 bits.
      */
     public long getMinRowBytes() {
-        return _width * getBytesPerPixel();
+        return (long) _width * getBytesPerPixel();
     }
 
     /**
@@ -205,7 +205,7 @@ public class M3ImageInfo {
      */
     public long computeByteSize(long rowBytes) {
         if (0 == _height) return 0;
-        return (_height - 1) * rowBytes + _width * getBytesPerPixel();
+        return (_height - 1) * rowBytes + (long) _width * getBytesPerPixel();
     }
 
     /**

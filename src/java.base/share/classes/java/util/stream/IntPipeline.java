@@ -313,10 +313,12 @@ abstract class IntPipeline<E_IN>
                     public void accept(int e) {
                         try (IntStream result = mapper.apply(e)) {
                             if (result != null) {
-                                if (fastPath == null)
-                                    result.sequential().allMatch(this);
-                                else
+                                // As in JDK 21, no element of a mapped stream is taken
+                                // once the downstream wants no more.
+                                if (fastPath != null)
                                     result.sequential().forEach(fastPath);
+                                else if (!cancellationRequested())
+                                    result.sequential().allMatch(this);
                             }
                         }
                     }

@@ -57,10 +57,7 @@ public final class UidSet {
 
     public UidSet with(long uidHigh, long uidLow) {
         if (contains(uidHigh, uidLow)) return this;
-        int capacity = high.length;
-        if ((size + 1) * LOAD_DENOMINATOR > capacity * LOAD_NUMERATOR) {
-            capacity <<= 1;
-        }
+        int capacity = grownCapacity(high.length, size);
         UidSet next = create(capacity, size + 1);
         forEach((h, l) -> insert(next.high, next.low, next.occupied, h, l));
         insert(next.high, next.low, next.occupied, uidHigh, uidLow);
@@ -69,11 +66,7 @@ public final class UidSet {
 
     public UidSet without(long uidHigh, long uidLow) {
         if (!contains(uidHigh, uidLow)) return this;
-        int capacity = high.length;
-        if (capacity > MIN_CAPACITY
-                && (size - 1) * LOAD_DENOMINATOR < (capacity >>> 1) * LOAD_NUMERATOR) {
-            capacity >>>= 1;
-        }
+        int capacity = shrunkCapacity(high.length, size);
         UidSet next = create(capacity, size - 1);
         forEach((h, l) -> {
             if (h != uidHigh || l != uidLow) insert(next.high, next.low, next.occupied, h, l);
@@ -111,6 +104,26 @@ public final class UidSet {
 
     private boolean occupied(int slot) {
         return (occupied[slot >>> 6] & (1L << (slot & 63))) != 0L;
+    }
+
+    /** Slots for {@code size + 1} entries: doubled past the load factor, refused past 2^30. */
+    private static int grownCapacity(int capacity, int size) {
+        if ((size + 1L) * LOAD_DENOMINATOR <= (long) capacity * LOAD_NUMERATOR) {
+            return capacity;
+        }
+        if (capacity >= 1 << 30) {
+            throw new IllegalStateException("Capacity exhausted");
+        }
+        return capacity << 1;
+    }
+
+    /** Slots for {@code size - 1} entries: halved while the half still keeps the load factor. */
+    private static int shrunkCapacity(int capacity, int size) {
+        if (capacity > MIN_CAPACITY
+                && (size - 1L) * LOAD_DENOMINATOR < (long) (capacity >>> 1) * LOAD_NUMERATOR) {
+            return capacity >>> 1;
+        }
+        return capacity;
     }
 
     private static UidSet create(int capacity, int size) {

@@ -198,7 +198,7 @@ public final class SortableWindowOrder {
         // Bound the largest possible replacement array, not merely the required
         // index or its first geometric step.
         long largestNewSlots = Math.max(neededSlots + (neededSlots >>> 1) + 2L,
-                slots + (slots >>> 1) + 1L);
+                (long) slots + (slots >>> 1) + 1L);
         long bytes = largestNewSlots * (2L * Long.BYTES + Byte.BYTES);
         long spare = heap == null ? Long.MAX_VALUE
                 : Math.max(0L, heap.freeToMaximum() - heap.safetyReserve());

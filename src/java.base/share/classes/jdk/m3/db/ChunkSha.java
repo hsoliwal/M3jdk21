@@ -5,12 +5,14 @@ package jdk.m3.db;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import jdk.internal.util.ArraysSupport;
 
 /**
  * SHA-256 per chunk as one packed digest lane (32 bytes per chunk) with a hex view.
  *
  * <p>Input: bytes and {@link ChunkCdc.Chunks}. Output: {@link Digests}. Effects: none. Failure:
- * none (SHA-256 is mandatory in every JDK). The digest contract is the specgrep
+ * none (SHA-256 is mandatory in every JDK), except {@code OutOfMemoryError} for 2^26 chunks or
+ * more, whose lane no byte array holds. The digest contract is the specgrep
  * {@code CanonicalHashBackend} one: exact SHA-256, input order preserved; a digest proves equality
  * of chunk bytes, never semantic equivalence.</p>
  */
@@ -31,8 +33,14 @@ public final class ChunkSha {
     private ChunkSha() { }
 
     public static Digests of(byte[] bytes, ChunkCdc.Chunks chunks) {
+        // In int, count * 32 wrapped from 2^26 chunks: a negative length, or a short lane and an
+        // IllegalArgumentException from the digest after the first chunks were hashed
+        long laneLength = (long) chunks.count() * DIGEST_BYTES;
+        if (laneLength > ArraysSupport.SOFT_MAX_ARRAY_LENGTH) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
         MessageDigest digest = sha256();
-        byte[] lane = new byte[chunks.count() * DIGEST_BYTES];
+        byte[] lane = new byte[(int) laneLength];
         for (int i = 0; i < chunks.count(); i++) {
             digest.update(bytes, chunks.offsets()[i], chunks.lengths()[i]);
             try {

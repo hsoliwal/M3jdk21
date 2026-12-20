@@ -74,8 +74,9 @@ public final class AdaptiveIntToIntMap {
           states[i]!=0)r[p++]=keys[i];Arrays.sort(r);return r;}
   private static boolean bit(long[] w,int i){return(w[i>>>6]&(1L<<(i&63)))!=0;}
   private static int mix(int v){v^=v>>>16;v*=0x7feb352d;v^=v>>>15;v*=0x846ca68b;return v^(v>>>16);}
-  private static int cap(int n){int r=2,need=Math.max(2,Math.multiplyExact(n,2));while(r<need)r<<=1;
-          return r;}
+  // Refuses as AdaptiveLongToLongMap.capacity does: past 2^30 the doubling of r has no int value.
+  private static int cap(int n){long need=Math.max(2L,2L*n);if(need>(1L<<30))throw new
+          IllegalArgumentException("map too large");int r=2;while(r<need)r<<=1;return r;}
   public static final class Builder{
       /** Creates an instance (explicit form of the default constructor; required by -Xlint:all
        * -Werror). */
@@ -91,6 +92,8 @@ public final class AdaptiveIntToIntMap {
             v[stored-1]=value;return this;}insertAbsent(key,value,s);return this;}
     /** Shared primitive insertion atom, applied only after a failed lookup. */
     private void insertAbsent(int key,int value,int slot){
+      // cap() refuses more than 2^29 keys, and rehash() could not double a lookup of 2^30.
+      if(size>=1<<29)throw new IllegalArgumentException("map too large");
       if(size==k.length)ensureCapacity(size+1);
       k[size]=key;v[size]=value;lookup[slot]=++size;
       if(size*2>lookup.length)rehash();

@@ -470,7 +470,7 @@ public enum M3ColorType {
     public long computeOffset(int x, int y, long rowBytes) {
         if (this == UNKNOWN)
             return 0;
-        return y * rowBytes + (x << getShiftPerPixel());
+        return y * rowBytes + ((long) x << getShiftPerPixel());
     }
 
     public float getR(byte color) {

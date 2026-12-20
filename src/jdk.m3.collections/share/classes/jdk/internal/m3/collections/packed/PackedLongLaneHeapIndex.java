@@ -164,7 +164,7 @@ public final class PackedLongLaneHeapIndex implements PackedLongLaneIndex {
 
     @Override
     public long payloadBytes() {
-        return 4L * (heap.length + positionByRow.length);
+        return 4L * ((long) heap.length + positionByRow.length);
     }
 
     private int position(int row) {

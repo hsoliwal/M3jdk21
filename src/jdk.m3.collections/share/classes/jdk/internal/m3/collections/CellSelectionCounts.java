@@ -53,8 +53,13 @@ public final class CellSelectionCounts extends ArrayList<CellPoint> {
 			if (delta > 0) {
 				counts.put(key, new int[] { delta });
 			}
-		} else if ((count[0] += delta) <= 0) {
-			counts.remove(key);
+        } else {
+            // Saturates: removeAll and retainAll count an argument that may repeat a point
+            // more than Integer.MAX_VALUE times, and a wrapped count dropped the point.
+            count[0] = (int) Math.min(Integer.MAX_VALUE, (long) count[0] + delta);
+            if (count[0] <= 0) {
+                counts.remove(key);
+            }
 		}
 	}
 

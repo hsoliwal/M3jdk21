@@ -199,7 +199,8 @@ public final class SortSignalLane {
 
     private void ensureCapacity(int minimum, boolean classifiedWrite) {
         if (minimum <= values.length) return;
-        long preferred = Math.max((long) minimum, values.length + (values.length >>> 1) + 1L);
+        long preferred = Math.max((long) minimum,
+                (long) values.length + (values.length >>> 1) + 1L);
         if (preferred > Integer.MAX_VALUE - 8L) preferred = minimum;
         int capacity = Math.toIntExact(RuntimeHeap.chooseAmortizedCapacity(
                 minimum, preferred, Long.BYTES * 2 + Byte.BYTES

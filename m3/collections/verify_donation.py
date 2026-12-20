@@ -10,6 +10,7 @@
 # Modified 2026 by Hitesh Soliwal and contributors: preserve the LinearList chain and seal the eight reviewed master-source transitions observed in the December 6 merge audit.
 # Modified 2026 by Hitesh Soliwal and contributors: append the immutable bitmap-snapshot test oracle successor without changing the production owner or any historical receipt.
 # Modified 2026 by Hitesh Soliwal and contributors: seal the twenty-one installed sources that the December 6-7 master merges refined or added after the bitmap-oracle successor, through the same transition atom.
+# Modified 2026 by Hitesh Soliwal and contributors: leave a test that imports a provider-only class or the jtreg test library to its product test job; the standalone compile reads imports, not only folders.
 """Verify the installed M3 collection donation with target-native Java/JNI checks.
 
 This host verifies product source. The canonical transformation and SDK replay remain
@@ -21,6 +22,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -54,11 +56,47 @@ MOVED_JAVA_ROOTS = ('src/jdk.m3.collections/share/classes/jdk/m3/collections',
                     'test/jdk/jdk/m3/collections', 'test/jdk/jdk/internal/m3/collections')
 
 
+# The standalone jar holds share/classes only. A test that imports a class that only
+# providers/classes defines, or the jtreg test library, compiles in its product test job.
+# Decide by what a test imports, not only by its folder: a new test can land in any folder.
+PROVIDER_CLASSES = 'src/jdk.m3.collections/providers/classes'
+SHARE_CLASSES = 'src/jdk.m3.collections/share/classes'
+_IMPORT = re.compile(r'^[ \t]*import[ \t]+(?:static[ \t]+)?([\w.]+?)(\.\*)?[ \t]*;', re.M)
+
+
+def _provider_only(name, wildcard):
+    """True when an imported name resolves to providers/classes and not to share/classes."""
+    parts = name.split('.')
+    if wildcard:
+        return ((REPO / PROVIDER_CLASSES).joinpath(*parts).is_dir()
+                and not (REPO / SHARE_CLASSES).joinpath(*parts).is_dir())
+    for end in range(len(parts), 0, -1):
+        relative = '/'.join(parts[:end]) + '.java'
+        if (REPO / PROVIDER_CLASSES / relative).is_file():
+            return not (REPO / SHARE_CLASSES / relative).is_file()
+        if (REPO / SHARE_CLASSES / relative).is_file():
+            return False
+    return False
+
+
 def requires_collection_providers(path):
-    """Match the complete-module tests owned by the product-image and Vavr jobs."""
+    """Match the complete-module tests owned by the product-image and Vavr jobs.
+
+    That is a test under providers/, the Vavr BitSet test, or a test that imports the jtreg
+    test library (jdk.test.lib) or a class that only providers/classes defines.
+    """
     root = REPO / 'test/jdk/jdk/m3/collections'
-    return (path.is_relative_to(root / 'providers')
-            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java')
+    if (path.is_relative_to(root / 'providers')
+            or path == root / 'vavr/collection/BitSetPrefixAllocationTest.java'):
+        return True
+    if not path.is_file():
+        return False
+    for name, wildcard in _IMPORT.findall(path.read_text(encoding='utf-8')):
+        if name == 'jdk.test.lib' or name.startswith('jdk.test.lib.'):
+            return True
+        if _provider_only(name, bool(wildcard)):
+            return True
+    return False
 
 
 def located(path):
@@ -799,7 +837,7 @@ def include_module_repair_source_successor_20261218(previous_rows,
 
 
 _MODULE_REPAIRS_20261219_RECEIPT = (
-    REPO / 'test/jdk/jdk/m3/collections/installed-source-module-repairs-20261219.tsv')
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-paged-array-exit.tsv')
 _MODULE_REPAIRS_20261219_SEAL = (
     _MODULE_REPAIRS_20261219_RECEIPT,
     'f784dec9368d2be03083e4e0202188834b3e50618bde667376c91efacdf09e1f',
@@ -849,6 +887,57 @@ def include_stream_partition_count_source_successor_20261219(previous_rows,
                                     receipt, *_STREAM_PARTITION_COUNT_20261219_SEAL[1:])
 
 
+_CEILING_COUNT_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-ceiling-count.tsv')
+_CEILING_COUNT_20261220_SEAL = (
+    _CEILING_COUNT_20261220_RECEIPT,
+    'e8e50636f2997ee7f7e688185dafeea2279aa1c1db0d186fc2445ccdcb7eb5d8',
+    '8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05',
+    6, 2248, 2242,
+)
+
+
+def include_ceiling_count_source_successor_20261220(previous_rows,
+        receipt=_CEILING_COUNT_20261220_RECEIPT):
+    """Admit five sources whose int ceiling counts no longer wrap, and their test."""
+    return admit_source_transitions(previous_rows, 'Ceiling count custody 20261220',
+                                    receipt, *_CEILING_COUNT_20261220_SEAL[1:])
+
+
+_ARRAY_LENGTH_WRAP_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-array-length-wrap.tsv')
+_ARRAY_LENGTH_WRAP_20261220_SEAL = (
+    _ARRAY_LENGTH_WRAP_20261220_RECEIPT,
+    '8eb53bd8b6831f8ce416027fa693980796972183a0ce9810b27ad1d78c53f0a9',
+    '8414d0b20357af085c7e2e448caa3cd79bd48666503c01ba460e9d23bd1db1bc',
+    2, 2248, 2242,
+)
+
+
+def include_array_length_wrap_source_successor_20261220(previous_rows,
+        receipt=_ARRAY_LENGTH_WRAP_20261220_RECEIPT):
+    """Admit ArrayTable and PackedLongLongPagedSortedMap, whose array lengths no longer wrap."""
+    return admit_source_transitions(previous_rows, 'Array length wrap custody 20261220',
+                                    receipt, *_ARRAY_LENGTH_WRAP_20261220_SEAL[1:])
+
+
+_INT_SIZE_WRAP_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-wrap.tsv')
+_INT_SIZE_WRAP_20261220_SEAL = (
+    _INT_SIZE_WRAP_20261220_RECEIPT,
+    '1f28edb18046ba92201b9ea79b373d05e97234015f798eda44b52a8e5f6b72a6',
+    '2171434f541eda3e43e146d6f92a354f1360629869d73c7ec59686654774c7c3',
+    6, 2250, 2244,
+)
+
+
+def include_int_size_wrap_source_successor_20261220(previous_rows,
+        receipt=_INT_SIZE_WRAP_20261220_RECEIPT):
+    """Admit four sources whose int sizes and lengths no longer wrap, and their two tests."""
+    return admit_source_transitions(previous_rows, 'Int size wrap custody 20261220',
+                                    receipt, *_INT_SIZE_WRAP_20261220_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -871,6 +960,9 @@ SOURCE_TRANSITION_SEALS = {
     'module_repair_source_successor_20261219': _MODULE_REPAIRS_20261219_SEAL,
     'uuid128_offset_bounds_source_successor_20261219': _UUID128_OFFSET_BOUNDS_20261219_SEAL,
     'stream_partition_count_source_successor_20261219': _STREAM_PARTITION_COUNT_20261219_SEAL,
+    'ceiling_count_source_successor_20261220': _CEILING_COUNT_20261220_SEAL,
+    'array_length_wrap_source_successor_20261220': _ARRAY_LENGTH_WRAP_20261220_SEAL,
+    'int_size_wrap_source_successor_20261220': _INT_SIZE_WRAP_20261220_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1122,7 +1214,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'stream_partition_count_source_successor_20261219':
+    if packet.get('source_set_successor_current') != 'int_size_wrap_source_successor_20261220':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1135,6 +1227,9 @@ def main():
     rows = include_module_repair_source_successor_20261219(rows)
     rows = include_uuid128_offset_bounds_source_successor_20261219(rows)
     rows = include_stream_partition_count_source_successor_20261219(rows)
+    rows = include_ceiling_count_source_successor_20261220(rows)
+    rows = include_array_length_wrap_source_successor_20261220(rows)
+    rows = include_int_size_wrap_source_successor_20261220(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

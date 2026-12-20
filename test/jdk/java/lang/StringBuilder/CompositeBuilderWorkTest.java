@@ -48,6 +48,11 @@ public class CompositeBuilderWorkTest {
     private static final int PIECE_UNITS = 100;
     private static final int TEXT_UNITS = 200_000;
     private static final int STEPS = 300;
+    /**
+     * Calls in each timed sample of bulkRead, so that a sample is many steps of the clock. Even,
+     * so that each sample of reverse starts from the same text.
+     */
+    private static final int REPS = 8;
     private static final String[] PIECES = new String[4];
     private static Field lane;
     private static Field value;
@@ -227,16 +232,26 @@ public class CompositeBuilderWorkTest {
         long pieces = Long.MAX_VALUE;
         long flat = Long.MAX_VALUE;
         for (int i = 0; i < 6; i++) {
-            pieces = Math.min(pieces, cpuTime(subject, operation));
-            flat = Math.min(flat, cpuTime(stock, operation));
+            pieces = Math.min(pieces, batchTime(subject, operation));
+            flat = Math.min(flat, batchTime(stock, operation));
         }
-        check(pieces < 30 * flat + 1_000_000, name + ": " + pieces + " ns, flat " + flat + " ns");
+        // No slack of 1 ms any more: it let samples that read 0 pass, and a batch never reads 0.
+        String times = name + ": " + pieces + ", flat " + flat + " ns for " + REPS + " calls";
+        System.out.println(times);
+        check(pieces < 30 * flat, times);
     }
 
-    private static long cpuTime(StringBuilder builder, Consumer<StringBuilder> operation) {
-        long start = THREADS.getCurrentThreadCpuTime();
-        operation.accept(builder);
-        return THREADS.getCurrentThreadCpuTime() - start;
+    /**
+     * Nanoseconds of REPS calls. System.nanoTime, and REPS calls in each sample: thread CPU time
+     * moves in scheduler ticks of 15.6 ms on Windows, so a call shorter than a tick read 0
+     * there for both builders, and {@code 0 < 30 * 0 + 1_000_000} passed.
+     */
+    private static long batchTime(StringBuilder builder, Consumer<StringBuilder> operation) {
+        long start = System.nanoTime();
+        for (int rep = 0; rep < REPS; rep++) {
+            operation.accept(builder);
+        }
+        return System.nanoTime() - start;
     }
 
     /** The same random operations on a builder that gets Strings and on one that gets arrays. */

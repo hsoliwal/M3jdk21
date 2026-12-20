@@ -426,18 +426,22 @@ class M3FftMultiplier {
         int bitMask = base - 1;
         int bitPadding = INT_BITS - bitsPerFftPoint;
         long carry = 0;
-        int bitLength = mag.length * BITS_PER_BYTE;
-        int bitIdx = bitLength - bitsPerFftPoint;
+        // In long: from 2^28 bytes of magnitude the bit length has no int value; in int it
+        // wrapped negative, and every point went to the first bytes of the magnitude
+        long bitLength = (long) mag.length * BITS_PER_BYTE;
+        long bitIdx = bitLength - bitsPerFftPoint;
         int magComponent = 0;
-        int prevIdx = Math.min(Math.max(0, bitIdx >> BITS_TO_BYTES_SHIFT), mag.length - INT_BYTES);
+        int prevIdx = (int) Math.min(Math.max(0, bitIdx >> BITS_TO_BYTES_SHIFT),
+                mag.length - INT_BYTES);
         for (int part = 0; part <= 1; part++) {   // 0=real, 1=imaginary
             for (int fftIdx = 0; fftIdx < fftLen; fftIdx++) {
                 long fftElem = Math.round(fftVec.part(fftIdx, part)) + carry;
                 carry = fftElem >> bitsPerFftPoint;
 
-                int idx = Math.min(Math.max(0, bitIdx >> BITS_TO_BYTES_SHIFT), mag.length - INT_BYTES);
+                int idx = (int) Math.min(Math.max(0, bitIdx >> BITS_TO_BYTES_SHIFT),
+                        mag.length - INT_BYTES);
                 magComponent >>>= (prevIdx - idx) << BITS_TO_BYTES_SHIFT;
-                int shift = bitPadding - bitIdx + (idx << BITS_TO_BYTES_SHIFT);
+                int shift = (int) (bitPadding - bitIdx + ((long) idx << BITS_TO_BYTES_SHIFT));
                 magComponent = (int) (magComponent | ((fftElem & bitMask) << shift)); // JLS 15.26.2 narrowing of |=, made explicit
                 M3FastDoubleSwar.writeIntBE(mag, idx, magComponent);
 

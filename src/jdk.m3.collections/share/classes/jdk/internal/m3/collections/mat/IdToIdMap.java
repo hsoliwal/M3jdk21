@@ -16,6 +16,7 @@ package jdk.internal.m3.collections.mat;
 
 import java.util.Arrays;
 import java.util.Objects;
+import jdk.internal.m3.collections.HeapGrowth;
 
 /**
  * Immutable pool-ID -> pool-ID map over two exact MAT pools.
@@ -69,8 +70,12 @@ public final class IdToIdMap<K,V> {
             if (key.pool() != keyPool || value.pool() != valuePool) throw new
                     IllegalArgumentException("foreign MAT pool");
             if (size == keys.length) {
-                keys = Arrays.copyOf(keys, size * 2);
-                values = Arrays.copyOf(values, size * 2);
+                // size * 2 has no int value from 2^30; grow refuses past the array limit instead.
+                int next = HeapGrowth.grow(size, size + 1);
+                int[] grownKeys = Arrays.copyOf(keys, next);
+                int[] grownValues = Arrays.copyOf(values, next);
+                keys = grownKeys;
+                values = grownValues;
             }
             keys[size] = key.id(); values[size] = value.id(); size++;
             return this;

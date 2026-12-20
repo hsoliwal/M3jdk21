@@ -122,7 +122,8 @@ public final class UidIntIndex {
             long[] oldWords = words;
             int[] oldValues = values;
             // Allocate every lane first, so a failed allocation leaves the owner as it was.
-            long[] newWords = new long[capacity << 1];
+            // put doubles 2^29 slots to 2^30, whose 2^31 words have no int length: refused here
+            long[] newWords = new long[Math.multiplyExact(capacity, 2)];
             int[] newValues = new int[capacity];
             words = newWords;
             values = newValues;

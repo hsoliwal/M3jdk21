@@ -164,7 +164,9 @@ public final class PackedLongLongPagedSortedMap implements LongLongSortedMap {
 
         long[] existingKeys = keysToArray();
         long[] existingValues = valuesToArray();
-        long[] mergedKeys = new long[existingKeys.length + unique];
+        // The sum wrapped below zero past Integer.MAX_VALUE (NegativeArraySizeException); addExact
+        // refuses it, as ensurePageCapacity refuses a sorted input too large for its pages.
+        long[] mergedKeys = new long[Math.addExact(existingKeys.length, unique)];
         long[] mergedValues = new long[mergedKeys.length];
 
         int left = 0;
@@ -661,6 +663,8 @@ public final class PackedLongLongPagedSortedMap implements LongLongSortedMap {
     }
 
     private static int divideCeiling(int value, int divisor) {
-        return (value + divisor - 1) / divisor;
+        // value >= 1 and divisor >= 4 at every call. (value + divisor - 1) / divisor wrapped once
+        // value + divisor passed 2^31; the callers then used 1 page and lost the entries past it.
+        return Math.ceilDiv(value, divisor);
     }
 }

@@ -3,6 +3,7 @@
 package jdk.m3.regexcursor;
 
 import java.util.Arrays;
+import jdk.internal.util.ArraysSupport;
 
 /**
  * Regex syntax tree in int lanes, shared by the UTF-16 and the token parsers.
@@ -56,7 +57,8 @@ final class RegexAst {
     }
 
     private void grow() {
-        int capacity = size * 2;
+        // Doubles as before; size * 2 wrapped negative from 2^30 nodes
+        int capacity = ArraysSupport.newLength(size, 1, size);
         op = Arrays.copyOf(op, capacity);
         a = Arrays.copyOf(a, capacity);
         next = Arrays.copyOf(next, capacity);
@@ -139,12 +141,17 @@ final class RegexAst {
     }
 
     private int store(int[] pairs) {
+        // Both lanes grow as before (double, or to the exact need when that is more), with the
+        // int wraps of classCount * 2, ranges.length * 2 and rangeSize + pairs.length removed
         if (classCount == classStart.length) {
-            classStart = Arrays.copyOf(classStart, classCount * 2);
-            classPairs = Arrays.copyOf(classPairs, classCount * 2);
+            int capacity = ArraysSupport.newLength(classCount, 1, classCount);
+            classStart = Arrays.copyOf(classStart, capacity);
+            classPairs = Arrays.copyOf(classPairs, capacity);
         }
-        if (rangeSize + pairs.length > ranges.length) {
-            ranges = Arrays.copyOf(ranges, Math.max(ranges.length * 2, rangeSize + pairs.length));
+        int free = ranges.length - rangeSize;
+        if (pairs.length > free) {
+            ranges = Arrays.copyOf(ranges,
+                    ArraysSupport.newLength(ranges.length, pairs.length - free, ranges.length));
         }
         System.arraycopy(pairs, 0, ranges, rangeSize, pairs.length);
         classStart[classCount] = rangeSize;

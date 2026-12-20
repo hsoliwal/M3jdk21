@@ -63,7 +63,7 @@ gallery	nebula	org.eclipse.nebula.widgets.gallery.Gallery	AUTO	reflect	SWT.V_SCR
 segmented-bar	nebula	org.eclipse.nebula.widgets.segmentedbar.SegmentedBar	AUTO	reflect	SWT.NONE	none	
 treemap	nebula	org.eclipse.nebula.widgets.treemapper.TreeMapper	AUTO	reflect	SWT.NONE	none	
 gantt	nebula	org.eclipse.nebula.widgets.ganttchart.GanttChart	AUTO	reflect	SWT.NONE	none	
-virtual-list	swing	com.m3.swing.viewport.M3VirtualListModel	LIST	virtual-list	0	none	
+virtual-list	swing	jdk.m3.swing.viewport.M3VirtualListModel	LIST	virtual-list	0	none
 focus-trap	swing	java.awt.FocusTraversalPolicy	CHILDREN	focus-policy	0	children	
 context-menu	swing	javax.swing.JPopupMenu	CHILDREN	component	0	menu	
 button	swing	javax.swing.JButton	SURFACE	component	0	none	

@@ -427,9 +427,9 @@ public final class MIndexVocabularySearchTree {
 
   private void mergeSort(int[] rows, int[] scratch, boolean reversed) {
     for (int width = 1; width < rows.length; width <<= 1) {
-      for (int start = 0; start < rows.length; start += width << 1) {
-        int middle = Math.min(start + width, rows.length);
-        int end = Math.min(start + (width << 1), rows.length);
+      for (int start = 0; start < rows.length; ) {
+        int middle = runEnd(start, width, rows.length);
+        int end = runEnd(middle, width, rows.length);
         int left = start;
         int right = middle;
         int out = start;
@@ -439,10 +439,20 @@ public final class MIndexVocabularySearchTree {
         }
         while (left < middle) scratch[out++] = rows[left++];
         while (right < end) scratch[out++] = rows[right++];
+        start = end;
       }
       System.arraycopy(scratch, 0, rows, 0, rows.length);
       if (width > rows.length / 2) break;
     }
+  }
+
+  /**
+   * End of the run of at most {@code width} rows from {@code start} in {@code length} rows. The
+   * int bound {@code start + (width << 1)} wrapped to {@code Integer.MIN_VALUE} in the pass of
+   * width 2^30 (more than 2^30 spellings), and the merge then read {@code rows[-2^31]}.
+   */
+  private static int runEnd(int start, int width, int length) {
+    return start + Math.min(width, length - start);
   }
 
   private static int[] ranks(int[] order) {

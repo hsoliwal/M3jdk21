@@ -283,6 +283,7 @@ public final class ItemLanes {
 
 	/** Opens a default (0) item at {@code index} in every lane; later items move up by one. */
 	public void insert (int index) {
+        checkInsert (count);
 		for (int lane = 0; lane < laneCount; lane++) {
 			splitAt (lane, index);
 			shiftPatterns (lane, index, 1);
@@ -291,6 +292,13 @@ public final class ItemLanes {
 		}
 		count++;
 	}
+
+    /** Refuses an item past Integer.MAX_VALUE: the count and the pattern ends wrapped there. */
+    static void checkInsert (int count) {
+        if (count == Integer.MAX_VALUE) {
+            throw new OutOfMemoryError ("Required array length too large");
+        }
+    }
 
 	/** Closes {@code index} in every lane; later items move down by one keeping their state. */
 	public void remove (int index) {
@@ -332,11 +340,11 @@ public final class ItemLanes {
 
 	/** Heap bytes of value, exception and pattern storage (headers estimated). */
 	public int bytes () {
-		int total = 0;
-		for (int lane = 0; lane < laneCount; lane++) {
-			total += value [lane].bytes () + patterns [lane].length * 4 + 16;
+        long total = 0; // held at Integer.MAX_VALUE: more than 2 GB of lanes wrapped an int sum
+        for (int lane = 0; lane < laneCount; lane++) {
+            total += value [lane].bytes () + patterns [lane].length * 4L + 16;
 			if (override [lane] != null) total += override [lane].bytes ();
 		}
-		return total;
+        return (int) Math.min (total, Integer.MAX_VALUE);
 	}
 }

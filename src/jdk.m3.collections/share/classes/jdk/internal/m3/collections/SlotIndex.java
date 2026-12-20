@@ -32,7 +32,11 @@ final class SlotIndex {
 
     /** Returns the index lane length for {@code slots} slots: a power of two, at least twice the slots. */
     static int length(int slots) {
-        return Integer.highestOneBit(Math.max(2 * slots, MIN_LENGTH) - 1) << 1;
+        // From 2^29 + 1 slots no int length is a power of two at least twice the slots: refused
+        // (ArithmeticException), where the int arithmetic wrapped to a negative length or, from
+        // 2^30 slots, to a lane of 8 that place() then probed forever
+        long length = Long.highestOneBit(Math.max(2L * slots, MIN_LENGTH) - 1) << 1;
+        return Math.toIntExact(length);
     }
 
     /** Returns the hash of a key as {@code java.util.Map} defines it; 0 for null. */

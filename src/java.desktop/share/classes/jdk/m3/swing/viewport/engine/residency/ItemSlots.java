@@ -33,22 +33,33 @@ public final class ItemSlots {
 
 	public ItemSlots (int columns, int itemInts, int cellInts) {
 		this.columns = columns;
-		intStride = itemInts + columns * cellInts;
+        // A slot of more ints than an int counts has no lane: resize (16) refuses it
+        intStride = (int) Math.min (itemInts + (long) columns * cellInts, Integer.MAX_VALUE);
 		resize (16);
 	}
 
 	private void resize (int next) {
+        int ints = lane (next, intStride), texts = lane (next, columns);
 		slotItem = Arrays.copyOf (slotItem == null ? new int [0] : slotItem, next);
 		slotRecord = Arrays.copyOf (slotRecord == null ? new int [0] : slotRecord, next);
 		Arrays.fill (slotItem, capacity, next, -1);
 		Arrays.fill (slotRecord, capacity, next, -1);
-		slotInts = Arrays.copyOf (slotInts == null ? new int [0] : slotInts, next * intStride);
-		slotText = Arrays.copyOf (slotText == null ? new String [0] : slotText, next * columns);
+        slotInts = Arrays.copyOf (slotInts == null ? new int [0] : slotInts, ints);
+        slotText = Arrays.copyOf (slotText == null ? new String [0] : slotText, texts);
 		slotBlob = Arrays.copyOf (slotBlob == null ? new byte [0][] : slotBlob, next);
 		refBits = Arrays.copyOf (refBits == null ? new int [0] : refBits, (next + 31) >>> 5);
 		freeSlots = Arrays.copyOf (freeSlots == null ? new int [0] : freeSlots, next);
 		capacity = next;
 	}
+
+    /** {@code slots * width} as a lane length, refused past an array as PackedHeapGrowth does. */
+    private static int lane (int slots, int width) {
+        long length = (long) slots * width;
+        if (length > Integer.MAX_VALUE - 8) {
+            throw new OutOfMemoryError ("required array size too large");
+        }
+        return (int) length;
+    }
 
 	public int allocate (int item) {
 		int s;

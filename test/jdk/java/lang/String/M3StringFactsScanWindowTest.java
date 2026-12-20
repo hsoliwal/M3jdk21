@@ -159,7 +159,7 @@ public class M3StringFactsScanWindowTest {
 
     /**
      * Nanoseconds of SCAN_REPS scans. System.nanoTime, as thread CPU time moves in scheduler
-     * ticks of 15.6 ms on Windows: one scan read 0 there for both texts, and 0 < 0 failed.
+     * ticks of 15.6 ms on Windows: one scan read 0 for both texts, and {@code 0 < 0} failed.
      */
     private static long scanTime(Object text) throws Exception {
         long start = System.nanoTime();

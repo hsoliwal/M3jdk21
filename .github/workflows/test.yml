@@ -215,6 +215,12 @@ jobs:
 
       - name: 'Run tests'
         id: run-tests
+        # On macOS arm64 the hosted runner lost communication about an hour into
+        # hs/tier1 serviceability on every run (#3669, 88c2f58ce06, c7c5219b506,
+        # d9acc02ecf3), so neither the log nor the results survived. Linux runs that
+        # suite in 12 minutes. Stop the step at 30 minutes there, so that the steps
+        # below still package the results and show which test did not end.
+        timeout-minutes: ${{ (inputs.platform == 'macos-aarch64' && matrix.test-name == 'hs/tier1 serviceability') && 30 || 360 }}
         run: >
           make test-prebuilt
           TEST='${{ matrix.test-suite }}'
