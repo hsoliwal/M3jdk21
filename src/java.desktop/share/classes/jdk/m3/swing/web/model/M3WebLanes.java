@@ -49,7 +49,7 @@ public abstract class M3WebLanes implements M3WebApi {
 	@Override
 	public int add(String label, String det) {
 		if (count == flags.length) {
-			grow(count * 2);
+            grow(twice(count));
 		}
 		text[count] = label;
 		if (keys != null) {
@@ -75,6 +75,15 @@ public abstract class M3WebLanes implements M3WebApi {
 		text = Arrays.copyOf(text, cap); detail = Arrays.copyOf(detail, cap);
 		keys = keys == null ? null : Arrays.copyOf(keys, cap);
 	}
+
+    /** Twice {@code n} items, or the most whose rects lane of 4 ints per item fits an array. */
+    private static int twice(int n) {
+        int most = (Integer.MAX_VALUE - 8) / 4; // the largest cap grow takes
+        if (n >= most) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
+        return Math.min(n * 2, most);
+    }
 
 	@Override
 	public void remove(int item) {
@@ -348,7 +357,11 @@ public abstract class M3WebLanes implements M3WebApi {
 
 	/** Lanes as one array, header first, then flags, value, aux, group, rects and text hashes. */
 	protected int[] lanes(int[] header) {
-		int[] out = Arrays.copyOf(header, header.length + count * 9);
+        long length = header.length + 9L * count; // 9 ints per item
+        if (length > Integer.MAX_VALUE) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
+        int[] out = Arrays.copyOf(header, (int) length);
 		int o = header.length;
 		for (int i = 0; i < count; i++, o += 9) {
 			out[o] = flags[i]; out[o + 1] = value[i]; out[o + 2] = aux[i]; out[o + 3] = group[i];
