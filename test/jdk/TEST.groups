@@ -78,25 +78,36 @@ tier1_part3 = \
     jdk/internal/m3/FailedPageAllocationTest.java \
     jdk/internal/m3/collections/BatchProcessorCloseTest.java \
     jdk/internal/m3/collections/CeilingCountTest.java \
+    jdk/internal/m3/collections/CellSelectionCountSaturationTest.java \
     jdk/internal/m3/collections/ExternalSortLinkTest.java \
+    jdk/internal/m3/collections/HashLaneCapacityTest.java \
+    jdk/internal/m3/collections/IndexedListGrowthTest.java \
     jdk/internal/m3/collections/LazyResetTest.java \
     jdk/internal/m3/collections/NativeArrayCopyFailure.java \
     jdk/internal/m3/collections/OpsCommandLocaleTest.java \
     jdk/internal/m3/collections/PagedArrayExitTest.java \
     jdk/internal/m3/collections/PassMetricsSumTest.java \
     jdk/internal/m3/collections/PoolAndSortWriteFailureTest.java \
+    jdk/internal/m3/collections/RowIndexGrownLengthTest.java \
     jdk/internal/m3/collections/SlotIndexLengthTest.java \
     jdk/internal/m3/collections/StreamSequencesPartitionTest.java \
     jdk/internal/m3/collections/ThreadNamesTest.java \
     jdk/internal/m3/collections/UnpairedSurrogateTextTest.java \
+    jdk/internal/m3/collections/mat/AdaptiveMapKeyLimitTest.java \
+    jdk/internal/m3/collections/mat/ArenaGrowthLengthTest.java \
     jdk/internal/m3/hash/HashSerializationTest.java \
     jdk/internal/m3/hash/XxHash64LargeBufferTest.java \
     jdk/internal/m3/indexstring/LiteralTreeImageTest.java \
+    jdk/internal/m3/indexstring/VocabularyMergeRunTest.java \
     jdk/internal/m3/indexstring/type/ClassPoolDigestTest.java \
+    jdk/internal/m3/indexstring/type/ClassPoolGrowthTest.java \
     jdk/internal/m3/paradigm/context/ToolFilesLinkTest.java \
     jdk/internal/m3/paradigm/context/ToolProcessWindowsArgumentsTest.java \
+    jdk/internal/mindex/AutomatonCopyOverflowTest.java \
     jdk/internal/mindex/ClassIndexOrderTest.java \
+    jdk/m3/algorithm/CountBitsLengthTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
+    jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
     jdk/m3/collections/FilteredEntryMembershipOracleTest.java \
@@ -106,8 +117,10 @@ tier1_part3 = \
     jdk/m3/collections/LibraryLoadDenied.java \
     jdk/m3/collections/PackedBooleanCapacityTest.java \
     jdk/m3/collections/ResidencyReentryTest.java \
+    jdk/m3/db/ChunkShaLaneLengthTest.java \
     jdk/m3/db/roundtrip/SemanticDepthTest.java \
     jdk/m3/db/roundtrip/StoredTextRoundTripTest.java \
+    jdk/m3/graphics/ArrayAndOffsetLimits.java \
     jdk/m3/graphics/ExtractFailureLeavesNoTemporaryFile.java \
     jdk/m3/graphics/LibraryLoadTriggers.java \
     jdk/m3/graphics/LibraryPathNotSearched.java \
@@ -115,6 +128,7 @@ tier1_part3 = \
     jdk/m3/llm/chrome/ChromeMlRuntimeDoctorLinkTest.java \
     jdk/m3/llm/chrome/ChromeMlWindowsArgumentsTest.java \
     jdk/m3/llm/chrome/aix/AiXSourceSnapshotLinkTest.java \
+    jdk/m3/llm/extract/RepeatedWordSummaryTest.java \
     jdk/m3/llm/projection/SnapshotCodecLinkTest.java \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
     jdk/m3/llm/test/NcmLibraryLoadDenied.java \
@@ -125,8 +139,10 @@ tier1_part3 = \
     jdk/m3/precompute/ManifestImageFailureTest.java \
     jdk/m3/precompute/PrecomputeRefusalTest.java \
     jdk/m3/precompute/RegexStringSurrogatesTest.java \
+    jdk/m3/precompute/RopeArenaWideMeasureTest.java \
     jdk/m3/precompute/TupleImageDamageTest.java \
     jdk/m3/regexcursor/CursorCompileLimitsTest.java \
+    jdk/m3/regexcursor/CursorLaneLengthTest.java \
     jdk/m3/regexcursor/DeepNestingRefusalTest.java \
     jdk/m3/regexcursor/EbnfGrammarImportTest.java \
     jdk/m3/regexcursor/GrammarImageRefusalTest.java \
@@ -135,6 +151,7 @@ tier1_part3 = \
     jdk/m3/regexcursor/GrammarPredictiveParseTest.java \
     jdk/m3/regexcursor/GrammarSpecificationLimitsTest.java \
     jdk/m3/regexcursor/JtregMainsTest.java \
+    jdk/m3/regexcursor/PikeVmLaneSizeTest.java \
     jdk/m3/regexcursor/RopeAtomWideLengthTest.java \
     jdk/m3/search/LuceneDirectoryTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
@@ -153,6 +170,7 @@ tier1_part3 = \
     m3/llm \
     m3/paradigm \
     sun/nio/cs/ISO8859x.java \
+    sun/swing/tree/LayoutCacheCountLimitsTest.java \
     sun/swing/tree/RemovedNodesTest.java
 
 # When adding tests to tier2, make sure they end up in one of the tier2_partX groups
