@@ -51,7 +51,7 @@ public final class CsrIndex {
 
     public int rowCount() { return starts.length - 1; }
     public int size() { return references.length; }
-    public long payloadBytes() { return 4L * (starts.length + references.length); }
+    public long payloadBytes() { return 4L * ((long) starts.length + references.length); }
 
     public int start(int row) {
         return starts[Objects.checkIndex(row, rowCount())];
@@ -156,7 +156,8 @@ public final class CsrIndex {
         }
 
         private static int grow(int current, int required) {
-            long grown = Math.max(required, Math.max(2L, current + (current >>> 1) + 1L));
+            long grown = Math.max(required, Math.min(Integer.MAX_VALUE - 8L,
+                    Math.max(2L, (long) current + (current >>> 1) + 1L)));
             if (grown > Integer.MAX_VALUE - 8L) {
                 throw new IllegalStateException("CSR capacity");
             }

@@ -253,7 +253,7 @@ public final class PackedLongLaneSortedIndex implements PackedLongLaneIndex {
 
     @Override
     public long payloadBytes() {
-        return 4L * (order.length + positionByRow.length);
+        return 4L * ((long) order.length + positionByRow.length);
     }
 
     /** Registration: rows 0..count-1 by key, equal keys in ascending row order. */

@@ -64,6 +64,6 @@ public final class RecordSnapshot {
     }
 
     public long primitivePayloadBytes() {
-        return 8L * (handles.length + values.length);
+        return 8L * ((long) handles.length + values.length);
     }
 }

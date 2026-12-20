@@ -103,10 +103,12 @@ public final class PackedLongLongSortedMap implements LongLongSortedMap {
         long[] v = values;
         long[] bufferK = new long[n];
         long[] bufferV = new long[n];
-        for (int width = 1; width < n; width <<= 1) {
-            for (int lo = 0; lo < n; lo += width << 1) {
-                int mid = Math.min(lo + width, n);
-                mergeRuns(k, v, bufferK, bufferV, lo, mid, Math.min(lo + (width << 1), n));
+        // long run bounds: past 2^30 pairs width << 1 and lo + width have no int value.
+        for (long width = 1; width < n; width <<= 1) {
+            for (long lo = 0; lo < n; lo += width << 1) {
+                int mid = (int) Math.min(lo + width, n);
+                int hi = (int) Math.min(lo + (width << 1), n);
+                mergeRuns(k, v, bufferK, bufferV, (int) lo, mid, hi);
             }
             long[] t = k;
             k = bufferK;

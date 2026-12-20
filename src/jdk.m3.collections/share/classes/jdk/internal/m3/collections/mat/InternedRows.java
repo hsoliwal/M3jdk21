@@ -200,8 +200,8 @@ public final class InternedRows {
         }
 
         private static int capacity(int current, int required) {
-            long candidate = Math.max((long) required, Math.max(2L, current + (current >>> 1) + 1L))
-                    ;
+            long candidate = Math.max((long) required, Math.min(Integer.MAX_VALUE - 8L,
+                    Math.max(2L, (long) current + (current >>> 1) + 1L)));
             if (candidate > Integer.MAX_VALUE - 8L) {
                 throw new IllegalStateException("interned row capacity overflow");
             }

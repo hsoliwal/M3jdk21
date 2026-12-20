@@ -105,8 +105,8 @@ public final class PackedByteLongMap {
         if (usedBytes != liveBytes) compactKeys();
         int required = Math.addExact(usedBytes, length);
         if (required > arena.length) {
-            int n = (int) Math.min(maxArenaBytes,
-                    Math.max(required, Math.max(8L, arena.length + (arena.length >>> 1) + 1L)));
+            int n = (int) Math.min(maxArenaBytes, Math.max(required,
+                    Math.max(8L, (long) arena.length + (arena.length >>> 1) + 1L)));
             arena = Arrays.copyOf(arena, n);
         }
     }

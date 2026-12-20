@@ -111,7 +111,7 @@ public final class LongSqrtDecomposition {
     }
 
     public long payloadBytes() {
-        return 8L * (values.length + blockSums.length);
+        return 8L * ((long) values.length + blockSums.length);
     }
 
     private static int checkedLength(int length) {

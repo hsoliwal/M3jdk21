@@ -148,7 +148,8 @@ public final class OffsetLongArena {
         }
 
         private static int grow(int current, int required) {
-            long grown = Math.max(required, Math.max(2L, current + (current >>> 1) + 1L));
+            long grown = Math.max(required, Math.min(Integer.MAX_VALUE - 8L,
+                    Math.max(2L, (long) current + (current >>> 1) + 1L)));
             if (grown > Integer.MAX_VALUE - 8L) {
                 throw new IllegalStateException("offset arena capacity");
             }

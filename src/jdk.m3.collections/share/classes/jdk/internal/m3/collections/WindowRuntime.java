@@ -523,7 +523,9 @@ public final class WindowRuntime {
 
 		private void ensureCapacity (int required) {
 			if (required <= starts.length) return;
-			int next = Math.max (required, Math.max (4, starts.length * 3 / 2));
+            // starts.length * 3 has no int value past 715,827,882 ranges: widen, then clamp.
+            int next = (int) Math.max (required,
+                    Math.min (Integer.MAX_VALUE - 8L, Math.max (4L, starts.length * 3L / 2)));
 			int [] nextStarts = Arrays.copyOf (starts, next);
 			int [] nextEnds = Arrays.copyOf (ends, next);
 			starts = nextStarts;
