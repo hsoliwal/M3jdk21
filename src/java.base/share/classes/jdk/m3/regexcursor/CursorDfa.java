@@ -3,6 +3,7 @@
 package jdk.m3.regexcursor;
 
 import java.util.Arrays;
+import jdk.internal.util.ArraysSupport;
 
 /**
  * Lazy DFA over a chunk cursor (pattern of regex-cursor {@code engines/hybrid/search.rs};
@@ -56,7 +57,12 @@ final class CursorDfa {
         this.leftmostFirst = leftmostFirst;
         this.maxStates = maxStates;
         this.stride = classes.count;
-        this.trans = new int[16 * stride];
+        // 16 rows of stride ints; in int the length wrapped from 2^27 classes (to 0 at 2^28)
+        long rows = 16L * stride;
+        if (rows > ArraysSupport.SOFT_MAX_ARRAY_LENGTH) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
+        this.trans = new int[(int) rows];
         Arrays.fill(trans, UNKNOWN);
         this.dense = new int[nfa.size];
         this.sparse = new int[nfa.size];
@@ -230,9 +236,8 @@ final class CursorDfa {
     }
 
     private int add(int slot, int hash) {
-        if (stateCount >= maxStates) return FULL;
+        if (stateCount >= maxStates || !growStates(stateCount)) return FULL;
         int id = stateCount++;
-        growStates(id);
         pool = ensure(pool, poolSize + listSize);
         System.arraycopy(list, 0, pool, poolSize, listSize);
         stateStart[id] = poolSize;
@@ -244,15 +249,23 @@ final class CursorDfa {
         return id;
     }
 
-    private void growStates(int id) {
-        if (id < stateStart.length) return;
+    /**
+     * Makes room for state {@code id}; {@code false}, with nothing changed, when the doubled
+     * transition lane exceeds an int array. In int, {@code capacity * stride} wrapped from 2^31
+     * ints: a negative length, or a short lane that {@code Arrays.fill} refused.
+     */
+    private boolean growStates(int id) {
+        if (id < stateStart.length) return true;
+        long lane = 2L * stateStart.length * stride;
+        if (lane > ArraysSupport.SOFT_MAX_ARRAY_LENGTH) return false;
         int capacity = stateStart.length * 2;
         stateStart = Arrays.copyOf(stateStart, capacity);
         stateLength = Arrays.copyOf(stateLength, capacity);
         int old = trans.length;
-        trans = Arrays.copyOf(trans, capacity * stride);
+        trans = Arrays.copyOf(trans, (int) lane);
         Arrays.fill(trans, old, trans.length, UNKNOWN);
         matchBits = Arrays.copyOf(matchBits, (capacity >>> 6) + 1);
+        return true;
     }
 
     private void rehash() {

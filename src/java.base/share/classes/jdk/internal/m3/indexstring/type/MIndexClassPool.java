@@ -693,7 +693,9 @@ public final class MIndexClassPool {
 
   private static int grown(int current, int required) {
     if (required < 0 || required > MAX_ARRAY) throw new IllegalStateException("class arena capacity");
-    long next = Math.max(required, Math.max(2L, current + (current >>> 1) + 1L));
+    // In long: current + (current >>> 1) wrapped in int above 1,431,655,765, and every growth
+    // was then to exactly required (linear growth, quadratic copying)
+    long next = Math.max(required, Math.max(2L, (long) current + (current >>> 1) + 1L));
     return (int) Math.min(MAX_ARRAY, next);
   }
 

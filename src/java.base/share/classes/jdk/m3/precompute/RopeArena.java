@@ -59,6 +59,9 @@ public final class RopeArena {
             widths[m] = measure.width();
             widest = Math.max(widest, widths[m]);
         }
+        // Checked before any lane exists, as newNode checks its lanes. In int, 16 * width wrapped
+        // from 2^27 and widest * 196 from 10,956,550 (a negative or a too short lane)
+        int scratchLength = Math.multiplyExact(widest, 2 * MAX_DEPTH + 4);
         int capacity = 16;
         left = new int[capacity];
         right = new int[capacity];
@@ -67,8 +70,10 @@ public final class RopeArena {
         text = new String[capacity];
         start = new int[capacity];
         lanes = new long[this.measures.length][];
-        for (int m = 0; m < lanes.length; m++) lanes[m] = new long[capacity * widths[m]];
-        scratch = new long[widest * (2 * MAX_DEPTH + 4)];
+        for (int m = 0; m < lanes.length; m++) {
+            lanes[m] = new long[Math.multiplyExact(capacity, widths[m])];
+        }
+        scratch = new long[scratchLength];
         empty = new MeasuredRope(this, EMPTY);
     }
 
