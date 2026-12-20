@@ -65,16 +65,20 @@ tier1_part3 = \
     jdk/classfile \
     jdk/internal/m3/collections/OpsCommandLocaleTest.java \
     jdk/internal/m3/collections/PagedArrayExitTest.java \
+    jdk/internal/m3/collections/PassMetricsSumTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
     jdk/m3/collections/GuavaCancellationPropertyTest.java \
     jdk/m3/collections/HppcSeedPropertyTest.java \
     jdk/m3/collections/JctoolsPropertyTest.java \
+    jdk/m3/collections/PackedBooleanCapacityTest.java \
     jdk/m3/llm/test/NcmHierarchyImageTest.java \
     jdk/m3/os/HostPageGeometry.java \
     jdk/m3/regexcursor/DeepNestingRefusalTest.java \
     jdk/m3/regexcursor/GrammarLongNullableProductionTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
     jdk/m3/swing/viewport/DeepTreeRowsTest.java \
+    jdk/m3/swing/viewport/WholeKeySpaceSelectionTest.java \
+    jdk/m3/swing/web/ScrollRangeTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
     m3/paradigm/DeepContextTreeTest.java \
     sun/nio/cs/ISO8859x.java
