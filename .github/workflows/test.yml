@@ -2,7 +2,8 @@
 # Copyright (c) 2022, 2023, Oracle and/or its affiliates. All rights reserved.
 # DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 # Modifications Copyright (c) 2026 Hitesh Soliwal and contributors.
-# Modified 2026: repair desktop runner, toolchain, and action runtime selection.
+# Modified 2026: repair desktop runner, toolchain, and action runtime selection;
+# a resource watchdog for the macOS arm64 serviceability suite.
 #
 # This code is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 2 only, as
@@ -213,6 +214,43 @@ jobs:
             echo "value=$PATH" >> $GITHUB_OUTPUT
           fi
 
+      - name: 'Start the serviceability watchdog'
+        # The 30-minute limit below did not fire in time: on 16980f5cd18 the runner was
+        # lost 60 minutes into this suite again, with its log. The watchdog samples free
+        # disk, /cores and free memory every 20 seconds. When the disk or the memory runs
+        # low it writes what is running, stops the test JVMs and deletes the core files,
+        # so the steps below can still package and upload the results and this log.
+        if: inputs.platform == 'macos-aarch64' && matrix.test-name == 'hs/tier1 serviceability'
+        run: |
+          mkdir -p build/watchdog
+          cat > build/watchdog/watch.sh <<'EOF'
+          log="$1"
+          start=$(date +%s)
+          while true; do
+            now=$(( $(date +%s) - start ))
+            disk=$(df -m / | awk 'NR==2 {print $4}')
+            cores=$(du -sm /cores 2>/dev/null | awk '{print $1}')
+            mem=$(memory_pressure 2>/dev/null | awk -F': ' '/free percentage/ {print $2}' | tr -d '%')
+            java=$(pgrep -x java | wc -l | tr -d ' ')
+            top=$(ps -axo rss=,etime=,command= | grep '[j]ava' | sort -rn | head -3 |
+              awk '{printf "%dMB %s %s; ", $1 / 1024, $2, $NF}')
+            echo "t=${now}s disk_free_mb=${disk} cores_mb=${cores:-0} mem_free_pct=${mem:-?} java=${java} top=${top}" >> "$log"
+            if { [ -n "$disk" ] && [ "$disk" -lt 1024 ]; } || { [ -n "$mem" ] && [ "$mem" -lt 3 ]; }; then
+              echo "STOP t=${now}s disk_free_mb=${disk} mem_free_pct=${mem}; running:" >> "$log"
+              ps -axo pid=,rss=,etime=,command= | grep '[j]ava' | cut -c1-400 >> "$log"
+              ls -la /cores >> "$log" 2>&1
+              pkill -x java
+              sudo rm -f /cores/core.*
+              echo "stopped the test JVMs and deleted the core files" >> "$log"
+              exit 0
+            fi
+            sleep 20
+          done
+          EOF
+          { date -u; sysctl hw.memsize hw.ncpu kern.corefile kern.coredump; df -m /; ls -la /cores; ulimit -c; } > build/watchdog/watchdog.log 2>&1 || true
+          cat build/watchdog/watchdog.log
+          nohup bash build/watchdog/watch.sh "$PWD/build/watchdog/watchdog.log" > /dev/null 2>&1 &
+
       - name: 'Run tests'
         id: run-tests
         # On macOS arm64 the hosted runner lost communication about an hour into
@@ -302,6 +340,14 @@ jobs:
           artifact_name="results-${{ inputs.platform }}-$(echo ${{ matrix.test-name }} | tr '/ ' '__')"
           echo "artifact-name=$artifact_name" >> $GITHUB_OUTPUT
         if: always()
+
+      - name: 'Keep the serviceability watchdog log'
+        if: always() && inputs.platform == 'macos-aarch64' && matrix.test-name == 'hs/tier1 serviceability'
+        run: |
+          pkill -f build/watchdog/watch.sh || true
+          cat build/watchdog/watchdog.log || true
+          mkdir -p results
+          cp build/watchdog/watchdog.log results/ || true
 
       - name: 'Upload test results'
         uses: actions/upload-artifact@v6
