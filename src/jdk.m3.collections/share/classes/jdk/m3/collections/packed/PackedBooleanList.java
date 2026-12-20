@@ -50,7 +50,13 @@ public final class PackedBooleanList {
 
     public int size() { return size; }
     public boolean isEmpty() { return size == 0; }
-    public int capacity() { return words.length << 6; }
+    /**
+     * Returns the bits the words hold; {@code Integer.MAX_VALUE} if they hold more, as
+     * {@code Collection.size()} does (2^25 words, or more after growth, hold 2^31 bits or more).
+     *
+     * @return the bits the words hold, at most {@code Integer.MAX_VALUE}
+     */
+    public int capacity() { return (int) Math.min((long) words.length << 6, Integer.MAX_VALUE); }
     public long payloadBytes() { return (long) words.length * Long.BYTES; }
 
     public void add(boolean value) {

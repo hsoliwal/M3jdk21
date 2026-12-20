@@ -94,7 +94,8 @@ public final class MapDiff<K, V> {
         Objects.requireNonNull(equivalent, "equivalent");
         Object[] leftEntries = Objects.requireNonNull(left, "left").entrySet().toArray();
         Object[] rightEntries = Objects.requireNonNull(right, "right").entrySet().toArray();
-        byte[] kinds = new byte[leftEntries.length + rightEntries.length];
+        // more than Integer.MAX_VALUE entries together: ArithmeticException, not a negative length
+        byte[] kinds = new byte[Math.addExact(leftEntries.length, rightEntries.length)];
         Object[] others = new Object[leftEntries.length];
         int[] counts = new int[KINDS];
         classifyLeft(leftEntries, right, equivalent, kinds, others, counts);
