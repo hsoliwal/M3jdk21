@@ -41,6 +41,7 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import jdk.internal.util.ArraysSupport;
 import jdk.m3.swing.web.model.M3WebModel;
 import jdk.m3.swing.web.model.M3WebPaint;
 import jdk.m3.swing.web.model.M3WebStates;
@@ -490,13 +491,19 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 			}
 		}
 		if (nc == colors.length) {
-			colors = Arrays.copyOf(colors, nc * 2);
-			rgbs = Arrays.copyOf(rgbs, nc * 2);
+            int cap = grown(nc);
+            colors = Arrays.copyOf(colors, cap);
+            rgbs = Arrays.copyOf(rgbs, cap);
 		}
 		rgbs[nc] = rgb;
 		colors[nc] = new Color(rgb);
 		return colors[nc++];
 	}
+
+    /** Twice {@code length} as a Vector grows; near the array limit what still fits. */
+    private static int grown(int length) {
+        return ArraysSupport.newLength(length, 1, length);
+    }
 
 	private Font font(int style) {
 		int key = style & (0xff | M3WebPaint.BOLD | M3WebPaint.MONO);

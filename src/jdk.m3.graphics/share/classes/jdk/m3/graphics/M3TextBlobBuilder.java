@@ -184,6 +184,7 @@ public class M3TextBlobBuilder extends M3Managed {
     }
 
     public M3TextBlobBuilder appendRunRSXform(M3Font font, short[] glyphs, M3RSXform[] xform) {
+        checkQuads(xform.length);
         try {
             assert glyphs.length == xform.length : "glyphs.length " + glyphs.length + " != xform.length " + xform.length;
             float[] floatXform = new float[xform.length * 4];
@@ -199,6 +200,13 @@ public class M3TextBlobBuilder extends M3Managed {
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(font);
+        }
+    }
+
+    /** Refuses {@code count} groups of four values before {@code count * 4} passes an int. */
+    private static void checkQuads(int count) {
+        if (count > Integer.MAX_VALUE / 4) {
+            throw new OutOfMemoryError("Required array length too large");
         }
     }
 

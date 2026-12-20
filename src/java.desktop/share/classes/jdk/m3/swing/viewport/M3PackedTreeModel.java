@@ -128,7 +128,8 @@ public class M3PackedTreeModel extends M3TreeModelBase {
 
 	/** Bytes held by the packed arrays (values excluded, bit-set headers estimated). */
 	public long packedBytes () {
-		return 4L * (parent.length * 6L + pool.length + free.length) + 4L * (values.length + proxies.length) + noChildren.bytes ();
+        return 4L * (parent.length * 6L + pool.length + free.length)
+                + 4L * ((long) values.length + proxies.length) + noChildren.bytes ();
 	}
 
 	// ---- DefaultTreeModel mutation API ---------------------------------------------------------

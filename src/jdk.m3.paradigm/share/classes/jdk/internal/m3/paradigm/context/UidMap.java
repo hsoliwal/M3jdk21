@@ -74,10 +74,7 @@ public final class UidMap<V> {
             nextValues[existing] = checked;
             return new UidMap<>(high, low, nextValues, occupied, size);
         }
-        int capacity = high.length;
-        if ((size + 1) * LOAD_DENOMINATOR > capacity * LOAD_NUMERATOR) {
-            capacity <<= 1;
-        }
+        int capacity = grownCapacity(high.length, size);
         UidMap<V> next = create(capacity, size + 1);
         rehashInto(next.high, next.low, next.values, next.occupied);
         insert(next.high, next.low, next.values, next.occupied, uidHigh, uidLow, checked);
@@ -86,11 +83,7 @@ public final class UidMap<V> {
 
     public UidMap<V> without(long uidHigh, long uidLow) {
         if (find(uidHigh, uidLow) < 0) return this;
-        int capacity = high.length;
-        if (capacity > MIN_CAPACITY
-                && (size - 1) * LOAD_DENOMINATOR < (capacity >>> 1) * LOAD_NUMERATOR) {
-            capacity >>>= 1;
-        }
+        int capacity = shrunkCapacity(high.length, size);
         UidMap<V> next = create(capacity, size - 1);
         forEach((h, l, value) -> {
             if (h != uidHigh || l != uidLow) {
@@ -135,6 +128,26 @@ public final class UidMap<V> {
 
     private void rehashInto(long[] targetHigh, long[] targetLow, Object[] targetValues, long[] targetOccupied) {
         forEach((h, l, value) -> insert(targetHigh, targetLow, targetValues, targetOccupied, h, l, value));
+    }
+
+    /** Slots for {@code size + 1} entries: doubled past the load factor, refused past 2^30. */
+    private static int grownCapacity(int capacity, int size) {
+        if ((size + 1L) * LOAD_DENOMINATOR <= (long) capacity * LOAD_NUMERATOR) {
+            return capacity;
+        }
+        if (capacity >= 1 << 30) {
+            throw new IllegalStateException("Capacity exhausted");
+        }
+        return capacity << 1;
+    }
+
+    /** Slots for {@code size - 1} entries: halved while the half still keeps the load factor. */
+    private static int shrunkCapacity(int capacity, int size) {
+        if (capacity > MIN_CAPACITY
+                && (size - 1L) * LOAD_DENOMINATOR < (long) (capacity >>> 1) * LOAD_NUMERATOR) {
+            return capacity >>> 1;
+        }
+        return capacity;
     }
 
     private static <V> UidMap<V> create(int capacity, int size) {

@@ -28,6 +28,7 @@ public class M3Color4f {
     }
 
     public static float[] flattenArray(M3Color4f[] colors) {
+        checkQuads(colors.length);
         float[] arr = new float[colors.length * 4];
         for (int i = 0; i < colors.length; ++i) {
             arr[i * 4] = colors[i]._r;
@@ -36,6 +37,13 @@ public class M3Color4f {
             arr[i * 4 + 3] = colors[i]._a;
         }
         return arr;
+    }
+
+    /** Refuses {@code count} groups of four values before {@code count * 4} passes an int. */
+    private static void checkQuads(int count) {
+        if (count > Integer.MAX_VALUE / 4) {
+            throw new OutOfMemoryError("Required array length too large");
+        }
     }
 
     public M3Color4f premultiply() {

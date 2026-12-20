@@ -198,6 +198,7 @@ pos.length * 2];
 
     /* M3-ATOM kind=METHOD id=875cd594ca54039ebcfc5c9330e3a2cee17ea6bd747f21d6d811b4c2fcacd986 contract=PUBLIC_API patterns=EXCEPTION_BOUNDARY,ITERATION */
     public static M3TextBlob makeFromRSXform(short[] glyphs, M3RSXform[] xform, M3Font font) {
+        checkQuads(xform.length);
         /* M3-LEAF kind=TRY id=08c3b6eca4aa9e1c1d0a8a3bc177e47fcc55229ea2cd0cfe563b6a1dfa97ef99 contract=INTERNAL_OR_PACKAGE patterns=EXCEPTION_BOUNDARY */
         try {
             /* M3-LEAF kind=ASSERTION id=606f733c9e2c77abe51eeef61e5253ffc371e8a7eb234fc8ddeaf26980d1d15f contract=INTERNAL_OR_PACKAGE patterns=ASSERTION */
@@ -239,6 +240,13 @@ xform.length * 4];
         } finally {
             /* M3-LEAF kind=INVOCATION id=12c6731f152bc9dd43ffbec0b088ca89ed5c25ad86c18963ae2c8954dd46f744 contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(font);
+        }
+    }
+
+    /** Refuses {@code count} groups of four values before {@code count * 4} passes an int. */
+    private static void checkQuads(int count) {
+        if (count > Integer.MAX_VALUE / 4) {
+            throw new OutOfMemoryError("Required array length too large");
         }
     }
 

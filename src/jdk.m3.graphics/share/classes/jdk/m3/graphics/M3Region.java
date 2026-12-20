@@ -173,6 +173,7 @@ _nGetBoundaryPath(_ptr));
 
     /* M3-ATOM kind=METHOD id=5c06c0894d4fb799fa8b1139061974fb68d499b9e26c95aae5b7cb4d727f5053 contract=PUBLIC_API patterns=EXCEPTION_BOUNDARY,ITERATION */
     public boolean setRects(M3IRect[] rects) {
+        checkQuads(rects.length);
         /* M3-LEAF kind=TRY id=49652a66fefa75fb1184ca3b9f40442e11803f25fe56158d5ef3528f80e411c8 contract=INTERNAL_OR_PACKAGE patterns=EXCEPTION_BOUNDARY */
         try {
             /* M3-LEAF kind=LOCAL_DECLARATION id=050c38e951d9531e18de6c1848f92416622917a8483d823af7f6be43ff228744 contract=INTERNAL_OR_PACKAGE patterns=LOCAL_DECLARATION */
@@ -203,6 +204,13 @@ rects.length * 4];
         } finally {
             /* M3-LEAF kind=INVOCATION id=60a33452ff758cf4ee3c86da8c7189b489fc2dd7c10a9b6da7cceb9f60b9a47b contract=INTERNAL_OR_PACKAGE patterns=INVOCATION */
             M3ReferenceUtil.reachabilityFence(this);
+        }
+    }
+
+    /** Refuses {@code count} groups of four values before {@code count * 4} passes an int. */
+    private static void checkQuads(int count) {
+        if (count > Integer.MAX_VALUE / 4) {
+            throw new OutOfMemoryError("Required array length too large");
         }
     }
 
