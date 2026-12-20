@@ -67,6 +67,7 @@ public final class DefaultedMapView<K, V> {
     }
 
     private void reserve(int needed) {
+        int hashCapacity = hashCapacity(needed, hashIndexLane.length);
         if (needed > keyLane.length) {
             long grown = keyLane.length == 0 ? 8L
                     : (long) keyLane.length + (keyLane.length >>> 1) + 1;
@@ -74,11 +75,20 @@ public final class DefaultedMapView<K, V> {
             keyLane = Arrays.copyOf(keyLane, capacity);
             valueLane = Arrays.copyOf(valueLane, capacity);
         }
-        if (hashIndexLane.length == 0 || (long) needed * 2 > hashIndexLane.length) {
-            int capacity = hashIndexLane.length == 0 ? 16 : hashIndexLane.length;
-            while ((long) needed * 2 > capacity) capacity <<= 1;
-            rebuild(capacity);
-        }
+        if (hashCapacity != hashIndexLane.length) rebuild(hashCapacity);
+    }
+
+    /**
+     * Hash-lane length for needed mappings: current (16 if empty) doubled while it is less than
+     * twice needed, but not past 1 << 30, the largest power-of-two array length, like HashMap's
+     * table. Linear probing needs an empty bucket, so needed must stay below the length.
+     */
+    private static int hashCapacity(int needed, int current) {
+        if (current != 0 && (long) needed * 2 <= current) return current;
+        int capacity = current == 0 ? 16 : current;
+        while ((long) needed * 2 > capacity && capacity < 1 << 30) capacity <<= 1;
+        if (needed >= capacity) throw new OutOfMemoryError("Required array length too large");
+        return capacity;
     }
 
     /** Missing-key callbacks never run for an existing null mapping. */

@@ -185,8 +185,7 @@ public final class IndexedList<E> {
     private void grow() {
         int previous = valueLane.length - 1;
         if (previous >= MAX_CAPACITY) throw new OutOfMemoryError("indexed list exhausted");
-        long proposed = previous < 0 ? 8 : Math.max(8L, previous + (previous >> 1) + 1L);
-        int next = (int) Math.min(MAX_CAPACITY, proposed);
+        int next = nextCapacity(previous);
         Object[] newValues = Arrays.copyOf(valueLane, next + 1);
         int[] newNext = Arrays.copyOf(nextLane, next + 1);
         int[] newPrevious = Arrays.copyOf(previousLane, next + 1);
@@ -195,6 +194,15 @@ public final class IndexedList<E> {
         nextLane = newNext;
         previousLane = newPrevious;
         stateMaskWords = newStates;
+    }
+
+    /**
+     * Slot capacity after previous: 8, then 1.5 times plus one, at most MAX_CAPACITY. The sum is
+     * taken in long, since from 1,431,655,766 slots it has no int value.
+     */
+    private static int nextCapacity(int previous) {
+        long proposed = previous < 0 ? 8 : Math.max(8L, (long) previous + (previous >> 1) + 1L);
+        return (int) Math.min(MAX_CAPACITY, proposed);
     }
 
     private final class IndexedIterator implements ListIterator<E> {

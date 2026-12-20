@@ -626,6 +626,8 @@ public final class ArrayAlgorithms {
     //FLLDCIM: FOLD 4d8f839e45a6 PrimitiveArrayAlgorithms.countBits
     public static int[] countBits(int n) {
         if (n < 0) throw new IllegalArgumentException("n must be non-negative");
+        // n + 1 has no int value: the output would need 2^31 elements.
+        if (n == Integer.MAX_VALUE) throw new OutOfMemoryError("Required array length too large");
         int[] output = new int[n + 1];
         for (int i = 1; i <= n; i++) output[i] = output[i >>> 1] + (i & 1);
         return output;

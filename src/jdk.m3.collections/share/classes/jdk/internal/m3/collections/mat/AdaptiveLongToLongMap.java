@@ -87,7 +87,7 @@ public final class AdaptiveLongToLongMap {
     }
 
     public long primitivePayloadBytes(){
-        return 8L*(keys.length+values.length+presence.length)+4L*states.length;
+        return 8L*((long)keys.length+values.length+presence.length)+4L*states.length;
     }
 
     private int locate(long key){
@@ -161,6 +161,8 @@ public final class AdaptiveLongToLongMap {
         public Builder put(long key,long value){
             int slot=find(key),stored=lookup[slot];
             if(stored!=0){values[stored-1]=value;return this;}
+            // capacity() refuses more than 2^29 keys, and rehash() could not double 2^30.
+            if(size>=1<<29)throw new IllegalArgumentException("map too large");
             if(size==keys.length){
                 keys=Arrays.copyOf(keys,size*2);
                 values=Arrays.copyOf(values,size*2);
