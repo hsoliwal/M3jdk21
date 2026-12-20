@@ -85,6 +85,7 @@ tier1_part3 = \
     jdk/internal/m3/collections/PagedArrayExitTest.java \
     jdk/internal/m3/collections/PassMetricsSumTest.java \
     jdk/internal/m3/collections/PoolAndSortWriteFailureTest.java \
+    jdk/internal/m3/collections/SlotIndexLengthTest.java \
     jdk/internal/m3/collections/StreamSequencesPartitionTest.java \
     jdk/internal/m3/collections/ThreadNamesTest.java \
     jdk/internal/m3/collections/UnpairedSurrogateTextTest.java \
@@ -134,11 +135,13 @@ tier1_part3 = \
     jdk/m3/regexcursor/GrammarPredictiveParseTest.java \
     jdk/m3/regexcursor/GrammarSpecificationLimitsTest.java \
     jdk/m3/regexcursor/JtregMainsTest.java \
+    jdk/m3/regexcursor/RopeAtomWideLengthTest.java \
     jdk/m3/search/LuceneDirectoryTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
     jdk/m3/swing/viewport \
     jdk/m3/swing/web \
     jdk/m3/swing/widgets/GridRowGroupsTest.java \
+    jdk/m3/swing/widgets/GroupedHeaderChildCountTest.java \
     jdk/m3/swing/widgets/MonthAndPreviewPaintTest.java \
     jdk/m3/swing/widgets/OscilloscopeColorsTest.java \
     jdk/m3/swing/widgets/SelectorSerialTest.java \
