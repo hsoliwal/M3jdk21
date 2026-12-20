@@ -60,6 +60,8 @@ CURRENT_TRANSITIONS = (
     ("ceiling_count_source_successor_20261220", "include_ceiling_count_source_successor_20261220"),
     ("array_length_wrap_source_successor_20261220",
      "include_array_length_wrap_source_successor_20261220"),
+    ("int_size_wrap_source_successor_20261220",
+     "include_int_size_wrap_source_successor_20261220"),
 )
 
 

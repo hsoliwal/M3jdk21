@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "array_length_wrap_source_successor_20261220",
+  "source_set_successor_current": "int_size_wrap_source_successor_20261220",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9386,5 +9386,89 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: two int array lengths in the module no longer wrap. ArrayTable.index computes the length of its key table in long and narrows it with Math.toIntExact (in int it was negative from 2^29 keys and 0 from 2^30), and PackedLongLongPagedSortedMap.putAllSorted sizes its merged arrays with Math.addExact (the sum of the entries wrapped below zero past Integer.MAX_VALUE). Both throw ArithmeticException instead, putAllSorted before the map changes; every table and merge whose length fits keeps it. No new test."
+  },
+  "int_size_wrap_source_successor_20261220": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-int-size-wrap.tsv",
+    "successor_receipt_sha256": "1f28edb18046ba92201b9ea79b373d05e97234015f798eda44b52a8e5f6b72a6",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "2171434f541eda3e43e146d6f92a354f1360629869d73c7ec59686654774c7c3",
+    "inherited_rows": 2248,
+    "successor_rows": 6,
+    "refined_rows": 4,
+    "added_rows": 2,
+    "removed_rows": 0,
+    "resulting_rows": 2250,
+    "exact_java_source_membership": 2244,
+    "resulting_composed_manifest_sha256": "fa1453619c5ad5d4f7cc3173d7444a3be872657682a2afecc8f372804026dc7b",
+    "predecessor_successor": "array_length_wrap_source_successor_20261220",
+    "current_source_identity": {
+      "receiver_preimage_commit": "f8b34300ffe8a532f913ca89077190459454afe5",
+      "scope": "Only the listed sources change their custody digests; the new tests are added."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/MapDiff.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MapDiff.java",
+        "before_sha256": "6387c5496512e94abef1f6b611af7f4390f5a8a281a7fb997b390d99f56d58ff",
+        "after_sha256": "f3b92b7d6cbe37e7b8a0a0ecb71c208e05a3f157fceb98186fc1dd47a293da7f",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/PassMetrics.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PassMetrics.java",
+        "before_sha256": "b00263b0045203ff0a0a27b35add205a997167f7eec71c11b2445bb8e7d8dd0d",
+        "after_sha256": "522ecd29db689f98f5b39926386fcf71087ade74e2ace3e65782a0f4d4a80040",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLongBatchSortedMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongBatchSortedMap.java",
+        "before_sha256": "1ec47ab7d13de6c8f0dece4374dc431aa35bfaae73dfb8e800b54352add4a0e0",
+        "after_sha256": "4cd96b1e2ce5395307ae831a0a6ba77ba70392cc91dfaa0773306850e14e04b6",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/packed/PackedBooleanList.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedBooleanList.java",
+        "before_sha256": "9cef69c28284f27d780e4ce7f8ad6cc7a0bdc1f8450c13e42e72ffe85b8d8099",
+        "after_sha256": "83c523e5218075cc8c10a2ca996105ef7b5e7c5d5d90dc092c1067d54a6ecaa2",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/PassMetricsSumTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/PassMetricsSumTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "5c14672fe7da8eb85a12d840a4a4000b14c0ea8dab67b1631f94eaa681897ab3",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/PackedBooleanCapacityTest.java",
+        "located": "test/jdk/jdk/m3/collections/PackedBooleanCapacityTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "83d3fa8fd40d70c9b966936192e22fdbc32cd24100d163fefc01b81091e20e36",
+        "commits": [
+          "f8b34300ffe8a532f913ca89077190459454afe5"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "M3JDK repair: int counts and lengths in four classes of the module no longer wrap past Integer.MAX_VALUE. PassMetrics.eventCount adds its three counts in long and clamps the sum to the int range, and energy() adds them as doubles; PackedBooleanList.capacity and PackedLongLongBatchSortedMap.size stop at Integer.MAX_VALUE, as Collection.size() does, and backingArrayPayloadBytes adds the two lane lengths in long; MapDiff.between sizes its kind lane with Math.addExact, which throws ArithmeticException before an entry is read. Every value that fits an int is unchanged. With two tests. RangeQueryStructures and StreamingStructures of jdk.m3.algorithm, which the same commit changed, have no row in the receipts."
   }
 }

@@ -921,6 +921,23 @@ def include_array_length_wrap_source_successor_20261220(previous_rows,
                                     receipt, *_ARRAY_LENGTH_WRAP_20261220_SEAL[1:])
 
 
+_INT_SIZE_WRAP_20261220_RECEIPT = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-wrap.tsv')
+_INT_SIZE_WRAP_20261220_SEAL = (
+    _INT_SIZE_WRAP_20261220_RECEIPT,
+    '1f28edb18046ba92201b9ea79b373d05e97234015f798eda44b52a8e5f6b72a6',
+    '2171434f541eda3e43e146d6f92a354f1360629869d73c7ec59686654774c7c3',
+    6, 2250, 2244,
+)
+
+
+def include_int_size_wrap_source_successor_20261220(previous_rows,
+        receipt=_INT_SIZE_WRAP_20261220_RECEIPT):
+    """Admit four sources whose int sizes and lengths no longer wrap, and their two tests."""
+    return admit_source_transitions(previous_rows, 'Int size wrap custody 20261220',
+                                    receipt, *_INT_SIZE_WRAP_20261220_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -945,6 +962,7 @@ SOURCE_TRANSITION_SEALS = {
     'stream_partition_count_source_successor_20261219': _STREAM_PARTITION_COUNT_20261219_SEAL,
     'ceiling_count_source_successor_20261220': _CEILING_COUNT_20261220_SEAL,
     'array_length_wrap_source_successor_20261220': _ARRAY_LENGTH_WRAP_20261220_SEAL,
+    'int_size_wrap_source_successor_20261220': _INT_SIZE_WRAP_20261220_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1196,7 +1214,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'array_length_wrap_source_successor_20261220':
+    if packet.get('source_set_successor_current') != 'int_size_wrap_source_successor_20261220':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1211,6 +1229,7 @@ def main():
     rows = include_stream_partition_count_source_successor_20261219(rows)
     rows = include_ceiling_count_source_successor_20261220(rows)
     rows = include_array_length_wrap_source_successor_20261220(rows)
+    rows = include_int_size_wrap_source_successor_20261220(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
