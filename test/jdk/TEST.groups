@@ -60,7 +60,10 @@ tier1_part3 = \
     :jdk_vector_sanity \
     build/BundledNoticesTest.java \
     java/io/IOUtils/IOUtilsTest.java \
+    java/io/MonitoredIoArrayOverloads.java \
     java/io/OutputStreamWriter/M3StringIOTest.java \
+    java/io/OutputStreamWriter/WriteStringTail.java \
+    java/io/OutputStreamWriter/WriteStringWindows.java \
     java/io/StringReader/M3NativeStringIoTest.java \
     java/io/StringReader/M3StringReaderTransferTest.java \
     java/net/InetAddress/AndroidRuntimeChecks.java \
@@ -102,20 +105,33 @@ tier1_part3 = \
     javax/swing/text/GapContent/MarkAdjustDifferential.java \
     javax/swing/tree/DefaultTreeSelectionModel/HiddenPathContinuity.java \
     jdk/classfile \
+    jdk/internal/m3/CompositeLiteralChecks.java \
     jdk/internal/m3/FailedPageAllocationTest.java \
+    jdk/internal/m3/IndexAtomContract.java \
+    jdk/internal/m3/IndexMaskWindowIntegrationTest.java \
+    jdk/internal/m3/IndexMaskWindowJniTest.java \
+    jdk/internal/m3/JtregEntryPointBindingTest.java \
+    jdk/internal/m3/LonelyDenseBitmapTest.java \
+    jdk/internal/m3/NativeCountBatchingTest.java \
+    jdk/internal/m3/ObjectMetricsCacheTest.java \
     jdk/internal/m3/collections/BatchProcessorCloseTest.java \
     jdk/internal/m3/collections/CeilingCountTest.java \
     jdk/internal/m3/collections/CellSelectionCountSaturationTest.java \
+    jdk/internal/m3/collections/CowListEpochArrayTest.java \
+    jdk/internal/m3/collections/ExpiringLongLongMapViewTest.java \
     jdk/internal/m3/collections/ExternalSortLinkTest.java \
     jdk/internal/m3/collections/HashLaneCapacityTest.java \
     jdk/internal/m3/collections/IndexedListGrowthTest.java \
     jdk/internal/m3/collections/LazyResetTest.java \
+    jdk/internal/m3/collections/LongArrayTableDenseGridTest.java \
+    jdk/internal/m3/collections/MultiKeyLongMapPackedTableTest.java \
     jdk/internal/m3/collections/NativeArrayCopyFailure.java \
     jdk/internal/m3/collections/OpsCommandLocaleTest.java \
     jdk/internal/m3/collections/PagedArrayExitTest.java \
     jdk/internal/m3/collections/PassMetricsSumTest.java \
     jdk/internal/m3/collections/PoolAndSortWriteFailureTest.java \
     jdk/internal/m3/collections/RowIndexGrownLengthTest.java \
+    jdk/internal/m3/collections/SetAssociativeCacheArrayMaskTest.java \
     jdk/internal/m3/collections/SlotIndexLengthTest.java \
     jdk/internal/m3/collections/StreamSequencesPartitionTest.java \
     jdk/internal/m3/collections/ThreadNamesTest.java \
@@ -134,15 +150,24 @@ tier1_part3 = \
     jdk/internal/mindex/ClassIndexOrderTest.java \
     jdk/internal/mindex/DfaTokenAllocationFailure.java \
     jdk/internal/mindex/M3BitLane28Checks.java \
+    jdk/internal/mindex/M3BitLane28RangeTest.java \
     jdk/internal/mindex/M3BitScanTest.java \
+    jdk/internal/mindex/M3CollectionMaskCompactorPrefixTest.java \
     jdk/internal/mindex/M3ImageOccurrenceAdmissionTest.java \
     jdk/internal/mindex/M3PrimitiveFixedArenaProbe.java \
     jdk/internal/mindex/M3PrimitiveIdentityTest.java \
     jdk/internal/mindex/M3QualifiedLexiconContract.java \
     jdk/internal/mindex/M3RX7ArrayPowerContract.java \
+    jdk/internal/mindex/M3RX7BoundaryContract.java \
     jdk/internal/mindex/M3RX7LexicalContract.java \
+    jdk/internal/mindex/M3RX7NativeBoundaryContract.java \
     jdk/internal/mindex/M3RX7TokenIndexContract.java \
+    jdk/internal/mindex/M3RX7TokenSymbolsContract.java \
+    jdk/internal/mindex/M3RX7TransitionCompositionContract.java \
+    jdk/internal/mindex/M3SparseLane28CompactionTest.java \
+    jdk/internal/mindex/M3TokenCompilerLexicalContract.java \
     jdk/internal/mindex/M3TokenPredicateCacheReuseTest.java \
+    jdk/internal/mindex/M3TokenRegexPlanContract.java \
     jdk/internal/mindex/RX7FindConvergence.java \
     jdk/internal/mindex/atoms/M3AutomatonAtomTest.java \
     jdk/internal/mindex/atoms/M3AutomatonOpsAtomTest.java \
@@ -175,13 +200,39 @@ tier1_part3 = \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
+    jdk/m3/collections/DelayLongQueueArrayHeapTest.java \
+    jdk/m3/collections/FilteredDequeOwnerMembershipContract.java \
     jdk/m3/collections/FilteredEntryMembershipOracleTest.java \
+    jdk/m3/collections/FrozenBagCallbackTraceTest.java \
+    jdk/m3/collections/FrozenBagExactLanesTest.java \
+    jdk/m3/collections/FrozenBiMapDynamicLanesTest.java \
+    jdk/m3/collections/FrozenListCallbackTraceTest.java \
+    jdk/m3/collections/FrozenListExactLanesTest.java \
+    jdk/m3/collections/FrozenMapCallbackTraceTest.java \
+    jdk/m3/collections/FrozenMapExactLanesTest.java \
+    jdk/m3/collections/FrozenMapNullableLanesTest.java \
+    jdk/m3/collections/FrozenMultimapDynamicLanesTest.java \
+    jdk/m3/collections/FrozenSetCallbackTraceTest.java \
+    jdk/m3/collections/FrozenSetExactLanesTest.java \
+    jdk/m3/collections/FrozenTableDynamicLanesTest.java \
     jdk/m3/collections/GuavaCancellationPropertyTest.java \
     jdk/m3/collections/HppcSeedPropertyTest.java \
+    jdk/m3/collections/IndexedListOrderLaneTest.java \
+    jdk/m3/collections/IndexedLongListPackedMaskTest.java \
+    jdk/m3/collections/IntSparseSetMaxKeyTest.java \
     jdk/m3/collections/JctoolsPropertyTest.java \
     jdk/m3/collections/LibraryLoadDenied.java \
+    jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
+    jdk/m3/collections/LruLongLongMapArrayTest.java \
+    jdk/m3/collections/LruMapPackedStateTest.java \
+    jdk/m3/collections/M3TreeListCursorJTReg.java \
+    jdk/m3/collections/ObjectStreamArrayZipTest.java \
+    jdk/m3/collections/ObjectStreamBatchFoldTest.java \
+    jdk/m3/collections/ObjectStreamKeyedOperationsTest.java \
     jdk/m3/collections/PackedBooleanCapacityTest.java \
+    jdk/m3/collections/PrimitiveDirectIntMapMaxKeyTest.java \
     jdk/m3/collections/ResidencyReentryTest.java \
+    jdk/m3/collections/SortedIndexedLongListPackedLiveTest.java \
     jdk/m3/db/ChunkShaLaneLengthTest.java \
     jdk/m3/db/roundtrip/SemanticDepthTest.java \
     jdk/m3/db/roundtrip/StoredTextRoundTripTest.java \
@@ -200,6 +251,7 @@ tier1_part3 = \
     jdk/m3/optane/PmemCorpusAtomLinkTest.java \
     jdk/m3/optane/PmemReaderInterruptTest.java \
     jdk/m3/os/HostPageGeometry.java \
+    jdk/m3/paradigm/ArithmeticOperatorDefaultsTest.java \
     jdk/m3/precompute/DependencyImageSourceWordsTest.java \
     jdk/m3/precompute/ManifestImageFailureTest.java \
     jdk/m3/precompute/PrecomputeRefusalTest.java \
@@ -219,6 +271,7 @@ tier1_part3 = \
     jdk/m3/regexcursor/PikeVmLaneSizeTest.java \
     jdk/m3/regexcursor/RopeAtomWideLengthTest.java \
     jdk/m3/search/LuceneDirectoryTest.java \
+    jdk/m3/search/SearchJulDefaultTest.java \
     jdk/m3/search/Slf4jPropertyTest.java \
     jdk/m3/swing/viewport \
     jdk/m3/swing/web \
@@ -233,6 +286,9 @@ tier1_part3 = \
     jdk/m3/text/ImageWriteFailureTest.java \
     m3/collections/CollectionViewsParityTest.java \
     m3/collections/ConcurrentOwnersTest.java \
+    m3/collections/FrozenLongBagDenseCountingTest.java \
+    m3/collections/FrozenLongMultimapCompactScratchTest.java \
+    m3/collections/FrozenLongTableCompactRowsTest.java \
     m3/collections/GrowthFailureTest.java \
     m3/collections/HelperContractsTest.java \
     m3/collections/PackagedArrayLibraryTest.java \
@@ -274,7 +330,10 @@ tier2_part2 = \
     :jdk_io \
     :jdk_nio \
     -java/io/IOUtils/IOUtilsTest.java \
+    -java/io/MonitoredIoArrayOverloads.java \
     -java/io/OutputStreamWriter/M3StringIOTest.java \
+    -java/io/OutputStreamWriter/WriteStringTail.java \
+    -java/io/OutputStreamWriter/WriteStringWindows.java \
     -java/io/StringReader/M3NativeStringIoTest.java \
     -java/io/StringReader/M3StringReaderTransferTest.java \
     -java/nio/Buffer \
