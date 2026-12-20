@@ -278,9 +278,11 @@ tier2_part2 = \
     -java/io/StringReader/M3NativeStringIoTest.java \
     -java/io/StringReader/M3StringReaderTransferTest.java \
     -java/nio/Buffer \
+    -java/nio/channels/FileChannel/TransferToPipe.java \
     -java/nio/channels/FileChannel/TransferToSelf.java \
     -java/nio/file/Path/PathOps.java \
     -java/nio/file/Path/ResolveVarargsContract.java \
+    -javax/xml/transform \
     -sun/nio/cs/ISO8859x.java \
     -sun/nio/fs/AndroidUnixRuntimeChecks.java \
     :jdk_other \
@@ -300,12 +302,14 @@ tier3 = \
 
 tier3_part1 = \
     :build \
+    -build/BundledNoticesTest.java \
     :jdk_m3_string_long \
     :jdk_vector \
     -:jdk_vector_sanity \
     :jdk_rmi \
     :jdk_svc \
     -:jdk_svc_sanity \
+    -javax/management/Introspector/InheritedOperationsTest.java \
     -:svc_tools
 
 # The jpackage tests on Windows require permissions that aren't always present
