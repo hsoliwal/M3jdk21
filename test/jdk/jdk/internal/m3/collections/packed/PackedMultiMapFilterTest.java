@@ -1,4 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The packed multimap filter keeps its primitive behaviour and primitive-only storage
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.packed:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PackedMultiMapFilterContract.java PackedMultiMapFilterTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.packed.PackedMultiMapFilterTest
+ */
+
 package jdk.internal.m3.collections.packed;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

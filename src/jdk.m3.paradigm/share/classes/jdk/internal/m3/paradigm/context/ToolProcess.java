@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -53,7 +54,7 @@ public final class ToolProcess {
         // Reserve the log before starting the child; a bad output destination cannot launch work.
         OutputStream destination = Files.newOutputStream(log, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         Process process;
-        try { process = new ProcessBuilder(command).directory(working.toFile()).redirectErrorStream(true).start(); }
+        try { process = builder(command, working).redirectErrorStream(true).start(); }
         catch (IOException unavailable) {
             destination.close();
             return new Result(Status.UNAVAILABLE, -1, System.nanoTime() - started, 0, ToolFiles.hash(new byte[0]));
@@ -128,5 +129,45 @@ public final class ToolProcess {
     private static void terminate(Process process) {
         process.descendants().forEach(ProcessHandle::destroyForcibly);
         process.destroyForcibly();
+    }
+
+    // The quoting below is the same as in ChromeMlProcessRunner of jdk.m3.llm. Neither
+    // module reads the other, so each keeps its own small copy.
+
+    static ProcessBuilder builder(List<String> command, Path directory) {
+        List<String> arguments = quotesLeftToCaller() ? windowsArguments(command) : command;
+        return new ProcessBuilder(arguments).directory(directory.toFile());
+    }
+
+    /** By default ProcessBuilder on Windows does not escape a quote inside an argument. */
+    @SuppressWarnings("removal")
+    private static boolean quotesLeftToCaller() {
+        if (!System.getProperty("os.name", "").startsWith("Windows")) { return false; }
+        String ambiguousAllowed = System.getProperty("jdk.lang.Process.allowAmbiguousCommands",
+                System.getSecurityManager() == null ? "true" : "false");
+        return !"false".equalsIgnoreCase(ambiguousAllowed);
+    }
+
+    /** Quotes every argument with a quote in it, so that the program reads it as one argument. */
+    static List<String> windowsArguments(List<String> command) {
+        var arguments = new ArrayList<String>(command.size());
+        for (String argument : command) {
+            boolean plain = arguments.isEmpty() || argument.indexOf('"') < 0;
+            arguments.add(plain ? argument : quoted(argument));
+        }
+        return arguments;
+    }
+
+    private static String quoted(String argument) {
+        var text = new StringBuilder(argument.length() + 16).append('"');
+        int backslashes = 0;
+        for (int i = 0; i < argument.length(); i++) {
+            char c = argument.charAt(i);
+            // Backslashes are literal, except in front of a quote, where each one is doubled.
+            if (c == '"') { text.repeat('\\', backslashes + 1); }
+            backslashes = c == '\\' ? backslashes + 1 : 0;
+            text.append(c);
+        }
+        return text.repeat('\\', backslashes).append('"').toString();
     }
 }

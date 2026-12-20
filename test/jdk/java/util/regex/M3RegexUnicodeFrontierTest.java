@@ -6,7 +6,7 @@
  * @modules java.base/java.util.regex:open
  * @run main/othervm M3RegexUnicodeFrontierTest
  */
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
@@ -16,6 +16,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class M3RegexUnicodeFrontierTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final AtomicLong CHECKS = new AtomicLong();
     private static void check(boolean value, String why) {
         CHECKS.incrementAndGet();
@@ -23,9 +29,10 @@ public final class M3RegexUnicodeFrontierTest {
     }
     private static Pattern admitted(String expression, int flags) throws Exception {
         Pattern p = Pattern.compile(expression, flags);
-        Field f = Pattern.class.getDeclaredField("m3BooleanPlan");
-        f.setAccessible(true);
-        check(f.get(p) != null, "missing admitted plan: " + expression);
+        // The plan a full match uses; Pattern derives it on first use, not in compile().
+        Method m = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        m.setAccessible(true);
+        check(m.invoke(p) != null, "missing admitted plan: " + expression);
         return p;
     }
     private static void compare(Pattern p, String s) {
@@ -45,8 +52,9 @@ public final class M3RegexUnicodeFrontierTest {
         literal("a*\u03b2*", "", true);
         literal("a*\u03b2*", "aaa\u03b2", true);
         literal("[a-z]*", "\ud83d\ude00aaaa", false);
-        literal(".*z", "\ud83d\ude00z", true);
-        literal(".*z", "\ud83d\ude00q", false);
+        // A lone dot-star before a literal has no plan (M3RegexDotStarPlanTest); two keep one.
+        literal(".*.*z", "\ud83d\ude00z", true);
+        literal(".*.*z", "\ud83d\ude00q", false);
         literal("a*.*", "\ud83d\ude00", true);
         literal("[a-z]*.*z", "\ud800z", true);
         literal("[a-z]*.*z", "\udc00z", true);
@@ -91,7 +99,7 @@ public final class M3RegexUnicodeFrontierTest {
             var tasks = new java.util.ArrayList<java.util.concurrent.Future<?>>();
             for (int worker = 0; worker < 2; worker++) tasks.add(pool.submit(() -> {
                 ready.countDown();
-                try { if (!go.await(30, TimeUnit.SECONDS))
+                try { if (!go.await(seconds(30), TimeUnit.SECONDS))
                         throw new AssertionError("start timeout"); }
                 catch (InterruptedException ex) { throw new AssertionError(ex); }
                 for (int n = 0; n < 1000; n++) {
@@ -99,8 +107,8 @@ public final class M3RegexUnicodeFrontierTest {
                     check(shared.asMatchPredicate().test("aaa\u03b2"), "shared reuse");
                 }
             }));
-            check(ready.await(30, TimeUnit.SECONDS), "workers ready"); go.countDown();
-            for (var future : tasks) future.get(30, TimeUnit.SECONDS);
+            check(ready.await(seconds(30), TimeUnit.SECONDS), "workers ready"); go.countDown();
+            for (var future : tasks) future.get(seconds(30), TimeUnit.SECONDS);
         }
         System.out.println("UNICODE_FRONTIER_PASS checks=" + CHECKS.get());
     }

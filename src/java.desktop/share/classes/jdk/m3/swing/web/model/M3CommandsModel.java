@@ -120,7 +120,8 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 			boolean shown = i == 0 || is(-1, OPEN);
 			setRect(i, 0, i == 0 ? 0 : r + 4 + (i - 1) * r, shown ? Math.max(w, 120) : 0, shown ? r : 0);
 		}
-		setPlane(OVERLAY, 0, r + 4, Math.max(w, 120), Math.max(0, count - 1) * r);
+        setPlane(OVERLAY, rtl ? width - Math.max(w, 120) : 0, r + 4, Math.max(w, 120),
+                Math.max(0, count - 1) * r);
 	}
 
 	@Override
@@ -145,20 +146,23 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 	}
 
 	private void button(M3WebPaint p, int i, int x, int y, int w, int h) {
-		int st = flags[i] | (value[i] == TOGGLE && (flags[i] & CHECKED) != 0 ? SELECTED : 0);
+        int st = flags[i] | widgetFlags & DISABLED
+                | (value[i] == TOGGLE && (flags[i] & CHECKED) != 0 ? SELECTED : 0);
 		boolean title = mode == APPBAR && aux[i] == 1, item = mode == SPLIT && i > 0;
 		if (!title && (i == 0 && mode == SPLIT || (st & (HOVER | PRESSED | SELECTED)) != 0)) {
 			int v = mode == SPLIT && i == 0 ? variant : V_DEFAULT;
 			p.round(x, y, w, h, item ? 0 : radius(), theme.fill(v, st));
 		}
-		int ink = mode == SPLIT && i == 0 ? theme.ink(variant, st) : theme.slot(M3WebTheme.FG);
+        int ink = theme.ink(mode == SPLIT && i == 0 ? variant : V_DEFAULT, st);
 		if (mode == RIBBON && aux[i] == 1) {
 			M3WebGlyphs.glyph(p, M3WebGlyphs.I_PLUS, x + (w - h / 2) / 2, y + 2, h / 2, ink);
 			p.text(x, y + h / 2, w, h / 2, ink, font() | M3WebPaint.CENTER, text[i]);
 		} else if (mode == APPBAR && !title) {
 			M3WebGlyphs.glyph(p, M3WebGlyphs.iconId(text[i] == null ? "" : text[i].toLowerCase(java.util.Locale.ROOT)), x + h / 4, y + h / 4, h / 2, ink);
 		} else {
-			p.text(x + pad(), y, w - 2 * pad() - (value[i] == SPLIT_KIND ? h : 0), h, ink, font() | (title ? M3WebPaint.BOLD : 0) | (rtl ? M3WebPaint.RIGHT : 0), text[i]);
+            int arrow = value[i] == SPLIT_KIND ? h : 0;
+            p.text(x + pad() + (rtl ? arrow : 0), y, w - 2 * pad() - arrow, h, ink,
+                    font() | (title ? M3WebPaint.BOLD : 0) | (rtl ? M3WebPaint.RIGHT : 0), text[i]);
 		}
 		if (value[i] == SPLIT_KIND || value[i] == DROPDOWN) {
 			int ax = rtl ? x : x + w - h;
@@ -179,7 +183,8 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 			}
 			if (x1 > x0) {
 				muted(p, captions[g], x0, y, x1 - x0, h, M3WebPaint.CENTER);
-				p.line(x1 + gap(), 0, x1 + gap(), y + h, theme.slot(M3WebTheme.BORDER));
+                int end = rtl ? x0 - gap() : x1 + gap();
+                p.line(end, 0, end, y + h, theme.slot(M3WebTheme.BORDER));
 			}
 		}
 	}
@@ -196,8 +201,23 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 		}
 	}
 
+    /** A click beside the button and its open menu closes the menu. */
+    @Override
+    public void pointer(int kind, int x, int y, int mods) {
+        if (kind == P_UP && pressed < 0 && mode == SPLIT && isMenuOpen() && hitTest(x, y) < 0
+                && !is(-1, DISABLED)) {
+            setMenuOpen(false);
+            return;
+        }
+        super.pointer(kind, x, y, mods);
+    }
+
 	@Override
 	protected void activate(int item) {
+        if (value[item] == DROPDOWN) {
+            setMenuOpen(!isMenuOpen()); // Enter and Space work it as a click does
+            return;
+        }
 		if (value[item] == TOGGLE) {
 			setState(item, CHECKED, !is(item, CHECKED));
 		}
@@ -217,6 +237,12 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 		return false;
 	}
 
+    @Override
+    protected int nextEnabled(int from, int dir) {
+        int next = super.nextEnabled(from, dir);
+        return mode == SPLIT && !isMenuOpen() && next > 0 ? -1 : next;
+    }
+
 	@Override
 	protected boolean vertical() {
 		return mode == SPLIT && isMenuOpen();
@@ -225,6 +251,9 @@ public class M3CommandsModel extends M3WebModel implements M3CommandsApi {
 	@Override
 	protected boolean onEscape() {
 		boolean was = isMenuOpen();
+        if (was && mode == SPLIT && focus > 0) {
+            setFocus(0); // without a choice the keys belong to the main command again
+        }
 		setMenuOpen(false);
 		return was;
 	}

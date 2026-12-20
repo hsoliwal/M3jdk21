@@ -2,6 +2,21 @@
  * Copyright 2026 Hitesh Soliwal and contributors
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary Bulk appends of the long arena keep signed values across blocks and do not allocate for
+ *          zeros
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LongArena28BulkTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.LongArena28BulkTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

@@ -54,6 +54,8 @@ public final class M3DB implements AutoCloseable {
         ensureOpen();
         Artifact artifact =
                 Artifact.create(name, kind, formatVersion, payload);
+        requireLine(artifact.name(), "name");
+        requireLine(artifact.kind(), "kind");
         Path blob = blobPath(artifact.contentSha256());
         if (!Files.isRegularFile(blob)) {
             publish(blob, artifact.payload());
@@ -173,6 +175,14 @@ public final class M3DB implements AutoCloseable {
     @Override
     public synchronized void close() {
         closed = true;
+    }
+
+    /** A ref is read back line by line as UTF-8; other text would be lost. */
+    private static void requireLine(String value, String field) {
+        if (value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0
+                || !StandardCharsets.UTF_8.newEncoder().canEncode(value)) {
+            throw new IllegalArgumentException("invalid artifact " + field);
+        }
     }
 
     private Path refPath(String name) {

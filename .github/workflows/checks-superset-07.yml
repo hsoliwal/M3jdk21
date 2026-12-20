@@ -2995,7 +2995,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(grep -c 'package java.util;' src/java.base/share/classes/java/util/CollectionViews.java)" -eq 1
-          ! grep -q 'jdk.m3.collections' src/java.base/share/classes/java/util/CollectionViews.java
+          views=src/java.base/share/classes/java/util/CollectionViews.java
+          if grep -q 'jdk.m3.collections' "$views"; then
+            echo "$views names jdk.m3.collections; java.util must own its views" >&2
+            exit 1
+          fi
           sha256sum src/java.base/share/classes/java/util/CollectionViews.java
 
   m3-affix-strings-20261017__source-extracted-java21:

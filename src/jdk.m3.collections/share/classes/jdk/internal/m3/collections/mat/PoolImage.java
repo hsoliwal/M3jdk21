@@ -27,6 +27,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Deterministic SHA-256-trailed immutable image for one exact typed Pool.
@@ -107,11 +108,19 @@ public final class PoolImage {
     public static <T> void writeNew(Path path, Pool<T> pool) throws IOException {
         Objects.requireNonNull(path, "path");
         byte[] image = encode(pool);
-        try (FileChannel channel = FileChannel.open(
-                path, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-            ByteBuffer buffer = ByteBuffer.wrap(image);
-            while (buffer.hasRemaining()) channel.write(buffer);
-            channel.force(true);
+        // The final name appears only once the whole image is there: a partial image under it
+        // would make every later write refuse the name.
+        Path part = path.resolveSibling(path.getFileName() + "." + UUID.randomUUID() + ".part");
+        try {
+            try (FileChannel channel = FileChannel.open(
+                    part, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                ByteBuffer buffer = ByteBuffer.wrap(image);
+                while (buffer.hasRemaining()) channel.write(buffer);
+                channel.force(true);
+            }
+            Files.move(part, path);
+        } finally {
+            Files.deleteIfExists(part);
         }
     }
 

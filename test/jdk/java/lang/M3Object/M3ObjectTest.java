@@ -40,8 +40,14 @@ import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressWarnings("try") // Subscriptions are intentionally scoped for close side effects.
 public class M3ObjectTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
-    private static final long TIMEOUT = 15;
+    private static final long TIMEOUT = seconds(15);
 
     public static class Holder {
         private Object secret = new Object();

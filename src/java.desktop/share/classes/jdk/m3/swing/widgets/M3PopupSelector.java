@@ -10,16 +10,22 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.Serial;
 import java.util.Objects;
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.event.EventListenerList;
 
 /**
@@ -42,6 +48,7 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
     private JPopupMenu popup;
     private int visibleRowCount = 7;
     private boolean closeOnSelection = true;
+    private transient LookAndFeel popupLook;
 
     protected M3PopupSelector(V view) {
         super(new BorderLayout(0, 0));
@@ -50,7 +57,10 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
         text.getAccessibleContext().setAccessibleName("Selected item");
         arrow.setFocusable(false);
         arrow.getAccessibleContext().setAccessibleName("Show choices");
-        arrow.addActionListener(event -> setPopupVisible(!isPopupVisible()));
+        // As a combo box arrow: the press must not close the popup that the click then closes.
+        arrow.putClientProperty("doNotCancelPopup",
+                new JComboBox<Object>().getClientProperty("doNotCancelPopup"));
+        listenToArrow();
         add(text, BorderLayout.CENTER);
         add(arrow, BorderLayout.LINE_END);
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
@@ -64,7 +74,27 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
         getActionMap().put("m3.close", new AbstractAction() {
             private static final long serialVersionUID = 1L;
             @Override public void actionPerformed(ActionEvent e) { setPopupVisible(false); }
+            /** Without a popup the key belongs to the window, for example to close a dialog. */
+            @Override public boolean isEnabled() { return isPopupVisible(); }
         });
+    }
+
+    /** The arrow opens and closes the popup. A stream leaves this listener out. */
+    private void listenToArrow() {
+        arrow.addActionListener(event -> setPopupVisible(!isPopupVisible()));
+    }
+
+    /**
+     * Reads the selector and gives the arrow back the listener that the stream left out.
+     *
+     * @param in the stream to read from
+     * @throws IOException if the stream cannot be read
+     * @throws ClassNotFoundException if a class in the stream is not found
+     */
+    @Serial
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        listenToArrow();
     }
 
     protected final V view() { return view; }
@@ -117,9 +147,15 @@ public abstract class M3PopupSelector<V extends JComponent> extends JPanel {
             popup = new JPopupMenu();
             popup.setLayout(new BorderLayout());
             popup.add(new JScrollPane(view), BorderLayout.CENTER);
+        } else if (popupLook != UIManager.getLookAndFeel()) {
+            SwingUtilities.updateComponentTreeUI(popup); // no window has it while it is closed
         }
+        popupLook = UIManager.getLookAndFeel();
+        popup.getComponent(0).setComponentOrientation(getComponentOrientation());
         updatePopupPreferredSize();
-        popup.show(this, 0, getHeight());
+        popup.invalidate();
+        popup.show(this, getComponentOrientation().isLeftToRight() ? 0
+                : getWidth() - popup.getPreferredSize().width, getHeight());
         view.requestFocusInWindow();
     }
 

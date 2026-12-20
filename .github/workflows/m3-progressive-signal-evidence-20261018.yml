@@ -53,6 +53,12 @@ jobs:
           file=src/jdk.m3.collections/share/classes/jdk/m3/collections/ProgressiveSignalEvidence.java
           grep -F 'long[] evaluated' "$file"
           grep -F 'Double.compare(a, b)' "$file"
-          ! grep -F 'System.loadLibrary(' "$file"
-          ! grep -F 'java.lang.reflect.' "$file"
+          if grep -F 'System.loadLibrary(' "$file"; then
+            echo "$file loads a native library" >&2
+            exit 1
+          fi
+          if grep -F 'java.lang.reflect.' "$file"; then
+            echo "$file uses java.lang.reflect" >&2
+            exit 1
+          fi
           ! grep -F 'com.synexia.' "$file"

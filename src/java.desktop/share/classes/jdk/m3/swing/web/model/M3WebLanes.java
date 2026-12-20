@@ -35,7 +35,7 @@ public abstract class M3WebLanes implements M3WebApi {
 	protected int[] flags = new int[8], value = new int[8], aux = new int[8], group = new int[8], rects = new int[32];
 	protected String[] text = new String[8], detail = new String[8];
 	protected boolean rtl;
-	private String[] keys;
+    String[] keys; // source texts of a localized model, else null
 	/** The toolkit's viewport core (SWT public M3 facades or the M3JDK Swing port), generated per side. */
 	final M3WebViewportCore core = new M3WebViewportCore();
 	private int generation;
@@ -58,9 +58,13 @@ public abstract class M3WebLanes implements M3WebApi {
 		detail[count] = det;
 		flags[count] = value[count] = aux[count] = group[count] = 0;
 		count++;
+        named(count - 1);
 		relayout(count - 1, D_ITEMS);
 		return count - 1;
 	}
+
+    /** An item is new or has another text, with -1 every item may have: before the layout. */
+    void named(int item) { }
 
 	protected void grow(int cap) {
 		flags = Arrays.copyOf(flags, cap); value = Arrays.copyOf(value, cap); aux = Arrays.copyOf(aux, cap);
@@ -126,6 +130,7 @@ public abstract class M3WebLanes implements M3WebApi {
 		if (keys != null) {
 			keys[item] = s;
 		}
+        named(item);
 		relayout(item, D_TEXT);
 	}
 
@@ -199,12 +204,13 @@ public abstract class M3WebLanes implements M3WebApi {
 			return;
 		}
 		if (item < 0) {
+            settle();
 			widgetFlags = now;
 			damageAll();
 		} else {
 			flags[item] = now;
 			if (((old ^ now) & (M3WebStates.OPEN | M3WebStates.HIDDEN)) != 0) {
-				layout(width, height);
+                touched();
 			} else {
 				damageItem(item);
 			}
@@ -220,6 +226,7 @@ public abstract class M3WebLanes implements M3WebApi {
 		for (int i = 0; i < count; i++) {
 			text[i] = keys[i] == null ? null : translator.apply(keys[i]);
 		}
+        named(-1);
 		relayout(-1, D_TEXT);
 	}
 
@@ -243,9 +250,17 @@ public abstract class M3WebLanes implements M3WebApi {
 
 	/** Layout changed: recompute rects, damage everything, fire. */
 	protected void relayout(int item, int mask) {
-		layout(width, height);
+        touched();
 		fire(item, mask);
 	}
+
+    /** The lanes changed: lays out, or leaves the layout to the next read. */
+    void touched() {
+        layout(width, height);
+    }
+
+    /** Does the layout that was left to this read. */
+    void settle() { }
 
 	protected void damage(int x, int y, int w, int h) {
 		if (w <= 0 || h <= 0 || width <= 0 || height <= 0) {
@@ -260,6 +275,7 @@ public abstract class M3WebLanes implements M3WebApi {
 	}
 
 	protected void damageItem(int item) {
+        settle();
 		int b = item * 4, w = rects[b + 2], h = rects[b + 3];
 		if (w <= 0 || h <= 0) {
 			return;
@@ -307,6 +323,7 @@ public abstract class M3WebLanes implements M3WebApi {
 
 	@Override
 	public int itemRect(int item, int k) {
+        settle();
 		return rects[checked(item) * 4 + k];
 	}
 

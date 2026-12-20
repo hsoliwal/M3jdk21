@@ -1,4 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Claimed sizes, damaged text and cut off data of a stored index are refused
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.db:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED DbProbe.java
+ *          DbParseTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.db.DbParseTest
+ */
+
 package jdk.m3.db;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -12,6 +26,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -29,12 +44,18 @@ final class DbParseTest {
             String operation = "count-" + column;
             String classpath = System.getProperty("surefire.test.class.path",
                     System.getProperty("java.class.path"));
-            Process child = new ProcessBuilder(
+            var command = new ArrayList<String>(List.of(
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "-Xmx32m", "-cp", classpath, DbProbe.class.getName(), operation)
-                    .redirectErrorStream(true).start();
+                    "-Xmx32m", "-cp", classpath));
+            String patch = System.getProperty("test.classes");
+            // Under jtreg this class is a patch of the module, not on the class path.
+            if (patch != null) command.add("--patch-module=java.base=" + patch);
+            command.addAll(List.of(DbProbe.class.getName(), operation));
+            Process child = new ProcessBuilder(command).redirectErrorStream(true).start();
+            float factor = Float.parseFloat(System.getProperty("test.timeout.factor", "1"));
             try {
-                assertTrue(child.waitFor(30, TimeUnit.SECONDS), "bounded probe timeout");
+                assertTrue(child.waitFor((long) (30 * factor), TimeUnit.SECONDS),
+                        "bounded probe timeout");
                 String output = new String(child.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
                 assertEquals(0, child.exitValue(), output);
                 assertTrue(output.contains("DB_PARSE_PASS " + operation), output);

@@ -81,10 +81,10 @@ names are refused. Historical `com.m3.*` donor symbols and `synexia.*` capabilit
 IDs are retained as lineage data; they are not current package declarations.
 Do not rename stable IDs when source packages move.
 
-The published `Object` extension retains both `toAdapter(Class<T>)` and the
-exact compatibility spelling **`toAdpater(Class<T>)`**. Documentation, mapping,
-JNI consumers and test fixtures must preserve both names. This preparation
-changes naming metadata and tests, not those method declarations.
+The published `Object` extension retains `toAdapter(Class<T>)`. By the owner's
+decision of 2026-12-18 the misspelled alias `toAdpater(Class<T>)` was removed;
+documentation, JNI consumers and test fixtures use `toAdapter`. This
+preparation changes naming metadata and tests, not that method declaration.
 
 The data-only [source identity receipt](../tooling/name-contract/receipts/release-preparation/source-identity.json)
 pins the inspected source and restores the original

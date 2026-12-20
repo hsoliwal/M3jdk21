@@ -3,6 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 //FLLDCIM: MRL - mergeloss2 leaves 42+27+43: reference model of the restored members; recipe qualification/mergeloss2-filtered-views-20261107
+
+/*
+ * @test
+ * @summary The restored filtered view members agree with TreeMap views, shallow and deep
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          MergelossFilteredViewsReferenceTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.MergelossFilteredViewsReferenceTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -23,14 +23,33 @@ final class PrecomputeHashes {
     return (int) hash & mask;
   }
 
+  /**
+   * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+   * surrogate by a question mark. No UTF-8 text starts with 0xff.
+   */
+  static byte[] textBytes(String text) {
+    byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+    if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+    ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES).put((byte) 0xff);
+    units.asCharBuffer().put(text);
+    return units.array();
+  }
+
+  /** The text whose {@link #textBytes} are given. */
+  static String textOf(byte[] bytes) {
+    return bytes.length > 0 && bytes[0] == (byte) 0xff
+        ? ByteBuffer.wrap(bytes, 1, bytes.length - 1).asCharBuffer().toString()
+        : new String(bytes, StandardCharsets.UTF_8);
+  }
+
   static String sha256(String domain, String... values) {
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      byte[] domainBytes = domain.getBytes(StandardCharsets.UTF_8);
+      byte[] domainBytes = textBytes(domain);
       digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(domainBytes.length).array());
       digest.update(domainBytes);
       for (String value : values) {
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = textBytes(value);
         digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
         digest.update(bytes);
       }
@@ -43,7 +62,7 @@ final class PrecomputeHashes {
   static String sha256(String domain, long[] longs, int[] ints) {
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      digest.update(domain.getBytes(StandardCharsets.UTF_8));
+      digest.update(textBytes(domain));
       ByteBuffer buffer = ByteBuffer.allocate(Long.BYTES);
       for (long value : longs) {
         buffer.clear();

@@ -1,5 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Hitesh Soliwal and contributors
+
+/*
+ * @test
+ * @summary Every chunk cursor walks its text in order, with the same boundaries, seek, end
+ *          behaviour and facts
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.regexcursor:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          RegexCursorFixtures.java ChunkCursorTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.regexcursor.ChunkCursorTest
+ */
+
 package jdk.m3.regexcursor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

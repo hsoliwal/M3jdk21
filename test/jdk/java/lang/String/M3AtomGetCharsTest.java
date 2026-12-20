@@ -25,6 +25,8 @@
  *          offsets) of atoms, nested tuples and slices of padded owners, both coders, Latin-1
  *          bytes above 0x7f, plus StringReader.read(char[]) and the regex subject view, agree
  *          with the flat String's units; destination units outside the range are untouched.
+ *          Each way to admit a text finds the same atom, and neither reads nor comparisons need
+ *          a native call for each unit.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.misc
  * @run main M3AtomGetCharsTest
@@ -32,6 +34,8 @@
  */
 
 import java.io.StringReader;
+import java.lang.ref.Reference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Random;
@@ -43,10 +47,15 @@ public class M3AtomGetCharsTest {
     private static final Unsafe UNSAFE = Unsafe.getUnsafe();
     private static final int[] LENGTHS = {0, 1, 2, 63, 64, 65, 127, 128, 1000, 4095, 4096, 4097,
             8191, 8192, 8193, 20000};
+    /** Calls in each timed sample of bulkWork, so that a sample is many steps of the clock. */
+    private static final int REPS = 32;
     private static long checks;
     private static Method internChars;
     private static Method concat;
     private static Method slice;
+    private static Method internLatin1Bytes;
+    private static Method internCompactBytes;
+    private static Field owner;
     private static long valueOffset;
     private static long coderOffset;
     private static long m3Offset;
@@ -57,11 +66,13 @@ public class M3AtomGetCharsTest {
         for (int length : LENGTHS) {
             for (int kind = 0; kind < 3; kind++) {
                 String text = spell(random, length, kind);
+                if (length > 0) sameAtom(text);
                 for (Object storage : shapes(text, random)) {
                     compare(text, shaped(text, storage), random);
                 }
             }
         }
+        if (UNSAFE.getReference(new String(new char[99]), m3Offset) != null) bulkWork();
         System.out.println("M3AtomGetCharsTest checks=" + checks);
     }
 
@@ -72,9 +83,80 @@ public class M3AtomGetCharsTest {
                 int.class));
         concat = accessible(m3.getDeclaredMethod("concat", m3));
         slice = accessible(m3.getDeclaredMethod("slice", int.class, int.class));
+        internLatin1Bytes = accessible(pool.getDeclaredMethod("internLatin1Bytes", byte[].class,
+                int.class, int.class));
+        internCompactBytes = accessible(pool.getDeclaredMethod("internCompactBytes", byte[].class,
+                int.class, int.class, byte.class));
+        owner = m3.getDeclaredField("owner");
+        owner.setAccessible(true);
         valueOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("value"));
         coderOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("coder"));
         m3Offset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("m3"));
+    }
+
+    /** Chars, Latin-1 bytes and bytes of either coder find one atom; another last unit does not. */
+    private static void sameAtom(String text) throws Exception {
+        char[] chars = ("12" + text).toCharArray();
+        int length = text.length();
+        Object atom = owner.get(internChars.invoke(null, chars, 2, length));
+        byte[] latin1 = new byte[chars.length];
+        byte[] utf16 = new byte[2 * chars.length];
+        boolean narrow = true;
+        for (int i = 0; i < chars.length; i++) {
+            latin1[i] = (byte) chars[i];
+            narrow &= chars[i] <= 0xff;
+            UNSAFE.putChar(utf16, Unsafe.ARRAY_BYTE_BASE_OFFSET + 2L * i, chars[i]);
+        }
+        String label = " of " + length + " units";
+        check(owner.get(internChars.invoke(null, chars, 2, length)) == atom, "chars" + label);
+        check(owner.get(internCompactBytes.invoke(null, utf16, 2, length, (byte) 1)) == atom,
+                "UTF-16 bytes" + label);
+        if (narrow) {
+            check(owner.get(internLatin1Bytes.invoke(null, latin1, 2, length)) == atom,
+                    "Latin-1 bytes" + label);
+            check(owner.get(internCompactBytes.invoke(null, latin1, 2, length, (byte) 0)) == atom,
+                    "compact bytes" + label);
+        }
+        chars[length + 1] ^= 1;
+        Object other = internChars.invoke(null, chars, 2, length);
+        check(owner.get(other) != atom, "another text" + label);
+        check(shaped(new String(chars, 2, length), other).charAt(length - 1) == chars[length + 1],
+                "last unit" + label);
+        Reference.reachabilityFence(atom);
+    }
+
+    /** With M3 storage the VM interprets, and a native call costs as much as a dozen units. */
+    private static void bulkWork() throws Exception {
+        char[] narrow = spell(new Random(1), 4_000, 0).toCharArray();
+        char[] wide = narrow.clone();
+        wide[3_999] = '☃';
+        Object atom = atom(new String(narrow));
+        Object kept = atom(new String(wide));
+        Method getChars = accessible(atom.getClass().getDeclaredMethod("getChars", int.class,
+                int.class, char[].class, int.class));
+        char[] out = new char[4_000];
+        long loop = Long.MAX_VALUE;
+        long read = Long.MAX_VALUE;
+        long equal = Long.MAX_VALUE;
+        // System.nanoTime, and REPS calls in each sample: thread CPU time moves in scheduler
+        // ticks of 15.6 ms on Windows, so every sample of one call read 0 there and 0 < 0 failed.
+        for (int round = 0; round < 20; round++) {
+            long start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) {
+                for (int i = 0; i < out.length; i++) out[i] = (char) (narrow[i] & 0xff);
+            }
+            loop = Math.min(loop, System.nanoTime() - start);
+            start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) getChars.invoke(atom, 0, 4_000, out, 0);
+            read = Math.min(read, System.nanoTime() - start);
+            start = System.nanoTime();
+            for (int rep = 0; rep < REPS; rep++) internChars.invoke(null, wide, 0, 4_000);
+            equal = Math.min(equal, System.nanoTime() - start);
+        }
+        String calls = " ns for " + REPS + " calls";
+        check(read < 5 * loop / 2, "getChars " + read + ", a loop " + loop + calls);
+        check(equal < 10 * loop, "admission " + equal + ", a loop " + loop + calls);
+        Reference.reachabilityFence(kept);
     }
 
     private static void compare(String flat, String m3, Random random) throws Exception {

@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A source image refuses drive and stream forms of a path
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemSourceImagePathJUnitTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.m3.optane.PmemSourceImagePathJUnitTest
+ */
+
 package jdk.m3.optane;
 
 import static org.junit.jupiter.api.Assertions.*;

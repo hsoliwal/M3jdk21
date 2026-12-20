@@ -59,7 +59,7 @@ final class SemanticCodec {
                 out.writeInt(edges.size());
 
                 for (String value : strings.values()) {
-                    byte[] utf8 = value.getBytes(StandardCharsets.UTF_8);
+                    byte[] utf8 = utf8(value);
                     out.writeInt(utf8.length);
                     out.write(utf8);
                 }
@@ -230,6 +230,19 @@ final class SemanticCodec {
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(utf8)).toString();
+    }
+
+    /** Inverse of {@link #text(byte[])}; refuses text which decoding would not give back. */
+    private static byte[] utf8(String value) {
+        byte[] utf8 = value.getBytes(StandardCharsets.UTF_8);
+        if (utf8.length > MAX_STRING_BYTES) {
+            throw new IllegalArgumentException(
+                    "semantic string exceeds " + MAX_STRING_BYTES + " bytes");
+        }
+        if (!StandardCharsets.UTF_8.newEncoder().canEncode(value)) {
+            throw new IllegalArgumentException("semantic string has an unpaired surrogate");
+        }
+        return utf8;
     }
 
     private static StringTable strings(

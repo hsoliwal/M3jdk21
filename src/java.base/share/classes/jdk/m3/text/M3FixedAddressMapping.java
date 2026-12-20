@@ -64,6 +64,9 @@ public final class M3FixedAddressMapping {
     /**
      * Maps only the exact address. Every process must use the same file, digest and address.
      * If another mapping occupies the range, no existing mapping is overwritten.
+     *
+     * @throws IOException if the image is not a regular file of a usable size, or cannot be read or
+     *         mapped
      */
     public static synchronized Image open(Path path, long address, String requiredSha256,
             Path nativeLibrary) throws IOException {

@@ -20,6 +20,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class MonitoredScheduledCompatibility {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(5);
+
     private static final class Pool extends ScheduledThreadPoolExecutor {
         final AtomicInteger runSchedules = new AtomicInteger();
         final AtomicInteger callSchedules = new AtomicInteger();
@@ -88,28 +96,28 @@ public class MonitoredScheduledCompatibility {
             ScheduledFuture<?> run = pool.scheduleMonitored(() -> {
                 check(ProgressMonitors.current() == monitor, "runnable scope");
             }, 0, TimeUnit.MILLISECONDS, monitor);
-            check(run.get(5, TimeUnit.SECONDS) == null, "runnable result");
+            check(run.get(WAIT, TimeUnit.SECONDS) == null, "runnable result");
 
             ScheduledFuture<String> call = pool.scheduleMonitored(() -> {
                 check(ProgressMonitors.current() == monitor, "callable scope");
                 return "ok";
             }, 0, TimeUnit.MILLISECONDS, monitor);
-            check("ok".equals(call.get(5, TimeUnit.SECONDS)), "callable result");
+            check("ok".equals(call.get(WAIT, TimeUnit.SECONDS)), "callable result");
 
             CountDownLatch rateRuns = new CountDownLatch(1);
             ScheduledFuture<?> rate = pool.scheduleAtFixedRateMonitored(
                     rateRuns::countDown, 0, 10, TimeUnit.MILLISECONDS, monitor);
-            check(rateRuns.await(5, TimeUnit.SECONDS), "rate timeout");
+            check(rateRuns.await(WAIT, TimeUnit.SECONDS), "rate timeout");
             rate.cancel(false);
 
             CountDownLatch delayRuns = new CountDownLatch(1);
             ScheduledFuture<?> delay = pool.scheduleWithFixedDelayMonitored(
                     delayRuns::countDown, 0, 10, TimeUnit.MILLISECONDS, monitor);
-            check(delayRuns.await(5, TimeUnit.SECONDS), "delay timeout");
+            check(delayRuns.await(WAIT, TimeUnit.SECONDS), "delay timeout");
             delay.cancel(false);
 
             check(pool.schedule(() -> { }, 0, TimeUnit.MILLISECONDS)
-                    .get(5, TimeUnit.SECONDS) == null, "legacy schedule");
+                    .get(WAIT, TimeUnit.SECONDS) == null, "legacy schedule");
             check(pool.runSchedules.get() == 2, "runnable dispatch");
             check(pool.callSchedules.get() == 1, "callable dispatch");
             check(pool.rateSchedules.get() == 1, "rate dispatch");
@@ -118,7 +126,7 @@ public class MonitoredScheduledCompatibility {
             check(pool.decoratedCalls.get() == 1, "callable decorateTask");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(5, TimeUnit.SECONDS), "pool shutdown");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "pool shutdown");
         }
     }
 }

@@ -1,4 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Only regular expressions that are plain text count as literals
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          RegexShapeTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.RegexShapeTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.*;

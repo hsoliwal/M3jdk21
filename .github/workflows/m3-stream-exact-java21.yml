@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   original-java21:
     name: Exact java.base patch and stock-JDK21 M3 source closures (not full JDK image)

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.skottie;
 
 import jdk.m3.graphics.*;
@@ -37,6 +39,7 @@ public class M3Animation extends M3Managed {
         assert data != null : "Can’t Animation::makeFromData with data == null";
         M3Stats.onNativeCall();
         long ptr = _nMakeFromData(M3Native.getPtr(data));
+        M3ReferenceUtil.reachabilityFence(data);
         if (ptr == 0)
             throw new IllegalArgumentException("Failed to create Animation from data.");
         return new M3Animation(ptr);
@@ -107,6 +110,7 @@ public class M3Animation extends M3Managed {
             _nRender(_ptr, M3Native.getPtr(canvas), dst._left, dst._top, dst._right, dst._bottom, flags);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }
@@ -134,6 +138,7 @@ public class M3Animation extends M3Managed {
             _nSeek(_ptr, t, M3Native.getPtr(ic));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(ic);
         }
     }
@@ -169,6 +174,7 @@ public class M3Animation extends M3Managed {
             _nSeekFrame(_ptr, t, M3Native.getPtr(ic));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(ic);
         }
     }
@@ -198,6 +204,7 @@ public class M3Animation extends M3Managed {
             _nSeekFrameTime(_ptr, t, M3Native.getPtr(ic));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(ic);
         }
     }
@@ -265,6 +272,7 @@ public class M3Animation extends M3Managed {
         if (_size == null) {
             _size = _nGetSize(_ptr);
         }
+        M3ReferenceUtil.reachabilityFence(this);
         return _size;
     }
 

@@ -54,6 +54,23 @@ Nothing else was changed. Comments and documentation are the donor's (plus one c
 branch and the constant blocks) and still name the donor API. The published
 sources jar carries no NOTICE file.
 
+### Changes made by Synexia (2026-12-17)
+
+The seeded hash functions are serializable, but they kept values in transient fields, which a
+deserialized copy does not have. Each value is now computed when it is used:
+
+- hashVoid() of the seeded classes AsLongHashFunctionSeeded and NaSeeded (CityAndFarmHash_1_1),
+  AsLongHashFunctionSeeded (MetroHash) and AsLongHashFunctionSeeded (XxHash) computes the hash
+  of no input on each call. Before, it returned a transient field, which is 0 in a copy.
+- dualHashVoid(long[]) of AsLongTupleHashFunctionSeeded (MurmurHash_3) computes both halves on
+  each call. Before, it copied them from a transient array, which is null in a copy.
+- The result-length check of DualHashFunction computes the length from bitsLength(). Before, it
+  read a transient field, which is 0 in a copy, so a copy accepted an array that is too short
+  for a 128-bit result.
+
+The hash values of the original objects do not change. Each changed file says so above its
+package line. The test is test/jdk/jdk/internal/m3/hash/HashSerializationTest.java.
+
 ### LICENSE
 
 ```

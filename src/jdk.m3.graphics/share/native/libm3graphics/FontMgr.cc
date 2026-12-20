@@ -31,6 +31,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMatchFamily
   (JNIEnv* env, jclass jclass, jlong ptr, jstring familyNameStr) {
     SkFontMgr* instance = reinterpret_cast<SkFontMgr*>(static_cast<uintptr_t>(ptr));
     std::optional<SkString> familyName = skString(env, familyNameStr);
+    if (env->ExceptionCheck()) return 0;
     sk_sp<SkFontStyleSet> styleSet = instance->matchFamily(familyName ? familyName->c_str() : nullptr);
     return reinterpret_cast<jlong>(styleSet.release());
 }
@@ -39,6 +40,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMatchFamily
   (JNIEnv* env, jclass jclass, jlong ptr, jstring familyNameStr, jint fontStyle) {
     SkFontMgr* instance = reinterpret_cast<SkFontMgr*>(static_cast<uintptr_t>(ptr));
     std::optional<SkString> familyName = skString(env, familyNameStr);
+    if (env->ExceptionCheck()) return 0;
     sk_sp<SkTypeface> typeface = instance->matchFamilyStyle(familyName ? familyName->c_str() : nullptr, skija::FontStyle::fromJava(fontStyle));
     return reinterpret_cast<jlong>(typeface.release());
 }
@@ -48,6 +50,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3FontMgr__1nMatchFamily
     SkFontMgr* instance = reinterpret_cast<SkFontMgr*>(static_cast<uintptr_t>(ptr));
 
     std::optional<SkString> familyName = skString(env, familyNameStr);
+    if (env->ExceptionCheck()) return 0;
     
     std::vector<SkString> bcp47Strings = skStringVector(env, bcp47Array);
     if (env->ExceptionCheck()) return 0;

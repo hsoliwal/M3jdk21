@@ -12,6 +12,21 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+
+/*
+ * @test
+ * @summary indexOf of the int list matches a first-match scan, also under racing threads
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.mat:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IntListSearchTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.mat.IntListSearchTest
+ */
+
 package jdk.internal.m3.collections.mat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

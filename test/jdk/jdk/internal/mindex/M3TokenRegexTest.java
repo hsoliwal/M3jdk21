@@ -42,6 +42,7 @@ public final class M3TokenRegexTest {
         indexCases();
         predicateCases();
         matcherCases();
+        emptyIterationCases();
         System.out.println("M3TokenRegexTest PASS checks=" + checks);
     }
 
@@ -94,6 +95,13 @@ public final class M3TokenRegexTest {
         check(named.patternRoot().length() == 64, "pattern root");
         check(!named.patternRoot().equals(M3TokenPattern.compile(named.source(),
                 M3TokenPattern.CASE_INSENSITIVE).patternRoot()), "root covers flags");
+        check(!M3TokenPattern.compile("\"\ud800\"").patternRoot().equals(
+                M3TokenPattern.compile("\"?\"").patternRoot()), "root of an unpaired surrogate");
+        String most = "[" + "!".repeat(M3TokenPattern.MAX_DEPTH) + "{a:b}]";
+        check(M3TokenPattern.compile(most + " " + most).describe().length() > 0, "negations");
+        most = "a" + "*".repeat(M3TokenPattern.MAX_DEPTH);
+        check(M3TokenPattern.compile(most + " " + most).describe().length() > 0, "quantifiers");
+        parses("[{key>9223372036854775807}]", "[{key>9223372036854775807}]");
     }
 
     private static void parses(String source, String expected) {
@@ -104,9 +112,13 @@ public final class M3TokenRegexTest {
     private static void refusalCases() {
         String deep = "(".repeat(M3TokenPattern.MAX_DEPTH + 1) + "a" + ")".repeat(M3TokenPattern.MAX_DEPTH + 1);
         String groups = "(a) ".repeat(M3TokenPattern.MAX_GROUPS + 1);
+        // Within the length limit, but too deep for the recursive matcher.
+        String negations = "[" + "!".repeat(M3TokenPattern.MAX_DEPTH + 1) + "{a:b}]";
+        String quantifiers = "a" + "*".repeat(M3TokenPattern.MAX_DEPTH + 1);
         for (String bad : List.of("", "   ", "play & [{pos:NN}]+", "$FOO", "(?$name a)", "[{a:b}", "a{5,3}",
                 "[{key>x}]", "(a", "a |", "| a", "[hello]", "// only a comment", "\"\"", "a{99999}", "//",
-                "a b)", "[{a:}]", "/unterminated", "[{:b}]", deep, groups, "x".repeat(4097))) {
+                "a b)", "[{a:}]", "/unterminated", "[{:b}]", deep, groups, "x".repeat(4097),
+                negations, quantifiers, "[{key>9223372036854775808}]")) {
             try {
                 M3TokenPattern.compile(bad);
                 check(false, "refusal expected for " + bad);
@@ -228,6 +240,30 @@ public final class M3TokenRegexTest {
         M3TokenMatcher greedy = matcher("a+ a", "a a a", M3TokenMatcher.FIND_NEXT);
         check(greedy.find() && greedy.start() == 0 && greedy.end() == 3,
                 "greedy repeat longest viable span");
+    }
+
+    /** An empty iteration also stands for the ones that a lower bound still requires. */
+    private static void emptyIterationCases() {
+        for (String pattern : List.of("(a?){2}", "(a??){3}", "(a* b?){2,}", "(a | b*){2,3}?",
+                "((a b)?){2}", "(a?){4096}", "((a | b)*?){2} c?", "c (a{0,2}){3} c",
+                "(a | $){3}")) {
+            String regex = pattern.replace(" ", "");
+            for (String words : List.of("a", "b", "c", "a a", "a b", "c c", "a b c", "a a a a",
+                    "c a a a c", "b b a b a a")) {
+                String text = words.replace(" ", "");
+                check(matcher(pattern, words, M3TokenMatcher.FIND_NEXT).matches()
+                        == Pattern.matches(regex, text), "matches " + pattern + " on " + words);
+                M3TokenMatcher m = matcher(pattern, words, M3TokenMatcher.FIND_NEXT);
+                Matcher expected = Pattern.compile(regex).matcher(text);
+                while (expected.find()) {
+                    check(m.find(), "find " + pattern + " on " + words);
+                    check(m.start() == expected.start() && m.end() == expected.end(),
+                            "span " + pattern + " on " + words + " got " + m.start() + ".."
+                            + m.end() + " expected " + expected.start() + ".." + expected.end());
+                }
+                check(!m.find(), "last " + pattern + " on " + words);
+            }
+        }
     }
 
     private static void expectSpans(String pattern, String words, int mode, int[][] spans) {

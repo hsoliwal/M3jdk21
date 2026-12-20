@@ -2698,17 +2698,23 @@ jobs:
           mkdir -p /tmp/m3-mask-classes
           find src/jdk.m3.collections/share/classes/jdk/m3/collections -name '*.java' -print | sort > /tmp/m3-mask-sources.txt
           javac --release 21 -proc:none -Xlint:all -Werror -d /tmp/m3-mask-classes @/tmp/m3-mask-sources.txt
-          javac --release 21 -proc:none -Xlint:all -Werror -cp /tmp/m3-mask-classes -d /tmp/m3-mask-classes             test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java
-          javac --release 21 -proc:none -Xlint:all -Werror -cp /tmp/m3-mask-classes -d /tmp/m3-mask-classes test/jdk/jdk/m3/collections/M3ObjectStateSlots28SelfTest.java
-          java -Xcheck:jni -cp /tmp/m3-mask-classes jdk.m3.collections.M3IndexMaskCompactorSelfTest
-          java -Xcheck:jni -cp /tmp/m3-mask-classes jdk.m3.collections.M3ObjectStateSlots28SelfTest
+          javac --release 21 -proc:none -Xlint:all -Werror \
+            -cp /tmp/m3-mask-classes -d /tmp/m3-mask-classes \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java
+          javac --release 21 -proc:none -Xlint:all -Werror \
+            -cp /tmp/m3-mask-classes -d /tmp/m3-mask-classes \
+            test/jdk/jdk/m3/collections/ObjectStateSlots28SelfTest.java
+          java -Xcheck:jni -cp /tmp/m3-mask-classes jdk.m3.collections.IndexMaskCompactorSelfTest
+          java -Xcheck:jni -cp /tmp/m3-mask-classes jdk.m3.collections.ObjectStateSlots28SelfTest
       - name: Build and execute target-owned JNI C17 kernel
         shell: bash
         run: |
           set -euo pipefail
           gcc -std=c17 -Wall -Wextra -Wconversion -Wshadow -Werror -fPIC -shared             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux"             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c             -o /tmp/libm3_collections_mask.so
-          java -Xcheck:jni -Djava.library.path=/tmp -cp /tmp/m3-mask-classes             jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
-          java -Xcheck:jni -Djava.library.path=/tmp -cp /tmp/m3-mask-classes jdk.m3.collections.M3ObjectStateSlots28SelfTest --native
+          java -Xcheck:jni -Djava.library.path=/tmp -cp /tmp/m3-mask-classes \
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
+          java -Xcheck:jni -Djava.library.path=/tmp -cp /tmp/m3-mask-classes \
+            jdk.m3.collections.ObjectStateSlots28SelfTest --native
 
   m3-collections-tombstone-reuse-20261017__selected-source:
     name: "M3 tombstone reuse Java21 receiver / selected-source"
@@ -3434,9 +3440,12 @@ jobs:
           mkdir -p "$OUT/classes" "$OUT/current" "$OUT/legacy"
           find src/jdk.m3.collections/share/classes/jdk/m3/collections -name '*.java' -print | sort > "$OUT/main.args"
           javac --release 21 -proc:none -Xlint:all -Werror             -d "$OUT/classes" @"$OUT/main.args"
-          javac --release 21 -proc:none -Xlint:all -Werror             -cp "$OUT/classes" -d "$OUT/classes"             test/jdk/jdk/m3/collections/M3IndexMaskCompactorSelfTest.java             test/jdk/jdk/m3/collections/M3CountedBagSelfTest.java
-          java -cp "$OUT/classes" jdk.m3.collections.M3IndexMaskCompactorSelfTest
-          java -cp "$OUT/classes" jdk.m3.collections.M3CountedBagSelfTest
+          javac --release 21 -proc:none -Xlint:all -Werror \
+            -cp "$OUT/classes" -d "$OUT/classes" \
+            test/jdk/jdk/m3/collections/IndexMaskCompactorSelfTest.java \
+            test/jdk/jdk/m3/collections/CountedBagSelfTest.java
+          java -cp "$OUT/classes" jdk.m3.collections.IndexMaskCompactorSelfTest
+          java -cp "$OUT/classes" jdk.m3.collections.CountedBagSelfTest
           echo "$OUT" > "$RUNNER_TEMP/m3_mask_positions_out"
       - name: Build current JNI and run checked native differential
         shell: bash
@@ -3444,8 +3453,10 @@ jobs:
           set -euo pipefail
           OUT="$(cat "$RUNNER_TEMP/m3_mask_positions_out")"
           gcc -std=c17 -O2 -Wall -Wextra -Wconversion -Wshadow -Werror             -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux"             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c             -o "$OUT/current/libm3_collections_mask.so"
-          java -Xcheck:jni -Djava.library.path="$OUT/current" -cp "$OUT/classes"             jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
-          java -Xcheck:jni -Djava.library.path="$OUT/current" -cp "$OUT/classes"             jdk.m3.collections.M3CountedBagSelfTest
+          java -Xcheck:jni -Djava.library.path="$OUT/current" -cp "$OUT/classes" \
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
+          java -Xcheck:jni -Djava.library.path="$OUT/current" -cp "$OUT/classes" \
+            jdk.m3.collections.CountedBagSelfTest
       - name: Prove new Java against pre-change native ABI
         shell: bash
         run: |
@@ -3456,15 +3467,35 @@ jobs:
           git show "$BASE:$NATIVE" > "$OUT/legacy/m3_index_mask_compactor.c"
           printf '%s  %s\n'             a549b92b38eaa337c0e95f32c46607cace9ae46d8240d37bd58a3a48e296990d             "$OUT/legacy/m3_index_mask_compactor.c" | sha256sum -c -
           gcc -std=c17 -O2 -Wall -Wextra -Wconversion -Wshadow -Werror             -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux"             "$OUT/legacy/m3_index_mask_compactor.c"             -o "$OUT/legacy/libm3_collections_mask.so"
-          java -Xcheck:jni -Djava.library.path="$OUT/legacy" -cp "$OUT/classes"             jdk.m3.collections.M3IndexMaskCompactorSelfTest --native
-          java -Xcheck:jni -Djava.library.path="$OUT/legacy" -cp "$OUT/classes"             jdk.m3.collections.M3CountedBagSelfTest
+          java -Xcheck:jni -Djava.library.path="$OUT/legacy" -cp "$OUT/classes" \
+            jdk.m3.collections.IndexMaskCompactorSelfTest --native
+          java -Xcheck:jni -Djava.library.path="$OUT/legacy" -cp "$OUT/classes" \
+            jdk.m3.collections.CountedBagSelfTest
       - name: Run core JUnit and counted provider differential
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f m3/collections/pom.xml             -Dtest=M3IndexMaskCompactorTest,M3CountedBagTest             -Dsurefire.failIfNoSpecifiedTests=false test
+          # Both POMs are one module, no reactor: a -Dtest class that matches nothing must fail.
+          mvn -B -ntp -f m3/collections/pom.xml \
+            -Dtest=IndexMaskCompactorTest,CountedBagTest test
+          reports=m3/collections/target/surefire-reports
+          for class in IndexMaskCompactorTest CountedBagTest; do
+            report="$reports/TEST-jdk.m3.collections.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
           mvn -B -ntp -f m3/collections/pom.xml -DskipTests install
-          mvn -B -ntp -f m3/collections/interop/pom.xml             -Dtest=M3CountedProviderContractTest             -Dsurefire.failIfNoSpecifiedTests=false test
+          mvn -B -ntp -f m3/collections/interop/pom.xml -Dtest=M3CountedProviderContractTest test
+          reports=m3/collections/interop/target/surefire-reports
+          for class in M3CountedProviderContractTest; do
+            report="$reports/TEST-jdk.m3.collections.interop.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
 
   m3-index-mask-window-20261017__java21-jni-contract:
     name: "M3 Index Mask Window Java21/JNI / java21-jni-contract"
@@ -3524,24 +3555,24 @@ jobs:
           out="$RUNNER_TEMP/m3-index-mask-window"
           mkdir -p "$out/classes" "$out/native"
           javac --release 21 -proc:none -Xlint:all -Werror -d "$out/classes" \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java \
-            src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskWindow.java \
-            test/jdk/jdk/m3/collections/M3IndexMaskWindowSelfTest.java \
-            test/jdk/jdk/m3/collections/M3MaskSpansContract.java
-          java -cp "$out/classes" jdk.m3.collections.M3IndexMaskWindowSelfTest
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskWindow.java \
+            test/jdk/jdk/m3/collections/IndexMaskWindowSelfTest.java \
+            test/jdk/jdk/m3/collections/MaskSpansContract.java
+          java -cp "$out/classes" jdk.m3.collections.IndexMaskWindowSelfTest
           gcc -std=c11 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic \
             -fPIC -shared -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c \
             src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_window.c \
             -o "$out/native/libm3_collections_mask.so"
           java -Djava.library.path="$out/native" -cp "$out/classes" \
-            jdk.m3.collections.M3IndexMaskWindowSelfTest --native
+            jdk.m3.collections.IndexMaskWindowSelfTest --native
           # The owning 12,000-case mask-span oracle must execute the actual
           # JNI path (NATIVE_REQUIRED), never a transparent Java fallback.
           for mode in mixed interpreted; do
             opts=(); if [[ "$mode" == interpreted ]]; then opts=(-Xint); fi
             java "${opts[@]}" -ea -Xcheck:jni -Djava.library.path="$out/native" \
-              -cp "$out/classes" jdk.m3.collections.M3MaskSpansContract native \
+              -cp "$out/classes" jdk.m3.collections.MaskSpansContract native \
               | tee "$out/mask-spans-$mode.log"
             grep -qx 'MASK_SPANS_PASS cases=12000 backend=NATIVE_REQUIRED' \
               "$out/mask-spans-$mode.log"
@@ -3578,13 +3609,13 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'DIGESTS'
-          4d74b330d5ec9adf5f08e3ab2b66c01a20e235522914bb30d332c80f6a9a16eb  src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
+          e6b8196db3525854e2e62a953d12804529a4c5e26b64a5cc8be286caf8cf358a  src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
           e2ac4b5a0c6a351667795b35ac9f6eae5abd3336f7f48d67f40cadab15528a88  test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java
           4f64dfb7414e19c6f7c818f3aeb8a8dbb425a278f480b8209544a51bb81a5047  test/jdk/jdk/m3/collections/IndexPathMasksTest.java
           efc047fd10125090381cfe8baef0df75782716e3478d2b1475dcb7a96e3b60f8  src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c
           c3af2d443d0c79ee375f6ac0399a874fd5662123e4ef1af52b358c2a6f8ea28f  m3/collections/recipe/index-path-masks-20261017/manifest.tsv
           094ec75e59efa040b5d21f5f4bbf893125c1d57ee394a3c57d9ae7a902017d52  m3/collections/test_verify_index_path_masks.py
-          50a11483e817670c0419b4ddd8bfc8b14ac01dffac2357cdc57a221ce824e31b  m3/collections/verify_donation.py
+          cd796e6a637f89cda9ef7fc4f6348ce32cbeac3305cae875ad4fcb4bafd31c2b  m3/collections/verify_donation.py
           e479955a398c6e1db3b626ef87f5023fa490b4971bbcf8fee9b295c3dac06a34  m3/native/include/m3_jni_core.h
           DIGESTS
           python3 -m unittest discover -s m3/collections -p 'test_verify_*.py' -v
@@ -3678,15 +3709,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/m3-window-classes /tmp/m3-window-native
-          MAIN=src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java
-          TEST=test/jdk/jdk/m3/collections/M3IndexMaskWindowRecoverySelfTest.java
+          MAIN=src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java
+          TEST=test/jdk/jdk/m3/collections/IndexMaskWindowRecoverySelfTest.java
           SRC=src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c
           javac --release 21 -proc:none -Xlint:all -Werror -h /tmp/m3-window-native -d /tmp/m3-window-classes "$MAIN" "$TEST"
-          java -Xcheck:jni -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest
+          java -Xcheck:jni -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest
           gcc -std=c17 -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$SRC" -o /tmp/m3-window-native/libm3_collections_mask.so
-          java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest --native
+          java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest --native
           gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fsanitize=undefined -fno-sanitize-recover=all -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$SRC" -o /tmp/m3-window-native/libm3_collections_mask.so
-          UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest --native
+          UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 java -Xcheck:jni \
+            -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest --native
 
   m3-index-window-recovery-20261017__owning-maven:
     name: "M3 indexed-window owner Java21 and C17 JNI / owning-maven"
@@ -4326,8 +4361,13 @@ jobs:
       - name: Enforce native-core-only dependency boundary
         run: |
           set -eu
-          for source in M3IndexedBiMap M3IndexedSetMultiMap M3ListMultiValueMap M3NativeFiveLibrarySdk; do
-            file=src/jdk.m3.collections/share/classes/jdk/m3/collections/"$source".java
+          dir=src/jdk.m3.collections/share/classes/jdk/internal/m3/collections
+          for source in IndexedBiMap IndexedSetMultiMap ListMultiValueMap NativeFiveLibrarySdk; do
+            file="$dir/$source.java"
+            if [ ! -f "$file" ]; then
+              echo "Dependency boundary input missing: $file" >&2
+              exit 2
+            fi
             if grep -nE '^import (com[.]google[.]common|org[.]apache[.]commons|org[.]eclipse[.]collections|org[.]springframework)' "$file"; then
               echo "External collection dependency in M3 core: $file"
               exit 1

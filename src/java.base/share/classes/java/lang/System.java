@@ -2269,6 +2269,22 @@ public final class System {
         // SecurityManager
         Unsafe.getUnsafe().ensureClassInitialized(StringConcatFactory.class);
 
+        // Initialize the classes behind String.indexOf and String.toCharArray eagerly.
+        // If the first use were in a thread with too little stack left, the method
+        // would fail with a NoClassDefFoundError from then on.
+        Unsafe.getUnsafe().ensureClassInitialized(M3StringSearchPrecompute.class);
+        // A new String, not a literal: an archived literal may already hold its chars, and
+        // then its toCharArray() would not initialize String$ConstChars.
+        new String(new char[] {'0'}).toCharArray();
+        // The same for the regex memo of String.split, matches, replaceFirst and replaceAll.
+        // It is private to String, and compiling a regex here would load java.util.regex.
+        try {
+            Unsafe.getUnsafe().ensureClassInitialized(
+                    Class.forName("java.lang.String$RegexMemo", false, null));
+        } catch (ClassNotFoundException missing) {
+            throw new InternalError(missing);
+        }
+
         // Emit a warning if java.io.tmpdir is set via the command line
         // to a directory that doesn't exist
         if (SystemProps.isBadIoTmpdir()) {

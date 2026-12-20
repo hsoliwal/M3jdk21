@@ -135,11 +135,13 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == OTP) {
 			clearCell();
 		} else if (caret > 0) {
-			System.arraycopy(buf, caret, buf, caret - 1, len - caret);
-			caret--;
-			len--;
+            int n = caret > 1 && Character.isSurrogatePair(buf[caret - 2], buf[caret - 1]) ? 2 : 1;
+            System.arraycopy(buf, caret, buf, caret - n, len - caret);
+            caret -= n;
+            len -= n;
 			changedText();
-		} else if (mode == TAGS && len == 0 && count > 0) {
+        } else if (mode == TAGS && len == 0 && count > 0
+                && (flags[count - 1] & DISABLED) == 0) {
 			remove(count - 1);
 		}
 	}
@@ -160,7 +162,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 	@Override
 	public void deleteForward() {
 		if (mode != OTP && caret < len) {
-			caret++;
+            caret += insidePair(caret + 1) ? 2 : 1;
 			backspace();
 		}
 	}
@@ -171,11 +173,13 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == TAGS && !v.isEmpty()) {
 			add(v);
 			setValueText("");
-		} else if (mode == AUTOCOMPLETE && focus >= 0 && text[focus] != null) {
+        } else if (mode == AUTOCOMPLETE && focus >= 0 && matched(focus) && text[focus] != null
+                && (flags[focus] & DISABLED) == 0) {
 			String pick = text[focus];
 			setFilter("");
 			setValueText(pick);
 			setState(-1, OPEN, false);
+            relayout(-1, D_STATE); // the rows of a closed list take no clicks and no focus ring
 		}
 		fire(-1, D_ACTION);
 	}
@@ -230,6 +234,10 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			cells(p);
 			return;
 		}
+        if (mode == AUTOCOMPLETE && is(-1, OPEN)) {
+            list(p);
+            p.rect(0, 0, width, field(), theme.slot(M3WebTheme.BG)); // rows scroll under the field
+        }
 		int st = widgetFlags & (FOCUS | ERROR | DISABLED);
 		p.round(0, 0, width, field(), radius(), theme.slot(M3WebTheme.SURFACE));
 		p.roundLine(0, 0, width, field(), radius(), theme.line(V_DEFAULT, st));
@@ -241,13 +249,12 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			tags(p);
 		}
 		entry(p, x0);
-		if (mode == AUTOCOMPLETE && is(-1, OPEN)) {
-			list(p);
-		}
 	}
 
 	private int tagsEnd() {
-		return count == 0 ? pad() : Math.min(width - pad(), rects[(count - 1) * 4] + rects[(count - 1) * 4 + 2] + gap());
+        int b = (count - 1) * 4;
+        return count == 0 ? pad() : Math.min(width - pad(),
+                (rtl ? width - rects[b] : rects[b] + rects[b + 2]) + gap());
 	}
 
 	private void entry(M3WebPaint p, int x0) {
@@ -256,9 +263,10 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (len == 0) {
 			muted(p, placeholder, rtl ? pad() : x0, 0, w, field(), 0);
 		} else {
-			p.text(rtl ? pad() : x0, 0, w, field(), theme.slot(M3WebTheme.FG), font() | (rtl ? M3WebPaint.RIGHT : 0), shown);
+            p.text(rtl ? pad() : x0, 0, w, field(), theme.ink(V_DEFAULT, widgetFlags & DISABLED),
+                    font() | (rtl ? M3WebPaint.RIGHT : 0), shown);
 		}
-		if ((widgetFlags & FOCUS) != 0 && phase < 500) {
+        if ((widgetFlags & (FOCUS | DISABLED)) == FOCUS && phase < 500) {
 			int cx = Math.min(width - pad(), x0 + textWidth(shown.substring(0, Math.min(caret, shown.length())), font()));
 			cx = rtl ? width - cx : cx;
 			p.line(cx, pad() / 2, cx, field() - pad() / 2, theme.slot(M3WebTheme.ACCENT));
@@ -268,11 +276,14 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 	private void cells(M3WebPaint p) {
 		for (int i = 0; i < count && i < 64; i++) {
 			int b = i * 4;
-			int st = flags[i] | (i == focus && (widgetFlags & FOCUS) != 0 ? FOCUS : 0) | widgetFlags & ERROR;
+            int st = flags[i] | (i == focus && (widgetFlags & FOCUS) != 0 ? FOCUS : 0)
+                    | widgetFlags & (ERROR | DISABLED);
 			p.round(rects[b], rects[b + 1], rects[b + 2], rects[b + 3], radius(), theme.slot(M3WebTheme.SURFACE));
 			p.roundLine(rects[b], rects[b + 1], rects[b + 2], rects[b + 3], radius(), theme.line(V_DEFAULT, st));
 			String ch = value[i] == 0 ? "" : masked ? "\u2022" : String.valueOf((char) value[i]);
-			p.text(rects[b], rects[b + 1], rects[b + 2], rects[b + 3], theme.slot(M3WebTheme.FG), font() + 4 | M3WebPaint.CENTER | M3WebPaint.BOLD, ch);
+            p.text(rects[b], rects[b + 1], rects[b + 2], rects[b + 3],
+                    theme.ink(V_DEFAULT, st & DISABLED),
+                    font() + 4 | M3WebPaint.CENTER | M3WebPaint.BOLD, ch);
 		}
 	}
 
@@ -306,6 +317,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		case KEY_BACKSPACE: backspace(); return true;
 		case KEY_DELETE: deleteForward(); return true;
 		case KEY_ENTER: commit(); return true;
+        case KEY_SPACE: return mode != OTP; // typed as a character: it activates no item
 		case KEY_UP: case KEY_DOWN: return highlight(key == KEY_DOWN ? 1 : -1);
 		case KEY_LEFT: case KEY_RIGHT: return caretKey((key == KEY_RIGHT) != rtl ? 1 : -1);
 		case KEY_HOME: case KEY_END: return caretKey(key == KEY_END ? len : -len);
@@ -318,9 +330,14 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		if (mode == OTP) {
 			return false;
 		}
-		setCaret(caret + delta);
+        int at = caret + delta;
+        setCaret(insidePair(at) ? at + delta : at);
 		return true;
 	}
+
+    private boolean insidePair(int at) {
+        return at > 0 && at < len && Character.isSurrogatePair(buf[at - 1], buf[at]);
+    }
 
 	/** Up/Down move the highlighted candidate of an autocomplete list (opening it); other modes leave them unused. */
 	private boolean highlight(int dir) {
@@ -332,7 +349,8 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 			return true;
 		}
 		setState(-1, OPEN, true);
-		int next = focus < 0 ? 0 : Math.max(0, Math.min(n - 1, position(focus) + dir));
+        int next = focus < 0 || !matched(focus) ? 0
+                : Math.max(0, Math.min(n - 1, position(focus) + dir));
 		setFocus(itemAt(next));
 		revealPosition(next);
 		return true;
@@ -349,6 +367,7 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 
 	/** Scrolls the candidate list so the position is fully visible. */
 	private void revealPosition(int position) {
+        settle();
 		long top = (long) position * itemExtent;
 		if (top < scroll) {
 			scrollTo(top);
@@ -377,8 +396,16 @@ public class M3InputModel extends M3WebModel implements M3InputApi {
 		return was;
 	}
 
+    /** Only the candidates scroll. */
+    @Override
+    boolean follows() {
+        return mode == AUTOCOMPLETE;
+    }
+
 	@Override
 	protected void onWheel(int delta) {
-		scrollTo(scroll + (long) delta * itemExtent);
+        if (mode == AUTOCOMPLETE && is(-1, OPEN)) { // only the list of candidates scrolls
+            scrollTo(scroll + (long) delta * itemExtent);
+        }
 	}
 }

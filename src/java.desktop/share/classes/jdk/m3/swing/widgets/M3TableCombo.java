@@ -4,11 +4,15 @@ package jdk.m3.swing.widgets;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.Serial;
 import java.util.Objects;
 import javax.swing.AbstractAction;
 import javax.swing.JTable;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.TableModel;
@@ -23,26 +27,38 @@ public final class M3TableCombo extends M3PopupSelector<JTable> {
     private static final long serialVersionUID = 1L;
     private final JTable table;
     private int displayModelColumn;
-    // Preserve this existing serialized field; its interface does not extend Serializable.
-    @SuppressWarnings("serial")
-    private ListSelectionModel observedSelection;
-    // Preserve this existing serialized field; its interface does not extend Serializable.
-    @SuppressWarnings("serial")
-    private TableModel observedModel;
-    // Preserve this existing serialized field; its interface does not extend Serializable.
-    @SuppressWarnings("serial")
-    private final ListSelectionListener selectionListener = event -> {
-        if (!event.getValueIsAdjusting()) refreshText();
-    };
-    // Preserve this existing serialized field; its interface does not extend Serializable.
-    @SuppressWarnings("serial")
-    private final TableModelListener dataListener = event -> refreshText();
+    // A stream leaves out the listeners, which are not serializable, and the models they were
+    // added to. Reading the selector makes the listeners again and adds them to the models.
+    private transient ListSelectionModel observedSelection;
+    private transient TableModel observedModel;
+    private transient ListSelectionListener selectionListener;
+    private transient TableModelListener dataListener;
+    private transient boolean refreshPending;
 
     public M3TableCombo(TableModel model) { this(new JTable(Objects.requireNonNull(model, "model"))); }
     public M3TableCombo(JTable table) {
         super(table);
         this.table = table;
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listen();
+        table.getInputMap(JTable.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke("ENTER"), "m3.commit");
+        table.getActionMap().put("m3.commit", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+            @Override public void actionPerformed(ActionEvent event) { commitSelection(); }
+        });
+        refreshText();
+    }
+
+    /** Makes the listeners and adds them to the table and to its selection and data models. */
+    private void listen() {
+        selectionListener = event -> {
+            if (!event.getValueIsAdjusting()) refreshText();
+        };
+        dataListener = event -> {
+            refreshText();
+            refreshAfterTable();
+        };
         trackSelection();
         trackModel();
         table.addPropertyChangeListener("selectionModel", e -> {
@@ -55,18 +71,35 @@ public final class M3TableCombo extends M3PopupSelector<JTable> {
         });
         table.addMouseListener(new MouseAdapter() {
             @Override public void mouseReleased(MouseEvent event) {
-                if (event.getButton() == MouseEvent.BUTTON1 && table.rowAtPoint(event.getPoint()) >= 0) {
+                if (event.getButton() == MouseEvent.BUTTON1
+                        && table.rowAtPoint(event.getPoint()) >= 0) {
                     commitSelection();
                 }
             }
         });
-        table.getInputMap(JTable.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
-                .put(KeyStroke.getKeyStroke("ENTER"), "m3.commit");
-        table.getActionMap().put("m3.commit", new AbstractAction() {
-            private static final long serialVersionUID = 1L;
-            @Override public void actionPerformed(ActionEvent event) { commitSelection(); }
+    }
+
+    /**
+     * Reads the selector and adds the listeners again that the stream left out.
+     *
+     * @param in the stream to read from
+     * @throws IOException if the stream cannot be read
+     * @throws ClassNotFoundException if a class in the stream is not found
+     */
+    @Serial
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        listen();
+    }
+
+    /** The table may hear of the change after this selector; its selection is read again then. */
+    private void refreshAfterTable() {
+        if (refreshPending) return;
+        refreshPending = true;
+        SwingUtilities.invokeLater(() -> {
+            refreshPending = false;
+            refreshText();
         });
-        refreshText();
     }
 
     private void trackSelection() {

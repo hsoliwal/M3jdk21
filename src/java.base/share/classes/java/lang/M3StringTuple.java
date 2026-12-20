@@ -27,6 +27,8 @@ final class M3StringTuple extends M3StringOwner {
     private final long leftOrigin;
     /** Leaf hash of the left child less that of the units before the right child's start. */
     private final long rightSeam;
+    /** Leaf hash of all units: a composition of this tuple need not go down to its leaves. */
+    private final long leafHash;
 
     M3StringTuple(M3String left, M3String right, long canonicalId, long structuralHash64) {
         super(
@@ -40,7 +42,9 @@ final class M3StringTuple extends M3StringOwner {
         this.height = 1 + Math.max(childHeight(left), childHeight(right));
         this.canonicalId = canonicalId;
         this.leftOrigin = leafHashBefore(left.owner(), left.start());
-        this.rightSeam = leafHash(left) - leafHashBefore(right.owner(), right.start());
+        long leftHash = leafHash(left);
+        this.rightSeam = leftHash - leafHashBefore(right.owner(), right.start());
+        this.leafHash = leftHash * leafHashPower(right.length()) + leafHash(right);
     }
 
     /**
@@ -53,6 +57,9 @@ final class M3StringTuple extends M3StringOwner {
     }
 
     private static long leafHash(M3String value) {
+        if (value.owner() instanceof M3StringTuple tuple && value.length() == tuple.length) {
+            return tuple.leafHash;
+        }
         long before = leafHashBefore(value.owner(), value.start());
         return leafHashBefore(value.owner(), value.end()) - before * leafHashPower(value.length());
     }
@@ -105,12 +112,16 @@ final class M3StringTuple extends M3StringOwner {
     private static final int SEGMENT_MIN_HEIGHT = 3;
     /** Most segments one stored list may hold; a wider tuple keeps the descent. */
     private static final int SEGMENT_MAX_COUNT = 1024;
+    /** Units read before the list is built: the few reads of a new tuple do not pay for a walk. */
+    private static final int SEGMENT_MIN_READS = 64;
     /** Marks a tuple that has no stored list, so the walk over its leaves is not repeated. */
     private static final Segments NO_SEGMENTS =
             new Segments(new int[0], new M3StringOwner[0], new int[0]);
 
     /** The segment list of this tuple once computed; {@link #NO_SEGMENTS} when it has none. */
     private Segments segments;
+    /** Units read by descent so far, up to the bound above; a lost update does no harm. */
+    private int reads;
 
     @Override
     char charAt(int index) {
@@ -125,6 +136,7 @@ final class M3StringTuple extends M3StringOwner {
     private Segments segments() {
         Segments known = segments;
         if (known == null) {
+            if (++reads < SEGMENT_MIN_READS) return NO_SEGMENTS;
             known = Segments.of(this);
             segments = known;
         }

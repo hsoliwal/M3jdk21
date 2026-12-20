@@ -1,3 +1,7 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: _extract deletes its temporary file
+// when the copy or the move fails.
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: load takes the m3graphics library
+// of the runtime image (the library path only when asked) and marks it loaded after _nAfterLoad.
 package jdk.m3.graphics.impl;
 
 import java.io.*;
@@ -12,6 +16,12 @@ public class M3Library {
     private static final String NATIVE_LIBRARY_NAME = "m3graphics";
     private static boolean loading;
 
+    /**
+     * Loads the native library from a static initializer or before a native call. The classes
+     * that {@link #_nAfterLoad} looks up must not call this from their static initializer, nor
+     * may their superclasses: another thread could hold the initialization of such a class and
+     * wait here, while the loading thread waits for that class.
+     */
     public static void staticLoad() {
         if (!_loaded && !"false".equals(property("staticLoad"))) load();
     }
@@ -33,8 +43,7 @@ public class M3Library {
         // FindClass during native initialization can initialize another graphics class.
         // Preserve the original reentrant bootstrap behavior.
         if (_loaded || loading) return;
-        String loadFromLibraryPath = property("loadFromLibraryPath");
-        if ("true".equals(loadFromLibraryPath)) {
+        if ("true".equals(property("loadFromLibraryPath"))) {
             _loadFromLibraryPath();
             return;
         }
@@ -46,13 +55,10 @@ public class M3Library {
         File runtimeDir = new File(System.getProperty("java.home"),
                 M3OperatingSystem.CURRENT == M3OperatingSystem.WINDOWS ? "bin" : "lib");
         File installed = new File(runtimeDir, System.mapLibraryName(NATIVE_LIBRARY_NAME));
-        if (installed.isFile()) {
-            _loadFromFile(installed);
-        } else if (!"false".equals(loadFromLibraryPath)) {
-            loadNative(() -> System.loadLibrary(NATIVE_LIBRARY_NAME));
-        } else {
+        if (!installed.isFile()) {
             throw new UnsatisfiedLinkError("jdk.m3.graphics native library is not installed: " + installed);
         }
+        _loadFromFile(installed);
     }
 
     public static void _loadFromLibraryPath() {
@@ -98,17 +104,12 @@ public class M3Library {
     private static synchronized void loadNative(Runnable loader) {
         if (_loaded || loading) return;
         loading = true;
-        boolean initialized = false;
         try {
             loader.run();
-            // JNI resolves graphics classes whose initializers call staticLoad().
-            // Publish the loaded library as before, then roll back on init failure.
-            // Waiting here in another class initializer can deadlock FindClass.
-            _loaded = true;
+            // Other threads wait for the end of this call: the library is not usable before.
             _nAfterLoad();
-            initialized = true;
+            _loaded = true;
         } finally {
-            if (!initialized) _loaded = false;
             loading = false;
         }
     }
@@ -133,9 +134,23 @@ public class M3Library {
                             tempDir.mkdirs();
                         }
                         File fileTmp = File.createTempFile(fileName, "tmp", tempDir);
-                        M3Log.debug("Extracting " + fileName + " to " + file + " via " + fileTmp);
-                        Files.copy(is, fileTmp.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                        Files.move(fileTmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        try {
+                            M3Log.debug("Extracting " + fileName + " to " + file + " via "
+                                    + fileTmp);
+                            Files.copy(is, fileTmp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                            Files.move(fileTmp.toPath(), file.toPath(),
+                                    StandardCopyOption.ATOMIC_MOVE,
+                                    StandardCopyOption.REPLACE_EXISTING);
+                        } catch (IOException | RuntimeException | Error failure) {
+                            // The temporary file goes with a failed extraction; the failure stays
+                            // the one thrown, and a failed delete is added to it.
+                            try {
+                                Files.deleteIfExists(fileTmp.toPath());
+                            } catch (IOException | RuntimeException deleteFailure) {
+                                failure.addSuppressed(deleteFailure);
+                            }
+                            throw failure;
+                        }
                     }
                 }
             }

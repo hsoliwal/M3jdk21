@@ -1,4 +1,12 @@
 /* Copyright 2026 Hitesh Soliwal and contributors. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary Joined trigram facts contain the trigram that only the seam of the two texts has
+ * @modules java.base/jdk.internal.mindex
+ * @run main TQSeamCounterexample
+ */
+
 import jdk.internal.mindex.M3TQ;
 public final class TQSeamCounterexample {
     private TQSeamCounterexample() { }

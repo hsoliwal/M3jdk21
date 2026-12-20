@@ -22,13 +22,25 @@ public interface SwapStore extends AutoCloseable {
             }
         }
     }
-    /** Null means absent, never an empty record. Returned arrays are caller-owned. */
+    /**
+     * Null means absent, never an empty record. Returned arrays are caller-owned.
+     *
+     * @throws IOException if the store cannot be read
+     */
     byte[] read(long id) throws IOException;
-    /** Exact duplicate writes are idempotent; conflicting bytes must roll back the whole batch. */
+    /**
+     * Exact duplicate writes are idempotent; conflicting bytes must roll back the whole batch.
+     *
+     * @throws IOException if the batch cannot be written
+     */
     void write(Map<Long, byte[]> records, Publication publication) throws IOException;
     default void write(Map<Long, byte[]> records) throws IOException { write(records, null); }
     Head head(String name) throws IOException;
-    /** Bounded ascending keyset page; afterExclusive=-1 starts enumeration. */
+    /**
+     * Bounded ascending keyset page; afterExclusive=-1 starts enumeration.
+     *
+     * @throws IOException if the store cannot be read
+     */
     long[] ids(long afterExclusive, int limit) throws IOException;
     long count() throws IOException;
 
@@ -41,6 +53,8 @@ public interface SwapStore extends AutoCloseable {
     /**
      * Delete at most {@code maxDeletes} unreferenced records below {@code beforeExclusive}.
      * Publication targets must never be deleted.
+     *
+     * @throws IOException if the records cannot be deleted
      */
     default int pruneUnreferencedBefore(long beforeExclusive, int maxDeletes) throws IOException {
         throw new UnsupportedOperationException("unreferenced pruning is not supported");

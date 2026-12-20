@@ -4,10 +4,8 @@ package jdk.m3.optane;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.nio.file.LinkOption;
 import java.util.Objects;
 
 /** Low-level, fail-closed, file-backed mapping API. See docs/API_CONTRACT.md. */
@@ -40,9 +38,11 @@ public final class PmemSdk {
     /**
      * Map an existing regular file range with long offsets. The file must not be
      * truncated/replaced until close, including while open acquires the owner.
-     * FILE captures provider file keys for alias checks; unavailable keys cause
-     * potentially overlapping distinct-owner copies to fail closed. This SDK
-     * does not create DAX namespaces.
+     * FILE captures provider file keys for alias checks. Without a key the two
+     * paths are compared when a copy starts, and potentially overlapping
+     * distinct-owner copies fail closed if they cannot be compared; a FILE region
+     * without a key cannot go on after the interrupt of a thread that uses it.
+     * This SDK does not create DAX namespaces.
      */
     public static PmemRegion open(Path path, long offset, long length,
                                   PmemAccess access, PmemBackend backend) throws IOException {
@@ -54,9 +54,7 @@ public final class PmemSdk {
         }
         if (backend == PmemBackend.FILE) {
             PmemMapping.FileIdentity before = PmemMapping.readFileIdentity(path);
-            FileChannel channel = access == PmemAccess.READ_WRITE
-                    ? FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
-                    : FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+            FileChannel channel = PmemMapping.openChannel(path, access);
             try {
                 PmemMapping.FileIdentity after = PmemMapping.readFileIdentity(path);
                 if (!Objects.equals(before, after)) throw new IOException("PMem path identity changed while opening");

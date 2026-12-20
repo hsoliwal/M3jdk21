@@ -1,5 +1,20 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary An empty read also needs an open region
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemSourceSlicesLifecycleJUnitTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.m3.optane.PmemSourceSlicesLifecycleJUnitTest
+ */
+
 package jdk.m3.optane;
 
 import jdk.m3.optane.*;

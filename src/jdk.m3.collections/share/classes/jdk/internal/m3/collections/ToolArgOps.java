@@ -17,6 +17,7 @@ package jdk.internal.m3.collections;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -255,7 +256,7 @@ public final class ToolArgOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "demo" -> {

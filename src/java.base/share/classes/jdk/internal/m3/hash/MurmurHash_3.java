@@ -17,6 +17,9 @@
 /*
  * Changed by Synexia (2026-10-31): zero-allocation-hashing 0.16 (Apache License 2.0) absorbed into java.base
  * as jdk.internal.m3.hash; the changes are listed in src/java.base/share/legal/zero-allocation-hashing.md.
+ * Changed by Synexia (2026-12-17): dualHashVoid(long[]) of AsLongTupleHashFunctionSeeded computes
+ * the hash of no input on each call instead of copying a transient array, which is null in a
+ * deserialized copy.
  */
 package jdk.internal.m3.hash;
 
@@ -399,11 +402,9 @@ class MurmurHash_3 {
         private static final long serialVersionUID = 0L;
 
         private final long seed;
-        private final transient long[] voidHash = newResultArray();
 
         private AsLongTupleHashFunctionSeeded(long seed) {
             this.seed = seed;
-            MurmurHash_3.finalize(0L, seed, seed, voidHash);
         }
 
         @Override
@@ -421,11 +422,7 @@ class MurmurHash_3 {
 
         @Override
         public long dualHashVoid(long[] result) {
-            if (null != result) {
-                result[0] = voidHash[0];
-                result[1] = voidHash[1];
-            }
-            return voidHash[0];
+            return MurmurHash_3.finalize(0L, seed, seed, result);
         }
     }
 

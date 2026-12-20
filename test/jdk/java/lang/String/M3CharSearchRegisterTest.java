@@ -24,10 +24,13 @@
  *          indexOf/lastIndexOf registers the source without blocks, the second allocates them and
  *          later searches reuse that same index; sources outside the range never register. Every
  *          answer agrees with the flat String. The check is structural (the source's cache slot),
- *          not timing, and covers atoms, tuples and slices of both coders.
+ *          not timing, and covers atoms, tuples and slices of both coders. With M3 String
+ *          storage off no String has M3 storage, so no source registers.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.misc
  * @run main/othervm M3CharSearchRegisterTest
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3CharSearchRegisterTest
  */
 
 import java.lang.ref.WeakReference;
@@ -53,7 +56,7 @@ public class M3CharSearchRegisterTest {
             for (int kind = 0; kind < 2; kind++) {
                 for (int shape = 0; shape < 3; shape++) {
                     String text = spell(random, length, kind);
-                    inRange(text, storage(text, shape, random), random);
+                    searched(text, storage(text, shape, random), random);
                 }
             }
         }
@@ -71,6 +74,25 @@ public class M3CharSearchRegisterTest {
             }
         }
         System.out.println("M3CharSearchRegisterTest checks=" + checks);
+    }
+
+    /** Storage on: the register checks. Off: answers agree and no source registers. */
+    private static void searched(String flat, Object storage, Random random) throws Exception {
+        if (storageOn()) {
+            inRange(flat, storage, random);
+            return;
+        }
+        String m3 = shaped(flat, storage);
+        char present = flat.charAt(random.nextInt(flat.length()));
+        check(m3.indexOf(present) == flat.indexOf(present), "storage off indexOf");
+        check(m3.lastIndexOf(present) == flat.lastIndexOf(present), "storage off lastIndexOf");
+        check(slot(storage) == null, flat.length() + " units: registered with storage off");
+    }
+
+    /** Whether this VM runs with -XX:+UseM3StringStorage. */
+    private static boolean storageOn() throws Exception {
+        Method requested = accessible(String.class.getDeclaredMethod("m3StorageRequested"));
+        return (boolean) requested.invoke(null);
     }
 
     private static void inRange(String flat, Object storage, Random random) throws Exception {
@@ -147,13 +169,14 @@ public class M3CharSearchRegisterTest {
         return f;
     }
 
-    private static String spell(Random random, int length, int kind) {
+    /** A physically flat String: with M3 storage on, new String may share the atom under test. */
+    private static String spell(Random random, int length, int kind) throws Exception {
         char[] out = new char[length];
         for (int i = 0; i < length; i++) {
             out[i] = (char) (kind == 0 ? 'a' + random.nextInt(26)
                     : random.nextInt(4) == 0 ? 0x4e00 + random.nextInt(0x1000) : 'a' + random.nextInt(26));
         }
-        return new String(out);
+        return shaped(new String(out), null);
     }
 
     private static Object atom(String text) throws Exception {

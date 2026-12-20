@@ -12,6 +12,7 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: the destination buffer grows geometrically (Platform).
 package jdk.m3.collections.guava.escape;
 
 import static jdk.m3.collections.guava.base.Preconditions.checkNotNull;

@@ -70,10 +70,10 @@ public final class IndexPrecomputePlanner {
     for (IndexPrecomputeCandidate candidate : candidates) {
       if (!candidate.mandatory()) continue;
       Closure closure = closure(candidate.capability(), byCapability, chosen, workload);
-      bytes = Math.addExact(bytes, closure.additionalBytes);
-      if (bytes > budget) {
+      if (!fits(closure.additionalBytes, budget - bytes)) {
         throw new IllegalStateException("mandatory precompute capabilities exceed byte budget");
       }
+      bytes += closure.additionalBytes;
       score = saturatingAdd(score, closure.additionalScore);
       chosen.addAll(closure.capabilities);
     }
@@ -83,7 +83,7 @@ public final class IndexPrecomputePlanner {
       for (IndexPrecomputeCandidate candidate : candidates) {
         if (chosen.contains(candidate.capability())) continue;
         Closure closure = closure(candidate.capability(), byCapability, chosen, workload);
-        if (Math.addExact(bytes, closure.additionalBytes) > budget) continue;
+        if (!fits(closure.additionalBytes, budget - bytes)) continue;
         if (closure.additionalScore <= 0) continue;
         if (best == null || betterDensity(closure, best)) best = closure;
       }
@@ -94,6 +94,10 @@ public final class IndexPrecomputePlanner {
     }
 
     return new IndexPrecomputeRecommendation(chosen, bytes, score, false);
+  }
+
+  private static boolean fits(long bytes, long room) {
+    return bytes >= 0 && bytes <= room;
   }
 
   private static boolean betterDensity(Closure left, Closure right) {
@@ -120,11 +124,11 @@ public final class IndexPrecomputePlanner {
     EnumSet<IndexPrecomputeCapability> result =
         EnumSet.noneOf(IndexPrecomputeCapability.class);
     collect(capability, byCapability, already, result);
-    long bytes = 0;
+    long bytes = 0; // -1: more than Long.MAX_VALUE
     long score = 0;
     for (IndexPrecomputeCapability item : result) {
       IndexPrecomputeCandidate candidate = byCapability.get(item);
-      bytes = Math.addExact(bytes, candidate.retainedBytes());
+      if (bytes >= 0) bytes = Math.max(bytes + candidate.retainedBytes(), -1);
       score = saturatingAdd(score, score(candidate, workload));
     }
     return new Closure(result, bytes, score);
@@ -242,10 +246,9 @@ public final class IndexPrecomputePlanner {
         EnumSet<IndexPrecomputeCapability> chosen,
         long bytes,
         long score) {
-      if (bytes > budget) return;
       if (index == candidates.size()) {
         if (!valid(chosen)) return;
-        if (better(score, bytes, chosen)) {
+        if (!found || better(score, bytes, chosen)) {
           bestScore = score;
           bestBytes = bytes;
           bestCapabilities = EnumSet.copyOf(chosen);
@@ -259,11 +262,12 @@ public final class IndexPrecomputePlanner {
         visit(index + 1, chosen, bytes, score);
       }
 
+      if (candidate.retainedBytes() > budget - bytes) return;
       chosen.add(candidate.capability());
       visit(
           index + 1,
           chosen,
-          Math.addExact(bytes, candidate.retainedBytes()),
+          bytes + candidate.retainedBytes(),
           saturatingAdd(score, score(candidate, workload)));
       chosen.remove(candidate.capability());
     }

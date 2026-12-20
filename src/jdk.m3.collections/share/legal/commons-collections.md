@@ -66,8 +66,24 @@ The module shares one equality strategy among its collection providers, Eclipse 
   the map's own; a map with an equator writes it after its entries when serialized, and a map
   without one writes what it wrote before.
 
-Nothing else in these classes changed; the classes of the provider are otherwise as compiled from
-the library.
+Apart from the changes listed in the next section, nothing else in these classes changed; the
+classes of the provider are otherwise as compiled from the library.
+
+### Later changes recorded on 2026-12-19
+
+These changes came in later commits and were not recorded here at the time.
+Each changed file carries a line "Modified 2026 by Synexia contributors" that says what changed.
+
+- `b81aee93f96` (2026-11-17), `map.AbstractHashedMap` and `map.HashedMap`: with an equator, the
+  entry view's `contains` compares only the value of the entry the equator matched; a map read back
+  holds its entries in the package-private fields `deferEntries` and `deferredEntries` until its
+  equator is known. These two files already carried the line of the section above.
+- `9e0d203d990` (2026-11-17), `map.LinkedMap`: the list iterators of `asList()` walk the entry
+  chain.
+- `8b95ecb37e7` (2026-11-17), `CollectionUtils`: `containsAll` checks in one pass; `removeCount`
+  on an `ArrayList` removes the range in one bulk removal.
+- `d438202da4e` (2026-11-18), `map.PassiveExpiringMap`: the expiry sweep is skipped while the time
+  is before the earliest expiry the map knows.
 
 ### License
 

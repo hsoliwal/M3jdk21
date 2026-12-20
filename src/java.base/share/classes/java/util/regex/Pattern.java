@@ -1015,12 +1015,17 @@ public final class Pattern
 
     /**
      * Candidate-only exact trigram query for case-sensitive literal find operations.
-     * Null means the regex engine is the only admissible authority.
+     * Null means the regex engine is the only admissible authority. Derived on first
+     * use by m3Tq(), so that compiling a pattern does not pay for it.
      */
     transient M3TQ m3Tq;
 
-    // Optional immutable Boolean plan, published by the existing compiled volatile write.
+    // Optional immutable Boolean plan, derived on first use by m3BooleanPlan().
     private transient M3PatternQuery.BooleanPlan m3BooleanPlan;
+
+    // Set after m3Tq and m3BooleanPlan, respectively, have been derived.
+    private transient volatile boolean m3TqDerived;
+    private transient volatile boolean m3BooleanPlanDerived;
 
     /**
      * Temporary storage used by parsing pattern slice.
@@ -1919,19 +1924,6 @@ loop:   for(int x=0, offset=0; x<nCodePoints; x++, offset+=len) {
         }
         patternLength = normalizedPattern.length();
 
-        // M3TQ is only an absence gate. Case-insensitive literal matching has different
-        // equivalence semantics and therefore deliberately does not install an exact query.
-        if (has(LITERAL) && !has(CASE_INSENSITIVE)) {
-            try {
-                m3Tq = M3TQ.fromExact(List.of(pattern));
-            } catch (OutOfMemoryError unavailable) {
-                // Candidate precompute must never add a new Pattern.compile failure mode.
-                m3Tq = null;
-            }
-        } else {
-            m3Tq = null;
-        }
-
         // Copy pattern to int array for convenience
         // Use double zero to terminate pattern
         temp = new int[patternLength + 2];
@@ -1987,27 +1979,6 @@ loop:   for(int x=0, offset=0; x<nCodePoints; x++, offset+=len) {
             root = matchRoot;
         } else {
             root = hasSupplementary ? new StartS(matchRoot) : new Start(matchRoot);
-        }
-
-        // M3TQ absence gate for general patterns: the requirement is derived from the compiled
-        // node tree and refused whenever a pruned search could differ observably from a failed
-        // one (see M3PatternQuery). Still only a necessary condition; the engine stays authority.
-        if (m3Tq == null && !has(LITERAL) && !has(CANON_EQ)) {
-            try {
-                m3Tq = M3PatternQuery.derive(matchRoot, root);
-            } catch (OutOfMemoryError | RuntimeException unavailable) {
-                // Candidate precompute must never add a new Pattern.compile failure mode;
-                // an undecidable tree simply keeps the exact engine unassisted.
-                m3Tq = null;
-            }
-        }
-
-        if (!has(CANON_EQ)) {
-            try {
-                m3BooleanPlan = M3PatternQuery.deriveBoolean(matchRoot);
-            } catch (OutOfMemoryError | RuntimeException unavailable) {
-                m3BooleanPlan = null;
-            }
         }
 
         // Optimize the greedy Loop to prevent exponential backtracking, IF there
@@ -6054,11 +6025,81 @@ NEXT:       while (i <= last) {
     private boolean m3Matches(CharSequence input) {
         // Keep mutable/custom CharSequence reads and deserialization's lazy compilation
         // with Matcher. String.charAt also reads canonical M3 storage without flattening.
-        if (compiled && input instanceof String text && m3BooleanPlan != null) {
-            int result = m3BooleanPlan.matches(text);
-            if (result >= 0) return result != 0;
+        if (compiled && input instanceof String text) {
+            M3PatternQuery.BooleanPlan plan = m3BooleanPlan();
+            if (plan != null) {
+                int result = plan.matches(text);
+                if (result >= 0) return result != 0;
+            }
         }
         return matcher(input).matches();
+    }
+
+    /**
+     * Returns the candidate-only trigram query of this compiled pattern, derived on the
+     * first call. M3TQ is only an absence gate. Case-insensitive literal matching has
+     * different equivalence semantics and therefore gets no exact query. For other patterns
+     * the requirement is derived from the compiled node tree and refused whenever a pruned
+     * search could differ observably from a failed one (see M3PatternQuery). It is still
+     * only a necessary condition; the engine stays the authority.
+     */
+    M3TQ m3Tq() {
+        if (!m3TqDerived && compiled) {
+            synchronized (this) {
+                if (!m3TqDerived) {
+                    m3Tq = deriveM3Tq();
+                    m3TqDerived = true;
+                }
+            }
+        }
+        return m3Tq;
+    }
+
+    private M3TQ deriveM3Tq() {
+        // An empty pattern matches at every index and requires nothing.
+        if (pattern.isEmpty()) {
+            return null;
+        }
+        // has() reads flags0 as compile() left it: equal to flags for a LITERAL pattern, and
+        // otherwise the inline flags in effect at the end of the pattern, as compile() saw them.
+        if (has(LITERAL) && !has(CASE_INSENSITIVE)) {
+            try {
+                return M3TQ.fromExact(List.of(pattern));
+            } catch (OutOfMemoryError unavailable) {
+                // Candidate precompute must never add a new failure mode.
+                return null;
+            }
+        }
+        if (has(LITERAL) || has(CANON_EQ)) {
+            return null;
+        }
+        try {
+            return M3PatternQuery.derive(matchRoot, root);
+        } catch (OutOfMemoryError | RuntimeException unavailable) {
+            // An undecidable tree simply keeps the exact engine unassisted.
+            return null;
+        }
+    }
+
+    /** Returns the optional Boolean plan of this compiled pattern, derived on the first call. */
+    private M3PatternQuery.BooleanPlan m3BooleanPlan() {
+        if (!m3BooleanPlanDerived && compiled) {
+            synchronized (this) {
+                if (!m3BooleanPlanDerived) {
+                    M3PatternQuery.BooleanPlan plan = null;
+                    if (!pattern.isEmpty() && !has(CANON_EQ)) {
+                        try {
+                            plan = M3PatternQuery.deriveBoolean(matchRoot);
+                        } catch (OutOfMemoryError | RuntimeException unavailable) {
+                            plan = null;
+                        }
+                    }
+                    m3BooleanPlan = plan;
+                    m3BooleanPlanDerived = true;
+                }
+            }
+        }
+        return m3BooleanPlan;
     }
 
 

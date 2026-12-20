@@ -15,7 +15,6 @@
 package jdk.internal.m3.paradigm.context;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -265,7 +264,7 @@ public final class DagModel {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             fields.forEach(field -> {
-                byte[] bytes = field.getBytes(StandardCharsets.UTF_8);
+                byte[] bytes = ImmutablePools.textBytes(field);
                 digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
                 digest.update(bytes);
             });

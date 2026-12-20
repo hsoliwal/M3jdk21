@@ -15,6 +15,12 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.*;
 public final class M3FrozenPreparedGeometryTest {
+ /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+ private static long seconds(long seconds) {
+  String factor = System.getProperty("test.timeout.factor", "1");
+  return Math.round(seconds * Double.parseDouble(factor));
+ }
+
  static final Class<?> INDEX, GROUPS, SOURCE, EQUALITY;
  static final Method PREPARED, BUILD, CANDIDATE, ROWS, DISPS, SEED, AVAILABLE, MIX;
  static final Constructor<?> GROUP;
@@ -147,7 +153,10 @@ public final class M3FrozenPreparedGeometryTest {
   ExecutorService pool=Executors.newFixedThreadPool(4);
   try {List<Callable<Boolean>> tasks=new ArrayList<>();for(int i=0;i<32;i++)tasks.add(()->{Object x=build(words,false);return Arrays.equals(rows,(int[])call(ROWS,x))&&Arrays.equals(ds,(int[])call(DISPS,x));});
    for(Future<Boolean> f:pool.invokeAll(tasks))check(f.get(),"independent concurrent freeze geometry");
-  } finally {pool.shutdownNow();check(pool.awaitTermination(10,TimeUnit.SECONDS),"worker threads stopped");}
+  } finally {
+   pool.shutdownNow();
+   check(pool.awaitTermination(seconds(10),TimeUnit.SECONDS),"worker threads stopped");
+  }
  }
  public static void main(String[] args)throws Exception {
   check(INDEX.getClassLoader()==null&&INDEX.getModule()==Object.class.getModule(),"actual java.base owner");

@@ -1,5 +1,21 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The native interval intersection of the int posting index matches the Java one
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.arrays:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          IntPostingIndexIntervalContract.java IntPostingNativePath.java
+ *          IntPostingIndexIntervalContractTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.arrays.IntPostingIndexIntervalContractTest
+ */
+
 package jdk.m3.arrays;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -7,7 +23,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * JUnit 5 wrapper of the relocated native-required interval oracle main {@link M3IntPostingIndexIntervalContract}
+ * JUnit 5 wrapper of the relocated native-required interval
+ * oracle main {@link IntPostingIndexIntervalContract}
  * (deterministic, skewed and randomized intersections through the JNI kernel). It needs the posting kernel inside
  * {@code libm3_arrays} ({@code m3.arrays.native.path}, native-linux profile) and is skipped without a library, as
  * the module's other native-required tests are.

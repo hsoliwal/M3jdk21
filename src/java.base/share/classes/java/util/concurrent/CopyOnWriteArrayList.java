@@ -271,6 +271,32 @@ public class CopyOnWriteArrayList<E>
         return lastIndexOfRange(o, es, 0, es.length);
     }
 
+    // Use one snapshot: the inherited methods read the size and the elements separately.
+    @Override
+    public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+        return Arrays.asList(getArray()).lastIndexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public void copyRangeToArray(int fromIndex, int length,
+            Object[] destination, int destinationOffset) {
+        Arrays.asList(getArray())
+                .copyRangeToArray(fromIndex, length, destination, destinationOffset);
+    }
+
+    // One snapshot for the search and the lock for the adds, as in containsAll and addAll.
+    @Override
+    public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+        return Arrays.asList(getArray()).containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public boolean addAllMonitored(Collection<? extends E> elements, ProgressMonitor monitor) {
+        synchronized (lock) {
+            return List.super.addAllMonitored(elements, monitor);
+        }
+    }
+
     /**
      * Returns the index of the last occurrence of the specified element in
      * this list, searching backwards from {@code index}, or returns -1 if
@@ -1390,6 +1416,33 @@ public class CopyOnWriteArrayList<E>
             return (i == -1) ? -1 : i - offset;
         }
 
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
+            }
+        }
+
         public boolean contains(Object o) {
             return indexOf(o) >= 0;
         }
@@ -2040,6 +2093,33 @@ public class CopyOnWriteArrayList<E>
             synchronized (lock) {
                 int i = base.indexOf(o);
                 return i == -1 ? -1 : base.size() - i - 1;
+            }
+        }
+
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
             }
         }
 

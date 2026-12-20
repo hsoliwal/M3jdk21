@@ -31,6 +31,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 public final class M3ProgressJob {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(15);
+
     private static final AtomicInteger CHECKS = new AtomicInteger();
 
     private M3ProgressJob() { }
@@ -209,7 +217,7 @@ public final class M3ProgressJob {
 
     private static void expectedFutureFailure(Future<?> future, Throwable expected) throws Exception {
         try {
-            future.get(15, TimeUnit.SECONDS);
+            future.get(WAIT, TimeUnit.SECONDS);
             throw new AssertionError("expected exceptional completion");
         } catch (ExecutionException actual) {
             check(actual.getCause() == expected, "Future.get cause identity");
@@ -225,7 +233,8 @@ public final class M3ProgressJob {
         ProgressJob<Object> job = constant(result);
         FutureTask<Object> future = new FutureTask<>(() -> job.callScoped(monitor));
         executor.execute(future);
-        check(future.get(15, TimeUnit.SECONDS) == result, "ordinary Executor/FutureTask result identity");
+        check(future.get(WAIT, TimeUnit.SECONDS) == result,
+                "ordinary Executor/FutureTask result identity");
         IOException failure = new IOException("future checked identity");
         ProgressJob<Object> throwsChecked = new ProgressJob<>() {
             @Override protected Object run(ProgressMonitor current) throws IOException {
@@ -262,25 +271,29 @@ public final class M3ProgressJob {
                     return current;
                 }
             };
-            check(pool.submitMonitored(sees, supplied).get(15, TimeUnit.SECONDS) == supplied, "existing submitMonitored result");
-            check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current).get(15, TimeUnit.SECONDS) == global,
+            check(pool.submitMonitored(sees, supplied).get(WAIT, TimeUnit.SECONDS) == supplied,
+                    "existing submitMonitored result");
+            check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
+                    .get(WAIT, TimeUnit.SECONDS) == global,
                     "reused worker restored after successful call");
             monitor.cancelled.set(false);
             expectedFutureFailure(pool.submitMonitored(throwsChecked, monitor), failure);
             monitor.cancel();
             expectedFutureFailure(pool.submitMonitored(job, monitor), monitor.marker);
-            check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current).get(15, TimeUnit.SECONDS) == global,
+            check(pool.submit((Callable<ProgressMonitor>) ProgressMonitors::current)
+                    .get(WAIT, TimeUnit.SECONDS) == global,
                     "reused worker restored after exceptional calls");
             ProgressMonitors.Scope scope = ProgressMonitors.bind(supplied);
             try {
-                check(pool.submit(sees).get(15, TimeUnit.SECONDS) == global, "ordinary submit does not capture caller scope");
+                check(pool.submit(sees).get(WAIT, TimeUnit.SECONDS) == global,
+                        "ordinary submit does not capture caller scope");
             } finally {
                 scope.close();
             }
             check(supplied.finishes.get() == 0, "pool retains borrowed monitor ownership");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(15, TimeUnit.SECONDS), "single worker terminates");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "single worker terminates");
         }
     }
 
@@ -290,7 +303,7 @@ public final class M3ProgressJob {
         ProgressJob<ProgressMonitor> shared = new ProgressJob<>() {
             @Override protected ProgressMonitor run(ProgressMonitor monitor) throws InterruptedException {
                 entered.countDown();
-                check(entered.await(15, TimeUnit.SECONDS), "both calls entered concurrently");
+                check(entered.await(WAIT, TimeUnit.SECONDS), "both calls entered concurrently");
                 check(ProgressMonitors.current() == monitor, "independent concurrent lexical binding");
                 monitor.worked(1);
                 return monitor;
@@ -301,14 +314,14 @@ public final class M3ProgressJob {
         try {
             Future<ProgressMonitor> a = pool.submitMonitored(shared, first);
             Future<ProgressMonitor> b = pool.submitMonitored(shared, second);
-            check(a.get(15, TimeUnit.SECONDS) == first, "first concurrent result identity");
-            check(b.get(15, TimeUnit.SECONDS) == second, "second concurrent result identity");
+            check(a.get(WAIT, TimeUnit.SECONDS) == first, "first concurrent result identity");
+            check(b.get(WAIT, TimeUnit.SECONDS) == second, "second concurrent result identity");
             check(first.work.get() == 1 && second.work.get() == 1, "independent progress reports");
             check(first.finishes.get() == 0 && second.finishes.get() == 0, "concurrent calls borrow monitors");
             check(ProgressMonitors.current() == global, "caller scope unchanged by workers");
         } finally {
             pool.shutdownNow();
-            check(pool.awaitTermination(15, TimeUnit.SECONDS), "concurrent workers terminate");
+            check(pool.awaitTermination(WAIT, TimeUnit.SECONDS), "concurrent workers terminate");
         }
     }
 

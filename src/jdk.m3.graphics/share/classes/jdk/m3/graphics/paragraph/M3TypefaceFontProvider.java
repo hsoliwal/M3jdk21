@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.paragraph;
 
 import jdk.m3.graphics.*;
@@ -20,6 +22,7 @@ public class M3TypefaceFontProvider extends M3FontMgr {
             _nRegisterTypeface(_ptr, M3Native.getPtr(typeface), alias);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(typeface);
         }
     }

@@ -354,6 +354,9 @@ public class DefaultHighlighter extends LayeredHighlighter {
 
     private static final Highlighter.Highlight[] noHighlights =
             new Highlighter.Highlight[0];
+    /** Whether -Dm3.swing.viewport=true is set: then a hidden component takes no damage. */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
     private Vector<HighlightInfo> highlights = new Vector<HighlightInfo>();
     private JTextComponent component;
     private boolean drawsLayeredHighlights;
@@ -627,9 +630,13 @@ public class DefaultHighlighter extends LayeredHighlighter {
 
         /**
          * Returns true when the component is not showing or its frame is
-         * iconified (an iconified frame is still showing).
+         * iconified (an iconified frame is still showing). Without
+         * -Dm3.swing.viewport=true it is false: JDK 21 damages the ranges.
          */
         private static boolean isHidden(JTextComponent c) {
+            if (!VIEWPORT_SWITCH) {
+                return false;
+            }
             if (!c.isShowing()) {
                 return true;
             }

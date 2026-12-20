@@ -94,7 +94,7 @@ public final class Ops {
     // --- CLI ---
     public static void main(String[] args) {
         if (args.length == 0) { log.info("Ops CLI: list|isblank|coalesce|parse"); System.exit(1); }
-        try { switch (args[0].toLowerCase()) {
+        try { switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> log.info("Ops: string, collection, null checks, sleep, safe exec, parsing");
             case "isblank" -> { log.info("isBlank({})={}", args[1], isBlank(args[1])); log.info("isNotBlank({})={}", args[1], isNotBlank(args[1])); }
             case "coalesce" -> { var vs = java.util.stream.IntStream.range(1, args.length).mapToObj(i -> "null".equals(args[i]) ? null : args[i]).toArray(String[]::new); log.info("coalesce={}", coalesce(vs)); }

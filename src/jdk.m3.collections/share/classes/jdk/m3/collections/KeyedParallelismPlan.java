@@ -314,7 +314,7 @@ public final class KeyedParallelismPlan<T, K> {
             for (int lane = 0; lane < partitionCount; lane++) {
                 final BlockingQueue<Work<T>> queue = queues.get(lane);
                 workers.execute(() -> runWorkLane(queue, completed, mapper,
-                        laneFailure, joinOnFailure));
+                        laneFailure, true));
             }
             try (Stream<T> input = source.stream()) {
                 var iterator = input.iterator();

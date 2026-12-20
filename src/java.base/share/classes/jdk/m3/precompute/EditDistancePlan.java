@@ -11,7 +11,7 @@ import java.util.function.IntUnaryOperator;
  *
  * <p>Patterns up to 63 UTF-16 units use a precomputed single-word Myers verifier. Longer patterns
  * use reusable two-row dynamic programming. Threshold queries use a banded exact path and may be
- * preceded by {@link M3TextSignals#editLowerBound(M3TextSignals)}.</p>
+ * preceded by {@link TextSignals#editLowerBound(TextSignals)}.</p>
  *
  * <p>{@link #frontier()} admits an immutable incremental checkpoint (exact DP row over a consumed
  * prefix) that appends UTF-16 units under {@link FrontierLimits}. The legacy code-unit flag of

@@ -394,18 +394,10 @@ public interface IFactoryEventPublisher extends Flow.Publisher<IFactoryEventPubl
 
         @Override
         public void subscribe(Flow.Subscriber<? super FactoryEvent> subscriber) {
-            subscribers.add(subscriber);
-            subscriber.onSubscribe(new Flow.Subscription() {
-                @Override
-                public void request(long n) {
-                    // Unbounded - events are pushed as they occur
-                }
-
-                @Override
-                public void cancel() {
-                    subscribers.remove(subscriber);
-                }
-            });
+            DemandSubscription<FactoryEvent> subscription =
+                    new DemandSubscription<>(subscriber, subscribers);
+            subscribers.add(subscription);
+            subscription.start();
         }
     }
 }

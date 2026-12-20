@@ -1,4 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The suffix array is the one that the merge sort gave
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.algorithm:+open
+ * @compile --patch-module jdk.m3.collections=${test.src}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED SuffixArrayReference.java
+ *          SuffixArrayOwnerTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.algorithm.SuffixArrayOwnerTest
+ */
+
 package jdk.m3.algorithm;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

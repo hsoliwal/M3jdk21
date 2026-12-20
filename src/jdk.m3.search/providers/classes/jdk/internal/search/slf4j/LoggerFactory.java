@@ -22,6 +22,8 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  *
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the provider and logger-name-mismatch
+// properties are read as jdk.internal.search.slf4j.provider and .detectLoggerNameMismatch.
 package jdk.internal.search.slf4j;
 
 import java.io.IOException;
@@ -89,7 +91,7 @@ public final class LoggerFactory {
      *
      * @since 2.0.9
      */
-    static final public String PROVIDER_PROPERTY_KEY = "slf4j.provider";
+    static final public String PROVIDER_PROPERTY_KEY = "jdk.internal.search.slf4j.provider";
 
     static final int UNINITIALIZED = 0;
     static final int ONGOING_INITIALIZATION = 1;
@@ -102,7 +104,8 @@ public final class LoggerFactory {
     static final NOP_FallbackServiceProvider NOP_FALLBACK_SERVICE_PROVIDER = new NOP_FallbackServiceProvider();
 
     // Support for detecting mismatched logger names.
-    static final String DETECT_LOGGER_NAME_MISMATCH_PROPERTY = "slf4j.detectLoggerNameMismatch";
+    static final String DETECT_LOGGER_NAME_MISMATCH_PROPERTY =
+            "jdk.internal.search.slf4j.detectLoggerNameMismatch";
     static final String JAVA_VENDOR_PROPERTY = "java.vendor.url";
 
     static boolean DETECT_LOGGER_NAME_MISMATCH = Util.safeGetBooleanSystemProperty(DETECT_LOGGER_NAME_MISMATCH_PROPERTY);
@@ -431,7 +434,7 @@ public final class LoggerFactory {
      * In case the <code>clazz</code> parameter differs from the name of the
      * caller as computed internally by SLF4J, a logger name mismatch warning
      * will be printed but only if the
-     * <code>slf4j.detectLoggerNameMismatch</code> system property is set to
+     * <code>jdk.internal.search.slf4j.detectLoggerNameMismatch</code> system property is set to
      * true. By default, this property is not set and no warnings will be
      * printed even in case of a logger name mismatch.
      *

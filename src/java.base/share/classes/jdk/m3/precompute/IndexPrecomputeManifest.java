@@ -304,6 +304,9 @@ public final class IndexPrecomputeManifest {
     for (String line : lines) {
       if (line.isEmpty()) continue;
       String[] fields = line.split("\t", -1);
+      if (fields.length <= lastField(fields[0])) {
+        throw new IllegalArgumentException("truncated manifest record " + fields[0]);
+      }
       switch (fields[0]) {
         case "G" -> generationId = decode(fields[1]);
         case "B" -> {
@@ -372,6 +375,17 @@ public final class IndexPrecomputeManifest {
     return parsed;
   }
 
+  private static int lastField(String record) {
+    return switch (record) {
+      case "G", "P", "A" -> 1;
+      case "O", "W", "F", "K" -> 2;
+      case "S" -> 3;
+      case "C" -> 6;
+      case "B" -> 8;
+      default -> 0;
+    };
+  }
+
   private String encodeCanonical() {
     StringBuilder out = new StringBuilder(1024);
     out.append("G\t").append(encode(generationId)).append('\n');
@@ -426,11 +440,11 @@ public final class IndexPrecomputeManifest {
 
   private static String encode(String value) {
     return Base64.getUrlEncoder().withoutPadding()
-        .encodeToString(value.getBytes(StandardCharsets.UTF_8));
+        .encodeToString(PrecomputeHashes.textBytes(value));
   }
 
   private static String decode(String value) {
-    return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
+    return PrecomputeHashes.textOf(Base64.getUrlDecoder().decode(value));
   }
 
   private static IndexPrecomputeCapability capability(String name) {

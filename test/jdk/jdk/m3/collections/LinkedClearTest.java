@@ -12,6 +12,20 @@
  * Contributors:
  *     Hitesh Soliwal (Synexia) - initial API and implementation
  *******************************************************************************/
+
+/*
+ * @test
+ * @summary clear of linked collections keeps capacity and invalidates escaped views
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          LinkedClearContract.java LinkedClearTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.LinkedClearTest
+ */
+
 package jdk.m3.collections;
 
 import java.util.Arrays;
@@ -25,7 +39,7 @@ final class LinkedClearTest {
     @Test
     void clearRetainsCapacityAndInvalidatesEscapedViews() throws Exception {
         String library = System.getProperty("m3.arrays.native.path");
-        if (library != null && !library.isBlank()) {
+        if ((library != null && !library.isBlank()) || imageLibraryLoads()) {
             LinkedClearContract.main(new String[0]);
             return;
         }
@@ -36,5 +50,18 @@ final class LinkedClearTest {
         Assertions.assertTrue(Arrays.stream(missing.getStackTrace())
                 .anyMatch(frame -> "mapAndSet".equals(frame.getMethodName())), "only map/set may need JNI");
         Assumptions.abort("M3LinkedList half passed; map/set half needs -Pm3-collections-native");
+    }
+
+    /**
+     * Whether the m3_arrays library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the test expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            jdk.m3.arrays.ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 }

@@ -254,8 +254,16 @@ filename with an \f[V]\[at]\f[R] character.
 Any command-line options that are relevant to the compilation
 environment are taken into account.
 .IP \[bu] 2
-No other source files are found and compiled, as if the source path is
-set to an empty value.
+The source file is compiled alone first, as if the source path is set to
+an empty value.
+If that fails, the file is compiled again together with the other source
+files that it refers to.
+They are searched for in the directory of the source file or, if the file
+is in a named package, in the directory that contains the directory of the
+top-level package.
+Other source files are not compiled if the directory of the source file
+does not match its package, or if the first line of the source file begins
+with \f[V]#!\f[R].
 .IP \[bu] 2
 Annotation processing is disabled, as if \f[V]-proc:none\f[R] is in
 effect.
@@ -267,6 +275,10 @@ This sets both the source version accepted by compiler and the system
 API that may be used by the code in the source file.
 .IP \[bu] 2
 The source file is compiled in the context of an unnamed module.
+If the file is in a named package and the directory that contains the
+directory of the top-level package has a \f[V]module-info.java\f[R] file,
+the source file is compiled in that module first, and in an unnamed module
+only if that fails.
 .IP \[bu] 2
 The source file should contain one or more top-level classes, the first
 of which is taken as the class to be executed.
@@ -292,7 +304,8 @@ to the application class loader.
 This implies that classes appearing on the application class path cannot
 refer to any classes declared in the source file.
 .IP \[bu] 2
-The compiled classes are executed in the context of an unnamed module,
+Unless they were compiled in a named module, the compiled classes are
+executed in the context of an unnamed module,
 as though \f[V]--add-modules=ALL-DEFAULT\f[R] is in effect.
 This is in addition to any other \f[V]--add-module\f[R] options that may
 be have been specified on the command line.
@@ -305,6 +318,8 @@ name is the same as that of the class to be executed.
 .PP
 See \f[B]JEP 330: Launch Single-File Source-Code Programs\f[R]
 [https://openjdk.org/jeps/330] for complete details.
+The use of other source files is based on \f[B]JEP 458: Launch Multi-File
+Source-Code Programs\f[R] [https://openjdk.org/jeps/458].
 .SH USING THE JDK_JAVA_OPTIONS LAUNCHER ENVIRONMENT VARIABLE
 .PP
 \f[V]JDK_JAVA_OPTIONS\f[R] prepends its content to the options parsed

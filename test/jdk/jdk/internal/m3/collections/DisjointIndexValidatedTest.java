@@ -1,5 +1,20 @@
 /* Copyright 2026 Hitesh Soliwal and contributors.
  * SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary The disjoint index keeps roots, membership, sizes and revisions like a union-find oracle
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          DisjointIndexValidatedTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.DisjointIndexValidatedTest
+ */
+
 package jdk.internal.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.*;

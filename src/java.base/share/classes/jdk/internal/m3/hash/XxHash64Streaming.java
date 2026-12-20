@@ -46,7 +46,7 @@ public final class XxHash64Streaming {
         int len = input.remaining();
         totalLen += len;
 
-        if (bufferSize + len < XxHash.STRIPE_BYTES) {
+        if (len < XxHash.STRIPE_BYTES - bufferSize) {
             // Not enough data, just buffer it
             input.get(buffer, bufferSize, len);
             bufferSize += len;
@@ -99,6 +99,7 @@ public final class XxHash64Streaming {
      *
      * @param path File to hash
      * @return 64-bit hash
+     * @throws IOException if the file cannot be read
      */
     public static long hashFile(Path path) throws IOException {
         return hashFile(path, DEFAULT_SEED);
@@ -110,6 +111,7 @@ public final class XxHash64Streaming {
      * @param path File to hash
      * @param seed Hash seed
      * @return 64-bit hash
+     * @throws IOException if the file cannot be read
      */
     public static long hashFile(Path path, long seed) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {

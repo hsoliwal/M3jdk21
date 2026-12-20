@@ -8,10 +8,13 @@ M3JDK 21 adds general-purpose functional interfaces inside `java.base`:
 - `java.util.function.checked` supplies independent interfaces with an explicit
   `E extends Throwable` parameter.
 
-Use the existing `java.util.function` interfaces whenever they fit. Their 43
-public types, methods and defaults are unchanged. `Runnable` and `Comparator`
-also retain their original owners and behavior. Applications using the new
-interfaces require an M3JDK image containing these additions.
+Use the existing `java.util.function` interfaces whenever they fit. All 43
+public types keep their methods and defaults. Three of them have one more
+default method, which runs the function with a progress monitor:
+`Function.applyScoped`, `Consumer.acceptScoped` and `Supplier.getScoped`.
+`Runnable` and `Comparator` also retain their original owners and behavior.
+Applications using the new interfaces require an M3JDK image containing these
+additions.
 
 ## Coverage and naming
 

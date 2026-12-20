@@ -20,7 +20,7 @@ in [collection-invariants.md](collection-invariants.md).
 | No new public class or member without admission; every pull request lists its new public members | `python3 m3/compatibility/check_public_names.py --base <sha> --head <sha>` on the reviewed commit pair |
 | No new packages beyond the fixed `jdk.m3.*` set; the layout baseline only shrinks | `python3 -B -I m3/tooling/jdk-naming/package_gate.py check --tree HEAD` on the candidate tree |
 | Changed names are plain: no repeated adjacent word, at most 6 semantic words, no new prefixed type names; changed Java lines at most 100 columns | `jdk.m3.compiler.standard.ChangedNameGate --base --head --report` |
-| Existing interfaces gain default methods only, never abstract ones | `interface_additions.py` (0 abstract added) |
+| Existing interfaces gain default methods only, never abstract ones | review; `interface_additions.py` (0 abstract added), a tool kept outside this repository |
 | Library forks keep their upstream packages; M3 facades live in `jdk.m3.*` | review; `package_gate.py` |
 
 ## Implementations
@@ -30,7 +30,7 @@ in [collection-invariants.md](collection-invariants.md).
 | One fast implementation per behaviour, owned by the JDK (`java.base` or the owning `jdk.m3` module); libraries call it instead of keeping a copy | review; convergence census |
 | Strategies are externalized as a sorted collection takes a Comparator: equality by `HashingStrategy`, growth by `ArraySizingStrategy`; a container given a strategy uses it at every point and refuses serialization rather than lose it | strategy superset and adoption tests |
 | Collection data lives in array lanes (structure of arrays, offset arrays, bit masks); objects are thin facades | [collection-invariants.md](collection-invariants.md) |
-| New or rewritten kernels are atoms of at most 15 lines grouped under named patterns (`//FLLDCIM` anchors) | `method_lengths.py` in the leaf's recipe crate |
+| New or rewritten kernels are atoms of at most 15 lines grouped under named patterns (`//FLLDCIM` anchors) | review; `method_lengths.py` in the leaf's recipe crate, kept outside this repository |
 | A behaviour-preserving rewrite is proven against the previous code (reference copy or twin built by the same operations) and by mutants it kills | the leaf's differential test and mutant record in its commit message |
 
 ## Third-party code
@@ -55,8 +55,9 @@ baseline; the public-name guard compares the stated base and head. Passing one
 does not imply the other passes. Existing prefixed public types and duplicate
 source owners need an explicit compatibility and ownership decision. Do not
 reset the baseline to conceal those findings or rename an accepted API as a
-release cleanup. Both `Object.toAdapter(Class)` and `Object.toAdpater(Class)`
-remain part of the supported fork surface.
+release cleanup. `Object.toAdapter(Class)` remains part of the supported fork
+surface; the misspelled alias `Object.toAdpater(Class)` was removed by the
+owner's decision of 2026-12-18.
 
 Keep these proof scopes separate:
 

@@ -186,7 +186,7 @@ public interface IEventStore {
 
         @Override
         public Stream<IStoredEvent> replayFrom(UUID fromId) {
-            return log.stream()
+            return replay()
                     .dropWhile(e -> !e.id().equals(fromId))
                     .skip(1);
         }

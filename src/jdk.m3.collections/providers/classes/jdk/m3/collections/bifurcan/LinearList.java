@@ -1,3 +1,4 @@
+// Modified 2026 by Synexia contributors: set refuses an index below 0 or above the size.
 package jdk.m3.collections.bifurcan;
 
 import java.util.*;

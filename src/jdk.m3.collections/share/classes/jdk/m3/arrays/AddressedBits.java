@@ -4,7 +4,7 @@ package jdk.m3.arrays;
 
 /**
  * M3 SDK scaffold of {@code jdk.internal.m3.indexstring.MIndexAddressedBits}: declarations received, atoms not yet received.
- * Every member body throws {@link M3NotYetReceived}.
+ * Every member body throws {@link NotYetReceived}.
  *
  * <p>Lineage: Synexia {@code m3-indexstring/src/main/java/jdk/internal/m3/indexstring/MIndexAddressedBits.java}
  * blob {@code 2694b63a9299f5e04d503798d52523340e5c3e99} at develop {@code 11c94feb18155a53cc213708c353791132edc4a7},

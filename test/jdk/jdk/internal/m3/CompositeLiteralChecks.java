@@ -28,6 +28,12 @@ import jdk.internal.m3.CompositeBytes.PreparedLiteral;
 import jdk.internal.m3.CompositeBytes.StreamMatches;
 
 public final class CompositeLiteralChecks {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static long checks;
 
     public static void main(String[] args) throws Exception {
@@ -366,7 +372,7 @@ public final class CompositeLiteralChecks {
             synchronized (pool) {
                 worker.start();
                 ready.await();
-                long deadline = System.nanoTime() + 30_000_000_000L;
+                long deadline = System.nanoTime() + seconds(30) * 1_000_000_000L;
                 boolean borrowing = false;
                 while (worker.isAlive() && System.nanoTime() < deadline) {
                     ThreadInfo info = bean.getThreadInfo(worker.threadId());
@@ -381,7 +387,7 @@ public final class CompositeLiteralChecks {
                 worker.interrupt();
                 require(borrowing, "active scan blocked at the pool borrowing boundary");
             }
-            worker.join(30_000);
+            worker.join(seconds(30) * 1_000L);
             require(!worker.isAlive(), "bounded cancellation/resume completion");
             if (failure.get() != null) throw new AssertionError(failure.get());
             checks++;

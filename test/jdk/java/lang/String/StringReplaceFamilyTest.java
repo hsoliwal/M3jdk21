@@ -68,7 +68,7 @@ public class StringReplaceFamilyTest {
         List<Object> out = new ArrayList<>();
         for (String search : SEARCHES) {
             for (int max = -1; max <= 1; max++) {
-                out.add(s.replace(search, "Q", max));
+                out.add(s.replaceAtMost(search, "Q", max));
                 out.add(s.replaceIgnoreCase(search, "", max));
             }
             out.add(s.replaceOnce(search, "aa"));
@@ -112,11 +112,11 @@ public class StringReplaceFamilyTest {
 
     @Test
     void rules() {
-        assertEquals("abc", "abc".replace("", "x", -1), "an empty search occurs nowhere");
+        assertEquals("abc", "abc".replaceAtMost("", "x", -1), "an empty search occurs nowhere");
         assertEquals("xaxbxcx", "abc".replace("", "x"), "unlike the JDK two-argument replace");
-        assertEquals("xxa", "aaa".replace("a", "x", 2));
+        assertEquals("xxa", "aaa".replaceAtMost("a", "x", 2));
         assertEquals("xaa", "aaa".replaceOnce("a", "x"));
-        assertEquals("aaa", "aaa".replace("a", "x", 0));
+        assertEquals("aaa", "aaa".replaceAtMost("a", "x", 0));
         assertEquals("x-x", "A-a".replaceIgnoreCase("a", "x"));
         assertEquals("x-a", "A-a".replaceOnceIgnoreCase("A", "x"));
         assertEquals("-", "A-a".removeIgnoreCase("a"));
@@ -151,7 +151,7 @@ public class StringReplaceFamilyTest {
     @Test
     void unchangedGivesThis() {
         String text = new String("a,b".toCharArray());
-        assertSame(text, text.replace("a", "a", -1));
+        assertSame(text, text.replaceAtMost("a", "a", -1));
         assertSame(text, text.replaceIgnoreCase("A", "a"));
         assertSame(text, text.remove("z"));
         assertSame(text, text.remove('z'));
@@ -166,7 +166,7 @@ public class StringReplaceFamilyTest {
 
     @Test
     void nullArguments() {
-        assertThrows(NullPointerException.class, () -> "".replace(null, "x", -1));
+        assertThrows(NullPointerException.class, () -> "".replaceAtMost(null, "x", -1));
         assertThrows(NullPointerException.class, () -> "".replaceIgnoreCase("a", null));
         assertThrows(NullPointerException.class, () -> "".remove((String) null));
         assertThrows(NullPointerException.class, () -> "".replaceEach(null, new String[0]));

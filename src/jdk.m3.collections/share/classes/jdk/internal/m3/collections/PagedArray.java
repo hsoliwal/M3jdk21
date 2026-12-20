@@ -10,6 +10,8 @@ import java.io.FilterOutputStream;
 import java.io.OutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.ref.Cleaner;
+import java.lang.ref.WeakReference;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -18,10 +20,14 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.zip.CRC32C;
 import java.util.zip.CheckedInputStream;
@@ -32,7 +38,9 @@ import java.util.zip.CheckedOutputStream;
  * headroom sampling and LRU eviction internally. Only the explicitly provided
  * codec's value semantics survive swapping; raw Java object identity does not.
  *
- * All public methods synchronize on this array. Storage is ephemeral and local.
+ * All public methods synchronize on this array. Storage is ephemeral and local:
+ * the spill files are deleted at close or, without one, when the array is
+ * collected or the JVM ends.
  */
 //FLLDCIM: RELOCATE - donor blob 32b1aaeee5f3 at 165ceb5a0202; recipe m3/collections/recipe/residency-paged-array-20261107/relocate.py v4
 public final class PagedArray<T> implements AutoCloseable {
@@ -105,6 +113,8 @@ public final class PagedArray<T> implements AutoCloseable {
     private long deferredPressureFailures;
     private final LinkedHashMap<Integer, Page> residents = new LinkedHashMap<>(16, .75f, true);
     private final ArrayList<Path> retiredFiles = new ArrayList<>();
+    /** The names of this array's files, made with the first spill. */
+    private SpillFiles files;
     private long size;
     private long spillCount;
     private long pageInCount;
@@ -533,7 +543,8 @@ public final class PagedArray<T> implements AutoCloseable {
             spillCount++;
             return;
         }
-        Path tmp = Files.createTempFile(scratch, "m3p-", ".tmp");
+        if (files == null) files = new SpillFiles(this);
+        Path tmp = files.create(scratch, ".tmp");
         Path target = null;
         CRC32C checksum = new CRC32C();
         try {
@@ -556,8 +567,8 @@ public final class PagedArray<T> implements AutoCloseable {
                 channel.force(true);
             }
             if (Files.size(tmp) > maxSerializedPageBytes) throw new IOException("encoded page exceeds limit");
-            target = Files.createTempFile(scratch, "m3p-", ".page");
-            Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            target = files.create(scratch, ".page");
+            files.move(tmp, target);
         } catch (IOException | RuntimeException | Error failure) {
             // No page state has changed. Retain the primary failure even if cleanup fails.
             discardFailedSpill(tmp, failure);
@@ -576,7 +587,7 @@ public final class PagedArray<T> implements AutoCloseable {
     }
 
     private void discardFailedSpill(Path path, Throwable primary) {
-        try { Files.deleteIfExists(path); }
+        try { files.delete(path); }
         catch (IOException | RuntimeException cleanup) {
             if (cleanup != primary) primary.addSuppressed(cleanup);
             retiredFiles.add(path);
@@ -584,7 +595,7 @@ public final class PagedArray<T> implements AutoCloseable {
     }
 
     private void retireSpillFile(Path path) {
-        try { Files.deleteIfExists(path); }
+        try { files.delete(path); }
         catch (IOException | SecurityException cleanup) {
             // Failure to retire an obsolete file must not undo a successful spill.
             retiredFiles.add(path);
@@ -624,21 +635,132 @@ public final class PagedArray<T> implements AutoCloseable {
         checkFactoryCallback();
         for (Page p : pages) if (p.pins != 0) throw new IllegalStateException("pinned page " + p.id);
         IOException failure = null;
-        for (Page p : pages) {
-            try { if (p.disk != null) Files.deleteIfExists(p.disk); }
-            catch (IOException e) { if (failure == null) failure = e; else failure.addSuppressed(e); }
-            p.values = null;
+        if (files != null) {
+            ArrayList<Path> order = new ArrayList<>(pages.size() + retiredFiles.size());
+            for (Page p : pages) if (p.disk != null) order.add(p.disk);
+            order.addAll(retiredFiles);
+            failure = files.close(order);
         }
-        for (Path old : retiredFiles) {
-            try { Files.deleteIfExists(old); }
-            catch (IOException e) { if (failure == null) failure = e; else failure.addSuppressed(e); }
-        }
+        for (Page p : pages) p.values = null;
         residents.clear();
         pages.clear();
         appendTail = null;
         lastLruAccess = null;
         closed = true;
         if (failure != null) throw failure;
+    }
+
+    /**
+     * The files of one array that have a name: its pages on disk, the files of a spill in
+     * progress and retired files. They go at close or, without one, when the array is
+     * collected (a cleaner) or when the JVM ends (one hook). All three go through
+     * {@link #release}, which takes this out of OPEN only after it tried to delete each
+     * file: whoever comes second waits for the first and then does nothing. This refers to
+     * the array only weakly, and never to its pages or codec, so the array can be collected.
+     * The array takes the lock of this after its own, never before. The hook and the cleaner
+     * take only the lock of this, so a codec, probe or caller that ends the JVM while it
+     * holds the lock of the array does not hold up the hook. Files are made and moved under
+     * the lock of this and not after the hook, so a spill at the end of the JVM fails rather
+     * than leave a file.
+     */
+    private static final class SpillFiles extends WeakReference<PagedArray<?>> {
+        private static final Set<SpillFiles> OPEN = ConcurrentHashMap.newKeySet();
+        // Not CleanerFactory: java.base does not export jdk.internal.ref to this module.
+        private static final Cleaner CLEANER = Cleaner.create();
+
+        static {
+            try {
+                Thread hook = new Thread(null, SpillFiles::deleteAll, "PagedArray files", 0,
+                        false);
+                hook.setContextClassLoader(null);
+                Runtime.getRuntime().addShutdownHook(hook);
+            } catch (IllegalStateException | SecurityException e) {
+                // The JVM ends already, or may not add a hook: no delete at the end of the JVM.
+            }
+        }
+
+        private final HashSet<Path> paths = new HashSet<>();
+        private final Cleaner.Cleanable cleanable;
+
+        SpillFiles(PagedArray<?> array) {
+            super(array);
+            OPEN.add(this);
+            // The action refers to this weak reference, not to the array.
+            cleanable = CLEANER.register(array, this::collected);
+        }
+
+        /** A new empty file in dir; refused once the hook has deleted the files. */
+        synchronized Path create(Path dir, String suffix) throws IOException {
+            checkNotReleased();
+            Path file = Files.createTempFile(dir, "m3p-", suffix);
+            paths.add(file);
+            return file;
+        }
+
+        /** Renames source to target, which is here already, in one step. */
+        synchronized void move(Path source, Path target) throws IOException {
+            checkNotReleased();
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            paths.remove(source);
+        }
+
+        /** Deletes a file; it stays here if the delete fails. */
+        synchronized void delete(Path file) throws IOException {
+            Files.deleteIfExists(file);
+            paths.remove(file);
+        }
+
+        private void checkNotReleased() throws IOException {
+            if (!OPEN.contains(this)) throw new IOException("spill files deleted at exit");
+        }
+
+        /**
+         * Tries once to delete each file of order, then each other file here, and only then
+         * takes this out of OPEN; does nothing if this is out of OPEN already. Returns the
+         * first IOException, with the later ones suppressed. A RuntimeException ends it and
+         * leaves this in OPEN with the files it has not deleted.
+         */
+        synchronized IOException release(List<Path> order) {
+            if (!OPEN.contains(this)) return null;
+            IOException failure = null;
+            for (Path file : order) failure = deleteOnce(file, failure);
+            for (Path file : paths.toArray(new Path[0])) failure = deleteOnce(file, failure);
+            OPEN.remove(this);
+            return failure;
+        }
+
+        private IOException deleteOnce(Path file, IOException failure) {
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                if (failure == null) failure = e; else failure.addSuppressed(e);
+            }
+            paths.remove(file);
+            return failure;
+        }
+
+        /** The close of the array: the files go, and the cleaner has nothing left to do. */
+        IOException close(List<Path> order) {
+            IOException failure = release(order);
+            cleanable.clean();
+            return failure;
+        }
+
+        /** The action of the cleaner, when the array was collected without a close. */
+        private void collected() {
+            release(List.of()); // nobody is left to report a failure to
+        }
+
+        private static void deleteAll() {
+            for (SpillFiles files : List.copyOf(OPEN)) { // a cleaner may take some out meanwhile
+                try {
+                    files.release(List.of());
+                } catch (RuntimeException e) {
+                    // These files stay; the others are still deleted.
+                }
+            }
+        }
     }
 
     private final class Page {

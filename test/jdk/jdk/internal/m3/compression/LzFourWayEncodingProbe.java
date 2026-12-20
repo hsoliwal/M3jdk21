@@ -12,21 +12,25 @@ import java.util.Locale;
 
 /**
  * Four-way encoding probe of the four-way leaf (test scope). Neither encoder takes its candidate index as a parameter,
- * so the probe carries an encoder twin: the parse loops of {@link M3Lz4RawBlockEncoder} and {@link M3SnappyRawEncoder},
+ * so the probe carries an encoder twin: the parse loops of
+ * {@link Lz4RawBlockEncoder} and {@link SnappyRawEncoder},
  * statement for statement, over a candidate index given as a parameter.
  *
  * <ol>
- *   <li>Twin identity: over the direct-mapped {@link M3LzMatchCandidateIndex} the twin reproduces both encoders' wire
+ *   <li>Twin identity: over the direct-mapped
+ *       {@link LzMatchCandidateIndex} the twin reproduces both encoders' wire
  *       bytes for every input, so the twin is the encoders' parse and not an approximation of it.</li>
- *   <li>Four-way round trip: over {@link M3LzFourWayCandidateIndex} at the same table bits every wire decodes back to
+ *   <li>Four-way round trip: over {@link LzFourWayCandidateIndex}
+ *       at the same table bits every wire decodes back to
  *       its input through the donor decoder pair and through the strict reference decoders of
- *       {@link M3CompressionSpecDecoders} (so every LZ4 block keeps the end-of-block rules).</li>
+ *       {@link CompressionSpecDecoders} (so every LZ4 block keeps the end-of-block rules).</li>
  *   <li>Figures: wire bytes of both indexes (the ratio is informational), the SHA-256 of the four-way wires and a
  *       64-bit digest of the four-way candidate trace, so the same driver over the donor four-way index (class name
  *       argument) proves the two indexes return the same candidates. Timing goes to stderr only.</li>
  * </ol>
  *
- * <p>The inputs are the format oracle's seeded inputs ({@link M3CompressionFormatOracle#input(int)}). Prints
+ * <p>The inputs are the format oracle's seeded inputs
+ * ({@link CompressionFormatOracle#input(int)}). Prints
  * {@code M3_LZ_FOURWAY_*} lines and throws {@link AssertionError} on any failure.
  * usage: {@code M3LzFourWayEncodingProbe [fourWayIndexClass [inputs]]}
  */

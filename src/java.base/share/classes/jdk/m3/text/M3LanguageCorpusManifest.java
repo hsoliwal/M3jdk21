@@ -4,6 +4,7 @@ package jdk.m3.text;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -72,7 +74,7 @@ public final class M3LanguageCorpusManifest {
       Objects.requireNonNull(source, "source");
       attribution = text(attribution, "attribution");
       rightsEvidence = safeHttps(rightsEvidence);
-      period = period == null ? "" : singleLine(period, "period");
+      period = period == null || period.isEmpty() ? "" : singleLine(period, "period");
       if (order < 0 || order > 64) throw new IllegalArgumentException("order");
       if (plane == Plane.WORD_NGRAM ? order < 1 : order != 0) {
         throw new IllegalArgumentException("word n-gram order must be 1..64; other planes use 0");
@@ -212,19 +214,25 @@ public final class M3LanguageCorpusManifest {
         .toAbsolutePath().normalize();
     Files.createDirectories(targetDirectory);
     Path output = targetDirectory.resolve("corpus-" + root + ".m3corpus");
+    // The final name appears only once the whole manifest is there: a partial manifest under it
+    // would be a root collision for every later write, or be read as a shorter manifest.
+    Path part = targetDirectory.resolve(output.getFileName() + "." + UUID.randomUUID() + ".part");
     try {
-      Files.write(output, canonicalBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+      Files.write(part, canonicalBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+      Files.move(part, output);
     } catch (java.nio.file.FileAlreadyExistsException race) {
       if (!java.util.Arrays.equals(Files.readAllBytes(output), canonicalBytes)) {
         throw new IOException("corpus manifest root collision", race);
       }
+    } finally {
+      Files.deleteIfExists(part);
     }
     return output;
   }
 
   public static M3LanguageCorpusManifest read(Path path) throws IOException {
     byte[] bytes = Files.readAllBytes(Objects.requireNonNull(path, "path"));
-    String text = new String(bytes, StandardCharsets.UTF_8);
+    String text = textOf(bytes);
     String[] lines = text.split("\n", -1);
     if (lines.length == 0 || !HEADER.equals(lines[0])) {
       throw new IOException("unsupported language corpus manifest");
@@ -280,15 +288,34 @@ public final class M3LanguageCorpusManifest {
           .append('\t').append(encode(artifact.rightsEvidence().toString())).append('\t')
           .append(artifact.order()).append('\t').append(encode(artifact.period())).append('\n');
     }
-    return out.toString().getBytes(StandardCharsets.UTF_8);
+    return textBytes(out.toString());
   }
 
   private static String encode(String value) {
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(textBytes(value));
   }
 
   private static String decode(String value) {
-    return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
+    return textOf(Base64.getUrlDecoder().decode(value));
+  }
+
+  /**
+   * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+   * surrogate by a question mark. No UTF-8 text starts with 0xff.
+   */
+  private static byte[] textBytes(String text) {
+    byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+    if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+    ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES).put((byte) 0xff);
+    units.asCharBuffer().put(text);
+    return units.array();
+  }
+
+  /** The text whose {@link #textBytes} are given. */
+  private static String textOf(byte[] bytes) {
+    return bytes.length > 0 && bytes[0] == (byte) 0xff
+        ? ByteBuffer.wrap(bytes, 1, bytes.length - 1).asCharBuffer().toString()
+        : new String(bytes, StandardCharsets.UTF_8);
   }
 
   private static String digest(byte[] bytes) {

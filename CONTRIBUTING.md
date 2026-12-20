@@ -61,12 +61,12 @@ Use isolated JDK installations and distinguish these variables:
 
 | Variable | Consumer | Meaning |
 | --- | --- | --- |
-| `M3_JDK` | `m3/build.sh` | JDK used to compile and run the separate foundation |
+| `M3JDK` | `m3/build.sh` | JDK used to compile and run the separate foundation |
 | `M3_BOOT_JDK` | `m3/build-openjdk.sh` and native harnesses | Bootstrap JDK; the wrapper requests a private JDK 21 |
 | `M3_TEST_JDK` | M3 runtime harnesses | Complete candidate image with matching Java and HotSpot code |
 
 Setting one does not set the others. The foundation calls `javac`, `jar` and
-`java` from `M3_JDK/bin`, rather than selecting them from `PATH`.
+`java` from `M3JDK/bin`, rather than selecting them from `PATH`.
 
 For native builds, follow the platform-specific
 [compiler requirements](doc/building.md#native-compiler-toolchain-requirements),
@@ -80,7 +80,7 @@ for the image, objects, logs and test results before starting.
 
 | Entry point | Outputs to inspect |
 | --- | --- |
-| `m3/build.sh` | `m3/build/com.m3.text.jar`, `m3/build/classes/`, `m3/build/tests/` and `m3/build/logs/` |
+| `m3/build.sh` | `m3/build/jdk.m3.text.jar`, `m3/build/classes/`, `m3/build/tests/` and `m3/build/logs/` |
 | Foundation fixture generation | `m3/build/english-image-path.txt` names the content-addressed fixture; `m3/build/logs/artifacts.sha256` records hashes |
 | `m3/build-openjdk.sh` | `m3/build/logs/native-configure.log`, `m3/build/logs/native-build.log` and `build/CONFIG/images/jdk/` |
 

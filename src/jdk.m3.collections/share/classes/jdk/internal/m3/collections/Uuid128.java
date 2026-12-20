@@ -66,7 +66,7 @@ public record Uuid128(long mostSignificantBits, long leastSignificantBits)
 
     public static Uuid128 fromBigEndian(byte[] bytes, int offset) {
         Objects.requireNonNull(bytes, "bytes");
-        if (offset < 0 || offset + BINARY_BYTES > bytes.length) {
+        if (offset < 0 || bytes.length - offset < BINARY_BYTES) {
             throw new IndexOutOfBoundsException("UUID requires 16 bytes");
         }
         return new Uuid128(readLong(bytes, offset), readLong(bytes, offset + Long.BYTES));
@@ -90,7 +90,7 @@ public record Uuid128(long mostSignificantBits, long leastSignificantBits)
 
     public void writeBigEndian(byte[] target, int offset) {
         Objects.requireNonNull(target, "target");
-        if (offset < 0 || offset + BINARY_BYTES > target.length) {
+        if (offset < 0 || target.length - offset < BINARY_BYTES) {
             throw new IndexOutOfBoundsException("target does not have 16 UUID bytes");
         }
         writeLong(target, offset, mostSignificantBits);

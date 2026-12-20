@@ -2866,7 +2866,10 @@ JNI_ENTRY(const jchar*, jni_GetStringCritical(JNIEnv *env, jstring string, jbool
   Handle s(thread, JNIHandles::resolve_non_null(string));
   int s_len = java_lang_String::length(s());
   if (m3_const_chars(s(), s_len) == nullptr && !thread->in_critical()) {
+    // A full heap is no error here, so it must not run the OutOfMemoryError actions
+    thread->set_in_retryable_allocation(true);
     java_lang_String::fill_char_value(s, THREAD);
+    thread->set_in_retryable_allocation(false);
     if (HAS_PENDING_EXCEPTION) {
       CLEAR_PENDING_EXCEPTION;
     }

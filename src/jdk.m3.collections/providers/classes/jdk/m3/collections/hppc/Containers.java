@@ -6,6 +6,9 @@
  *
  * Refer to the full license file "LICENSE.txt":
  * https://github.com/carrotsearch/hppc/blob/master/LICENSE.txt
+ *
+ * Modified 2026 by Synexia contributors: the random seed is read from the property
+ * jdk.m3.collections.hppc.tests.seed.
  */
 package jdk.m3.collections.hppc;
 
@@ -38,9 +41,9 @@ public final class Containers {
   /**
    * Provides a (possibly) random initial seed for randomized stuff.
    *
-   * <p>If <code>tests.seed</code> property is available and accessible, the returned value will be
-   * derived from the value of that property and will be constant to ensure reproducibility in
-   * presence of the randomized testing package.
+   * <p>If <code>jdk.m3.collections.hppc.tests.seed</code> property is available and accessible,
+   * the returned value will be derived from the value of that property and will be constant to
+   * ensure reproducibility in presence of the randomized testing package.
    *
    * @see "https://github.com/carrotsearch/randomizedtesting"
    */
@@ -54,14 +57,15 @@ public final class Containers {
                 new PrivilegedAction<String>() {
                   @Override
                   public String run() {
-                    return System.getProperty("tests.seed", NOT_AVAILABLE);
+                    return System.getProperty("jdk.m3.collections.hppc.tests.seed", NOT_AVAILABLE);
                   }
                 });
       } catch (SecurityException e) {
         // If failed on security exception, don't panic.
         testsSeedProperty = NOT_AVAILABLE;
         Logger.getLogger(Containers.class.getName())
-            .log(Level.INFO, "Failed to read 'tests.seed' property for initial random seed.", e);
+            .log(Level.INFO, "Failed to read 'jdk.m3.collections.hppc.tests.seed' property"
+                + " for initial random seed.", e);
       }
     }
 

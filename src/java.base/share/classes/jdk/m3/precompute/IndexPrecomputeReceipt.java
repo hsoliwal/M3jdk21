@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package jdk.m3.precompute;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
@@ -113,7 +112,7 @@ public record IndexPrecomputeReceipt(
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-256");
       return HexFormat.of().formatHex(
-          digest.digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));
+          digest.digest(PrecomputeHashes.textBytes(canonical.toString())));
     } catch (NoSuchAlgorithmException impossible) {
       throw new IllegalStateException("SHA-256 unavailable", impossible);
     }

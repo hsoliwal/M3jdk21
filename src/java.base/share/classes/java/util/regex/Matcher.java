@@ -147,12 +147,18 @@ public final class Matcher implements MatchResult {
     CharSequence text;
 
     private static final int M3_TQ_MAX_UTF16_UNITS = 32_768;
+    // Facts cost much more than one search, so only a short region gets them.
+    private static final int M3_TQ_MAX_FACT_UNITS = 1_024;
     // With no Facts, these stamps cache one Boolean scan verdict: from for
     // allowed, ~from for rejected. to == -1 is unset, including at from == 0.
     // usePattern invalidates Boolean stamps; immutable Facts survive query changes.
     private int m3TqFactsFrom = -1;
     private int m3TqFactsTo = -1;
     private M3TQ.Facts m3TqFacts;
+
+    // Start of the last search if the absence gate answered it, otherwise -1.
+    // A failed search can still move last, so it runs before last is used again.
+    private int skippedSearchFrom = -1;
 
 
     /**
@@ -429,6 +435,7 @@ public final class Matcher implements MatchResult {
     public Matcher usePattern(Pattern newPattern) {
         if (newPattern == null)
             throw new IllegalArgumentException("Pattern cannot be null");
+        runSkippedSearch();
         if (m3TqFacts == null) {
             m3TqFactsFrom = -1;
             m3TqFactsTo = -1;
@@ -463,6 +470,7 @@ public final class Matcher implements MatchResult {
         first = -1;
         last = 0;
         oldLast = -1;
+        skippedSearchFrom = -1;
         for(int i=0; i<groups.length; i++)
             groups[i] = -1;
         for(int i=0; i<locals.length; i++)
@@ -793,6 +801,7 @@ public final class Matcher implements MatchResult {
      *          sequence matches this matcher's pattern
      */
     public boolean find() {
+        runSkippedSearch();
         int nextSearchIndex = last;
         if (nextSearchIndex == first)
             nextSearchIndex++;
@@ -1656,6 +1665,7 @@ public final class Matcher implements MatchResult {
      * @since 1.5
      */
     public Matcher useTransparentBounds(boolean b) {
+        runSkippedSearch();
         transparentBounds = b;
         return this;
     }
@@ -1702,6 +1712,7 @@ public final class Matcher implements MatchResult {
      * @since 1.5
      */
     public Matcher useAnchoringBounds(boolean b) {
+        runSkippedSearch();
         anchoringBounds = b;
         return this;
     }
@@ -1775,7 +1786,7 @@ public final class Matcher implements MatchResult {
      * the end of the previous match.
      */
     private boolean m3TqAllowsSearch() {
-        M3TQ query = parentPattern.m3Tq;
+        M3TQ query = parentPattern.m3Tq();
         if (query == null || !query.hasConstraints() || !(text instanceof String)) {
             return true;
         }
@@ -1818,7 +1829,8 @@ public final class Matcher implements MatchResult {
         // Existing Facts keep their ordinary stamps and reuse contract. A
         // Boolean result uses the same two slots only while no Facts are retained.
         if (facts == null && query.hasScanPlan()
-                && (parentPattern.flags() & Pattern.LITERAL) == 0) {
+                && ((parentPattern.flags() & Pattern.LITERAL) == 0
+                        || regionLength > M3_TQ_MAX_FACT_UNITS)) {
             if (m3TqFactsTo == to) {
                 if (m3TqFactsFrom == this.from) return true;
                 if (m3TqFactsFrom == ~this.from) return false;
@@ -1850,6 +1862,7 @@ public final class Matcher implements MatchResult {
                 java.util.function.LongPredicate prepared = access == null
                         ? null : access.stringM3TrigramFacts((String) text);
                 if (prepared != null && !query.test(prepared)) return false;
+                if (regionLength > M3_TQ_MAX_FACT_UNITS) return true;
                 facts = M3TQ.precompute(text, this.from, to, M3_TQ_MAX_UTF16_UNITS);
             } catch (OutOfMemoryError unavailable) {
                 // Candidate precompute must never add a new failure mode to Matcher.find().
@@ -1880,7 +1893,7 @@ public final class Matcher implements MatchResult {
             // Matcher state while skipping the exact engine only when absence is proven.
             this.hitEnd = true;
             this.first = -1;
-            this.oldLast = this.last;
+            this.skippedSearchFrom = from;
             this.modCount++;
             return false;
         }
@@ -1893,12 +1906,29 @@ public final class Matcher implements MatchResult {
     }
 
     /**
+     * Runs the search that the absence gate skipped, if there is one. It fails
+     * as reported, and leaves last and oldLast as a failed search leaves them.
+     */
+    private void runSkippedSearch() {
+        int start = skippedSearchFrom;
+        if (start < 0)
+            return;
+        skippedSearchFrom = -1;
+        this.first = start;
+        acceptMode = NOANCHOR;
+        parentPattern.root.match(this, start, text);
+        this.first = -1;
+        this.oldLast = this.last;
+    }
+
+    /**
      * Initiates a search for an anchored match to a Pattern within the given
      * bounds. The groups are filled with default values and the match of the
      * root of the state machine is called. The state machine will hold the
      * state of the match as it proceeds in this matcher.
      */
     boolean match(int from, int anchor) {
+        runSkippedSearch();
         this.hitEnd = false;
         this.requireEnd = false;
         from        = from < 0 ? 0 : from;

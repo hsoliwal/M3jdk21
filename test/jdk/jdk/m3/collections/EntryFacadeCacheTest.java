@@ -15,6 +15,20 @@
 /*
  * Modified 2026 by Hitesh Soliwal and contributors: reconcile map projection tests with the no-retained-entry invariant; preserve generic LFU contracts.
  */
+
+/*
+ * @test
+ * @summary The entry facade cache prefers hot entries, keys by identity and keeps map entry facades
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          EntryFacadeCacheTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.m3.collections.EntryFacadeCacheTest
+ */
+
 package jdk.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.*;

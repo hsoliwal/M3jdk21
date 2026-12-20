@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the constructor, not the class
+// initializer, loads the native library; native calls keep their objects reachable.
 package jdk.m3.graphics;
 
 import java.io.*;
@@ -12,14 +14,19 @@ import jdk.m3.graphics.*;
  * change its generation id whenever its internal state changes such that it will draw differently.</p>
  */
 public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
-    static { M3Library.staticLoad(); }
     public M3Rect _bounds = null;
 
     public M3Drawable() {
-        super(_nMake());
+        super(make());
         M3Stats.onNativeCall();
         M3Stats.onNativeCall();
         _nInit(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
+    }
+
+    private static long make() {
+        M3Library.staticLoad();
+        return _nMake();
     }
 
     /**
@@ -51,6 +58,7 @@ public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
             _nDraw(_ptr, M3Native.getPtr(canvas), matrix == null ? null : matrix._mat);
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(canvas);
         }
     }
@@ -99,6 +107,7 @@ public abstract class M3Drawable extends M3RefCnt implements M3Flattenable {
     public M3Drawable notifyDrawingChanged() {
         M3Stats.onNativeCall();
         _nNotifyDrawingChanged(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         _bounds = null;
         return this;
     }

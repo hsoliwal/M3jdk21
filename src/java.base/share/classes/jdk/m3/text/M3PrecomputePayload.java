@@ -374,7 +374,7 @@ public final class M3PrecomputePayload {
         }
 
         private int hex4() {
-            if (at + 4 > input.length()) throw error("short unicode escape");
+            if (input.length() - at < 4) throw error("short unicode escape");
             int value = 0;
             for (int count = 0; count < 4; count++) {
                 int digit = Character.digit(input.charAt(at++), 16);

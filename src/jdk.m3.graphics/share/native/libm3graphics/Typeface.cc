@@ -29,6 +29,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_jdk_m3_graphics_M3Typeface__1nMakeFromNa
     sk_sp<SkFontMgr> manager = skija::FontMgr_impl::RefDefault();
     if (!manager) return 0;
     std::optional<SkString> name = skString(env, nameStr);
+    if (env->ExceptionCheck()) return 0;
     SkFontStyle style = skija::FontStyle::fromJava(fontStyle);
     if (!name && (style.slant() == SkFontStyle::kItalic_Slant || style.slant() == SkFontStyle::kUpright_Slant)
               && (style.weight() == SkFontStyle::kBold_Weight || style.weight() == SkFontStyle::kNormal_Weight)) {

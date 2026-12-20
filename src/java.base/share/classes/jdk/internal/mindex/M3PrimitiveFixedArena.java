@@ -37,6 +37,8 @@ public final class M3PrimitiveFixedArena {
      * Returns null if the exact address cannot be reserved (or this JDK lacks
      * the optional Linux native symbol). Throws for invalid images and IO.
      * The requested address must be page-aligned and nonzero.
+     *
+     * @throws IOException if the image cannot be read, is not valid or cannot be mapped
      */
     public static Mapping open(Path path, long preferredAddress) throws IOException {
         Objects.requireNonNull(path, "path");

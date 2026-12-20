@@ -10,7 +10,7 @@
 /*
  * @test id=posix
  * @summary Native FP32 row gather matches FILE for bounds, bits and 64-bit identities
- * @requires (os.family == "linux") & (vm.bits == "64")
+ * @requires (os.family == "linux") & (vm.bits == "64") & (os.arch == "amd64" | os.arch == "x86_64")
  * @modules jdk.m3.io/jdk.m3.optane
  * @run main/othervm -Xcheck:jni -Xmx512m test.PmemFloatRowsSmokeTest
  * @run main/othervm -Xint -Xcheck:jni -Xmx512m test.PmemFloatRowsSmokeTest

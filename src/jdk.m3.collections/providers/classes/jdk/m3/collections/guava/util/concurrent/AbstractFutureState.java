@@ -12,6 +12,8 @@
  * the License.
  */
 
+// Modified 2026 by Synexia contributors: the cancellation-cause property is read as
+// jdk.m3.collections.guava.concurrent.generate_cancellation_cause.
 package jdk.m3.collections.guava.util.concurrent;
 
 import static jdk.m3.collections.guava.util.concurrent.AbstractFuture.getDoneValue;
@@ -284,7 +286,8 @@ abstract class AbstractFutureState<V extends Object> extends InternalFutureFailu
     // System.getProperty may throw if the security policy does not permit access.
     try {
       return parseBoolean(
-          System.getProperty("guava.concurrent.generate_cancellation_cause", "false"));
+          System.getProperty(
+              "jdk.m3.collections.guava.concurrent.generate_cancellation_cause", "false"));
     } catch (SecurityException e) {
       return false;
     }

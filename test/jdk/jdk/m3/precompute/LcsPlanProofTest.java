@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary LcsPlan agrees with a plain table for 47,614 pairs
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED ProofCapture.java
+ *          LcsPlanOracle.java LcsPlanProofTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.LcsPlanProofTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Gate 2 of the UTF-16 atom relocation: the donor proof main of {@link M3LcsPlanOracle} runs in the test phase (Java
+ * Gate 2 of the UTF-16 atom relocation: the donor proof main
+ * of {@link LcsPlanOracle} runs in the test phase (Java
  * mode, no JNI) and must reproduce the figures of the donor crate's PROOF_20261105.md: 47,614 admitted cases (14
  * directed, 1,600 exhaustive three-symbol pairs, 46,000 seeded pairs; the 4 refusals are counted separately) and the
  * SHA-256 answer digest shared by the crate's Java, JNI and interpreted-JNI runs.

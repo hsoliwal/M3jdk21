@@ -16,6 +16,7 @@ package jdk.internal.m3.collections;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,13 +61,19 @@ public final class DigestOps {
         return HEX.formatHex(sha256(value));
     }
 
-    /** Returns the SHA-256 digest of the UTF-8 encoding of the supplied text. */
+    /**
+     * Returns the SHA-256 digest of the UTF-8 encoding of the supplied text. Text with an
+     * unpaired surrogate, which UTF-8 cannot hold, is hashed as byte 0xff and its UTF-16 units.
+     */
     public static byte[] sha256Utf8(String value) {
         Objects.requireNonNull(value, "value");
-        return sha256(value.getBytes(StandardCharsets.UTF_8));
+        return sha256(textBytes(value));
     }
 
-    /** Returns the lowercase hexadecimal SHA-256 digest of the supplied UTF-8 text. */
+    /**
+     * Returns the lowercase hexadecimal SHA-256 digest of the supplied UTF-8 text, with the
+     * bytes of {@link #sha256Utf8(String)}.
+     */
     public static String sha256HexUtf8(String value) {
         return HEX.formatHex(sha256Utf8(value));
     }
@@ -123,6 +130,20 @@ public final class DigestOps {
             }
         }
         return true;
+    }
+
+    /**
+     * UTF-8 if that keeps the text, else byte 0xff and UTF-16: UTF-8 replaces an unpaired
+     * surrogate by a question mark. No UTF-8 text starts with 0xff. A copy of the helper of
+     * {@code jdk.m3.llm.internal.Sha256}, which this module cannot read.
+     */
+    private static byte[] textBytes(String text) {
+        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+        if (new String(utf8, StandardCharsets.UTF_8).equals(text)) return utf8;
+        ByteBuffer units = ByteBuffer.allocate(1 + text.length() * Character.BYTES)
+                .put((byte) 0xff);
+        units.asCharBuffer().put(text);
+        return units.array();
     }
 
     private static MessageDigest newDigest() {

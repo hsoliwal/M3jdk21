@@ -15,7 +15,8 @@
 
 /*
  * @test
- * @summary Precompiled Java 21 subclass of Object with pre-existing toAdpater dispatch
+ * @summary Object has no toAdpater: a precompiled Java 21 class keeps its own toAdpater, and a
+ *          class compiled while Object had the alias gets NoSuchMethodError when it calls it
  * @run main/othervm ObjectToAdpaterLegacyBinaryTest
  * @run main/othervm -Xint ObjectToAdpaterLegacyBinaryTest
  */
@@ -23,8 +24,10 @@
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -50,13 +53,31 @@ public final class ObjectToAdpaterLegacyBinaryTest {
             "Gw==";
     private static final String CLASS_SHA256 =
             "4eff8d88c8154820bee15152e0f2cb4791b305cc67b5675b34276310aa568e36";
+    // Compiled with javac -proc:none of an M3JDK 21 build whose Object still had toAdpater.
+    // Source: public class LegacyAliasCaller {
+    //   public static Object call(Object receiver) {
+    //     return receiver.toAdpater(String.class);
+    //   }
+    // }
+    // Its call site is invokevirtual
+    // java/lang/Object.toAdpater:(Ljava/lang/Class;)Ljava/lang/Object;
+    private static final String CALLER_B64 =
+            "yv66vgAAAEEAFQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClW" +
+            "BwAIAQAQamF2YS9sYW5nL1N0cmluZwoAAgAKDAALAAwBAAl0b0FkcGF0ZXIBACUoTGphdmEvbGFu" +
+            "Zy9DbGFzczspTGphdmEvbGFuZy9PYmplY3Q7BwAOAQARTGVnYWN5QWxpYXNDYWxsZXIBAARDb2Rl" +
+            "AQAPTGluZU51bWJlclRhYmxlAQAEY2FsbAEAJihMamF2YS9sYW5nL09iamVjdDspTGphdmEvbGFu" +
+            "Zy9PYmplY3Q7AQAKU291cmNlRmlsZQEAFkxlZ2FjeUFsaWFzQ2FsbGVyLmphdmEAIQANAAIAAAAA" +
+            "AAIAAQAFAAYAAQAPAAAAHQABAAEAAAAFKrcAAbEAAAABABAAAAAGAAEAAAABAAkAEQASAAEADwAA" +
+            "AB8AAgABAAAAByoSB7YACbAAAAABABAAAAAGAAEAAAADAAEAEwAAAAIAFA==";
+    private static final String CALLER_SHA256 =
+            "9c826cbfda23d94d422db172e2fea39114ef64bf5713ffc4456ad91129a1d219";
     private static int checks;
 
-    private static final class PreAliasLoader extends ClassLoader {
-        private PreAliasLoader() { super(null); }
+    private static final class FixtureLoader extends ClassLoader {
+        private FixtureLoader() { super(null); }
 
-        private Class<?> define(byte[] bytes) {
-            return defineClass("LegacyPreAliasSubclass", bytes, 0, bytes.length);
+        private Class<?> define(String name, byte[] bytes) {
+            return defineClass(name, bytes, 0, bytes.length);
         }
     }
 
@@ -69,35 +90,78 @@ public final class ObjectToAdpaterLegacyBinaryTest {
         check(left == right, label);
     }
 
-    public static void main(String[] args) throws Throwable {
-        byte[] bytes = Base64.getDecoder().decode(LEGACY_B64);
+    private static byte[] frozen(String base64, String sha256, String label) throws Exception {
+        byte[] bytes = Base64.getDecoder().decode(base64);
         String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        check(CLASS_SHA256.equals(actual), "the historical binary hash changed");
+        check(sha256.equals(actual), "the historical binary hash changed: " + label);
         check(bytes.length > 8 && bytes[0] == (byte) 0xca && bytes[1] == (byte) 0xfe
                 && bytes[2] == (byte) 0xba && bytes[3] == (byte) 0xbe,
-                "not a classfile");
+                "not a classfile: " + label);
         check(((bytes[6] & 0xff) << 8 | (bytes[7] & 0xff)) == 65,
-                "not a Java 21 classfile");
-        Class<?> legacyClass = new PreAliasLoader().define(bytes);
+                "not a Java 21 classfile: " + label);
+        return bytes;
+    }
+
+    public static void main(String[] args) throws Throwable {
+        // Object no longer declares or inherits the alias.
+        for (boolean declared : new boolean[] {true, false}) {
+            try {
+                Method alias = declared
+                        ? Object.class.getDeclaredMethod("toAdpater", Class.class)
+                        : Object.class.getMethod("toAdpater", Class.class);
+                throw new AssertionError("Object still has " + alias);
+            } catch (NoSuchMethodException expected) {
+                checks++;
+            }
+        }
+        MethodType adapterType = MethodType.methodType(Object.class, Class.class);
+        try {
+            MethodHandles.publicLookup().findVirtual(Object.class, "toAdpater", adapterType);
+            throw new AssertionError("a method handle found Object.toAdpater");
+        } catch (NoSuchMethodException expected) {
+            checks++;
+        }
+
+        // A class compiled before the alias keeps its own method.
+        byte[] bytes = frozen(LEGACY_B64, CLASS_SHA256, "LegacyPreAliasSubclass");
+        Class<?> legacyClass = new FixtureLoader().define("LegacyPreAliasSubclass", bytes);
         same(Object.class, legacyClass.getSuperclass(), "original java.lang.Object superclass");
-        Method historical = legacyClass.getDeclaredMethod("toAdpater", Class.class);
-        check(Modifier.isPublic(historical.getModifiers()), "historical method not public");
-        same(Object.class, historical.getReturnType(), "historical erased return");
-        Method base = Object.class.getDeclaredMethod("toAdpater", Class.class);
-        check(!Modifier.isFinal(base.getModifiers()), "new base alias is final");
+        Method own = legacyClass.getDeclaredMethod("toAdpater", Class.class);
+        check(Modifier.isPublic(own.getModifiers()), "historical method not public");
+        same(Object.class, own.getReturnType(), "historical erased return");
+        check(own.equals(legacyClass.getMethod("toAdpater", Class.class)),
+                "own method is the public one");
         Object oldInstance = legacyClass.getConstructor().newInstance();
-        String answer = oldInstance.toAdpater(String.class);
-        check("LEGACY_ALIAS_CHILD".equals(answer), "old subclass did not override new method");
-        check(oldInstance.toAdpater(Runnable.class) == null,
-                "old subclass unsupported return changed");
+        check("LEGACY_ALIAS_CHILD".equals(own.invoke(oldInstance, String.class)),
+                "own method changed its result");
+        check(own.invoke(oldInstance, Runnable.class) == null,
+                "own method unsupported return changed");
         same(null, oldInstance.toAdapter(String.class),
-                "the separate incumbent base toAdapter must be unaffected");
-        check("LEGACY_ALIAS_CHILD".equals(base.invoke(oldInstance, String.class)),
-                "reflective call ignored pre-existing override");
-        MethodHandle virtual = MethodHandles.publicLookup().findVirtual(Object.class,
-                "toAdpater", MethodType.methodType(Object.class, Class.class));
+                "toAdapter of Object must not call the own toAdpater");
+        MethodHandle virtual = MethodHandles.publicLookup().findVirtual(legacyClass,
+                "toAdpater", adapterType);
         check("LEGACY_ALIAS_CHILD".equals(virtual.invokeWithArguments(oldInstance, String.class)),
-                "MethodHandle ignored pre-existing override");
+                "MethodHandle of the own method changed its result");
+
+        // A class compiled while Object had the alias fails to link its call site.
+        byte[] callerBytes = frozen(CALLER_B64, CALLER_SHA256, "LegacyAliasCaller");
+        check(new String(callerBytes, StandardCharsets.ISO_8859_1).contains("toAdpater"),
+                "the caller does not name toAdpater");
+        Class<?> caller = new FixtureLoader().define("LegacyAliasCaller", callerBytes);
+        Method call = caller.getMethod("call", Object.class);
+        // Resolution looks in Object, so a receiver with its own toAdpater fails as well.
+        for (Object receiver : new Object[] {new Object(), "text", new int[1], oldInstance}) {
+            try {
+                Object result = call.invoke(null, receiver);
+                throw new AssertionError("Object.toAdpater was linked for "
+                        + receiver.getClass().getName() + ": " + result);
+            } catch (InvocationTargetException failure) {
+                Throwable cause = failure.getCause();
+                check(cause instanceof NoSuchMethodError, "expected NoSuchMethodError: " + cause);
+                check(String.valueOf(cause.getMessage()).contains("toAdpater"),
+                        "the error does not name toAdpater: " + cause);
+            }
+        }
         System.out.println("ObjectToAdpaterLegacyBinaryTest PASS checks=" + checks);
     }
 }

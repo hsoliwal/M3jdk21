@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Seeded queries give the same hits with the gram index and by exact search
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.internal.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemGramIndexDump.java PmemGramIndexReplayTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.internal.m3.optane.PmemGramIndexReplayTest
+ */
+
 package jdk.internal.m3.optane;
 
 import java.nio.charset.StandardCharsets;

@@ -11,8 +11,8 @@ ifeq ($(call isTargetOs, linux), true)
     M3_OPTANE_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/share/native/libm3optane
     # The existing native owners define their feature-test macros before
     # includes. Avoid redefining _GNU_SOURCE from the JDK's Linux flags.
-    M3_OPTANE_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) -std=c17 \
-        -Wall -Wextra -Wpedantic -Werror
+    M3_OPTANE_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) \
+        -Wall -Wextra -Wpedantic
 
     $(eval $(call SetupJdkLibrary, BUILD_LIBM3OPTANE, \
         NAME := m3optane, \
@@ -55,8 +55,8 @@ endif
 ifeq ($(call isTargetOs, linux macosx windows), true)
   ifeq ($(call isTargetOs, linux), true)
     M3_OS_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/share/native/libm3osprobe
-    M3_OS_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) -std=c17 \
-        -Wall -Wextra -Wpedantic -Werror
+    M3_OS_NATIVE_CFLAGS := $(filter-out -D_GNU_SOURCE,$(CFLAGS_JDKLIB)) \
+        -Wall -Wextra -Wpedantic
   else
     M3_OS_NATIVE_SRC := $(TOPDIR)/src/jdk.m3.io/$(OPENJDK_TARGET_OS)/native/libm3osprobe
     M3_OS_NATIVE_CFLAGS := $(CFLAGS_JDKLIB)

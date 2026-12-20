@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Utf16Glob agrees with a plain table for 73,310 pairs
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED ProofCapture.java
+ *          Utf16GlobOracle.java Utf16GlobProofTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.Utf16GlobProofTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Gate 2 of the UTF-16 atom relocation: the donor proof main of {@link M3Utf16GlobOracle} runs in the test phase
+ * Gate 2 of the UTF-16 atom relocation: the donor proof main
+ * of {@link Utf16GlobOracle} runs in the test phase
  * (Java mode, no JNI) and must reproduce the figures of the donor crate's PROOF_20261105.md: 73,310 full-match
  * comparisons (49 directed, 41,261 exhaustive tiny text/pattern pairs, 32,000 seeded pairs), the 4 null/oversize
  * refusals, input immutability and the SHA-256 result root shared by the crate's Java, JNI and interpreted-JNI runs.

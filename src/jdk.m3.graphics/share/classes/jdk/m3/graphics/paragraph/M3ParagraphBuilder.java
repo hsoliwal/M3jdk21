@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: native calls keep their objects
+// reachable until they return (reachabilityFence).
 package jdk.m3.graphics.paragraph;
 
 import jdk.m3.graphics.*;
@@ -20,6 +22,7 @@ public class M3ParagraphBuilder extends M3Managed {
             _nPushStyle(_ptr, M3Native.getPtr(style));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(style);
         }
     }
@@ -27,6 +30,7 @@ public class M3ParagraphBuilder extends M3Managed {
     public M3ParagraphBuilder popStyle() {
         M3Stats.onNativeCall();
         _nPopStyle(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 
@@ -34,6 +38,7 @@ public class M3ParagraphBuilder extends M3Managed {
         assert text != null : "Can't addText with text == null";
         M3Stats.onNativeCall();
         _nAddText(_ptr, text);
+        M3ReferenceUtil.reachabilityFence(this);
         if (_text == null) {
             _text = new M3ManagedString(text);
         } else {
@@ -45,6 +50,7 @@ public class M3ParagraphBuilder extends M3Managed {
     public M3ParagraphBuilder addPlaceholder(M3PlaceholderStyle style) {
         M3Stats.onNativeCall();
         _nAddPlaceholder(_ptr, style.getWidth(), style.getHeight(), style.getAlignment().ordinal(), style.getBaselineMode().ordinal(), style.getBaseline());
+        M3ReferenceUtil.reachabilityFence(this);
         return this;
     }
 

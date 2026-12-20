@@ -1,5 +1,20 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The task log and its replay end only in documented exceptions
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemTaskLogDump.java PmemTaskLogSmokeTest.java PmemTaskReplaySmokeTest.java
+ *          PmemTaskLogReplayTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.m3.optane.PmemTaskLogReplayTest
+ */
+
 package jdk.m3.optane;
 
 import java.nio.charset.StandardCharsets;

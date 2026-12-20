@@ -15,6 +15,7 @@
 package jdk.internal.m3.paradigm.context;
 
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ import java.util.Map;
 final class Chrome2ApiJson {
     private static final int MAX_DEPTH = 64;
     private static final int MAX_VALUES = 100_000;
+    private static final HexFormat HEX = HexFormat.of();
 
     private Chrome2ApiJson() {
     }
@@ -123,8 +125,13 @@ final class Chrome2ApiJson {
                 case '\r' -> out.append("\\r");
                 case '\t' -> out.append("\\t");
                 default -> {
-                    if (ch < 0x20) {
-                        out.append(String.format("\\u%04x", (int) ch));
+                    if (Character.isHighSurrogate(ch)
+                            && index + 1 < text.length()
+                            && Character.isLowSurrogate(text.charAt(index + 1))) {
+                        out.append(ch).append(text.charAt(++index));
+                    } else if (ch < 0x20 || Character.isSurrogate(ch)) {
+                        // An unpaired surrogate has no UTF-8 form.
+                        out.append("\\u").append(HEX.toHexDigits(ch));
                     } else {
                         out.append(ch);
                     }
@@ -244,16 +251,16 @@ final class Chrome2ApiJson {
         }
 
         private char unicode() {
-            if (index + 4 > text.length()) {
+            if (text.length() - index < 4) {
                 throw error("Truncated unicode escape");
             }
             int value = 0;
             for (int offset = 0; offset < 4; offset++) {
-                int digit = Character.digit(text.charAt(index++), 16);
-                if (digit < 0) {
+                char digit = text.charAt(index++);
+                if (!HexFormat.isHexDigit(digit)) {
                     throw error("Invalid unicode escape");
                 }
-                value = value * 16 + digit;
+                value = value * 16 + HexFormat.fromHexDigit(digit);
             }
             return (char) value;
         }
@@ -261,7 +268,11 @@ final class Chrome2ApiJson {
         private Number number() {
             int start = index;
             take('-');
-            digits();
+            if (!take('0')) {
+                digits();
+            } else if (!end() && digit(text.charAt(index))) {
+                throw error("Leading zero in JSON number");
+            }
             boolean floating = false;
             if (take('.')) {
                 floating = true;
@@ -296,12 +307,16 @@ final class Chrome2ApiJson {
 
         private void digits() {
             int start = index;
-            while (!end() && Character.isDigit(text.charAt(index))) {
+            while (!end() && digit(text.charAt(index))) {
                 index++;
             }
             if (start == index) {
                 throw error("Expected digit");
             }
+        }
+
+        private static boolean digit(char ch) {
+            return ch >= '0' && ch <= '9';
         }
 
         private Object literal(String literal, Object value) {
@@ -313,7 +328,7 @@ final class Chrome2ApiJson {
         }
 
         void space() {
-            while (!end() && Character.isWhitespace(text.charAt(index))) {
+            while (!end() && " \t\n\r".indexOf(text.charAt(index)) >= 0) {
                 index++;
             }
         }

@@ -1,4 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary A control word packs identity, revision and flags without overlap
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.context:+open
+ * @compile --patch-module jdk.m3.paradigm=${test.src} --add-reads jdk.m3.paradigm=ALL-UNNAMED
+ *          ControlWordTest.java
+ * @run junit/othervm --patch-module jdk.m3.paradigm=${test.classes}
+ *          --add-reads jdk.m3.paradigm=ALL-UNNAMED
+ *          jdk.internal.m3.paradigm.context.ControlWordTest
+ */
+
 package jdk.internal.m3.paradigm.context;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

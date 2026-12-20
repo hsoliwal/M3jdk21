@@ -29,55 +29,49 @@ public final class SharedLexiconMappedAdmissionTest {
     }
 
     public static void main(String[] args) throws Exception {
-        Path dir = Files.createTempDirectory("m3lex-mapped-validation-");
-        try {
-            TreeSet<String> items = new TreeSet<>();
-            items.add("");
-            items.add("\u0000");
-            items.add("\ud800");
-            items.add("\udc00");
-            items.add("\ud800z\udc00");
-            items.add("\ud83d\ude03");
-            items.add("alpha");
-            items.add("alpha\u0000beta");
-            items.add("alpha\ud83d\ude03z");
-            items.add("\uffff");
-            Random random = new Random(0x517a2dL);
-            char[] alphabet = {'\u0000', 'a', 'b', '\ud800', '\udc00', '\uffff'};
-            for (int i = 0; i < 384; i++) {
-                int length = 1 + random.nextInt(48);
-                StringBuilder text = new StringBuilder(length);
-                for (int j = 0; j < length; j++) text.append(alphabet[random.nextInt(alphabet.length)]);
-                items.add(text.toString());
-            }
-            List<String> words = new ArrayList<>(items);
-            Path v1 = dir.resolve("words-v1.m3lex");
-            SharedLexiconImage.create(v1, words);
-            exercise(v1, words, 1);
-            Path v2 = dir.resolve("words-v2.m3lex");
-            byte[] v2Image = encodeV2(words);
-            Files.write(v2, v2Image);
-            exercise(v2, words, 2);
-
-            // Full payload checksum must still reject a modified published image.
-            byte[] tampered = v2Image.clone();
-            tampered[tampered.length - 1] ^= 0x01;
-            Path invalid = dir.resolve("tampered.m3lex");
-            Files.write(invalid, tampered);
-            boolean rejected = false;
-            try {
-                SharedLexiconImage.open(invalid);
-            } catch (IOException expected) {
-                rejected = true;
-            }
-            check(rejected, "modified image must fail checksum");
-            System.out.println("M3LEX_MAPPED_ADMISSION_PASS|checks=" + checks);
-        } finally {
-            try (var paths = Files.list(dir)) {
-                for (Path path : paths.toList()) Files.deleteIfExists(path);
-            }
-            Files.deleteIfExists(dir);
+        // Windows cannot delete mapped files, so they stay in the scratch directory of jtreg.
+        Path dir = Files.createTempDirectory(Path.of("."), "images");
+        TreeSet<String> items = new TreeSet<>();
+        items.add("");
+        items.add("\u0000");
+        items.add("\ud800");
+        items.add("\udc00");
+        items.add("\ud800z\udc00");
+        items.add("\ud83d\ude03");
+        items.add("alpha");
+        items.add("alpha\u0000beta");
+        items.add("alpha\ud83d\ude03z");
+        items.add("\uffff");
+        Random random = new Random(0x517a2dL);
+        char[] alphabet = {'\u0000', 'a', 'b', '\ud800', '\udc00', '\uffff'};
+        for (int i = 0; i < 384; i++) {
+            int length = 1 + random.nextInt(48);
+            StringBuilder text = new StringBuilder(length);
+            for (int j = 0; j < length; j++) text.append(alphabet[random.nextInt(alphabet.length)]);
+            items.add(text.toString());
         }
+        List<String> words = new ArrayList<>(items);
+        Path v1 = dir.resolve("words-v1.m3lex");
+        SharedLexiconImage.create(v1, words);
+        exercise(v1, words, 1);
+        Path v2 = dir.resolve("words-v2.m3lex");
+        byte[] v2Image = encodeV2(words);
+        Files.write(v2, v2Image);
+        exercise(v2, words, 2);
+
+        // Full payload checksum must still reject a modified published image.
+        byte[] tampered = v2Image.clone();
+        tampered[tampered.length - 1] ^= 0x01;
+        Path invalid = dir.resolve("tampered.m3lex");
+        Files.write(invalid, tampered);
+        boolean rejected = false;
+        try {
+            SharedLexiconImage.open(invalid);
+        } catch (IOException expected) {
+            rejected = true;
+        }
+        check(rejected, "modified image must fail checksum");
+        System.out.println("M3LEX_MAPPED_ADMISSION_PASS|checks=" + checks);
     }
 
     private static void exercise(Path file, List<String> words, int version) throws Exception {

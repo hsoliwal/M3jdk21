@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import jdk.internal.mindex.M3TQ;
+import jdk.internal.misc.Unsafe;
 
 /**
  * Bounded length-proportional operation precompute for canonical M3 String patterns.
@@ -37,6 +38,13 @@ final class M3StringSearchPrecompute {
             new AtomicReferenceArray<>(SLOTS);
     private static final AtomicReferenceArray<SourceEntry> SOURCE_CACHE =
             new AtomicReferenceArray<>(SOURCE_SLOTS);
+
+    static {
+        // A search must not be the first use of these, see System.initPhase3.
+        Unsafe.getUnsafe().ensureClassInitialized(FlatFactors.class);
+        Unsafe.getUnsafe().ensureClassInitialized(Utf16Order.class);
+        Unsafe.getUnsafe().ensureClassInitialized(M3TQ.class);
+    }
 
     private M3StringSearchPrecompute() {}
 

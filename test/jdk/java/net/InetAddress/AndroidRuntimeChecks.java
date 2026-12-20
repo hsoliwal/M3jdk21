@@ -23,6 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class AndroidRuntimeChecks {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     static {
         System.loadLibrary("AndroidRuntimeChecks");
     }
@@ -83,7 +89,7 @@ public class AndroidRuntimeChecks {
             if (sent != payload.length) {
                 throw new AssertionError("Incomplete loopback send: " + sent);
             }
-            long deadline = System.nanoTime() + 10_000_000_000L;
+            long deadline = System.nanoTime() + seconds(10) * 1_000_000_000L;
             while (selector.select(100) == 0) {
                 if (System.nanoTime() >= deadline) {
                     throw new AssertionError("Loopback receive timed out for " + family);

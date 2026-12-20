@@ -413,6 +413,11 @@ public class NativeGraphics {
         var type = IllegalArgumentException.class;
         refused(type, () -> M3ManagedString._nMake(unpaired), "unpaired surrogate in a string");
         refused(NullPointerException.class, () -> M3ManagedString._nMake(null), "null string");
+        refused(type, () -> M3Typeface._nMakeFromName(unpaired, M3FontStyle.NORMAL._value),
+                "unpaired surrogate in a font name");
+        refused(type, () -> M3FontMgr.getDefault().matchFamilyStyle(unpaired, M3FontStyle.NORMAL),
+                "unpaired surrogate in a family name");
+        refused(type, () -> M3BreakIterator._nMake(0, unpaired), "unpaired surrogate in a locale");
         try (M3Typeface face = defaultTypeface(M3FontMgr.getDefault());
              M3Font font = new M3Font(face, 24);
              M3Shaper shaper = M3Shaper.make();

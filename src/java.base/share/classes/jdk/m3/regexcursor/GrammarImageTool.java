@@ -23,7 +23,11 @@ public final class GrammarImageTool {
 
     private GrammarImageTool() { }
 
-    /** Compile a language specification: lexicon.tsv, grammar.ebnf, start rule, output image. */
+    /**
+     * Compile a language specification: lexicon.tsv, grammar.ebnf, start rule, output image.
+     *
+     * @throws IOException if an input cannot be read, or the image cannot be written
+     */
     public static void main(String[] args) throws IOException {
         if (args.length != 4 && args.length != 5) {
             throw new IllegalArgumentException("Usage: GrammarImageTool lexicon.tsv grammar.ebnf "

@@ -60,13 +60,19 @@ public final class FlatPriorityQueue<E> extends AbstractQueue<E> {
     private void swap(int a, int b) {
         store.copyTo(a, scratch, 0); store.copyTo(b, store, a); scratch.copyTo(0, store, b); scratch.clear(0);
     }
+    /** Finds the place first, so a comparator that throws leaves the heap as it was. */
     private int up(int i) {
-        while (i > 0) {
-            int parent = (i - 1) >>> 1;
+        int top = i;
+        while (top > 0) {
+            int parent = (top - 1) >>> 1;
             if (compare(i, parent) >= 0) break;
+            top = parent;
+        }
+        while (i != top) {
+            int parent = (i - 1) >>> 1;
             swap(i, parent); i = parent;
         }
-        return i;
+        return top;
     }
     private void down(int i) {
         while (i < size / 2) {
@@ -84,10 +90,11 @@ public final class FlatPriorityQueue<E> extends AbstractQueue<E> {
         if (comparator == null && !store.type.isPrimitive() && !(value instanceof Comparable<?>)) {
             throw new ClassCastException("Natural ordering requires Comparable");
         }
-        ensure(); store.set(size, value); size++; version++; up(size - 1); return true;
+        ensure(); store.set(size, value); up(size); size++; version++; return true;
     }
     public void addBits(long bits) {
-        store.type.checkBits(bits); ensure(); store.setBits(size, bits); size++; version++; up(size - 1);
+        store.type.checkBits(bits); ensure(); store.setBits(size, bits);
+        up(size); size++; version++;
     }
     @Override public E peek() { return size == 0 ? null : store.get(0); }
     @Override public E poll() { if (size == 0) return null; E result = store.get(0); removeAt(0); return result; }

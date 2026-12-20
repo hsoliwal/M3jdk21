@@ -11,6 +11,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: MAX_LOOK_AHEAD_STEP reads the property
+// jdk.m3.collections.jctools.mpmc.max.lookahead.step.
 package jdk.m3.collections.jctools.queues.atomic;
 import jdk.m3.collections.jctools.util.RangeUtil;
 import java.util.concurrent.atomic.*;
@@ -190,7 +192,8 @@ abstract class MpmcAtomicArrayQueueL3Pad<E> extends MpmcAtomicArrayQueueConsumer
 @SuppressWarnings("this-escape")
 public class MpmcAtomicArrayQueue<E> extends MpmcAtomicArrayQueueL3Pad<E>
 {
-    public static final int MAX_LOOK_AHEAD_STEP = Integer.getInteger("jctools.mpmc.max.lookahead.step", 4096);
+    public static final int MAX_LOOK_AHEAD_STEP =
+            Integer.getInteger("jdk.m3.collections.jctools.mpmc.max.lookahead.step", 4096);
     private final int lookAheadStep;
 
     public MpmcAtomicArrayQueue(final int capacity)

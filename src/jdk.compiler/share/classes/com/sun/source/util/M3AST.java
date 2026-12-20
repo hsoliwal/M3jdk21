@@ -264,7 +264,11 @@ public interface M3AST extends AutoCloseable {
 
         public String name() { return name; }
 
-        /** Called by the compilation owner after memoization admission. */
+        /**
+         * Called by the compilation owner after memoization admission.
+         *
+         * @throws Exception if the factory throws it
+         */
         public T create(Unit unit) throws Exception { return factory.create(unit); }
     }
 
@@ -806,11 +810,17 @@ public interface M3AST extends AutoCloseable {
         TypeElement analyzedType();
         /** Unique in-memory compilation identity; not a portable semantic key. */
         Object contextIdentity();
-        /** Uses the exact parsed source at PARSE; later reads are checked against its source seal. */
+        /**
+         * Uses the exact parsed source at PARSE; later reads are checked against its source seal.
+         *
+         * @throws IOException if the source cannot be read
+         */
         Source source() throws IOException;
         /**
          * Compute once per identity and event. Null and thrown exceptions are
          * memoized too. Recursive requests for the same key are refused.
+         *
+         * @throws Exception if the projection throws, now or in the run that was memoized
          */
         <T> T project(Projection<T> projection) throws Exception;
     }

@@ -26,11 +26,14 @@
  *          ASCII/Latin-1, standard and modified UTF-8 lengths, prefix/suffix units and trim/strip
  *          bounds, copies the canonical owner's facts and identity scalars exactly, retains only
  *          primitives, answers null for flat Strings, and checks null and range arguments like
- *          String range operations.
+ *          String range operations. With M3 String storage off no String has M3 storage, so
+ *          every String answers null.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.access
  *          java.base/jdk.internal.misc
  * @run main M3StringFactsAccessTest
+ * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage
+ *      M3StringFactsAccessTest
  */
 
 import java.lang.reflect.Field;
@@ -60,7 +63,8 @@ public class M3StringFactsAccessTest {
         arguments(spell(random, 40, 0));
         for (int length : new int[] {0, 1, 2, 3, 4, 5, 17, 63, 64, 65, 255, 256, 1000, 5000}) {
             for (int alphabet = 0; alphabet < 5; alphabet++) {
-                String text = edges(random, spell(random, length, alphabet));
+                // Physically flat: with M3 storage on, a built String can carry M3 storage.
+                String text = shaped(edges(random, spell(random, length, alphabet)), null);
                 check(JLA.stringM3Facts(text) == null, "flat String has facts");
                 check(text.isEmpty() || JLA.stringM3Facts(text, 0, text.length()) == null,
                         "flat range has facts");
@@ -85,8 +89,21 @@ public class M3StringFactsAccessTest {
         System.out.println("M3StringFactsAccessTest checks=" + checks);
     }
 
+    /** Storage on: the full facts check. Off: no String has M3 storage, so none has facts. */
     private static void verify(String flat, Object storage, JavaLangAccess.M3StringFactsSnapshot s,
-            String label)
+            String label) throws Exception {
+        if (storageOn()) verifyFacts(flat, storage, s, label);
+        else check(s == null, label + ": facts with M3 storage off");
+    }
+
+    /** Whether this VM runs with -XX:+UseM3StringStorage. */
+    private static boolean storageOn() throws Exception {
+        Method requested = accessible(String.class.getDeclaredMethod("m3StorageRequested"));
+        return (boolean) requested.invoke(null);
+    }
+
+    private static void verifyFacts(String flat, Object storage,
+            JavaLangAccess.M3StringFactsSnapshot s, String label)
             throws Exception {
         check(s != null, label + ": M3 String has no facts");
         int n = flat.length();

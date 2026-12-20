@@ -1,4 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The private steps of M3DB and SemanticCodec close, copy and refuse correctly
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.db:+open java.management
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED,java.management
+ *          DbDigest.java DbAtomTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes}
+ *          --add-reads java.base=ALL-UNNAMED,java.management jdk.m3.db.DbAtomTest
+ */
+
 package jdk.m3.db;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -171,11 +185,16 @@ final class DbAtomTest {
         command.add("-Djava.security.properties==" + configuration.toUri());
         command.add("-cp");
         command.add(System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")));
+        String patch = System.getProperty("test.classes");
+        // Under jtreg this class is a patch of the module, not on the class path.
+        if (patch != null) command.add("--patch-module=java.base=" + patch);
         command.add(DbDigest.class.getName());
         command.add(home.resolve("digest-db").toString());
         Process child = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        float factor = Float.parseFloat(System.getProperty("test.timeout.factor", "1"));
         try {
-            assertTrue(child.waitFor(30, TimeUnit.SECONDS), "digest fault JVM timeout");
+            assertTrue(child.waitFor((long) (30 * factor), TimeUnit.SECONDS),
+                    "digest fault JVM timeout");
             String observed = Files.readString(output, StandardCharsets.UTF_8);
             assertEquals(0, child.exitValue(), observed);
             assertTrue(observed.contains("DB_DIGEST_FAULT_PASS"), observed);

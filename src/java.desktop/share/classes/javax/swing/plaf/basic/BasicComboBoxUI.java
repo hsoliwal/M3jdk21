@@ -214,6 +214,20 @@ public class BasicComboBoxUI extends ComboBoxUI {
      */
     private boolean sameBaseline;
 
+    /** The baseline of the cells, if they have the same one. */
+    private int cellBaseline = -1;
+
+    /** The model selected another item since the display size was calculated. */
+    private boolean isSelectedItemChanged;
+
+    /** The index of the selected item when the display size was calculated, and its size. */
+    private int selectedItemIndex = -1;
+    private Dimension selectedItemSize;
+
+    /** The first widest and the first highest item when the display size was calculated. */
+    private int widestItemIndex;
+    private int highestItemIndex;
+
     /**
      * Indicates whether or not the combo box button should be square.
      * If square, then the width and height are equal, and are both set to
@@ -663,9 +677,12 @@ public class BasicComboBoxUI extends ComboBoxUI {
     /**
      * Returns whether {@code e} only reports a new selection: {@code DefaultComboBoxModel} sends
      * -1..-1 for nothing else. Another model may also send it after it replaced its items.
+     * Without {@code -Dm3.swing.viewport=true} it is false: as in JDK 21, a selection change
+     * measures every item again, also an item that was changed in place.
      */
     static boolean isSelectionChangeOnly(ListDataEvent e) {
-        return e.getIndex0() == -1 && e.getIndex1() == -1
+        return sun.swing.list.M3ListRows.ENABLED
+                && e.getIndex0() == -1 && e.getIndex1() == -1
                 && e.getSource().getClass() == DefaultComboBoxModel.class;
     }
 
@@ -1419,9 +1436,14 @@ public class BasicComboBoxUI extends ComboBoxUI {
      * @see javax.swing.JComboBox#setPrototypeDisplayValue
      */
     protected Dimension getDisplaySize() {
+        if (!isDisplaySizeDirty && isSelectedItemChanged) {
+            isDisplaySizeDirty = isSelectedItemResized();
+        }
+        isSelectedItemChanged = false;
         if (!isDisplaySizeDirty)  {
             return new Dimension(cachedDisplaySize);
         }
+        selectedItemSize = null;
         Dimension result = new Dimension();
 
         ListCellRenderer<Object> renderer = comboBox.getRenderer();
@@ -1444,6 +1466,7 @@ public class BasicComboBoxUI extends ComboBoxUI {
             int modelSize = model.getSize();
             int baseline = -1;
             Dimension d;
+            selectedItemIndex = indexOfSelectedItem(model);
 
             Component cpn;
 
@@ -1455,6 +1478,9 @@ public class BasicComboBoxUI extends ComboBoxUI {
                     Component c = renderer.getListCellRendererComponent(
                             listBox, value, -1, false, false);
                     d = getSizeForComponent(c);
+                    if (i == selectedItemIndex) {
+                        selectedItemSize = new Dimension(d);
+                    }
                     if (sameBaseline && value != null &&
                             (!(value instanceof String) || !"".equals(value))) {
                         int newBaseline = c.getBaseline(d.width, d.height);
@@ -1468,9 +1494,16 @@ public class BasicComboBoxUI extends ComboBoxUI {
                             sameBaseline = false;
                         }
                     }
-                    result.width = Math.max(result.width,d.width);
-                    result.height = Math.max(result.height,d.height);
+                    if (d.width > result.width) {
+                        result.width = d.width;
+                        widestItemIndex = i;
+                    }
+                    if (d.height > result.height) {
+                        result.height = d.height;
+                        highestItemIndex = i;
+                    }
                 }
+                cellBaseline = baseline;
             } else {
                 result = getDefaultSize();
                 if (comboBox.isEditable()) {
@@ -1483,6 +1516,8 @@ public class BasicComboBoxUI extends ComboBoxUI {
             Dimension d = editor.getPreferredSize();
             result.width = Math.max(result.width,d.width);
             result.height = Math.max(result.height,d.height);
+            // The size of the items alone is not known: the next selection measures them all.
+            selectedItemSize = null;
         }
 
         // calculate in the padding
@@ -1496,6 +1531,64 @@ public class BasicComboBoxUI extends ComboBoxUI {
         isDisplaySizeDirty = false;
 
         return result;
+    }
+
+    /**
+     * Returns whether a new selection can change the display size or the
+     * baseline: a renderer may show the selected item in another way. Only the
+     * old and the new selected item are measured.
+     */
+    private boolean isSelectedItemResized() {
+        ComboBoxModel<Object> model = comboBox.getModel();
+        if (selectedItemSize == null || !sameBaseline || selectedItemIndex >= model.getSize()
+                || !isItemOfSize(model.getElementAt(selectedItemIndex), selectedItemSize,
+                        true, true)) {
+            return true;
+        }
+        selectedItemIndex = indexOfSelectedItem(model);
+        if (selectedItemIndex == -1) {
+            selectedItemSize = null;
+            return false;
+        }
+        Dimension largest = new Dimension(cachedDisplaySize);
+        if (padding != null) {
+            largest.width -= padding.left + padding.right;
+            largest.height -= padding.top + padding.bottom;
+        }
+        return !isItemOfSize(model.getElementAt(selectedItemIndex), largest,
+                selectedItemIndex == widestItemIndex, selectedItemIndex == highestItemIndex);
+    }
+
+    /**
+     * Measures an item: it has the width and the height, or not more if it is not the widest or
+     * the highest one, and the baseline of the cells.
+     */
+    private boolean isItemOfSize(Object value, Dimension size, boolean isWidest,
+            boolean isHighest) {
+        ListCellRenderer<Object> renderer = comboBox.getRenderer();
+        if (renderer == null) {
+            return false;
+        }
+        Component c = renderer.getListCellRendererComponent(listBox, value, -1, false, false);
+        Dimension d = getSizeForComponent(c);
+        if (isWidest ? d.width != size.width : d.width > size.width) {
+            return false;
+        }
+        if (isHighest ? d.height != size.height : d.height > size.height) {
+            return false;
+        }
+        selectedItemSize = new Dimension(d);
+        return value == null || "".equals(value)
+                || c.getBaseline(d.width, d.height) == cellBaseline;
+    }
+
+    private static int indexOfSelectedItem(ComboBoxModel<Object> model) {
+        // Only a selection change that measures no item needs it; JDK 21 does not search.
+        if (!sun.swing.list.M3ListRows.ENABLED
+                || model.getClass() != DefaultComboBoxModel.class) {
+            return -1;
+        }
+        return ((DefaultComboBoxModel<Object>) model).getIndexOf(model.getSelectedItem());
     }
 
     /**
@@ -1989,11 +2082,13 @@ public class BasicComboBoxUI extends ComboBoxUI {
                                           comboBox.getSelectedItem() );
             }
 
-            // a selection change (-1..-1) of a combo without an editor changes no item: the display size, which
-            // measures every item, stays valid (the next baseline or size query does not measure them again) //FLLDCIM: MARK — every-widget BasicComboBoxUI D
+            // a selection change (-1..-1) of a combo without an editor changes no item:
+            // the next baseline or size query measures only the two items whose
+            // selection changed //FLLDCIM: MARK — every-widget BasicComboBoxUI D
             if (!isSelectionChangeOnly(e) || comboBox.isEditable()) {
                 isDisplaySizeDirty = true;
             }
+            isSelectedItemChanged = true;
             comboBox.repaint();
         }
 

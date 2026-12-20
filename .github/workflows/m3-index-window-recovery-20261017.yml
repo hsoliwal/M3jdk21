@@ -39,15 +39,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/m3-window-classes /tmp/m3-window-native
-          MAIN=src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexMaskCompactor.java
-          TEST=test/jdk/jdk/m3/collections/M3IndexMaskWindowRecoverySelfTest.java
+          MAIN=src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java
+          TEST=test/jdk/jdk/m3/collections/IndexMaskWindowRecoverySelfTest.java
           SRC=src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c
           javac --release 21 -proc:none -Xlint:all -Werror -h /tmp/m3-window-native -d /tmp/m3-window-classes "$MAIN" "$TEST"
-          java -Xcheck:jni -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest
+          java -Xcheck:jni -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest
           gcc -std=c17 -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$SRC" -o /tmp/m3-window-native/libm3_collections_mask.so
-          java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest --native
+          java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest --native
           gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fsanitize=undefined -fno-sanitize-recover=all -fPIC -shared -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$SRC" -o /tmp/m3-window-native/libm3_collections_mask.so
-          UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 java -Xcheck:jni -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes jdk.m3.collections.M3IndexMaskWindowRecoverySelfTest --native
+          UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 java -Xcheck:jni \
+            -Djava.library.path=/tmp/m3-window-native -cp /tmp/m3-window-classes \
+            jdk.m3.collections.IndexMaskWindowRecoverySelfTest --native
   owning-maven:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

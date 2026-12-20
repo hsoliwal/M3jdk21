@@ -24,9 +24,11 @@ public:
         JNIEnv* env = scope.env;
         if (!env) return false;
         jbyteArray arr = env->NewByteArray((jsize) size);
-        env->SetByteArrayRegion(arr, 0, (jsize) size, static_cast<const jbyte *>(buffer));
-        env->CallVoidMethod(fOut, java::io::OutputStream::write, arr, 0, (jint) size);
-        env->DeleteLocalRef(arr);
+        if (arr != nullptr) {
+            env->SetByteArrayRegion(arr, 0, (jsize) size, static_cast<const jbyte *>(buffer));
+            env->CallVoidMethod(fOut, java::io::OutputStream::write, arr, 0, (jint) size);
+            env->DeleteLocalRef(arr);
+        }
         if (java::lang::Throwable::exceptionThrown(env)) {
             return false;
         } else {

@@ -1,5 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Budget and cancellation reach the native operations of the codec
+ * @modules jdk.m3.llm/jdk.m3.llm.projection:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3NcmNativeControlsTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.projection.M3NcmNativeControlsTest
+ */
+
 package jdk.m3.llm.projection;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -27,7 +27,10 @@ public interface M3OverlayApi extends M3WebApi {
 
 	void close();
 
-	/** Anchor rect of target-anchored overlays (hover card, popover, tour). */
+    /**
+     * Anchor rect of target-anchored overlays (hover card, popover, tour). From right to left
+     * {@code x} counts from the right edge, as every place is mirrored.
+     */
 	void setTarget(int x, int y, int width, int height);
 
 	/** Plane extent along its anchor axis (drawer width, sheet height). */

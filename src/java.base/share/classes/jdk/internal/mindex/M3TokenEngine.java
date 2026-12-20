@@ -15,7 +15,8 @@ import java.util.Objects;
  * preserving the first (highest-priority) capture state. That bounds duplicate path growth by
  * pattern states and token positions instead of retaining an exponential path tree. Greedy
  * repetitions publish deeper repetition levels first; reluctant repetitions publish shallower
- * levels first. A zero-width repetition result is published once and is never re-expanded.</p>
+ * levels first. A zero-width repetition result is published once and is never re-expanded; it
+ * also stands for the iterations that a lower bound still requires.</p>
  *
  * <p>No token object is materialized. A significant-token view is one primitive lane of lossless
  * token coordinates; match/capture results are projected back to those original coordinates before
@@ -262,15 +263,19 @@ final class M3TokenEngine {
         int maximum = declaredMax < 0
                 ? Math.addExact(visibleCount - position, 1)
                 : Math.min(declaredMax, Math.addExact(visibleCount - position, 1));
-        if (maximum < min) return states();
 
-        StateSet[] levels = new StateSet[maximum + 1];
+        StateSet[] levels = new StateSet[Math.max(min, maximum) + 1];
         levels[0] = states();
         levels[0].add(position, registers);
         StateSet frontier = levels[0];
         int produced = 0;
+        if (min > 1) {
+            frontier = states();
+            levels[min] = requiredStates(node, levels[0], frontier);
+            produced = min;
+        }
 
-        for (int iteration = 1; iteration <= maximum; iteration++) {
+        for (int iteration = produced + 1; iteration <= maximum; iteration++) {
             StateSet next = states();
             StateSet progressing = states();
             for (int state = 0; state < frontier.count; state++) {
@@ -301,6 +306,46 @@ final class M3TokenEngine {
             for (int iteration = produced; iteration >= min; iteration--) {
                 if (levels[iteration] != null) out.addAll(levels[iteration]);
             }
+        }
+        return out;
+    }
+
+    /**
+     * Returns the states after the lower bound of a repetition, in priority order. An iteration
+     * that consumes no token also stands for the ones still required. {@code progressing}
+     * receives the states whose last iteration consumed a token.
+     */
+    private StateSet requiredStates(int node, StateSet initial, StateSet progressing) {
+        int min = pattern.nodeY(node);
+        // an empty iteration ends a path, every other one consumes a token
+        int deepest = Math.min(min, Math.addExact(visibleCount - initial.positions[0], 1));
+        StateSet[] branches = new StateSet[deepest + 1];
+        StateSet[] visited = new StateSet[deepest + 1];
+        int[] cursors = new int[deepest + 1];
+        branches[0] = initial;
+        int depth = 0;
+        StateSet out = states();
+        while (depth >= 0) {
+            StateSet branch = branches[depth];
+            if (cursors[depth] == branch.count) {
+                depth--;
+                continue;
+            }
+            int state = cursors[depth]++;
+            int here = branch.positions[state];
+            branch.copyRegisters(state, scratch);
+            boolean empty = depth > 0
+                    && here == branches[depth - 1].positions[cursors[depth - 1] - 1];
+            if (empty || depth == min) {
+                out.add(here, scratch);
+                if (!empty) progressing.add(here, scratch);
+                continue;
+            }
+            if (visited[depth] == null) visited[depth] = states();
+            if (visited[depth].contains(here)) continue;
+            visited[depth].add(here, scratch);
+            branches[++depth] = eval(pattern.nodeX(node), here, scratch);
+            cursors[depth] = 0;
         }
         return out;
     }
@@ -393,6 +438,10 @@ final class M3TokenEngine {
             positions[count] = position;
             System.arraycopy(source, 0, registers, count * stride, stride);
             count++;
+        }
+
+        boolean contains(int position) {
+            return (seen[position >>> 6] & 1L << (position & 63)) != 0L;
         }
 
         void addModified(int position, int[] source, int slot, int value) {

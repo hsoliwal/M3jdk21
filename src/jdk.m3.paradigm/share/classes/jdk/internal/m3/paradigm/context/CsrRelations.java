@@ -142,31 +142,35 @@ public final class CsrRelations {
     public int[] depthFirst(int start, long allowedKinds, int maximum) {
         Objects.checkIndex(start, nodeCount());
         requireMaximum(maximum);
-        int[] stack = new int[Math.min(nodeCount(), maximum)];
-        int top = 0;
-        int[] result = new int[stack.length];
+        int[] path = new int[Math.min(nodeCount(), maximum)];
+        int[] nextEdge = new int[path.length];
+        int[] result = new int[path.length];
         int count = 0;
         long[] visited = new long[(nodeCount() + 63) >>> 6];
         mark(visited, start);
-        stack[top++] = start;
-        while (top != 0) {
-            int node = stack[--top];
-            if (count == result.length) {
-                throw new IllegalArgumentException("traversal exceeds maximum");
+        result[count++] = start;
+        path[0] = start;
+        nextEdge[0] = offsets[start];
+        int depth = 1;
+        while (depth != 0) {
+            int edge = nextEdge[depth - 1];
+            if (edge == offsets[path[depth - 1] + 1]) {
+                depth--;
+                continue;
             }
-            result[count++] = node;
-            for (int edge = offsets[node + 1] - 1; edge >= offsets[node]; edge--) {
-                int kind = Byte.toUnsignedInt(kinds[edge]);
-                int target = targets[edge];
-                if (kind < Long.SIZE
-                        && (allowedKinds & (1L << kind)) != 0L
-                        && !marked(visited, target)) {
-                    if (top == stack.length) {
-                        throw new IllegalArgumentException("traversal exceeds maximum");
-                    }
-                    mark(visited, target);
-                    stack[top++] = target;
+            nextEdge[depth - 1] = edge + 1;
+            int kind = Byte.toUnsignedInt(kinds[edge]);
+            int target = targets[edge];
+            if (kind < Long.SIZE
+                    && (allowedKinds & (1L << kind)) != 0L
+                    && !marked(visited, target)) {
+                if (count == result.length) {
+                    throw new IllegalArgumentException("traversal exceeds maximum");
                 }
+                mark(visited, target);
+                result[count++] = target;
+                path[depth] = target;
+                nextEdge[depth++] = offsets[target];
             }
         }
         return Arrays.copyOf(result, count);

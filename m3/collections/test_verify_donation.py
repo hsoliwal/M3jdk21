@@ -27,6 +27,17 @@ VERIFIER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFIER)
 
 
+def before_module_repairs(path):
+    """The installed digest of path; for a row the module repair step refined, the digest that
+    step started from (its own test checks the installed bytes against its receipt)."""
+    actual = VERIFIER.digest(VERIFIER.located(path))
+    for line in VERIFIER._MODULE_REPAIRS_20261218_RECEIPT.read_text(encoding="utf-8").splitlines():
+        recorded, inherited, received = line.split("\t")
+        if recorded == path and received == actual and inherited != "ABSENT":
+            return inherited
+    return actual
+
+
 class DonationPacketTest(unittest.TestCase):
 
     def test_standalone_compile_boundary(self):
@@ -73,7 +84,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "concurrent_owner_source_successor_20261217":
+        if packet["source_set_successor_current"] == "stream_partition_count_source_successor_20261219":
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -315,7 +326,7 @@ class DonationPacketTest(unittest.TestCase):
         name = "conditional_remove_classfile_successor"
         self.assertEqual(name, packet["linear_list_index_bounds_successor"]["predecessor_successor"])
         key = "m3/collections/src/test/java/jdk/m3/collections/IntIntHashMapConditionalRemoveDifferentialTest.java"
-        expected = VERIFIER.digest(VERIFIER.located(key))
+        expected = before_module_repairs(key)
         self.assertNotEqual(dict(prior)[key], expected)
         received = VERIFIER.include_conditional_remove_classfile_successor(prior)
         self.assertEqual([(path, expected if path == key else digest) for path, digest in prior], received)
@@ -357,8 +368,13 @@ class DonationPacketTest(unittest.TestCase):
         receipt = VERIFIER._CUSTODY_20261205_RECEIPT
         entries = [line.split(chr(9)) for line in receipt.read_text(encoding="utf-8").splitlines()]
         recorded = dict(previous)
-        later = [line.split(chr(9)) for line in
-                 VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT.read_text(encoding="utf-8").splitlines()]
+        later = [line.split(chr(9)) for receipt in (VERIFIER._CONCURRENT_OWNERS_20261217_RECEIPT,
+                                                    VERIFIER._NATIVE_KERNELS_20261217_RECEIPT,
+                                                    VERIFIER._MODULE_REPAIRS_20261218_RECEIPT,
+                                                    VERIFIER._MODULE_REPAIRS_20261219_RECEIPT,
+                                                    VERIFIER._UUID128_OFFSET_BOUNDS_20261219_RECEIPT,
+                                                    VERIFIER._STREAM_PARTITION_COUNT_20261219_RECEIPT)
+                 for line in receipt.read_text(encoding="utf-8").splitlines()]
         for path, inherited, after in later:
             if path in {entry[0] for entry in entries}:
                 self.assertEqual(current_received[path], inherited)
@@ -522,7 +538,7 @@ class DonationPacketTest(unittest.TestCase):
         for path, inherited, after in entries:
             with self.subTest(path=path):
                 self.assertEqual(inherited, before.get(path, "ABSENT"))
-                self.assertEqual(after, VERIFIER.digest(VERIFIER.located(path)))
+                self.assertEqual(after, before_module_repairs(path))
                 self.assertNotEqual(before.get(path), after)
         stale = "m3/collections/src/main/java/jdk/m3/collections/IntSparseSet.java"
         counterfeit = [(path, "f" * 64 if path == stale else expected) for path, expected in previous]
@@ -604,7 +620,7 @@ class DonationPacketTest(unittest.TestCase):
             if path not in self.DECEMBER_7_REFINED:
                 self.assertEqual(expected, after[path], path)
         for path in self.DECEMBER_7_REFINED | self.DECEMBER_7_ADDED:
-            self.assertEqual(after[path], VERIFIER.digest(VERIFIER.located(path)), path)
+            self.assertEqual(after[path], before_module_repairs(path), path)
         bitmap = "m3/collections/src/test/java/jdk/m3/collections/BitmapOrdinalSelectionSelfTest.java"
         self.assertEqual("6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c", before[bitmap])
         self.assertEqual("da477506c196b997b18752be2d60d6b350e113ca343890410970af5c7b9e1a39", after[bitmap])
@@ -635,7 +651,7 @@ class DonationPacketTest(unittest.TestCase):
         for path, inherited, after in entries:
             with self.subTest(path=path):
                 self.assertEqual(inherited, before.get(path, "ABSENT"))
-                self.assertEqual(after, VERIFIER.digest(VERIFIER.located(path)))
+                self.assertEqual(after, before_module_repairs(path))
                 self.assertNotEqual(before.get(path), after)
         stale = "m3/collections/src/main/java/jdk/internal/m3/collections/FilteredLists.java"
         counterfeit = [(path, "f" * 64 if path == stale else expected) for path, expected in previous]
@@ -722,8 +738,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2230, len(rows))
-        self.assertEqual(2224, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2247, len(rows))
+        self.assertEqual(2241, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -740,7 +756,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(29, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(34, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -765,11 +781,22 @@ class SourceAuditTest(unittest.TestCase):
             "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
             "m3/collections/src/main/java/jdk/internal/m3/collections/sketch/StateMaskHistogram.java",
             self.CATALOG_SELF_TEST, self.ELIAS_FANO_LIST} | {
-            path for path, inherited, _ in self.concurrent_owner_changes() if inherited != "ABSENT"}
+            path for path, inherited, _ in self.concurrent_owner_changes() + self.native_kernel_changes()
+            + self.module_repair_changes()
+            + self.module_repair_20261219_changes()
+            + self.uuid128_offset_bounds_changes()
+            + self.stream_partition_count_changes() if inherited != "ABSENT"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
-            tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST, self.REFERENCE_RING}
+            tests + "providers/EclipseFactoryLookupTest.java", self.ELIAS_FANO_TEST, self.REFERENCE_RING,
+            *self.NATIVE_KERNEL_TESTS, *self.MODULE_REPAIR_TESTS,
+            *self.MODULE_REPAIR_20261219_TESTS, *self.STREAM_PARTITION_COUNT_TESTS}
+        # The module repair step also refines tests that the December 6 step or a later one
+        # added; every epoch drifts only on the rows it holds.
+        repaired_added = later_refined & (added | later_added)
+        later_refined -= repaired_added
+        held = later_refined | (repaired_added & added)
         self.assertIn(bitmap, later_refined)
         self.assertFalse(original_master_drifts & later_refined)
         refused = audit.audit(previous, observed, actual_java)
@@ -784,7 +811,7 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual("2bea1323c52579c4bab617873d352dea4a94679219dc00e386228af75ca56b9f",
                          hashlib.sha256("".join(f"{path}\t{value}\n" for path, value in custody).encode()).hexdigest())
         custody_refused = audit.audit(custody, observed, actual_java)
-        self.assertEqual(later_refined, {row["path"] for row in custody_refused["source_digest_drift"]})
+        self.assertEqual(held, {row["path"] for row in custody_refused["source_digest_drift"]})
         self.assertIn({
             "path": bitmap,
             "expected": "42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8",
@@ -799,7 +826,7 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual("42adca4ce34ffc7d3af9a03b6caf72c337ef0bf75acf472380f6b050ce4d30c8", dict(custody)[bitmap])
         self.assertEqual("6b1e1fe26b0b657ec994475d526c7923b7ef3173dfe50a023a8fd03ec770628c", dict(oracle)[bitmap])
         oracle_refused = audit.audit(oracle, observed, actual_java)
-        self.assertEqual(sorted((path, dict(oracle)[path], observed[path]) for path in later_refined),
+        self.assertEqual(sorted((path, dict(oracle)[path], observed[path]) for path in held),
                          [(row["path"], row["expected"], row["actual"])
                           for row in oracle_refused["source_digest_drift"]])
         self.assertEqual(later_added, set(oracle_refused["java_unlisted_in_receipts"]))
@@ -980,6 +1007,194 @@ class SourceAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
 
+    STREAM_PARTITION_COUNT_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/StreamSequencesPartitionTest.java"]
+
+    def stream_partition_count_changes(self):
+        """The rows of the partition count receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._STREAM_PARTITION_COUNT_20261219_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_stream_partition_count(self):
+        """The current rows before StreamSequences.partition counted chunks by the elements left."""
+        inherited = {path: before for path, before, _ in self.stream_partition_count_changes()}
+        rows = self.audit.current_rows()
+        count = len(self.STREAM_PARTITION_COUNT_TESTS)
+        self.assertEqual(self.STREAM_PARTITION_COUNT_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_stream_partition_count_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = audit.current_rows()
+        previous = self.rows_before_stream_partition_count()
+        received = {path: digest for path, _, digest in self.stream_partition_count_changes()}
+        apply = audit.verifier.include_stream_partition_count_source_successor_20261219
+        self.assertEqual(2246, len(previous))
+        self.assertEqual(2, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._STREAM_PARTITION_COUNT_20261219_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    def uuid128_offset_bounds_changes(self):
+        """The rows of the Uuid128 offset bounds receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._UUID128_OFFSET_BOUNDS_20261219_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_uuid128_offset_bounds(self):
+        """The current rows before Uuid128 bounded the offset of its binary read and write."""
+        inherited = {path: before for path, before, _ in self.uuid128_offset_bounds_changes()}
+        rows = self.rows_before_stream_partition_count()
+        return [(path, inherited.get(path, digest)) for path, digest in rows]
+
+    def test_uuid128_offset_bounds_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = self.rows_before_stream_partition_count()
+        previous = self.rows_before_uuid128_offset_bounds()
+        received = {path: digest for path, _, digest in self.uuid128_offset_bounds_changes()}
+        apply = audit.verifier.include_uuid128_offset_bounds_source_successor_20261219
+        self.assertEqual(2246, len(previous))
+        self.assertEqual(2, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._UUID128_OFFSET_BOUNDS_20261219_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    MODULE_REPAIR_20261219_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/PagedArrayExitTest.java"]
+
+    def module_repair_20261219_changes(self):
+        """The rows of the 2026-12-19 receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._MODULE_REPAIRS_20261219_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_module_repairs_20261219(self):
+        """The current rows before the module repairs of December 19."""
+        inherited = {path: before for path, before, _ in self.module_repair_20261219_changes()}
+        rows = self.rows_before_uuid128_offset_bounds()
+        count = len(self.MODULE_REPAIR_20261219_TESTS)
+        self.assertEqual(self.MODULE_REPAIR_20261219_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_module_repair_20261219_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = self.rows_before_uuid128_offset_bounds()
+        previous = self.rows_before_module_repairs_20261219()
+        received = {path: digest for path, _, digest in self.module_repair_20261219_changes()}
+        apply = audit.verifier.include_module_repair_source_successor_20261219
+        self.assertEqual(2245, len(previous))
+        self.assertEqual(2, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._MODULE_REPAIRS_20261219_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    def guarded_before_module_repairs(self, path):
+        """guarded_source, with a digest the module repair step refined unwound to its start."""
+        kind, actual = self.audit.guarded_source(path)
+        return kind, before_module_repairs(path) if kind == "FILE" else actual
+
+    MODULE_REPAIR_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/" + leaf for leaf in (
+            "BatchProcessorCloseTest.java", "ExternalSortLinkTest.java", "LazyResetTest.java",
+            "OpsCommandLocaleTest.java", "PoolAndSortWriteFailureTest.java",
+            "ThreadNamesTest.java", "UnpairedSurrogateTextTest.java")] + [
+        "m3/collections/src/test/java/jdk/m3/collections/" + leaf for leaf in (
+            "FilteredEntryMembershipOracleTest.java", "GuavaCancellationPropertyTest.java",
+            "HppcSeedPropertyTest.java", "JctoolsPropertyTest.java", "LibraryLoadDenied.java",
+            "ResidencyReentryTest.java")]
+
+    def module_repair_changes(self):
+        """The rows of the module repair receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._MODULE_REPAIRS_20261218_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_module_repairs(self):
+        """The current rows before the module repairs of December 17 and 18."""
+        inherited = {path: before for path, before, _ in self.module_repair_changes()}
+        rows = self.rows_before_module_repairs_20261219()
+        count = len(self.MODULE_REPAIR_TESTS)
+        self.assertEqual(self.MODULE_REPAIR_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_module_repair_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = self.rows_before_module_repairs_20261219()
+        previous = self.rows_before_module_repairs()
+        received = {path: digest for path, _, digest in self.module_repair_changes()}
+        apply = audit.verifier.include_module_repair_source_successor_20261218
+        self.assertEqual(2232, len(previous))
+        self.assertEqual(610, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._MODULE_REPAIRS_20261218_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
+    NATIVE_KERNEL_TESTS = [
+        "m3/collections/src/test/java/jdk/internal/m3/collections/NativeArrayCopyFailure.java",
+        "m3/collections/src/test/java/jdk/internal/m3/collections/NativeSecondReadRace.java"]
+
+    def native_kernel_changes(self):
+        """The rows of the native kernel receipt: path, inherited digest, received digest."""
+        receipt = self.audit.verifier._NATIVE_KERNELS_20261217_RECEIPT
+        return [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+    def rows_before_native_kernels(self):
+        """The current rows before the native kernels checked the values they use."""
+        inherited = {path: before for path, before, _ in self.native_kernel_changes()}
+        rows = self.rows_before_module_repairs()
+        count = len(self.NATIVE_KERNEL_TESTS)
+        self.assertEqual(self.NATIVE_KERNEL_TESTS, [path for path, _ in rows[-count:]])
+        return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
+
+    def test_native_kernel_successor_admits_its_rows_and_refuses_drift(self):
+        audit = self.audit
+        current = self.rows_before_module_repairs()
+        previous = self.rows_before_native_kernels()
+        received = {path: digest for path, _, digest in self.native_kernel_changes()}
+        apply = audit.verifier.include_native_kernel_source_successor_20261217
+        self.assertEqual(2230, len(previous))
+        self.assertEqual(3, len(received))
+        self.assertEqual(received, dict(row for row in current if row not in previous))
+        self.assertEqual(current, apply(previous))
+        for path, digest in received.items():
+            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(audit.verifier._NATIVE_KERNELS_20261217_RECEIPT.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(previous, altered)
+
     REFERENCE_RING = "m3/collections/src/main/java/jdk/m3/collections/concurrent/ReferenceRing.java"
 
     def concurrent_owner_changes(self):
@@ -990,13 +1205,13 @@ class SourceAuditTest(unittest.TestCase):
     def rows_before_concurrent_owners(self):
         """The current rows before the concurrent owners received their implementations."""
         inherited = {path: before for path, before, _ in self.concurrent_owner_changes()}
-        rows = self.audit.current_rows()
+        rows = self.rows_before_native_kernels()
         self.assertEqual(self.REFERENCE_RING, rows[-1][0])
         return [(path, inherited.get(path, digest)) for path, digest in rows[:-1]]
 
     def test_concurrent_owner_successor_admits_its_rows_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = self.rows_before_native_kernels()
         previous = self.rows_before_concurrent_owners()
         received = {path: digest for path, _, digest in self.concurrent_owner_changes()}
         apply = audit.verifier.include_concurrent_owner_source_successor_20261217
@@ -1004,7 +1219,13 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual(68, len(received))
         self.assertEqual(received, dict(row for row in current if row not in previous))
         self.assertEqual(current, apply(previous))
+        # Five of these sources were repaired again; the module repair step continues from them.
+        repaired = {path: (before, after) for path, before, after in self.module_repair_changes()}
+        self.assertEqual(5, len(received.keys() & repaired.keys()))
         for path, digest in received.items():
+            if path in repaired:
+                self.assertEqual(digest, repaired[path][0], path)
+                digest = repaired[path][1]
             self.assertEqual(("FILE", digest), audit.guarded_source(path))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)
@@ -1104,6 +1325,16 @@ class SourceAuditTest(unittest.TestCase):
             (None, "source_set_successor_current", "factory_lookup_source_successor_20261216"),
             (None, "source_set_successor_current", "catalog_owner_packages_source_successor_20261216"),
             (None, "source_set_successor_current", "elias_fano_terminal_source_successor_20261216"),
+            (None, "source_set_successor_current", "concurrent_owner_source_successor_20261217"),
+            (None, "source_set_successor_current", "native_kernel_source_successor_20261217"),
+            (None, "source_set_successor_current", "module_repair_source_successor_20261218"),
+            (None, "source_set_successor_current", "module_repair_source_successor_20261219"),
+            (None, "source_set_successor_current", "uuid128_offset_bounds_source_successor_20261219"),
+            ("stream_partition_count_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
+            ("uuid128_offset_bounds_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
+            ("module_repair_source_successor_20261219", "resulting_composed_manifest_sha256", "0" * 64),
+            ("module_repair_source_successor_20261218", "resulting_composed_manifest_sha256", "0" * 64),
+            ("native_kernel_source_successor_20261217", "resulting_composed_manifest_sha256", "0" * 64),
             ("concurrent_owner_source_successor_20261217", "resulting_composed_manifest_sha256", "0" * 64),
             ("elias_fano_terminal_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),
             ("catalog_owner_packages_source_successor_20261216", "resulting_composed_manifest_sha256", "0" * 64),

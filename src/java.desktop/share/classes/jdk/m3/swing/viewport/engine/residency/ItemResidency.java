@@ -191,9 +191,10 @@ public final class ItemResidency {
 	public void setCount (int items) {
 		if (items < 0) throw new IllegalArgumentException ("negative count");
 		requests.cancelAll (this, lanes, source);
-		for (int i = items; i < lanes.count; i++) {
-			dropPayload (i);
-		}
+        int old = lanes.count;
+        for (int i = directory.next (items, old); i < old; i = directory.next (i + 1, old)) {
+            dropPayload (i);
+        }
 		int first = pins.find (items);
 		for (int j = first < 0 ? -first - 1 : first; factory != null && j < pins.size; j++) {
 			factory.rebind (pins.values [j], -1, 0);

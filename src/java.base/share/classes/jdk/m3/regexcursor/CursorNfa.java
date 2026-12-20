@@ -5,7 +5,7 @@ package jdk.m3.regexcursor;
 import java.util.Arrays;
 
 /**
- * Thompson NFA in int lanes, built from {@link M3RegexAst} by continuation passing.
+ * Thompson NFA in int lanes, built from {@link RegexAst} by continuation passing.
  *
  * <p>Lanes: {@code op}, {@code out}, {@code out2} (second split target), {@code arg} (class id,
  * capture slot or assertion kind). SPLIT prefers {@code out}: greedy repeats prefer the body,
@@ -93,9 +93,23 @@ final class CursorNfa {
         }
     }
 
-    private int concatForward(int child, int next) {
-        if (child < 0) return next;
-        return compile(child, concatForward(ast.next[child], next));
+    private int concatForward(int first, int next) {
+        int[] children = children(first);
+        int current = next;
+        for (int i = children.length - 1; i >= 0; i--) {
+            current = compile(children[i], current);
+        }
+        return current;
+    }
+
+    /** The sibling list from {@code first}, so that long lists need no recursion. */
+    private int[] children(int first) {
+        int count = 0;
+        for (int child = first; child >= 0; child = ast.next[child]) count++;
+        int[] children = new int[count];
+        int index = 0;
+        for (int child = first; child >= 0; child = ast.next[child]) children[index++] = child;
+        return children;
     }
 
     private int concatReverse(int first, int next) {
@@ -106,10 +120,13 @@ final class CursorNfa {
         return current;
     }
 
-    private int alternation(int child, int next) {
-        int branch = compile(child, next);
-        if (ast.next[child] < 0) return branch;
-        return state(SPLIT, branch, alternation(ast.next[child], next), 0);
+    private int alternation(int first, int next) {
+        int[] children = children(first);
+        int current = compile(children[children.length - 1], next);
+        for (int i = children.length - 2; i >= 0; i--) {
+            current = state(SPLIT, compile(children[i], next), current, 0);
+        }
+        return current;
     }
 
     private int group(int node, int next) {

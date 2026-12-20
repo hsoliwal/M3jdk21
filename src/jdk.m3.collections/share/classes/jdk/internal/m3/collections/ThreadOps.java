@@ -16,6 +16,7 @@ package jdk.internal.m3.collections;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -290,15 +291,7 @@ public final class ThreadOps {
 
     /** Create thread factory with name prefix. */
     public static ThreadFactory namedFactory(String prefix) {
-        return new ThreadFactory() {
-
-            private int count = 0;
-
-            @Override
-            public Thread newThread(Runnable r) {
-                return Thread.ofPlatform().name(prefix + "-" + (count++)).unstarted(r);
-            }
-        };
+        return Thread.ofPlatform().name(prefix + "-", 0).factory();
     }
 
     /** Create virtual thread factory with name prefix. */
@@ -333,7 +326,7 @@ public final class ThreadOps {
         }
 
         try {
-            String command = args[0].toLowerCase();
+            String command = args[0].toLowerCase(Locale.ROOT);
             switch (command) {
                 case "list" -> printOperations();
                 case "sleep" -> {

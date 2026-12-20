@@ -1328,7 +1328,7 @@ void VMError::report(outputStream* st, bool _verbose) {
 
   // SapMachine 2019-02-20: Vitals
   STEP("Vitals")
-     if (_verbose) {
+     if (_verbose && EnableVitals) {
        sapmachine_vitals::print_info_t info;
        sapmachine_vitals::default_settings(&info);
        info.sample_now = true;
@@ -1337,7 +1337,7 @@ void VMError::report(outputStream* st, bool _verbose) {
      }
 
 #ifdef LINUX
-  STEP("Vitals HiMemReport")
+  STEP_IF("Vitals HiMemReport", _verbose)
     st->cr();
     sapmachine_vitals::print_himemreport_state(st);
     st->cr();
@@ -1537,11 +1537,13 @@ void VMError::print_vm_info(outputStream* st) {
 
   // SapMachine 2019-02-20: Vitals
   // STEP("Vitals")
-  sapmachine_vitals::print_info_t info;
-  sapmachine_vitals::default_settings(&info);
-  info.sample_now = true;
-  st->print_cr("Vitals:");
-  sapmachine_vitals::print_report(st, &info);
+  if (EnableVitals) {
+    sapmachine_vitals::print_info_t info;
+    sapmachine_vitals::default_settings(&info);
+    info.sample_now = true;
+    st->print_cr("Vitals:");
+    sapmachine_vitals::print_report(st, &info);
+  }
 
 #ifdef LINUX
   // STEP("Vitals HiMemReport")

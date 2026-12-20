@@ -279,7 +279,11 @@ public final class M3ASTPC implements Plugin {
         return live.session.context;
     }
 
-    /** Public API delegation; one existing event projection owns the detached result. */
+    /**
+     * Public API delegation; one existing event projection owns the detached result.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.BuildFacts buildFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");
@@ -324,7 +328,11 @@ public final class M3ASTPC implements Plugin {
         return null;
     }
 
-    /** Public API delegation through the existing event-owned projection cache. */
+    /**
+     * Public API delegation through the existing event-owned projection cache.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.MethodFacts methodFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");
@@ -729,7 +737,11 @@ public final class M3ASTPC implements Plugin {
         }
     }
 
-    /** Shared positive relationship projection from the original attributed tree. */
+    /**
+     * Shared positive relationship projection from the original attributed tree.
+     *
+     * @throws Exception if the projection that computes the facts throws
+     */
     public static M3AST.RelationshipFacts relationshipFacts(M3AST.Unit unit) throws Exception {
         if (!(unit instanceof LiveUnit live))
             throw new IllegalArgumentException("foreign M3AST unit implementation");
@@ -1610,13 +1622,25 @@ public final class M3ASTPC implements Plugin {
         private static Path checkedOutput(Path path) throws IOException {
             Path target = path.toAbsolutePath().normalize();
             for (Path at = target; at != null; at = at.getParent()) {
-                if (Files.isSymbolicLink(at))
+                if (isLinkOrJunction(at))
                     throw new IOException("refusing M3AST relationship output symlink: " + at);
                 if (Files.exists(at) && (at.equals(target)
                         ? !Files.isRegularFile(at) : !Files.isDirectory(at)))
                     throw new IOException("invalid M3AST relationship output: " + at);
             }
             return target;
+        }
+
+        /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+        private static boolean isLinkOrJunction(Path path) {
+            try {
+                var attributes = Files.readAttributes(path,
+                        java.nio.file.attribute.BasicFileAttributes.class,
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                return attributes.isSymbolicLink() || attributes.isOther();
+            } catch (IOException absent) {
+                return false;
+            }
         }
 
         @Override public void parsed(M3AST.Unit unit) throws IOException {

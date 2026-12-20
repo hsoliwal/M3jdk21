@@ -143,10 +143,16 @@ public final class StreamSequences {
         }
 
         int totalSize = list.size();
-        int numChunks = (totalSize + size - 1) / size;
+        // Count and cut by the elements left: (totalSize + size - 1) / size wraps below zero once
+        // totalSize + size passes 2^31, and then no chunk was returned. totalSize >= 1 here, and
+        // i * size <= totalSize - 1 for every chunk, so nothing below can wrap.
+        int numChunks = 1 + (totalSize - 1) / size;
 
         return IntStream.range(0, numChunks)
-                .mapToObj(i -> list.subList(i * size, Math.min((i + 1) * size, totalSize)))
+                .mapToObj(i -> {
+                    int from = i * size;
+                    return list.subList(from, from + Math.min(size, totalSize - from));
+                })
                 .toList();
     }
 

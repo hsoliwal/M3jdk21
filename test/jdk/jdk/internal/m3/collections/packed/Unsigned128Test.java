@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary 128-bit unsigned arithmetic agrees with BigInteger
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections.packed:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          Unsigned128Test.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.packed.Unsigned128Test
+ */
+
 package jdk.internal.m3.collections.packed;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

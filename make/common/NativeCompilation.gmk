@@ -1167,9 +1167,9 @@ define SetupNativeCompilationBody
       $1_LD_OBJ_ARG := `cat $$($1_OBJ_FILE_LIST)`
     endif
 
-    # Apple's archiver may not support @-files for static libraries.
+    # The archivers of Apple and AIX may not support @-files for static libraries.
     ifeq ($$($1_TYPE), STATIC_LIBRARY)
-      ifeq ($(call isTargetOs, macosx ios), true)
+      ifeq ($(call isTargetOs, macosx ios aix), true)
         $1_LD_OBJ_ARG := `cat $$($1_OBJ_FILE_LIST)`
       endif
     endif

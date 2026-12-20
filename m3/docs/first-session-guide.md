@@ -153,7 +153,7 @@ source/recipe workflow; this documentation does not alter tests or qualify a fix
 
 ## Troubleshooting by evidence scope
 
-- **Wrong Java selected:** inspect `"$M3_JDK/bin/java" -version` for the foundation;
+- **Wrong Java selected:** inspect `"$M3JDK/bin/java" -version` for the foundation;
   native build and runtime execution use distinct boot/test JDK selections.
 - **Recipe or receipt refusal:** record the checked path and exact base; compare the
   owning recipe and successor evidence. Do not refresh hashes merely to obtain PASS.

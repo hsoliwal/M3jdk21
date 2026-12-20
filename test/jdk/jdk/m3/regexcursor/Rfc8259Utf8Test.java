@@ -166,8 +166,25 @@ public final class Rfc8259Utf8Test {
             String decoded = decoder.decode(ByteBuffer.wrap(source, 0, length)).toString();
             boolean reference = Rfc8259JsonGrammar.acceptsStreaming(decoded);
             yes(accepted == reference);
+            // Short strings can still be compared with the regex of the grammar image.
+            yes(reference == (Rfc8259JsonGrammar.prepared().bind(decoded)
+                    .classify(0, decoded.length()) == Rfc8259JsonGrammar.STRING));
         } catch (CharacterCodingException malformed) {
             yes(!accepted);
+        }
+    }
+
+    /** A string token of any length must not need one stack frame per character. */
+    private static void longStrings() {
+        for (String unit : new String[] {"a", "\u4e2d", "\ud83d\ude00", "\\n", "\\uD800"}) {
+            String word = unit.repeat(200_000);
+            compare('"' + word + '"', true);
+            compare("{\"" + word + "\":[\"" + word + "\"]}", true);
+            compare('"' + word + "\\x\"", false);
+            compare('"' + word + "\n\"", false);
+            compare('"' + word, false);
+            yes(Rfc8259JsonGrammar.accepts('"' + word + '"'));
+            yes(!Rfc8259JsonGrammar.accepts('"' + word + "\\"));
         }
     }
 
@@ -222,6 +239,7 @@ public final class Rfc8259Utf8Test {
                 {0x22,0x80,0x22}, {0x22,0xff,0x22}
         }) invalidUtf8(x);
         utf8Differential();
+        longStrings();
         mappedJson();
         try { Rfc8259JsonGrammar.acceptsUtf8(null); throw new AssertionError(); }
         catch (NullPointerException expected) { assertions++; }

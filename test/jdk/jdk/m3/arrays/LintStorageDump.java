@@ -18,7 +18,8 @@ import java.util.Random;
  * args[1], both reached by reflection so that the donor classes and the relocated classes run the same driver. The
  * corpus is 0, 1, -1, Long.MIN_VALUE, Long.MAX_VALUE and every 2^k - 1, 2^k, 2^k + 1 and their negations for k in
  * 0..62 (383 edge values, each paired with every edge partner 1, -1, 3 and -2^24: 1,532 lines), then CASES values drawn
- * by {@link M3LintStorageReference#randomValue} at a seeded bit length 1..64 and seeded signedness, each with a seeded
+ * by {@link LintStorageReference#randomValue} at a seeded
+ * bit length 1..64 and seeded signedness, each with a seeded
  * partner operand (48-bit lint, 16-bit lint or any long).
  *
  * <p>The header prints every width constant (name, bits, bytes, mask, signed and unsigned bounds) and the lint
@@ -26,7 +27,8 @@ import java.util.Random;
  * {signed, unsigned}, a 64-bit digest of the ten require outcomes, smallest(value, signed) for both choices, and the
  * check, checkUnsigned, negateExact, absExact, wrap, saturate, addExact, subtractExact, multiplyExact and divideExact
  * results (a number, or the exception class and message). Every result is checked against the BigInteger model of
- * {@link M3LintStorageReference}; a drift aborts the run. The last line totals values, reference comparisons,
+ * {@link LintStorageReference}; a drift aborts the run.
+ * The last line totals values, reference comparisons,
  * exceptions and a digest of every line. Two sides agree when their dumps are byte-identical.
  * Usage: {@code java -cp classes;test-classes jdk.m3.arrays.LintStorageDump WIDTH_FQN LINT_FQN [CASES]}
  */

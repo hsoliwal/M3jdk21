@@ -11,7 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -62,10 +62,11 @@ public class M3PatternDpTest {
             return (Pattern) in.readObject();
         }
     }
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
     private static Object plan(Pattern pattern) throws Exception {
-        Field field = Pattern.class.getDeclaredField("m3BooleanPlan");
-        field.setAccessible(true);
-        return field.get(pattern);
+        Method method = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        method.setAccessible(true);
+        return method.invoke(pattern);
     }
     public static void main(String[] args) throws Exception {
         boolean candidate = args.length > 0 && args[0].equals("candidate");

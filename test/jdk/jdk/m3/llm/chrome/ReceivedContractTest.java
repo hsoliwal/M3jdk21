@@ -1,5 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary The self tests of the browser model classes pass
+ * @modules jdk.m3.llm/jdk.m3.llm.chrome:+open jdk.m3.llm/jdk.m3.llm.chrome.aix
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          aix/AiXCompletionBoundarySelfTest.java aix/AiXReverseSourceCoverage.java
+ *          ChromeMlCompatibilityProbe.java ChromeMlContextAdvisorSelfTest.java
+ *          ChromeMlCorpusReferenceProbe.java ChromeMlEvidenceCountProbe.java
+ *          ChromeMlProcessLifecycleTestMain.java ChromeMlReferenceSelectionSelfTest.java
+ *          ChromeMlTypedSelectionExample.java ReceivedContractTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.chrome.ReceivedContractTest
+ */
+
 package jdk.m3.llm.chrome;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

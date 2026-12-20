@@ -1,5 +1,21 @@
 /* Copyright 2026 Hitesh Soliwal <hsoliwal@gmail.com>
  * SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary Exact searches in packed primitive arrays agree with a linear oracle for every primitive
+ *          type
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          PackedPrimitiveExactSearchTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.internal.m3.collections.PackedPrimitiveExactSearchTest
+ */
+
 package jdk.internal.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

@@ -56,7 +56,7 @@ final class CursorPikeVm {
      * Searches {@code [from, to]}; assertions see the region {@code [regionStart, regionEnd]}.
      *
      * @return {@link #MATCHED} with {@link #result} filled, {@link #NONE}, or
-     *     {@link M3CursorDfa#QUIT_RESULT} when a surrogate was read by a text program
+     *     {@link CursorDfa#QUIT_RESULT} when a surrogate was read by a text program
      */
     int search(ChunkCursor source, int from, int to, int regionStart, int regionEnd,
             boolean anchored, boolean requireEnd) {

@@ -1,5 +1,21 @@
 /* Copyright 2026 Hitesh Soliwal and contributors.
  * SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * @test
+ * @summary HyperLogLog registers and estimates agree, and the cached estimate is invalidated only
+ *          when needed
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.m3.collections.sketch:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          HllEstimateCacheOracle.java HllEstimateCacheStructural.java HllEstimateCacheTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          jdk.m3.collections.sketch.HllEstimateCacheTest
+ */
+
 package jdk.m3.collections.sketch;
 
 import org.junit.jupiter.api.Test;

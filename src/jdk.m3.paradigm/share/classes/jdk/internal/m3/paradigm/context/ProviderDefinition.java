@@ -80,8 +80,8 @@ public record ProviderDefinition(
         String host = endpoint.getHost();
         return host != null && (host.equalsIgnoreCase("localhost")
                 || host.equals("127.0.0.1")
-                || host.equals("::1")
-                || host.equals("0:0:0:0:0:0:0:1"));
+                || host.equals("[::1]")
+                || host.equals("[0:0:0:0:0:0:0:1]"));
     }
 
     private static String requireToken(String value, String name) {

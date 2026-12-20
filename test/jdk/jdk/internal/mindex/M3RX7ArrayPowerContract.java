@@ -1,6 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright (c) 2026, Hitesh Soliwal and contributors.
  */
+
+/*
+ * @test
+ * @summary Powers and closures of the packed transition tables agree with a plain model
+ * @modules java.base/jdk.internal.mindex
+ * @compile --patch-module java.base=${test.src} M3RX7ArrayPowerContract.java
+ * @run main/othervm --patch-module java.base=${test.classes}
+ *          jdk.internal.mindex.M3RX7ArrayPowerContract
+ */
+
 package jdk.internal.mindex;
 
 import java.util.Arrays;

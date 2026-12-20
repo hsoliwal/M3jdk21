@@ -2,6 +2,20 @@
  * Copyright 2026 Hitesh Soliwal and contributors
  * SPDX-License-Identifier: Apache-2.0
  */
+
+/*
+ * @test
+ * @summary A MeasuredRope agrees with a StringBuilder after 40,000 edits
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.m3.precompute:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          MeasuredRopeTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.m3.precompute.MeasuredRopeTest
+ */
+
 package jdk.m3.precompute;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -25,7 +39,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Measure laws, seam repair, a 40,000-operation edit differential against a flat {@link StringBuilder}
- * oracle (fold-vs-combine checked through {@link M3MeasuredRope#verifyInvariants()}), the DFA transfer
+ * oracle (fold-vs-combine checked through
+ * {@link MeasuredRope#verifyInvariants()}), the DFA transfer
  * element against {@code java.util.regex}, and the retained-field shape (no stored node objects).
  */
 final class MeasuredRopeTest {
@@ -138,7 +153,9 @@ final class MeasuredRopeTest {
         return out;
     }
 
-    /** The lane measures are the node form of the module's value-level {@link M3TextMetrics} owner. */
+    /**
+     * The lane measures are the node form of the module's value-level {@link TextMetrics} owner.
+     */
     @Test
     void agreesWithM3TextMetrics() {
         SplittableRandom random = new SplittableRandom(29);

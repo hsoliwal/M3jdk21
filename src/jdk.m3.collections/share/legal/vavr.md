@@ -44,8 +44,8 @@ license of this repository). No other source shares more than stock phrases with
 
 ### Changes made by Synexia (2026-11-17)
 
-The changes were mechanical (com.synexia repository, recipe crate `inverse-package-relocation-20261116`,
-`provider_pipeline.sh`; the run is in `PROVIDER_RUNS.md` there):
+The changes of the absorption (`7d86199b298`) were mechanical (com.synexia repository, recipe crate
+`inverse-package-relocation-20261116`, `provider_pipeline.sh`; the run is in `PROVIDER_RUNS.md` there):
 
 - the package `io.vavr` is named `jdk.m3.collections.vavr`;
 - the package-private class `$` is named `PatternExtractors`, so that no source file name of the JDK contains `$`
@@ -67,7 +67,8 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 No top-level type was moved to another file.
 
 Compiled before and after these changes (the reference with the two renames and the removed vavr-match annotations,
-nothing else), every one of the 435 classes has the same members and the same instructions.
+nothing else), every one of the 435 classes has the same members and the same instructions. This holds for the
+absorption; the later changes below are not part of that comparison.
 
 ### Exported packages
 
@@ -83,6 +84,25 @@ The four packages the library's own module descriptor exports: `vavr`, `vavr.col
 Compared with release 1.1.0: `control.HashCodes` (public and deprecated there, "Will be removed from public API") is
 not public here; `concurrent.Task` and `Future.run(Task)` are public here and not in 1.1.0; `Map.asPartialFunction`
 throws `IndexOutOfBoundsException` where 1.1.0 throws `NoSuchElementException`.
+
+### Later changes recorded on 2026-12-19
+
+These changes came in commits after the absorption and were not recorded here at the time.
+
+- `1d403b93c93` (2026-11-17), `collection.Tree`: the traversals use an array stack and queue
+  instead of recursion. The file carries a line "Modified 2026 by Hitesh Soliwal and contributors"
+  that says so.
+- `fbbede4934f` (2026-11-17), `collection.BitSet`: set algebra between two bit sets (`addAll`,
+  `retainAll`, `removeAll`), `last()`, `take` and `drop` work on the words; `last()` and
+  `retainAll` are new overrides.
+- `b0eebc199c3` (2026-11-23), `collection.BitSet`: prefix selection allocates only the words it
+  keeps. The file carries the line "Modified 2026 by Hitesh Soliwal and contributors: bound prefix
+  selection allocation."
+- `cdd25f4ce86` (2026-11-24) added null checks to `collection.BitSet` and `24d07bcd9b7`
+  (2026-11-24) removed them again; the file is the same before and after the two.
+
+`BitSet.java` has no line for `fbbede4934f`: the workflow `m3-object-stream-native-proof-20261118.yml`
+checks the SHA-256 of the file, so a new line there waits for the owner.
 
 ### License
 

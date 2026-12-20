@@ -1318,7 +1318,7 @@ public class BasicTableUI extends TableUI
             }
 
             Point p = e.getPoint();
-            int row = table.rowAtPoint(p);
+            int row = SwingUtilities2.getDraggedRow(table, p);
             int column = table.columnAtPoint(p);
             // The autoscroller can generate drag events outside the
             // table's range.

@@ -23,7 +23,9 @@ not taken.
 
 JCTools is licensed under the Apache License, Version 2.0. The text below is the repository's file `LICENSE`. The
 repository has no NOTICE file. 167 of the 189 sources carry the Apache License header (119 of `jctools-core`, 48 of
-`jctools-core-jdk11`); 22 carry no license header. No source carries a copyright line. The headers are unchanged.
+`jctools-core-jdk11`); 22 carry no license header. No source carries a copyright line. The headers are unchanged;
+since 2026-12-19 eight sources carry a modification line above `package` (see "Later changes recorded on
+2026-12-19").
 
 ### Origins the library states
 
@@ -52,6 +54,11 @@ The changes were mechanical (com.synexia repository, recipe crate `inverse-packa
 `provider_pipeline.sh`):
 
 - the package `org.jctools` is named `jdk.m3.collections.jctools`;
+- 2026-12-18: the system properties `jctools.mpmc.max.lookahead.step`,
+  `jctools.spsc.max.lookahead.step` and `jctools.cacheLineSize` relocated as well, to
+  `jdk.m3.collections.jctools.mpmc.max.lookahead.step`,
+  `jdk.m3.collections.jctools.spsc.max.lookahead.step` and
+  `jdk.m3.collections.jctools.cacheLineSize`: the original names tune an application's own JCTools;
 - two package-private classes of `counters` have other names, because this repository's gate for names refuses a
   file name that ends in a version: `FixedSizeStripedLongCounterV6` is `FixedSizeStripedLongCounterCompareAndSwap`
   and `FixedSizeStripedLongCounterV8` is `FixedSizeStripedLongCounterGetAndAdd` (named after the `Unsafe`
@@ -76,7 +83,17 @@ No top-level type was moved to another file.
 
 Compiled before and after these changes (the reference with the package and the two classes renamed, nothing else),
 every one of the 578 classes has the same members and the same instructions. The library's nine `package-info`
-classes exist only to carry the removed `@Export` annotation and have no counterpart here.
+classes exist only to carry the removed `@Export` annotation and have no counterpart here. The 2026-12-18 item is
+not part of this comparison: it came in a later commit and changes three property names.
+
+### Later changes recorded on 2026-12-19
+
+- `239611484cd` (2026-12-18), `queues.MpmcArrayQueue`, `queues.atomic.MpmcAtomicArrayQueue`,
+  `queues.atomic.unpadded.MpmcAtomicUnpaddedArrayQueue`, `queues.unpadded.MpmcUnpaddedArrayQueue`,
+  `queues.varhandle.MpmcVarHandleArrayQueue`, `queues.varhandle.unpadded.MpmcVarHandleUnpaddedArrayQueue`,
+  `util.SpscLookAheadUtil` and `util.PortableJvmInfo`: the relocated properties of the item "2026-12-18" above. It
+  came in a later commit, not from the tool of the absorption; each of the eight files now carries a line "Modified
+  2026 by Hitesh Soliwal and Synexia contributors" that names its property.
 
 ### What to know
 

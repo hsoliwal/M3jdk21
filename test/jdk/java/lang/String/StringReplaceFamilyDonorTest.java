@@ -179,35 +179,38 @@ public class StringReplaceFamilyDonorTest {
 
     @Test
     void stringUtilsTest_testReplace_StringStringString() {
-        assertThrows(NullPointerException.class, () -> asString("").replace(null, null, -1));
-        assertThrows(NullPointerException.class, () -> asString("").replace(null, "any", -1));
-        assertThrows(NullPointerException.class, () -> asString("").replace("any", null, -1));
-        assertEquals("", asString("").replace("any", "any", -1));
-        assertEquals("FOO", asString("FOO").replace("", "any", -1));
-        assertThrows(NullPointerException.class, () -> asString("FOO").replace(null, "any", -1));
-        assertThrows(NullPointerException.class, () -> asString("FOO").replace("F", null, -1));
-        assertThrows(NullPointerException.class, () -> asString("FOO").replace(null, null, -1));
-        assertEquals("", asString("foofoofoo").replace("foo", "", -1));
-        assertEquals("barbarbar", asString("foofoofoo").replace("foo", "bar", -1));
-        assertEquals("farfarfar", asString("foofoofoo").replace("oo", "ar", -1));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost(null, null, -1));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost(null, "any", -1));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost("any", null, -1));
+        assertEquals("", asString("").replaceAtMost("any", "any", -1));
+        assertEquals("FOO", asString("FOO").replaceAtMost("", "any", -1));
+        assertThrows(NullPointerException.class,
+                () -> asString("FOO").replaceAtMost(null, "any", -1));
+        assertThrows(NullPointerException.class,
+                () -> asString("FOO").replaceAtMost("F", null, -1));
+        assertThrows(NullPointerException.class,
+                () -> asString("FOO").replaceAtMost(null, null, -1));
+        assertEquals("", asString("foofoofoo").replaceAtMost("foo", "", -1));
+        assertEquals("barbarbar", asString("foofoofoo").replaceAtMost("foo", "bar", -1));
+        assertEquals("farfarfar", asString("foofoofoo").replaceAtMost("oo", "ar", -1));
     }
 
     @Test
     void stringUtilsTest_testReplace_StringStringStringInt() {
-        assertThrows(NullPointerException.class, () -> asString("").replace(null, null, 2));
-        assertThrows(NullPointerException.class, () -> asString("").replace(null, "any", 2));
-        assertThrows(NullPointerException.class, () -> asString("").replace("any", null, 2));
-        assertEquals("", asString("").replace("any", "any", 2));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost(null, null, 2));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost(null, "any", 2));
+        assertThrows(NullPointerException.class, () -> asString("").replaceAtMost("any", null, 2));
+        assertEquals("", asString("").replaceAtMost("any", "any", 2));
         final String str = new String(new char[]{'o', 'o', 'f', 'o', 'o'});
-        assertSame(str, asString(str).replace("x", "", -1));
-        assertEquals("f", asString("oofoo").replace("o", "", -1));
-        assertEquals("oofoo", asString("oofoo").replace("o", "", 0));
-        assertEquals("ofoo", asString("oofoo").replace("o", "", 1));
-        assertEquals("foo", asString("oofoo").replace("o", "", 2));
-        assertEquals("fo", asString("oofoo").replace("o", "", 3));
-        assertEquals("f", asString("oofoo").replace("o", "", 4));
-        assertEquals("f", asString("oofoo").replace("o", "", -5));
-        assertEquals("f", asString("oofoo").replace("o", "", 1000));
+        assertSame(str, asString(str).replaceAtMost("x", "", -1));
+        assertEquals("f", asString("oofoo").replaceAtMost("o", "", -1));
+        assertEquals("oofoo", asString("oofoo").replaceAtMost("o", "", 0));
+        assertEquals("ofoo", asString("oofoo").replaceAtMost("o", "", 1));
+        assertEquals("foo", asString("oofoo").replaceAtMost("o", "", 2));
+        assertEquals("fo", asString("oofoo").replaceAtMost("o", "", 3));
+        assertEquals("f", asString("oofoo").replaceAtMost("o", "", 4));
+        assertEquals("f", asString("oofoo").replaceAtMost("o", "", -5));
+        assertEquals("f", asString("oofoo").replaceAtMost("o", "", 1000));
     }
 
     @Test

@@ -27,6 +27,7 @@ import jdk.internal.m3.collections.PlaceholderLogger;
 
 import jdk.internal.m3.paradigm.annotation.ValidationUtils;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -225,11 +226,14 @@ public final class CourseClassifier {
      * @throws NumberFormatException
      *             if parsing fails
      * @m3.pattern synexia:bop
-     * @m3.algorithm Splits courseCode with the checked-in dot regular expression and parses its first array element using Integer.parseInt. Null input, an absent element or a noninteger first segment fails under those called operations without validation here.
+     * @m3.algorithm Splits courseCode at the first match of the checked-in dot regular
+     *     expression and parses the part before it using Integer.parseInt. Null input or a
+     *     noninteger first segment fails under those called operations without validation
+     *     here.
      * @m3.dataStructures Declared return type int with formal parameters final String courseCode. Input references and declared collections follow the member body or implementation contract.
      */
     private static int parseCourseNumber(final String courseCode) {
-        final String[] parts = courseCode.split(REGEX_SPLIT_DOT);
+        final String[] parts = courseCode.split(REGEX_SPLIT_DOT, 2);
         return Integer.parseInt(parts[COURSE_CODE_SPLIT_FIRST_PART]);
     }
 
@@ -251,12 +255,14 @@ public final class CourseClassifier {
     // UNIVERSAL SUBJECT CLASSIFICATION
     // ════════════════════════════════════════════════════════════════════════
 
-    /** Subject name patterns to domain mapping.
+    /** Subject name patterns to domain mapping; the first listed pattern wins.
      * @m3.pattern synexia:iop
-     * @m3.algorithm Initializes SUBJECT_PATTERNS by evaluating the checked-in expression new HashMap&lt;&gt;(). The field is shared by the declared owner.
+     * @m3.algorithm Initializes SUBJECT_PATTERNS by evaluating the checked-in expression
+     *     new LinkedHashMap&lt;&gt;(). The field is shared by the declared owner.
      * @m3.dataStructures One Map of Pattern, OrdinalSpine.Domain declared field named SUBJECT_PATTERNS.
      */
-    private static final Map<Pattern, OrdinalSpine.Domain> SUBJECT_PATTERNS = new HashMap<>();
+    private static final Map<Pattern, OrdinalSpine.Domain> SUBJECT_PATTERNS =
+            new LinkedHashMap<>();
 
     static {
         // PURE CRYSTALLINE
@@ -329,7 +335,10 @@ public final class CourseClassifier {
      *            course title or description
      * @return the most likely domain classification
      * @m3.pattern synexia:bop
-     * @m3.algorithm Returns Optional.empty for a string rejected by ValidationUtils.isValidString, otherwise streams the existing HashMap entries and returns the domain from the first regex matcher.find success. The regular expressions are case insensitive and HashMap traversal supplies no category priority.
+     * @m3.algorithm Returns Optional.empty for a string rejected by
+     *     ValidationUtils.isValidString, otherwise streams the map entries in their listed
+     *     order and returns the domain from the first regex matcher.find success. The
+     *     regular expressions are case insensitive.
      * @m3.dataStructures Declared return type Optional of OrdinalSpine.Domain with formal parameters String text. Input references and declared collections follow the member body or implementation contract.
      */
     public static Optional<OrdinalSpine.Domain> classifyByText(String text) {

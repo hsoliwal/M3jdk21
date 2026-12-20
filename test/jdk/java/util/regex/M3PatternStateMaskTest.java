@@ -39,6 +39,12 @@ public class M3PatternStateMaskTest {
         field.setAccessible(true);
         return field.get(value);
     }
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
+    private static Object plan(Pattern pattern) throws Exception {
+        Method method = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        method.setAccessible(true);
+        return method.invoke(pattern);
+    }
     // The current owner eagerly prepares final ASCII metadata; the superseded lazy
     // WordPlan lifecycle is not the contract of this scalar/wide implementation.
     private static long states(int word, int first, int last, int localMinimum) {
@@ -144,27 +150,27 @@ public class M3PatternStateMaskTest {
         String[] samples = {"", "a", "aa", "b", "ab", "aab", "\n", "\r\n", "é", "一", "\ud800", "\udc00", "\ud83d\ude00", "a\ud800", "\u0085", "\u2028"};
         for (int count : new int[]{1, 2, 31, 32, 62, 63, 64, 65, 255, 256, 257}) {
             Pattern repeated = Pattern.compile("a*".repeat(count));
-            Object plan = read(repeated, "m3BooleanPlan");
+            Object plan = plan(repeated);
             check((plan != null) == (count <= 256), "DP admission " + count);
             if (candidate && plan != null) {
                 long[] prepared = masks(plan, count, true);
                 long[] beforeUses = prepared.clone();
                 for (int use = 0; use < 40; use++) repeated.asMatchPredicate().test("a");
-                check(read(repeated, "m3BooleanPlan") == plan, "same compiled plan " + count);
+                check(plan(repeated) == plan, "same compiled plan " + count);
                 check(read(plan, "ascii") == prepared, "same prepared masks " + count);
                 check(Arrays.equals(prepared, beforeUses), "immutable prepared masks " + count);
             }
             for (String text : samples) pair(repeated, text);
             Pattern tail = Pattern.compile("a".repeat(count - 1) + "b*");
-            Object tailPlan = read(tail, "m3BooleanPlan");
+            Object tailPlan = plan(tail);
             check((tailPlan != null) == (count <= 256), "tail DP admission " + count);
             if (candidate && tailPlan != null) masks(tailPlan, count, false);
             for (String text : List.of("a".repeat(count - 1), "a".repeat(count - 1) + "bbb", "a".repeat(count) + "b")) pair(tail, text);
         }
-        Object shortPlan = read(Pattern.compile("a*b*"), "m3BooleanPlan");
+        Object shortPlan = plan(Pattern.compile("a*b*"));
         Pattern warm = Pattern.compile("a*b*");
         for (int i = 0; i < 40; i++) warm.asMatchPredicate().test("a");
-        if (candidate) shortPlan = read(warm, "m3BooleanPlan");
+        if (candidate) shortPlan = plan(warm);
         Method matches = shortPlan.getClass().getDeclaredMethod("matches", String.class);
         matches.setAccessible(true);
         for (String text : List.of("\ud800", "\udc00", "\ud83d\ude00", "z\ud800")) {

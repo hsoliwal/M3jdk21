@@ -23,10 +23,14 @@ $(eval $(call SetupCopyFiles, COPY_M3_LLM_META_NATIVE_NOTICE, \
     DEST := $(JDK_OUTPUTDIR)/modules/$(MODULE)/META-INF, \
     FILES := $(M3_LLM_NATIVE_NOTICE), \
 ))
+# Every module gets the JDK's own LICENSE, which wins over a module file of the
+# same name, so the module's licence text needs a name of its own.
+M3_LLM_LEGAL_NAME = $(patsubst LICENSE,LICENSE-Apache-2.0,$1)
 $(eval $(call SetupCopyFiles, COPY_M3_LLM_LEGAL_NOTICES, \
     SRC := $(M3_LLM_NOTICE_ROOT), \
     DEST := $(SUPPORT_OUTPUTDIR)/modules_legal/$(MODULE), \
     FILES := $(M3_LLM_NOTICE_FILES), \
+    NAME_MACRO := M3_LLM_LEGAL_NAME, \
 ))
 $(eval $(call SetupCopyFiles, COPY_M3_LLM_LEGAL_NATIVE_NOTICE, \
     SRC := $(M3_LLM_NATIVE_NOTICE_ROOT), \

@@ -35,14 +35,13 @@ public final class IndexPrecomputeSnapshotBuilder {
     Objects.requireNonNull(facet, "facet");
     if (!plan.wants(facet.capability())) return this;
     String owner = IndexPrecomputeFacetGroup.requireOwnerId(ownerId);
-    TreeMap<String, IndexPrecomputeFacet> capabilityOwners =
-        facets.computeIfAbsent(facet.capability(), ignored -> new TreeMap<>());
-    if (capabilityOwners.containsKey(owner)) {
+    TreeMap<String, IndexPrecomputeFacet> owners = facets.get(facet.capability());
+    if (owners != null && owners.containsKey(owner)) {
       throw new IllegalArgumentException(
           "duplicate capability owner " + facet.capability() + ":" + owner);
     }
 
-    long added = 0L;
+    long added = 0L; // negative: the sum does not fit in a long
     Map<String, Long> newClaims = new HashMap<>();
     for (Map.Entry<String, Long> claim : facet.storageClaims().entrySet()) {
       String key = IndexPrecomputeFacetGroup.requireStorageKey(claim.getKey());
@@ -52,20 +51,20 @@ public final class IndexPrecomputeSnapshotBuilder {
         throw new IllegalArgumentException("facet reports inconsistent storage claim " + key);
       }
       Long previous = storageBytes.get(key);
-      if (previous == null) added = Math.addExact(added, bytes);
+      if (previous == null) added = added < 0 ? added : added + bytes;
       else if (previous.longValue() != bytes) {
         throw new IllegalArgumentException(
             "same storageKey reported different retained bytes: " + key);
       }
     }
 
-    long next = Math.addExact(retainedBytes, added);
-    if (next > plan.maxRetainedBytes()) {
+    long next = added < 0 ? added : retainedBytes + added;
+    if (next < 0 || next > plan.maxRetainedBytes()) {
       throw new IllegalStateException(
           "precompute byte budget exceeded by " + facet.capability()
-              + ": " + next + " > " + plan.maxRetainedBytes());
+              + ": " + Long.toUnsignedString(next) + " > " + plan.maxRetainedBytes());
     }
-    capabilityOwners.put(owner, facet);
+    facets.computeIfAbsent(facet.capability(), ignored -> new TreeMap<>()).put(owner, facet);
     newClaims.forEach(storageBytes::putIfAbsent);
     retainedBytes = next;
     return this;

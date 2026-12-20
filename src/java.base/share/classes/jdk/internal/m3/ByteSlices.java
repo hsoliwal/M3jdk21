@@ -67,8 +67,9 @@ public final class ByteSlices {
             final int existing = internTable[bucket] - 1;
             return pack(existing, generations[existing]);
         }
-        final int slot = allocateSlot();
+        // The page first: without memory for it the pool stays as it was.
         final int page = findWritablePage(bytes.length);
+        final int slot = allocateSlot();
         final int offset = pageUsed[page];
         System.arraycopy(bytes, 0, pages[page], offset, bytes.length);
         pageUsed[page] += bytes.length;
@@ -262,12 +263,14 @@ public final class ByteSlices {
             }
             final int grown = (int) Math.min(MAX_ARRAY_SIZE,
                     Math.max((long) pages.length + (pages.length >> 1), pageCount + 1));
-            pages = Arrays.copyOf(pages, grown);
             pageUsed = Arrays.copyOf(pageUsed, grown);
+            // Last: the length of this array is the capacity the other is checked against.
+            pages = Arrays.copyOf(pages, grown);
         }
-        final int next = pageCount++;
+        final int next = pageCount;
         pages[next] = new byte[Math.max(PAGE_SIZE, length)];
         pageUsed[next] = 0;
+        pageCount++;
         return next;
     }
 

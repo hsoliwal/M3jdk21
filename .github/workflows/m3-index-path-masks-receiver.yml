@@ -47,13 +47,13 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'DIGESTS'
-          4d74b330d5ec9adf5f08e3ab2b66c01a20e235522914bb30d332c80f6a9a16eb  src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
+          e6b8196db3525854e2e62a953d12804529a4c5e26b64a5cc8be286caf8cf358a  src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
           e2ac4b5a0c6a351667795b35ac9f6eae5abd3336f7f48d67f40cadab15528a88  test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java
           4f64dfb7414e19c6f7c818f3aeb8a8dbb425a278f480b8209544a51bb81a5047  test/jdk/jdk/m3/collections/IndexPathMasksTest.java
           efc047fd10125090381cfe8baef0df75782716e3478d2b1475dcb7a96e3b60f8  src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c
           c3af2d443d0c79ee375f6ac0399a874fd5662123e4ef1af52b358c2a6f8ea28f  m3/collections/recipe/index-path-masks-20261017/manifest.tsv
           094ec75e59efa040b5d21f5f4bbf893125c1d57ee394a3c57d9ae7a902017d52  m3/collections/test_verify_index_path_masks.py
-          50a11483e817670c0419b4ddd8bfc8b14ac01dffac2357cdc57a221ce824e31b  m3/collections/verify_donation.py
+          cd796e6a637f89cda9ef7fc4f6348ce32cbeac3305cae875ad4fcb4bafd31c2b  m3/collections/verify_donation.py
           e479955a398c6e1db3b626ef87f5023fa490b4971bbcf8fee9b295c3dac06a34  m3/native/include/m3_jni_core.h
           DIGESTS
           python3 -m unittest discover -s m3/collections -p 'test_verify_*.py' -v

@@ -35,7 +35,7 @@ public final class JtregEntryPointBindingTest {
             "\\R[ \\t]*\\*(?!/)[ \\t]*(?![@\\s])");
     private static final String[] VALUE_OPTIONS = {
             "--patch-module", "--module-path", "--class-path", "--add-modules",
-            "--add-exports", "--add-opens", "--limit-modules", "-cp", "-classpath"
+            "--add-exports", "--add-opens", "--add-reads", "--limit-modules", "-cp", "-classpath"
     };
 
     private JtregEntryPointBindingTest() { }

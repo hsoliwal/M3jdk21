@@ -270,7 +270,7 @@ public final class SpanIndex {
         try {
             System.loadLibrary("m3_collections_span");
             loaded = true;
-        } catch (UnsatisfiedLinkError error) {
+        } catch (UnsatisfiedLinkError | SecurityException error) {
             loaded = false;
         }
         NATIVE_AVAILABLE = loaded;

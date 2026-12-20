@@ -80,7 +80,8 @@ public final class SortedIntMultisetsSelfTest {
     public static void run() {
         checks = 0;
         String configured = System.getProperty("m3.arrays.native.path");
-        boolean nativeEnabled = ArrayNative.isLoaded() || (configured != null && !configured.isBlank());
+        boolean nativeEnabled = ArrayNative.isLoaded()
+                || (configured != null && !configured.isBlank()) || imageLibraryLoads();
         if (nativeEnabled && !ArrayNative.isLoaded()) ArrayNative.load(Path.of(configured));
         exercise(new int[0], new int[0], nativeEnabled);
         exercise(new int[] {1, 1, 1}, new int[] {1, 1}, nativeEnabled);
@@ -128,6 +129,19 @@ public final class SortedIntMultisetsSelfTest {
                     new int[0], new int[0], SortedIntMultisets.Operation.INTERSECTION_MIN));
         }
         System.out.println("M3_MULTISET_PASS checks=" + checks + " native=" + nativeEnabled);
+    }
+
+    /**
+     * Whether the library loads without a configured path: a JDK image that ships
+     * lib/libm3_arrays.so has it. Elsewhere the load fails and the run expects the refusal.
+     */
+    private static boolean imageLibraryLoads() {
+        try {
+            ArrayNative.loadRequired();
+            return true;
+        } catch (UnsatisfiedLinkError absent) {
+            return false;
+        }
     }
 
     public static void main(String[] args) { run(); }

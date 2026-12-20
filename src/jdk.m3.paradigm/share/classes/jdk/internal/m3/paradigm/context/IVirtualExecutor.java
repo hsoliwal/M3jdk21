@@ -18,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -256,26 +257,44 @@ public interface IVirtualExecutor {
         }
 
         /**
-         * Supply value with timeout.
+         * Supply value with timeout. When the timeout passes, the future completes with a
+         * TimeoutException and the supplier's thread is interrupted.
          *
          * @param supplier the supplier
          * @param <T> result type
          * @return completable future
          */
         public <T> CompletableFuture<T> supplyAsync(Supplier<T> supplier) {
-            return IVirtualExecutor.supplyAsync(supplier)
-                    .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return startTimed(executor -> CompletableFuture.supplyAsync(supplier, executor));
         }
 
         /**
-         * Run action with timeout.
+         * Run action with timeout. When the timeout passes, the future completes with a
+         * TimeoutException and the action's thread is interrupted.
          *
          * @param action the action
          * @return completable future
          */
         public CompletableFuture<Void> runAsync(Runnable action) {
-            return IVirtualExecutor.runAsync(action)
-                    .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return startTimed(executor -> CompletableFuture.runAsync(action, executor));
+        }
+
+        /**
+         * Starts a task on a virtual thread and returns its future, which ends at the timeout.
+         * The timeout also interrupts the task and does not wait for it to end.
+         */
+        private <T> CompletableFuture<T> startTimed(
+                Function<Executor, CompletableFuture<T>> start) {
+            Future<?>[] task = new Future<?>[1];
+            CompletableFuture<T> result =
+                    start.apply(command -> task[0] = virtualExecutor().submit(command));
+            result.orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .whenComplete((value, failure) -> {
+                        if (failure instanceof TimeoutException) {
+                            task[0].cancel(true);
+                        }
+                    });
+            return result;
         }
 
         /**
@@ -287,7 +306,8 @@ public interface IVirtualExecutor {
          * @throws TimeoutException if timeout exceeded
          */
         public <T> List<T> parallel(Collection<Callable<T>> tasks) throws TimeoutException {
-            try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+            try {
                 List<Future<T>> futures =
                         executor.invokeAll(tasks, timeout.toMillis(), TimeUnit.MILLISECONDS);
                 if (futures.stream().anyMatch(Future::isCancelled)) {
@@ -297,6 +317,10 @@ public interface IVirtualExecutor {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new RuntimeException("Parallel execution interrupted", e);
+            } finally {
+                // Each task has ended or is cancelled. A close would wait for a cancelled
+                // task that ignores its interrupt.
+                executor.shutdown();
             }
         }
     }

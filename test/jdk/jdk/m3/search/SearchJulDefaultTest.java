@@ -6,6 +6,8 @@
  * @summary jdk.m3.search logs through java.util.logging by default
  * @modules java.logging jdk.m3.search/jdk.internal.search.slf4j
  * @run main/othervm --add-modules jdk.m3.search SearchJulDefaultTest
+ * @run main/othervm --add-modules jdk.m3.search
+ *      -Dslf4j.provider=SearchJulDefaultTest$ApplicationProvider SearchJulDefaultTest
  */
 
 import java.io.ByteArrayOutputStream;
@@ -22,9 +24,16 @@ import jdk.internal.search.slf4j.LoggerFactory;
 /**
  * The relocated SLF4J of jdk.m3.search finds its relocated JUL provider: a logger is the JUL
  * adapter, a call reaches java.util.logging with the formatted message, the level and the caller,
- * and SLF4J prints no "no providers" warning.
+ * and SLF4J prints no "no providers" warning. The provider that {@code -Dslf4j.provider} selects
+ * for the application's own SLF4J is left alone.
  */
 public class SearchJulDefaultTest {
+    static int applicationProviders;
+
+    public static class ApplicationProvider {
+        public ApplicationProvider() { applicationProviders++; }
+    }
+
     public static void main(String[] args) {
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         PrintStream original = System.err;
@@ -50,6 +59,7 @@ public class SearchJulDefaultTest {
         expect(Level.FINE, records.get(1).getLevel());
         expect("detail 1 2", records.get(1).getMessage());
         expect("", err.toString(StandardCharsets.UTF_8).strip());
+        expect(0, applicationProviders);
     }
 
     private static void expect(Object expected, Object actual) {

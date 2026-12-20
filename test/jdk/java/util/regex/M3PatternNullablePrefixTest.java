@@ -29,7 +29,8 @@ import com.sun.management.ThreadMXBean;
 /** The semantic oracle is ordinary Matcher on a separate mutable carrier. */
 public final class M3PatternNullablePrefixTest {
     private static final Class<?> PLAN_TYPE;
-    private static final Field PLAN;
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
+    private static final Method PLAN;
     private static final MethodHandle MATCHES;
     private static final MethodHandle ROLLING;
     private static long checks;
@@ -38,7 +39,8 @@ public final class M3PatternNullablePrefixTest {
     static {
         try {
             PLAN_TYPE = Class.forName("java.util.regex.M3PatternQuery$BooleanPlan");
-            PLAN = field(Pattern.class, "m3BooleanPlan");
+            PLAN = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+            PLAN.setAccessible(true);
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(PLAN_TYPE, MethodHandles.lookup());
             MethodType type = MethodType.methodType(int.class, String.class);
             MethodType erased = MethodType.methodType(int.class, Object.class, String.class);
@@ -63,7 +65,7 @@ public final class M3PatternNullablePrefixTest {
     }
 
     private static void pair(Pattern pattern, String input) throws Throwable {
-        Object plan = PLAN.get(pattern);
+        Object plan = PLAN.invoke(pattern);
         require(plan != null, "admitted plan");
         boolean expected = pattern.matcher(new StringBuilder(input)).matches();
         require(pattern.asMatchPredicate().test(input) == expected, "public result: " + pattern);
@@ -91,9 +93,9 @@ public final class M3PatternNullablePrefixTest {
             pair(pattern, "a".repeat(8193) + letter.repeat(33));
         }
         // Verify the intended compiled-node boundaries, independently of a parser assumption.
-        Object bmp = PLAN.get(Pattern.compile("[a-z]*\\p{L}*"));
-        Object general = PLAN.get(Pattern.compile("\\p{L}*\\p{N}*"));
-        Object nonnullable = PLAN.get(Pattern.compile("\\p{L}*X"));
+        Object bmp = PLAN.invoke(Pattern.compile("[a-z]*\\p{L}*"));
+        Object general = PLAN.invoke(Pattern.compile("\\p{L}*\\p{N}*"));
+        Object nonnullable = PLAN.invoke(Pattern.compile("\\p{L}*X"));
         require(!((boolean[]) field(PLAN_TYPE, "codePoint").get(bmp))[0], "BMP first node");
         require(((boolean[]) field(PLAN_TYPE, "codePoint").get(general))[0], "general first node");
         boolean[] empty = (boolean[]) field(PLAN_TYPE, "empty").get(nonnullable);

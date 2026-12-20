@@ -2,6 +2,20 @@
  * Copyright 2026 Synexia <hsoliwal@gmail.com>
  * Licensed under the Apache License, Version 2.0.
  */
+
+/*
+ * @test
+ * @summary Snapshot diffs classify and sort changes independently of map iteration order
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.collections/jdk.internal.m3.collections:+open
+ * @compile --patch-module jdk.m3.collections=${test.src} --add-reads jdk.m3.collections=ALL-UNNAMED
+ *          SnapshotDiffTest.java
+ * @run junit/othervm --patch-module jdk.m3.collections=${test.classes}
+ *          --add-reads jdk.m3.collections=ALL-UNNAMED jdk.internal.m3.collections.SnapshotDiffTest
+ */
+
 package jdk.internal.m3.collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Synexia contributors: the expiry sweep is skipped before the earliest expiry.
 package jdk.m3.collections.apache.map;
 
 import java.io.IOException;

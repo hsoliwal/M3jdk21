@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2010, 2018, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-19 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * two class names with a digit that javac names are not resource keys.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -310,6 +312,10 @@ public class CheckResourceKeys {
             "process.packages",
             "ignore.symbol.file",
             "fileManager.deferClose",
+            // class names with a digit, which the class name pattern above does not match:
+            // types this JDK adds to Java 21, listed in Resolve.isAddedToJava21
+            "com.sun.source.util.M3AST",
+            "java.security.SHA256Adapter",
             // prefix/embedded strings
             "compiler.",
             "compiler.misc.",

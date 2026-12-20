@@ -12,8 +12,10 @@ import java.util.Random;
 
 /**
  * Differential dump (gate 3 of the relocation, recipe/bitmatrix-20261106/differential.sh). Replays the oracle inputs
- * of {@link M3BitMatrixContract} (the 0 x Integer.MAX_VALUE boundaries and the 10 x 10 boundary shapes x 3 densities
- * with their seeds) and of {@link M3BitMatrixTileContract} (the 15 x 15 sizes x 6 densities with their seeds), then
+ * of {@link BitMatrixContract} (the 0 x Integer.MAX_VALUE
+ * boundaries and the 10 x 10 boundary shapes x 3 densities
+ * with their seeds) and of {@link BitMatrixTileContract}
+ * (the 15 x 15 sizes x 6 densities with their seeds), then
  * {@code args[1]} (default 100,000) seeded random matrices with shapes up to 4,096 x 4,096 bits (empty, dense tiles,
  * sparse, stride, first-tile probe boundary and mixed fills, every fill bounded in set calls), through the bit matrix
  * class named by {@code args[0]}, reached by reflection so that the donor class and the relocated class run the same

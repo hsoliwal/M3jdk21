@@ -361,7 +361,18 @@ public final class PmemSourceImage implements AutoCloseable {
         Path cursor = absolute.getRoot();
         for (Path part : absolute) {
             cursor = cursor.resolve(part);
-            if (Files.isSymbolicLink(cursor)) throw new IOException("symbolic links are not admitted: " + cursor);
+            if (isLinkOrJunction(cursor))
+                throw new IOException("symbolic links are not admitted: " + cursor);
+        }
+    }
+    /** A junction of Windows is no symbolic link, but it leads elsewhere as well. */
+    private static boolean isLinkOrJunction(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attributes.isSymbolicLink() || attributes.isOther();
+        } catch (IOException absent) {
+            return false;
         }
     }
     private static BasicFileAttributes regularAttributes(Path path) throws IOException {

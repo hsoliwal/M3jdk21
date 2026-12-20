@@ -146,6 +146,19 @@
                 <!-- BitSetPrefixAllocationTest (#3399/#3406) uses the vavr provider BitSet; the vavr-bitset-prefix job of
                      .github/workflows/m3-collections.yml compiles and runs it against share/classes + providers/classes. -->
                 <testExclude>**/vavr/collection/BitSetPrefixAllocationTest.java</testExclude>
+                <!-- The Guava, HPPC and JCTools property tests are jtreg main tests of the library
+                     copies in providers/classes, which this bridge does not compile. jtreg runs
+                     them on the JDK image, in tier1_part3 of test/jdk/TEST.groups. -->
+                <testExclude>**/GuavaCancellationPropertyTest.java</testExclude>
+                <testExclude>**/HppcSeedPropertyTest.java</testExclude>
+                <testExclude>**/JctoolsPropertyTest.java</testExclude>
+                <!-- OpsCommandLocaleTest is a jtreg main test. It starts the tools through
+                     jdk.test.lib.process of test/lib, which this bridge does not compile; jtreg
+                     runs it on the JDK image. -->
+                <testExclude>**/OpsCommandLocaleTest.java</testExclude>
+                <!-- PagedArrayExitTest is a jtreg main test as well. It starts child JVMs through
+                     jdk.test.lib.process, which this bridge does not compile. -->
+                <testExclude>**/PagedArrayExitTest.java</testExclude>
               </testExcludes>
             </configuration>
           </execution>

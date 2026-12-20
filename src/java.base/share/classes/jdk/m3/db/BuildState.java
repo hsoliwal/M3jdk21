@@ -207,7 +207,11 @@ public final class BuildState {
         }
     }
 
-    /** Persist in the already-owning M3IndexDB blob/ref store, not a second database. */
+    /**
+     * Persist in the already-owning M3IndexDB blob/ref store, not a second database.
+     *
+     * @throws IOException if the database cannot store the artifact
+     */
     public Artifact store(M3DB database, String name) throws IOException {
         return Objects.requireNonNull(database, "database")
                 .putArtifact(name, ARTIFACT_KIND, VERSION, encode());

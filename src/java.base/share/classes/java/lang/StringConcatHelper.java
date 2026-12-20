@@ -469,14 +469,16 @@ final class StringConcatHelper {
             if (result == null) return flatConcat(constants, args);
         }
         result = m3Append(result, constants[args.length]);
+        // The value is a copy of the composition, not of the bytes of the pieces.
         return result == null ? flatConcat(constants, args) : new String(result);
     }
 
     /**
-     * The M3 paths build no flat byte[], so they apply the length limits of mix() (checkOverflow) and
-     * newArray() themselves: the same OutOfMemoryError as the stock strategy, before any M3 storage is built.
+     * The M3 paths build no flat byte[], so they apply the length limits of mix() (checkOverflow)
+     * and newArray() themselves: the same OutOfMemoryError as the stock strategy, before any M3
+     * storage is built.
      */
-    private static void m3CheckLength(long indexCoder) {
+    static void m3CheckLength(long indexCoder) {
         byte coder = (byte)(indexCoder >> 32);
         if ((((int)indexCoder) << coder) < 0) {
             throw new OutOfMemoryError("Overflow: String length out of range");

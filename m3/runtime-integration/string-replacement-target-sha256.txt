@@ -36,8 +36,8 @@ d069cdadd1f57dcee97dffeafbf5ed425a2281bffa6b298b218af8ca071513ea  src/java.base/
 50b9e74dcc509092e40b893b99cd259deee8baf1d63aec2dd1a0881d31dc11a4  src/java.base/share/classes/java/lang/M3StringSearchPrecompute.java
 ab4dd12938aabe30b8d70d52fb6dec2659c9e07d743c1f909df6781ccb315bf4  src/java.base/share/classes/java/lang/M3StringTuple.java
 21eba98ca8c5f00e0e0c96961d23304b72cb15b4b0499706dc87de1f2a91e389  src/java.base/share/classes/java/lang/String.java
-48d0e19b68dc9ddb734132fb7b7eebf12a5acbf0593f4c31bc791f57d4822ce1  src/java.base/share/classes/java/util/regex/Matcher.java
-93e77327443b860987885fbfc853c6ef8343edf17ce420685a26eb4571f740ea  src/java.base/share/classes/java/util/regex/Pattern.java
+f617161aa826ac1a66c135135ac5b11c9b10b394d69a559db62b0d78b927f291  src/java.base/share/classes/java/util/regex/Matcher.java
+e46cab94fedd7b5547ad0e003299d449a147fea1673629ffea71dbb045c1963b  src/java.base/share/classes/java/util/regex/Pattern.java
 1d2b8448d93277fb45de40a3bce935ed4fc5b49c78cb7e76899a5b0902a4ea1f  src/java.base/share/classes/jdk/internal/mindex/M3TQ.java
 6f710e824e5416c8349dcfc5f81985f095519ced05175a2aaf76dfb436c87c54  src/java.base/share/native/libjava/String.c
 d92764e590b29cc3374005559ec39183982c2455c2fa3eb7f54b85e8b87d9c8c  test/jdk/java/lang/String/M3StringRegexReplacementTest.java

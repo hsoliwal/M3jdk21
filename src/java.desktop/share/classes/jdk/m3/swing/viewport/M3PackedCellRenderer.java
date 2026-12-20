@@ -105,7 +105,9 @@ public final class M3PackedCellRenderer extends JComponent implements TableCellR
 			}
 			g.setFont (f);
 			g.setColor (getForeground ());
-			g.drawChars (buf, 0, len, INSET, (h - metrics.getHeight ()) / 2 + metrics.getAscent ());
+            int x = getComponentOrientation ().isLeftToRight () ? INSET
+                    : w - INSET - metrics.charsWidth (buf, 0, len);
+            g.drawChars (buf, 0, len, x, (h - metrics.getHeight ()) / 2 + metrics.getAscent ());
 		}
 		if (focus) {
 			g.setColor (getForeground ());
@@ -114,6 +116,7 @@ public final class M3PackedCellRenderer extends JComponent implements TableCellR
 	}
 
 	private void colours (JComponent owner, boolean selected, Color selectionBackground, Color selectionForeground) {
+        setComponentOrientation (owner.getComponentOrientation ());
 		setFont (owner.getFont ());
 		setBackground (selected ? selectionBackground : owner.getBackground ());
 		setForeground (selected ? selectionForeground : owner.getForeground ());

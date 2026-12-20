@@ -1,5 +1,20 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Parts of a source are read into the given range only
+ * @requires (os.family == "linux") & (os.arch == "amd64" | os.arch == "x86_64")
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules jdk.m3.io/jdk.m3.optane:+open
+ * @compile --patch-module jdk.m3.io=${test.src} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          PmemSourceSlicesJUnitTest.java
+ * @run junit/othervm --patch-module jdk.m3.io=${test.classes} --add-reads jdk.m3.io=ALL-UNNAMED
+ *          jdk.m3.optane.PmemSourceSlicesJUnitTest
+ */
+
 package jdk.m3.optane;
 
 import jdk.m3.optane.PmemAccess;
@@ -20,7 +35,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -31,6 +45,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** Buffer and source-lifetime regressions against the real POSIX JNI mapping. */
 //FLLDCIM: RELOCATE - donor https://github.com/hsoliwal/com.synexia/blob/5ecfe052562cdd1a7a6570068654c7f813fd0f47/m3-pmem-sdk/src/junit/java/test/PmemSourceSlicesJUnitTest.java blob cce4288cc865; recipe m3/optane/recipe/pmem-source-image-20261106/relocate.py v3
 public final class PmemSourceSlicesJUnitTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final int EMPTY_INDEX = 0;
     private static final int LONG_INDEX = 1;
     private static final int SHORT_INDEX = 2;
@@ -174,7 +194,6 @@ public final class PmemSourceSlicesJUnitTest {
     }
 
     @Test
-    @Timeout(30)
     void concurrentReadersUseIndependentBuffersWithoutDigestInterference() throws Exception {
         final int workers = 4;
         final int iterations = 500;
@@ -200,7 +219,7 @@ public final class PmemSourceSlicesJUnitTest {
                 }));
             }
             start.countDown();
-            for (Future<Void> task : tasks) task.get(20, TimeUnit.SECONDS);
+            for (Future<Void> task : tasks) task.get(seconds(20), TimeUnit.SECONDS);
         }
     }
 

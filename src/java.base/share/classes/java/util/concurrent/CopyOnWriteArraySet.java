@@ -432,6 +432,20 @@ public class CopyOnWriteArraySet<E> extends AbstractSet<E>
         al.forEach(action);
     }
 
+    // One snapshot for the search and the list's lock for the adds, as in containsAll and
+    // addAll.
+    @Override
+    public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+        return al.containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public boolean addAllMonitored(Collection<? extends E> elements, ProgressMonitor monitor) {
+        synchronized (al.lock) {
+            return super.addAllMonitored(elements, monitor);
+        }
+    }
+
     /**
      * Returns a {@link Spliterator} over the elements in this set in the order
      * in which these elements were added.

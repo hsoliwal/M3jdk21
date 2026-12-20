@@ -37,6 +37,14 @@ import jdk.m3.parallel.spi.DeviceProgram;
 import jdk.m3.parallel.spi.Probe;
 
 public class BackendSwapTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    private static final long WAIT = seconds(10);
+
     private static int checks;
 
     public static void main(String[] args) throws Exception {
@@ -213,7 +221,7 @@ public class BackendSwapTest {
             protected void beforeLaunch() {
                 entered.countDown();
                 try {
-                    if (!release.await(10, TimeUnit.SECONDS))
+                    if (!release.await(WAIT, TimeUnit.SECONDS))
                         throw new AssertionError("release timeout");
                 } catch (InterruptedException failure) {
                     Thread.currentThread().interrupt();
@@ -226,7 +234,7 @@ public class BackendSwapTest {
         try (Plan oldPlan = addPlan(
                      Backend.fromProvider(provider), IntBuffer.of(5), IntBuffer.of(8), result)) {
             Future<?> running = executor.submit(() -> oldPlan.execute().download(result));
-            require(entered.await(10, TimeUnit.SECONDS), "old engine entered launch");
+            require(entered.await(WAIT, TimeUnit.SECONDS), "old engine entered launch");
             try {
                 IntBuffer next = IntBuffer.allocate(1);
                 try (Plan newPlan = addPlan(
@@ -238,13 +246,13 @@ public class BackendSwapTest {
             } finally {
                 release.countDown();
             }
-            running.get(10, TimeUnit.SECONDS);
+            running.get(WAIT, TimeUnit.SECONDS);
             require(result.get(0) == 13 && oldPlan.backend().id().equals("blocking-cpu"),
                     "in-flight backend retained");
         } finally {
             release.countDown();
             executor.shutdownNow();
-            if (!executor.awaitTermination(10, TimeUnit.SECONDS))
+            if (!executor.awaitTermination(WAIT, TimeUnit.SECONDS))
                 throw new AssertionError("executor did not terminate");
         }
     }

@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library.
 package jdk.m3.graphics.shaper;
 
 import java.util.*;
@@ -5,7 +7,6 @@ import jdk.m3.graphics.*;
 import jdk.m3.graphics.impl.*;
 
 public class M3FontMgrRunIterator extends M3ManagedRunIterator<M3FontRun> {
-    static { M3Library.staticLoad(); }
 
     public M3FontMgrRunIterator(M3ManagedString text, boolean manageText, M3Font font, Iterator<M3LanguageRun> languageRunIterator, M3ShapingOptions opts) {
         super(_nMake(M3Native.getPtr(text), M3Native.getPtr(font), languageRunIterator, opts), text, manageText);

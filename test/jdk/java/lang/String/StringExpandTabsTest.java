@@ -3,10 +3,14 @@
  * GPLv2 with the Classpath exception.
  *
  * @test
- * @summary Python-compatible tab stops preserve UTF-16 and M3 String ranges
+ * @summary Python-compatible tab stops preserve UTF-16 and M3 String ranges; without M3 String
+ *          storage the result has no M3 storage either
  * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED StringExpandTabsTest
+ * @run main/othervm --add-opens=java.base/java.lang=ALL-UNNAMED
+ *      -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage StringExpandTabsTest
  */
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Random;
 
@@ -95,6 +99,15 @@ public class StringExpandTabsTest {
         storage.setAccessible(true);
         if (storage.invoke(input) != null && storage.invoke(expanded) == null) {
             throw new AssertionError("M3 composite input flattened by expandTabs");
+        }
+        Field mode = String.class.getDeclaredField("M3_JOINED_STRINGS");
+        mode.setAccessible(true);
+        Field m3 = String.class.getDeclaredField("m3");
+        m3.setAccessible(true);
+        String flat = new String(new char[] {'a', '\t', 'b'});
+        if (!mode.getBoolean(null)
+                && (m3.get(flat.expandTabs(4)) != null || m3.get(expanded) != null)) {
+            throw new AssertionError("expandTabs gave M3 storage without M3 String storage");
         }
     }
 

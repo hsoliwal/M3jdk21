@@ -15,6 +15,13 @@ static unsigned trailing_zero_u64(uint64_t value) {
     return count;
 }
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static void borrow_failed(JNIEnv *env) {
+    if ((*env)->ExceptionCheck(env)) return;
+    jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+    if (error != NULL) (*env)->ThrowNew(env, error, "object signal array acquisition");
+}
+
 JNIEXPORT void JNICALL
 Java_jdk_internal_m3_collections_ObjectSignalOps_applyFeatureMasksNative(
         JNIEnv *env,
@@ -35,10 +42,14 @@ Java_jdk_internal_m3_collections_ObjectSignalOps_applyFeatureMasksNative(
             || selected_length != word_count) return;
 
     jlong *planes = (*env)->GetPrimitiveArrayCritical(env, planes_array, NULL);
-    if (planes == NULL) return;
+    if (planes == NULL) {
+        borrow_failed(env);
+        return;
+    }
     jlong *selected = (*env)->GetPrimitiveArrayCritical(env, selected_array, NULL);
     if (selected == NULL) {
         (*env)->ReleasePrimitiveArrayCritical(env, planes_array, planes, JNI_ABORT);
+        borrow_failed(env);
         return;
     }
 

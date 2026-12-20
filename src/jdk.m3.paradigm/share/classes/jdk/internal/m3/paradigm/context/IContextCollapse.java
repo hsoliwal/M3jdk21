@@ -121,7 +121,7 @@ public interface IContextCollapse {
             int before = events.size();
             ContextSummary summary = analyze(events);
             ctx.snapshot(summary);
-            return new CollapseResult(true, summary, before, keepRecent);
+            return new CollapseResult(true, summary, before, Math.min(before, keepRecent));
         }
 
         @Override

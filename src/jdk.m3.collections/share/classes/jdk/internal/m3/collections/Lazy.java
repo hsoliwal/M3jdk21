@@ -47,15 +47,17 @@ public final class Lazy<T> implements Supplier<T> {
 
     @Override
     public T get() {
-        if (!initialized) {
-            synchronized (this) {
-                if (!initialized) {
-                    value = supplier.get();
-                    initialized = true;
-                }
-            }
+        T current = value;
+        if (current != null) {
+            return current;
         }
-        return value;
+        synchronized (this) {
+            if (!initialized) {
+                value = supplier.get();
+                initialized = true;
+            }
+            return value;
+        }
     }
 
     /**

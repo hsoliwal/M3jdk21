@@ -276,7 +276,6 @@ public final class String
     public String() {
         this.value = "".value;
         this.coder = "".coder;
-        this.m3 = null;
     }
 
     /**
@@ -294,7 +293,7 @@ public final class String
         M3String storage = original.m3();
         this.value = original.value;
         this.coder = original.coder;
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
         this.chValue = original.chValue;
         this.hash = original.hash;
         this.hashIsZero = original.hashIsZero;
@@ -376,7 +375,6 @@ public final class String
         if (count == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
 
@@ -393,12 +391,10 @@ public final class String
             byte[] val = StringUTF16.compress(codePoints, offset, count);
             this.value = val;
             this.coder = StringUTF16.coderFromArrayLen(val, count);
-            this.m3 = null;
             return;
         }
         this.value = StringUTF16.toBytes(codePoints, offset, count);
         this.coder = UTF16;
-        this.m3 = null;
     }
 
     /**
@@ -446,7 +442,6 @@ public final class String
         if (count == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
         byte[] candidate;
@@ -467,7 +462,7 @@ public final class String
         M3String storage = maybeAdmit(candidate, candidateCoder);
         this.value = candidate;
         this.coder = candidateCoder;
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
     }
 
     /**
@@ -584,10 +579,17 @@ public final class String
      */
     @SuppressWarnings("removal")
     private String(Charset charset, byte[] bytes, int offset, int length) {
-        this(decodeForM3Construction(charset, bytes, offset, length));
-    }
-
-    private String(M3Construction construction) {
+        if (length == 0) {
+            this.value = "".value;
+            this.coder = "".coder;
+            return;
+        }
+        if (!M3_JOINED_STRINGS && decodesToCopy(charset, bytes, offset, length)) {
+            this.value = Arrays.copyOfRange(bytes, offset, offset + length);
+            this.coder = LATIN1;
+            return;
+        }
+        M3Construction construction = decodeForM3Construction(charset, bytes, offset, length);
         if (construction.storage != null) {
             this.value = construction.storage.materialize();
             this.coder = shadowCoder(this.value, construction.storage.length());
@@ -599,7 +601,14 @@ public final class String
         this.coder = this.value == construction.value
                 ? construction.coder
                 : shadowCoder(this.value, storage.length());
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
+    }
+
+    /** Whether the decoded text is Latin-1 and has the units that {@code bytes} holds. */
+    private static boolean decodesToCopy(Charset charset, byte[] bytes, int offset, int length) {
+        return COMPACT_STRINGS && (charset == ISO_8859_1.INSTANCE
+                || (charset == UTF_8.INSTANCE || charset == US_ASCII.INSTANCE)
+                        && StringCoding.countPositives(bytes, offset, length) == length);
     }
 
     private static final class M3Construction {
@@ -629,12 +638,19 @@ public final class String
             return null;
         }
 
+        // Another thread may still write the caller's bytes (JDK-8311906): the M3 pool decides
+        // the coder and copies the units in separate passes, so it admits a copy of the range.
         if (charset == ISO_8859_1.INSTANCE) {
-            return M3String.admitLatin1Bytes(bytes, offset, length);
+            return M3String.admitLatin1Bytes(
+                    Arrays.copyOfRange(bytes, offset, offset + length), 0, length);
         }
         if ((charset == UTF_8.INSTANCE || charset == US_ASCII.INSTANCE)
                 && StringCoding.countPositives(bytes, offset, length) == length) {
-            return M3String.admitLatin1Bytes(bytes, offset, length);
+            // The scan of the caller's bytes is only a filter; the scan of the copy decides
+            byte[] copy = Arrays.copyOfRange(bytes, offset, offset + length);
+            if (StringCoding.countPositives(copy, 0, length) == length) {
+                return M3String.admitLatin1Bytes(copy, 0, length);
+            }
         }
         return null;
     }
@@ -1011,7 +1027,7 @@ public final class String
      * Throws iae, instead of replacing, if unmappable.
      */
     static byte[] getBytesUTF8NoRepl(String s) {
-        M3String storage = s.m3();
+        M3String storage = s.m3Prepared();
         return storage != null ? storage.encodeUtf8NoRepl()
                                : encodeUTF8(s.coder(), s.value(), false);
     }
@@ -1037,7 +1053,7 @@ public final class String
     }
 
     private static byte[] getBytesNoRepl1(String s, Charset cs) {
-        M3String storage = s.m3();
+        M3String storage = s.m3Prepared();
         if (storage != null) {
             return storage.encodeNoRepl(cs);
         }
@@ -1615,8 +1631,8 @@ public final class String
      */
     @Override
     public boolean isEmpty() {
-        M3String storage = m3();
-        return storage == null ? value.length == 0 : storage.length() == 0;
+        // Every String, M3-backed or not, holds its text in value.
+        return value.length == 0;
     }
 
     /**
@@ -1923,7 +1939,7 @@ public final class String
     public byte[] getBytes(String charsetName)
             throws UnsupportedEncodingException {
         Charset charset = lookupCharset(charsetName);
-        M3String storage = m3();
+        M3String storage = m3Prepared();
         return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
     }
 
@@ -1948,6 +1964,7 @@ public final class String
     public byte[] getBytes(Charset charset) {
         if (charset == null) throw new NullPointerException();
         M3String storage = m3();
+        if (storage != null) storage = M3StringPrecomputeBridge.encodingSource(storage, charset);
         return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
      }
 
@@ -1967,7 +1984,7 @@ public final class String
      */
     public byte[] getBytes() {
         Charset charset = Charset.defaultCharset();
-        M3String storage = m3();
+        M3String storage = m3Prepared();
         return storage != null ? storage.encode(charset) : encode(charset, coder(), value());
     }
 
@@ -2048,6 +2065,9 @@ public final class String
         int len = length();
         if (len != sb.length()) {
             return false;
+        }
+        if (sb.m3Lane != null) {
+            return sb.m3ContentEquals(this);
         }
         byte[] v1 = value();
         byte[] v2 = sb.getValue();
@@ -2493,7 +2513,8 @@ public final class String
         }
         M3String sourceM3 = m3();
         if (sourceM3 != null) {
-            return M3StringPrecomputeBridge.startsWith(sourceM3, prefix, toffset);
+            return prefix.length() >= 64 ? regionMatches(toffset, prefix, 0, prefix.length())
+                    : M3StringPrecomputeBridge.startsWith(sourceM3, prefix, toffset);
         }
         M3String prefixM3 = prefix.m3();
         if (prefixM3 != null) {
@@ -2683,7 +2704,7 @@ public final class String
      */
     public int indexOf(int ch, int fromIndex) {
         M3String storage = m3();
-        if (storage != null) {
+        if (storage != null && M3StringPositionPrecompute.serves(storage, ch)) {
             int from = Math.max(fromIndex, 0);
             if (from >= storage.length()) return -1;
             if (Character.isBmpCodePoint(ch)) {
@@ -2738,7 +2759,7 @@ public final class String
     public int indexOf(int ch, int beginIndex, int endIndex) {
         checkBoundsBeginEnd(beginIndex, endIndex, length());
         M3String storage = m3();
-        if (storage != null) {
+        if (storage != null && M3StringPositionPrecompute.serves(storage, ch)) {
             if (Character.isBmpCodePoint(ch)) {
                 return storage.indexOf((char) ch, beginIndex, endIndex);
             }
@@ -2811,7 +2832,7 @@ public final class String
      */
     public int lastIndexOf(int ch, int fromIndex) {
         M3String storage = m3();
-        if (storage != null) {
+        if (storage != null && M3StringPositionPrecompute.serves(storage, ch)) {
             int from = Math.min(fromIndex, storage.length() - 1);
             if (from < 0) return -1;
             if (Character.isBmpCodePoint(ch)) {
@@ -2874,7 +2895,7 @@ public final class String
     public int indexOf(String str, int fromIndex) {
         Objects.requireNonNull(str, "str");
         M3String sourceM3 = m3();
-        if (sourceM3 != null) {
+        if (sourceM3 != null && M3StringPrecomputeBridge.provesAbsent(sourceM3, str)) {
             return M3StringPrecomputeBridge.indexOf(
                     sourceM3, str, fromIndex, sourceM3.length());
         }
@@ -2912,7 +2933,7 @@ public final class String
         }
         checkBoundsBeginEnd(beginIndex, endIndex, length());
         M3String sourceM3 = m3();
-        if (sourceM3 != null) {
+        if (sourceM3 != null && M3StringPrecomputeBridge.provesAbsent(sourceM3, str)) {
             return M3StringPrecomputeBridge.indexOf(
                     sourceM3, str, beginIndex, endIndex);
         }
@@ -2942,23 +2963,68 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (target != null) {
-            return M3StringSearchPrecompute.indexOf(
-                    src, srcCoder, srcCount, target, fromIndex);
-        }
-
         byte[] tgt = tgtStr.value();
         byte tgtCoder = tgtStr.coder();
         if (srcCoder != tgtCoder && srcCoder == LATIN1) {
             return -1;
         }
-        // Recipe-pinned to the existing DENSE_CANDIDATES work bound (8).
-        // Short needles or at most eight starts retain the stock intrinsic lane.
-        if (tgtCount > 8 && srcCount - tgtCount - fromIndex >= 8
-                && jdk.internal.misc.VM.isBooted()) {
-            return M3StringSearchPrecompute.twoWay(
-                    src, srcCoder, srcCount, null, tgtStr, fromIndex, false);
+        if (tgtCount <= 8) {
+            return indexOfUnits(src, srcCoder, srcCount, tgt, tgtCoder, tgtCount, fromIndex);
         }
+        int found = searchLongTarget(src, srcCoder, srcCount, tgt, tgtCoder, tgtCount, fromIndex);
+        if (found != TOO_MUCH_WORK) {
+            return found;
+        }
+        if (target != null) {
+            return M3StringSearchPrecompute.indexOf(
+                    src, srcCoder, srcCount, target, fromIndex);
+        }
+        return M3StringSearchPrecompute.twoWay(
+                src, srcCoder, srcCount, null, tgtStr, fromIndex, false);
+    }
+
+    private static final int TOO_MUCH_WORK = -2;
+
+    // Lets the intrinsics look for the first eight units of the target. The equal units at
+    // each place found are work, and the distance from the last place pays for it. So places
+    // that do not overlap never use up the spare work. If a hard text does, the caller takes
+    // the search that compares each unit of any text only a few times.
+    private static int searchLongTarget(byte[] src, byte srcCoder, int srcCount,
+                                        byte[] tgt, byte tgtCoder, int tgtCount, int fromIndex) {
+        int probeEnd = srcCount - tgtCount + 8;
+        for (long spare = 8L * tgtCount; spare > 0 || !jdk.internal.misc.VM.isBooted(); ) {
+            int found = indexOfUnits(src, srcCoder, probeEnd, tgt, tgtCoder, 8, fromIndex);
+            if (found < 0) {
+                return -1;
+            }
+            int equal = countEqualUnits(src, srcCoder, found, tgt, tgtCoder);
+            if (equal == tgtCount) {
+                return found;
+            }
+            spare += found + 1 - fromIndex - equal;
+            fromIndex = found + 1;
+        }
+        return TOO_MUCH_WORK;
+    }
+
+    // Counts the units of the target that are equal to those of the text at the given place.
+    private static int countEqualUnits(byte[] src, byte srcCoder, int start,
+                                       byte[] tgt, byte tgtCoder) {
+        int units = tgt.length >> tgtCoder;
+        if (srcCoder == tgtCoder) {
+            int from = start << srcCoder;
+            int equal = Arrays.mismatch(src, from, from + tgt.length, tgt, 0, tgt.length);
+            return equal < 0 ? units : equal >> tgtCoder;
+        }
+        int equal = 0;
+        while (equal < units && StringUTF16.charAt(src, start + equal) == (tgt[equal] & 0xff)) {
+            equal++;
+        }
+        return equal;
+    }
+
+    private static int indexOfUnits(byte[] src, byte srcCoder, int srcCount,
+                                    byte[] tgt, byte tgtCoder, int tgtCount, int fromIndex) {
         if (srcCoder == tgtCoder) {
             return srcCoder == LATIN1
                 ? StringLatin1.indexOf(src, srcCount, tgt, tgtCount, fromIndex)
@@ -3007,7 +3073,7 @@ public final class String
     public int lastIndexOf(String str, int fromIndex) {
         Objects.requireNonNull(str, "str");
         M3String storage = m3();
-        if (storage != null) {
+        if (storage != null && M3StringPrecomputeBridge.provesAbsent(storage, str)) {
             return M3StringPrecomputeBridge.lastIndexOf(storage, str, fromIndex);
         }
         return lastIndexOf(value(), coder(), length(), str, fromIndex);
@@ -3044,23 +3110,25 @@ public final class String
         }
 
         M3String target = tgtStr.m3();
-        if (target != null) {
-            return M3StringSearchPrecompute.lastIndexOf(
-                    src, srcCoder, srcCount, target, fromIndex);
-        }
-
         byte[] tgt = tgtStr.value();
         byte tgtCoder = tgtStr.coder();
         if (srcCoder != tgtCoder && srcCoder == LATIN1) {
             return -1;
         }
-        // Recipe-pinned to the existing DENSE_CANDIDATES work bound (8).
-        // Short needles or at most eight starts retain the stock intrinsic lane.
-        if (tgtCount > 8 && fromIndex >= 8 && jdk.internal.misc.VM.isBooted()) {
-            int first = srcCount - tgtCount - fromIndex;
-            int found = M3StringSearchPrecompute.twoWay(
-                    src, srcCoder, srcCount, null, tgtStr, first, true);
-            return found < 0 ? -1 : srcCount - tgtCount - found;
+        if (tgtCount > 8) {
+            char last = tgtStr.charAt(tgtCount - 1);
+            int found = searchLongTargetBackwards(
+                    src, srcCoder, tgt, tgtCoder, tgtCount, last, fromIndex);
+            if (found != TOO_MUCH_WORK) {
+                return found;
+            }
+            if (target != null) {
+                return M3StringSearchPrecompute.lastIndexOf(
+                        src, srcCoder, srcCount, target, fromIndex);
+            }
+            found = M3StringSearchPrecompute.twoWay(
+                    src, srcCoder, srcCount, null, tgtStr, rightIndex - fromIndex, true);
+            return found < 0 ? -1 : rightIndex - found;
         }
         if (srcCoder == tgtCoder) {
             return srcCoder == LATIN1
@@ -3069,6 +3137,33 @@ public final class String
         }
         // srcCoder == UTF16 && tgtCoder == LATIN1
         return StringUTF16.lastIndexOfLatin1(src, srcCount, tgt, tgtCount, fromIndex);
+    }
+
+    // Looks for the last unit of the target, as the stock search does, and counts the work
+    // like searchLongTarget.
+    private static int searchLongTargetBackwards(
+            byte[] src, byte srcCoder, byte[] tgt, byte tgtCoder, int tgtCount,
+            char last, int fromIndex) {
+        for (long spare = 8L * tgtCount; spare > 0 || !jdk.internal.misc.VM.isBooted(); ) {
+            int found = lastIndexOfUnit(src, srcCoder, last, fromIndex + tgtCount - 1)
+                    - tgtCount + 1;
+            if (found < 0) {
+                return -1;
+            }
+            int equal = countEqualUnits(src, srcCoder, found, tgt, tgtCoder);
+            if (equal == tgtCount) {
+                return found;
+            }
+            spare += fromIndex + 1 - found - equal;
+            fromIndex = found - 1;
+        }
+        return TOO_MUCH_WORK;
+    }
+
+    private static int lastIndexOfUnit(byte[] src, byte srcCoder, char unit, int fromIndex) {
+        return srcCoder == LATIN1
+            ? StringLatin1.lastIndexOf(src, unit, fromIndex)
+            : StringUTF16.lastIndexOf(src, unit, fromIndex);
     }
 
     /**
@@ -7208,12 +7303,14 @@ public final class String
      *
      * @apiNote
      * This method is an M3JDK addition to the {@code String} API. Unlike
-     * {@link #split(String)}, it takes no regular expression.
+     * {@link #split(String)}, it takes no regular expression. It is deliberately not an overload
+     * of {@code split}: a {@code split} without arguments can make a method reference such as
+     * {@code string::split} ambiguous that Java 21 accepts.
      *
      * @return  the parts, each a range of this string.
      * @since   21
      */
-    public String[] split() {
+    public String[] splitByWhitespace() {
         return splitOnUnits(null, -1, false);
     }
 
@@ -7303,8 +7400,8 @@ public final class String
     /**
      * Splits this string around occurrences of {@code separator}, found left to right without
      * overlap. Separators at the ends give no empty part, and adjacent separators separate once.
-     * An empty separator splits around runs of whitespace, as {@link #split()} does. An empty
-     * string gives an empty array.
+     * An empty separator splits around runs of whitespace, as {@link #splitByWhitespace()} does.
+     * An empty string gives an empty array.
      *
      * @apiNote
      * This method is an M3JDK addition to the {@code String} API.
@@ -7936,7 +8033,9 @@ public final class String
      * empty string.
      *
      * @apiNote
-     * This method is an M3JDK addition to the {@code String} API.
+     * This method is an M3JDK addition to the {@code String} API. It is deliberately not an
+     * overload of {@code replace}: a {@code replace} with three arguments can make a method
+     * reference such as {@code string::replace} ambiguous that Java 21 accepts.
      *
      * @param   search        the text to replace.
      * @param   replacement   the text put in its place.
@@ -7945,7 +8044,7 @@ public final class String
      * @throws  NullPointerException if {@code search} or {@code replacement} is {@code null}.
      * @since   21
      */
-    public String replace(String search, String replacement, int max) {
+    public String replaceAtMost(String search, String replacement, int max) {
         return replaceOccurrences(search, replacement, max, false);
     }
 
@@ -9624,7 +9723,7 @@ public final class String
             };
             int end = at + 2;
             if (next == 'u') {
-                if (asciiHexRunEnd(at + 2, Math.min(length, at + 6)) < at + 6) {
+                if (length - at < 6 || asciiHexRunEnd(at + 2, at + 6) < at + 6) {
                     at = indexOf('\\', at + 2);
                     continue;
                 }
@@ -9732,7 +9831,7 @@ public final class String
             throw new IllegalArgumentException("Invalid escape sequence (\\" + next
                     + ") in a string literal");
         }
-        int end = asciiHexRunEnd(at + 2, Math.min(length, at + 6));
+        int end = asciiHexRunEnd(at + 2, at + Math.min(length - at, 6));
         if (end == at + 2) {
             throw new IllegalArgumentException("Invalid \\x escape in a string literal");
         }
@@ -9881,7 +9980,11 @@ public final class String
         return unit >= '0' && unit <= '9' || (unit | 0x20) >= 'a' && (unit | 0x20) <= 'f';
     }
 
-    /** The index after the run of ASCII hex digits from {@code from}, at most {@code max}. */
+    /**
+     * The index after the run of ASCII hex digits from {@code from}, at most {@code max}, which is
+     * at most the length. Callers bound it by the units left, not as {@code index + count}: in a
+     * Latin-1 string close to Integer.MAX_VALUE units long, that sum can overflow.
+     */
     private int asciiHexRunEnd(int from, int max) {
         int end = from;
         while (end < max && isAsciiHexDigit(charAt(end))) end++;
@@ -9926,7 +10029,7 @@ public final class String
             int start = at + 2;
             while (start < length && charAt(start) == 'u') start++;
             if (start < length && charAt(start) == '+') start++;
-            if (start + 4 > length) {
+            if (length - start < 4) {
                 throw new IllegalArgumentException("Less than 4 hex digits in unicode value: '"
                         + substring(at) + "' due to end of CharSequence");
             }
@@ -9957,12 +10060,12 @@ public final class String
      * {@link #unescapeCss()} reads it; returns the index after it.
      */
     private int appendCssHexEscape(StringBuilder out, int from, int length) {
-        int end = asciiHexRunEnd(from, Math.min(length, from + 6));
+        int end = asciiHexRunEnd(from, from + Math.min(length - from, 6));
         int point = Integer.parseInt(this, from, end, 16);
         end += cssWhitespaceAt(end, length);
         if (point >= 0xD800 && point <= 0xDBFF && end + 1 < length && charAt(end) == '\\'
                 && isAsciiHexDigit(charAt(end + 1))) {
-            int lowEnd = asciiHexRunEnd(end + 1, Math.min(length, end + 7));
+            int lowEnd = asciiHexRunEnd(end + 1, end + Math.min(length - end, 7));
             int low = Integer.parseInt(this, end + 1, lowEnd, 16);
             if (low >= 0xDC00 && low <= 0xDFFF) {
                 point = Character.toCodePoint((char) point, (char) low);
@@ -12777,18 +12880,20 @@ public final class String
             icoder |= el.coder();
         }
         byte coder = (byte) icoder;
-        if (m3JoinedStringsEnabled()) {
-            // Modified 2026-11-15: bound M3 joins by logical UTF-16 units before flat conversion.
-            if (len < 0L || len > Integer.MAX_VALUE) {
-                throw new OutOfMemoryError("Required length exceeds implementation limit");
-            }
-            M3String storage = M3String.joinDesignated(prefix, suffix, delimiter, elements, size);
-            // null: the pool refused a flat piece (budget); the flat path below builds the result.
-            if (storage != null) return new String(storage);
+        boolean joined = m3JoinedStringsEnabled();
+        // Modified 2026-11-15: bound M3 joins by logical UTF-16 units before flat conversion.
+        if (joined && (len < 0L || len > Integer.MAX_VALUE)) {
+            throw new OutOfMemoryError("Required length exceeds implementation limit");
         }
         // long len overflow check, char -> byte length, int len overflow check for flat storage
         if (len < 0L || (len <<= coder) != (int) len) {
             throw new OutOfMemoryError("Requested string length exceeds VM limit");
+        }
+        // null: the pool refused a flat piece (budget); the String below stays flat.
+        M3String storage = joined
+                ? M3String.joinDesignated(prefix, suffix, delimiter, elements, size) : null;
+        if (storage != null) {
+            return new String(storage); // the value is a copy of the storage
         }
         byte[] value = StringConcatHelper.newArray(len);
 
@@ -13342,7 +13447,8 @@ public final class String
         if (indexOf('\t') < 0) {
             return this;
         }
-        M3String storage = M3String.canonicalize(this);
+        // The pool admits the text only with M3 String storage on: no String has storage without.
+        M3String storage = M3_JOINED_STRINGS ? M3String.canonicalize(this) : null;
         if (storage != null) {
             return new String(storage.expandTabs(tabSize));
         }
@@ -14162,7 +14268,7 @@ public final class String
         M3String storage = m3();
         // At the UTF-16 ceiling, use the ordinary array allocation and its VM diagnostic.
         if (storage != null && (isLatin1() || (limit >>> 1) < StringUTF16.MAX_LENGTH)) {
-            return new String(storage.repeat(count));
+            return new String(storage.repeat(count)); // the value is a copy of the storage
         }
         if (len == 1) {
             final byte[] single = new byte[count];
@@ -14214,10 +14320,7 @@ public final class String
      * @param coder     the coder of dst[]
      */
     void getBytes(byte[] dst, int dstBegin, byte coder) {
-        M3String storage = m3();
-        if (storage != null) {
-            storage.getBytes(dst, 0, dstBegin, coder, length());
-        } else if (coder() == coder) {
+        if (coder() == coder) {
             System.arraycopy(value, 0, dst, dstBegin << coder, value.length);
         } else {    // this.coder == LATIN && coder == UTF16
             StringLatin1.inflate(value, 0, dst, dstBegin, value.length);
@@ -14237,10 +14340,7 @@ public final class String
      * @param length    the amount of copied chars
      */
     void getBytes(byte[] dst, int srcPos, int dstBegin, byte coder, int length) {
-        M3String storage = m3();
-        if (storage != null) {
-            storage.getBytes(dst, srcPos, dstBegin, coder, length);
-        } else if (coder() == coder) {
+        if (coder() == coder) {
             System.arraycopy(value, srcPos << coder, dst, dstBegin << coder, length << coder);
         } else {    // this.coder == LATIN && coder == UTF16
             StringLatin1.inflate(value, srcPos, dst, dstBegin, length);
@@ -14263,7 +14363,6 @@ public final class String
         if (len == 0) {
             this.value = "".value;
             this.coder = "".coder;
-            this.m3 = null;
             return;
         }
 
@@ -14280,12 +14379,10 @@ public final class String
             byte[] val = StringUTF16.compress(value, off, len);
             this.value = val;
             this.coder = StringUTF16.coderFromArrayLen(val, len);
-            this.m3 = null;
             return;
         }
         this.value = StringUTF16.toBytes(value, off, len);
         this.coder = UTF16;
-        this.m3 = null;
     }
 
     /*
@@ -14299,22 +14396,9 @@ public final class String
         byte[] val = asb.getValue();
         int length = asb.length();
 
-        M3String direct =
-                maybeAdmitCompact(
-                        val,
-                        0,
-                        length,
-                        asb.isLatin1() ? LATIN1 : UTF16);
-        if (direct != null) {
-            this.value = direct.materialize();
-            this.coder = shadowCoder(this.value, direct.length());
-            this.m3 = direct;
-            return;
-        }
-
         byte[] candidate;
         byte candidateCoder;
-        if (asb.isLatin1()) {
+        if (asb.getCoder() == LATIN1) {
             candidate = Arrays.copyOfRange(val, 0, length);
             candidateCoder = LATIN1;
         } else {
@@ -14328,9 +14412,17 @@ public final class String
                 candidateCoder = UTF16;
             }
         }
+        // Another thread may still write the builder (JDK-8311906): the M3 pool decides the
+        // coder and copies the units in separate passes, so it admits the copy, not the builder.
+        M3String direct = maybeAdmitCompact(candidate, 0, length, candidateCoder);
+        if (direct != null) {
+            this.value = direct.materialize();
+            this.coder = shadowCoder(this.value, direct.length());
+            this.m3 = direct;
+            return;
+        }
         this.value = candidate;
         this.coder = candidateCoder;
-        this.m3 = null;
     }
 
    /*
@@ -14340,7 +14432,7 @@ public final class String
         M3String storage = maybeAdmit(value, coder);
         this.value = admittedBytes(value, coder, storage);
         this.coder = this.value == value ? coder : shadowCoder(this.value, storage.length());
-        this.m3 = storage;
+        if (storage != null) this.m3 = storage;
     }
 
     /**
@@ -14400,7 +14492,11 @@ public final class String
                 : null;
     }
 
-    /** Trusted constructor for one canonical M3String storage body. */
+    /**
+     * Trusted constructor for one canonical M3String storage body. It is the only constructor
+     * that makes a String of an M3String: the value is a copy of the storage, never bytes that
+     * a caller laid out, so value and storage always hold the same text.
+     */
     String(M3String storage) {
         M3String checked = Objects.requireNonNull(storage, "storage");
         this.value = checked.materialize();
@@ -14408,8 +14504,18 @@ public final class String
         this.m3 = checked;
     }
 
+    /**
+     * The M3 storage of this String, or {@code null}. Without M3 String storage no String has
+     * any, and the JIT folds this to {@code null}: no call pays for the volatile read.
+     */
     M3String m3() {
-        return m3;
+        return M3_JOINED_STRINGS ? m3 : null;
+    }
+
+    /** {@link #m3} when its facts are prepared: one call does not pay for measuring the text. */
+    private M3String m3Prepared() {
+        M3String storage = m3();
+        return storage != null && storage.factsIfPrepared() != null ? storage : null;
     }
 
     /**
@@ -14463,7 +14569,7 @@ public final class String
                 && M3String.admissionEnabled()
                 && value.length != 0) {
             storage = M3String.admit(value, coder());
-            m3 = storage;
+            if (storage != null) m3 = storage;
         }
         return storage;
     }
@@ -14492,7 +14598,11 @@ public final class String
         if (!m3JoinedStringsEnabled()) {
             return null;
         }
+        long indexCoder = StringConcatHelper.mix(StringConcatHelper.initialCoder(), first);
+        indexCoder = StringConcatHelper.mix(indexCoder, second);
+        StringConcatHelper.m3CheckLength(indexCoder); // the length limits of the stock path
         M3String storage = M3String.join(first, second);
+        // The value is a copy of the storage, not of the bytes of first and second.
         return storage == null ? null : new String(storage);
     }
 

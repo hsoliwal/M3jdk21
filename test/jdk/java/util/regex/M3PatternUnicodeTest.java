@@ -36,6 +36,8 @@ import java.util.regex.PatternSyntaxException;
 /** Uses ordinary Matcher on a separate StringBuilder as the semantic oracle. */
 public final class M3PatternUnicodeTest {
     private static final Field PLAN;
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
+    private static final Method PLAN_OF;
     private static final Field ROOT;
     private static final Field NEXT;
     private static final Field ASCII;
@@ -67,6 +69,7 @@ public final class M3PatternUnicodeTest {
             PREDICATE = Class.forName("java.util.regex.Pattern$CharPredicate");
             BMP_PREDICATE = Class.forName("java.util.regex.Pattern$BmpCharPredicate");
             PLAN = field(Pattern.class, "m3BooleanPlan");
+            PLAN_OF = method(Pattern.class, "m3BooleanPlan");
             ROOT = field(Pattern.class, "matchRoot");
             NEXT = field(node, "next");
             ASCII = field(plan, "ascii");
@@ -139,7 +142,7 @@ public final class M3PatternUnicodeTest {
             throw new AssertionError("PUBLIC_MISMATCH pattern=" + pattern + " flags=" + pattern.flags()
                     + " input=" + escape(input));
         }
-        Object plan = PLAN.get(pattern);
+        Object plan = PLAN_OF.invoke(pattern);
         if (plan != null) {
             int actual = invoke(MATCHES, plan, input);
             int wanted = !candidate && hasSurrogate(input) ? -1 : expected ? 1 : 0;
@@ -178,7 +181,7 @@ public final class M3PatternUnicodeTest {
         Pattern pattern = Pattern.compile("\\p{sc=Deseret}*");
         String text = "\ud801\udc00";
         check(pattern.matcher(new StringBuilder(text)).matches(), "ORACLE_WITNESS");
-        Object plan = PLAN.get(pattern);
+        Object plan = PLAN_OF.invoke(pattern);
         check(plan != null, "WITNESS_PLAN_MISSING");
         int actual = invoke(MATCHES, plan, text);
         check(actual == 1, "MISSING_SUPPLEMENTARY_DECISION expected=1 actual=" + actual);
@@ -196,7 +199,9 @@ public final class M3PatternUnicodeTest {
             for (int bit = 0; bit < bits.length; bit++) if ((combination & (1 << bit)) != 0) flags |= bits[bit];
             for (String expression : expressions) {
                 Pattern pattern = Pattern.compile(expression, flags);
-                if ((flags & Pattern.CANON_EQ) != 0) check(PLAN.get(pattern) == null, "CANON_EQ_ADMISSION");
+                if ((flags & Pattern.CANON_EQ) != 0) {
+                    check(PLAN_OF.invoke(pattern) == null, "CANON_EQ_ADMISSION");
+                }
                 for (String value : values) pair(pattern, value, false);
             }
             flagCombinations++;
@@ -264,7 +269,7 @@ public final class M3PatternUnicodeTest {
     private static void largePlans() throws Exception {
         for (int count : new int[] {1, 2, 31, 32, 33, 62, 63, 64, 65, 127, 128, 129, 255, 256}) {
             Pattern pattern = Pattern.compile(".*".repeat(count), Pattern.DOTALL);
-            Object plan = PLAN.get(pattern);
+            Object plan = PLAN_OF.invoke(pattern);
             check(plan != null, "PLAN_BUDGET " + count);
             long[] masks = ((long[]) ASCII.get(plan)).clone();
             for (String value : inputs()) {
@@ -279,7 +284,7 @@ public final class M3PatternUnicodeTest {
                 }
             }
         }
-        check(PLAN.get(Pattern.compile(".*".repeat(257))) == null, "PLAN_BOUND_CHANGED");
+        check(PLAN_OF.invoke(Pattern.compile(".*".repeat(257))) == null, "PLAN_BOUND_CHANGED");
         Pattern longInput = Pattern.compile("a*\\p{L}*\\p{Nd}*");
         pair(longInput, "a".repeat(8193) + "\ud801\udc00".repeat(8193) + "\ud835\udfce".repeat(100), true);
         pair(longInput, "\ud801\udc00".repeat(8193) + "\ud800", true);
@@ -394,7 +399,7 @@ public final class M3PatternUnicodeTest {
         for (String expression : List.of("a+", "a?", "a*?", "a*+", "(a*)", "a|b", "(?=a)a*",
                 "(a)\\1", "a*$", "^a*", "\\R*", "\\X*", "\\b.*", "\\b{g}.*")) {
             Pattern pattern = Pattern.compile(expression);
-            check(PLAN.get(pattern) == null, "ADMISSION_WIDENED " + expression);
+            check(PLAN_OF.invoke(pattern) == null, "ADMISSION_WIDENED " + expression);
             for (String input : inputs()) pair(pattern, input, false);
         }
         Pattern p = Pattern.compile("\\p{L}*.*", Pattern.UNICODE_CHARACTER_CLASS);
@@ -426,7 +431,7 @@ public final class M3PatternUnicodeTest {
 
     private static void concurrency() throws Exception {
         Pattern pattern = Pattern.compile("\\p{L}*\\p{Nd}*", Pattern.UNICODE_CHARACTER_CLASS);
-        Object plan = PLAN.get(pattern);
+        Object plan = PLAN_OF.invoke(pattern);
         long[] before = ((long[]) ASCII.get(plan)).clone();
         String[] values = inputs();
         List<Callable<Long>> jobs = new ArrayList<>();

@@ -59,6 +59,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ! grep -E '(^|[[:space:]])native[[:space:]]' src/java.base/share/classes/java/util/CollectionViews.java
+          views=src/java.base/share/classes/java/util/CollectionViews.java
+          if grep -E '(^|[[:space:]])native[[:space:]]' "$views"; then
+            echo "$views has a native declaration; the receiver adds no JNI symbols" >&2
+            exit 1
+          fi
           test -f m3/collections/receiving/collectionviews-onepass-cow-20261023.json
           test -f m3/collections/receiving/collectionviews-sorted-meta-20261023.json

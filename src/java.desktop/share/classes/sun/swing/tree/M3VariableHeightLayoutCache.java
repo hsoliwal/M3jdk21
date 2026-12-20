@@ -25,6 +25,8 @@
 package sun.swing.tree;
 
 import java.awt.Rectangle;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.NoSuchElementException;
@@ -49,7 +51,9 @@ import sun.swing.SwingUtilities2;
  * one of child height plus height below expanded children. A row maps to a node by Fenwick descent
  * and a node to a row by Fenwick prefix sums along its ancestors, in O(depth * log(children)),
  * without a visible-row vector or stored y origins. Objects are made only where the API returns
- * them: {@code TreePath}s are created on request and reused through small caches.
+ * them: {@code TreePath}s are created on request and reused through small caches. A path that a
+ * caller still holds is found again through a weak reference, because the stock class hands out
+ * one path object per node.
  * <p>
  * Sizes are computed at the same moments, with the same row arguments, as in the stock class, so
  * the cached bounds are the same. Loaded children are found through their cached user objects, as
@@ -84,6 +88,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     // ---- node lanes (index = node id; 0 is "no node") ------------------------------------------
 
     private int nodeCount;
+    /** The first released node id, chained through {@code parent}; 0 when there is none. */
+    private int freeNode;
     private int[] parent = new int[0];
     private int[] index = new int[0];
     private int[] depth = new int[0];
@@ -117,6 +123,12 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     private int[][] fh = new int[0][];
     /** Open-addressing index of child positions + 1 by user object hash; null when not built. */
     private int[][] lookup = new int[0][];
+    /** The paths handed out for children without state, held weakly; null while there are none. */
+    private Handed[][] held = new Handed[0][];
+    /** The number of references in each lane of {@code held}. */
+    private int[] heldCount = new int[0];
+    /** The references of handed out paths that nobody holds any more, to leave their lanes. */
+    private final ReferenceQueue<TreePath> collected = new ReferenceQueue<>();
 
     private int root;
     /** Whether the root occupies row 0 (the stock visibleNodes holds the root). */
@@ -124,7 +136,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     /** Mirrors the stock flag: some size came back null or with height 0. */
     private boolean updateNodeSizes;
     private final Rectangle buffer = new Rectangle();
-    private Object[] components = new Object[16];
+
     /** Structure generation: changes when child positions or cached user objects change. */
     private int stamp;
 
@@ -390,6 +402,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (n != 0 && is(n, LOADED) && changed != null) {
             for (int c : changed) {
                 checkIndex(n, c);
+                forgetPath(n, c);
                 cv[n][c] = checkChild(treeModel.getChild(value[n], c));
                 dropLookup(n);
                 int k = stateAt(n, c);
@@ -455,6 +468,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 }
                 removeLane(n, removed[c]);
             }
+            forgetLookups();
             if (count[n] == 0) {
                 updateSize(p, i, rowOf(p, i));
                 if (expanded(n) && treeModel.isLeaf(value[n])) {
@@ -490,6 +504,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 collapse(n, false);
             }
             removeLane(p, i);
+            forgetLookups();
             insertLane(p, i, checkChild(treeModel.getChild(value[p], i)));
             updateSize(p, i, -1);
             if (wasVisible && wasExpanded) {
@@ -510,14 +525,15 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     private void rebuild(boolean clearSelection) {
         rebuilds++;
+        for (int n = 1; n < nodeCount; n++) {
+            release(n);
+        }
         nodeCount = 1;
+        freeNode = 0;
         Arrays.fill(mapKeys, null);
         Arrays.fill(mapIds, 0);
         mapSize = 0;
-        stamp++;
-        Arrays.fill(cPath, null);
-        Arrays.fill(iPath, null);
-        Arrays.fill(mObject, null);
+        forgetLookups();
         Object rootObject;
         if (treeModel != null && (rootObject = treeModel.getRoot()) != null) {
             int top = newNode(0, 0, -1, null, null);
@@ -542,9 +558,14 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     /** Allocates a node id with empty lanes; the path, when given, enters the path map. */
     private int newNode(int p, int i, int d, Object v, TreePath tp) {
-        int n = nodeCount++;
-        if (n >= parent.length) {
-            growNodes(Math.max(16, n * 2));
+        int n = freeNode;
+        if (n != 0) {
+            freeNode = parent[n];
+        } else {
+            n = nodeCount++;
+            if (n >= parent.length) {
+                growNodes(Math.max(16, n * 2));
+            }
         }
         parent[n] = p;
         index[n] = i;
@@ -569,6 +590,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         fr[n] = null;
         fh[n] = null;
         lookup[n] = null;
+        dropHeld(n);
         if (tp != null) {
             mapPut(tp, n);
         }
@@ -600,6 +622,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         fr = Arrays.copyOf(fr, capacity);
         fh = Arrays.copyOf(fh, capacity);
         lookup = Arrays.copyOf(lookup, capacity);
+        held = Arrays.copyOf(held, capacity);
+        heldCount = Arrays.copyOf(heldCount, capacity);
     }
 
     private void lanes(int n, int capacity) {
@@ -612,8 +636,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     /** Creates the state of child {@code i} of {@code p} (the stock TreeStateNode). */
     private int newState(int p, int i) {
-        Object v = cv[p][i];
-        int k = newNode(p, i, depth[p] + 1, v, path[p].pathByAddingChild(v));
+        int k = newNode(p, i, depth[p] + 1, cv[p][i], pathAt(p, i));
         if (kids[p] == null) {
             kids[p] = new int[cx[p].length];
         }
@@ -726,6 +749,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
             k[i] = 0;
             reindex(n, i + 1, c + 1);
         }
+        moveHeld(n, i, i + 1, tail, i);
         count[n] = c + 1;
         dropLookup(n);
         stamp++;
@@ -733,6 +757,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     }
 
     private void removeLane(int n, int i) {
+        forgetPath(n, i);
         int k = stateAt(n, i);
         int invalid = ch[n][i] == 0 ? 1 : 0;
         if (k != 0) {
@@ -757,6 +782,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
             ks[c - 1] = 0;
             reindex(n, i, c - 1);
         }
+        moveHeld(n, i + 1, i, tail, c - 1);
         count[n] = c - 1;
         dropLookup(n);
         stamp++;
@@ -788,6 +814,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (kids[n] != null) {
             kids[n] = Arrays.copyOf(kids[n], capacity);
         }
+        if (held[n] != null) {
+            held[n] = Arrays.copyOf(held[n], capacity);
+        }
     }
 
     /** Sets the index lane of the child states at positions {@code from .. to - 1}. */
@@ -800,12 +829,39 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         }
     }
 
-    /** Drops {@code k} and its state descendants from the path map. */
+    /** Forgets {@code k} and its state descendants; their ids are used again. */
     private void unmap(int k) {
         mapRemove(path[k], k);
         for (int s = 0; s < stateCount[k]; s++) {
             unmap(states[k][s]);
         }
+        release(k);
+        parent[k] = freeNode;
+        freeNode = k;
+    }
+
+    /** Lets go of the objects and child lanes of node {@code n}. */
+    private void release(int n) {
+        value[n] = null;
+        path[n] = null;
+        cv[n] = null;
+        cx[n] = null;
+        cw[n] = null;
+        ch[n] = null;
+        kids[n] = null;
+        states[n] = null;
+        fr[n] = null;
+        fh[n] = null;
+        lookup[n] = null;
+        dropHeld(n);
+    }
+
+    /** Empties the lookup caches; they would keep removed nodes of the model alive. */
+    private void forgetLookups() {
+        stamp++;
+        Arrays.fill(cPath, null);
+        Arrays.fill(iPath, null);
+        Arrays.fill(mObject, null);
     }
 
     /** Rebuilds the paths of {@code k}'s state subtree after its user object changed. */
@@ -813,6 +869,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         mapRemove(path[k], k);
         path[k] = path[parent[k]].pathByAddingChild(value[k]);
         mapPut(path[k], k);
+        dropHeld(k);
         for (int s = 0; s < stateCount[k]; s++) {
             repath(states[k][s]);
         }
@@ -866,6 +923,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
             s = (s + 1) & mask;
         }
         mapKeys[s] = null;
+        mapIds[s] = 0;
         mapSize--;
         for (int j = (s + 1) & mask; mapKeys[j] != null; j = (j + 1) & mask) {
             int home = mapSlot(mapKeys[j]);
@@ -873,6 +931,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
                 mapKeys[s] = mapKeys[j];
                 mapIds[s] = mapIds[j];
                 mapKeys[j] = null;
+                mapIds[j] = 0;
                 s = j;
             }
         }
@@ -1445,7 +1504,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
             return true;
         }
         int s = System.identityHashCode(tp) & (CACHE - 1);
-        if (iPath[s] == tp && iStamp[s] == stamp) {
+        // as in the stock path map, a path also stands for the last equal child of its parent
+        if (iPath[s] == tp && iStamp[s] == stamp
+                && childIndex(iNode[s], tp.getLastPathComponent()) == iIndex[s]) {
             int p = iNode[s];
             if (onlyIfVisible && !(expanded(p) && visible(p))) {
                 return false;
@@ -1459,9 +1520,8 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
 
     private boolean walk(TreePath tp, boolean onlyIfVisible, boolean create) {
         int pathCount = tp.getPathCount();
-        if (components.length < pathCount) {
-            components = new Object[pathCount];
-        }
+        // local: load() runs cell renderers, and those may ask this cache for another path
+        Object[] components = new Object[pathCount];
         int n = 0;
         int known = pathCount;
         for (TreePath a = tp; a != null && n == 0; a = a.getParentPath()) {
@@ -1581,7 +1641,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         return h ^ (h >>> 16);
     }
 
-    /** The TreePath of child {@code i} of {@code p}, reused while the structure is unchanged. */
+    /** The TreePath of child {@code i} of {@code p}, the same one while a caller holds it. */
     private TreePath pathAt(int p, int i) {
         int k = stateAt(p, i);
         if (k != 0) {
@@ -1591,7 +1651,7 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (cNode[s] == p && cIndex[s] == i && cStamp[s] == stamp) {
             return cPath[s];
         }
-        TreePath t = path[p].pathByAddingChild(cv[p][i]);
+        TreePath t = handedPath(p, i);
         cPath[s] = t;
         cNode[s] = p;
         cIndex[s] = i;
@@ -1602,6 +1662,81 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         iIndex[id] = i;
         iStamp[id] = stamp;
         return t;
+    }
+
+    /** Returns the path that a caller still holds, else a new one. */
+    private TreePath handedPath(int p, int i) {
+        Handed[] h = held[p];
+        TreePath t = h == null || h[i] == null ? null : h[i].get();
+        if (t == null) {
+            dropCollected();
+            h = held[p];
+            if (h == null) {
+                h = held[p] = new Handed[cx[p].length];
+            }
+            t = path[p].pathByAddingChild(cv[p][i]);
+            heldCount[p] += h[i] == null ? 1 : 0;
+            h[i] = new Handed(t, collected, p, i);
+        }
+        return t;
+    }
+
+    /** Empties the slots of the paths that nobody holds any more. */
+    private void dropCollected() {
+        for (Object o = collected.poll(); o != null; o = collected.poll()) {
+            Handed e = (Handed) o;
+            Handed[] h = e.node < held.length ? held[e.node] : null;
+            if (h != null && e.slot < h.length && h[e.slot] == e) {
+                clearHeld(e.node, e.slot);
+            }
+        }
+    }
+
+    /** The stock class makes a new path if the child is removed or set again. */
+    private void forgetPath(int p, int i) {
+        if (held[p] != null && held[p][i] != null) {
+            clearHeld(p, i);
+        }
+    }
+
+    /** Empties one slot of a lane of handed out paths, and lets go of the lane once it is empty. */
+    private void clearHeld(int n, int i) {
+        held[n][i] = null;
+        if (--heldCount[n] == 0) {
+            held[n] = null;
+        }
+    }
+
+    /** Forgets the handed out paths of the children of {@code n}. */
+    private void dropHeld(int n) {
+        held[n] = null;
+        heldCount[n] = 0;
+    }
+
+    /** Moves the handed paths of {@code n} with its lanes; the copy left at {@code gone} goes. */
+    private void moveHeld(int n, int from, int to, int length, int gone) {
+        Handed[] h = held[n];
+        if (h != null) {
+            System.arraycopy(h, from, h, to, length);
+            h[gone] = null;
+            for (int j = to; j < to + length; j++) {
+                if (h[j] != null) {
+                    h[j].slot = j;
+                }
+            }
+        }
+    }
+
+    /** A handed out path, held weakly; it knows its slot, which it leaves once it is cleared. */
+    private static final class Handed extends WeakReference<TreePath> {
+        private final int node;
+        private int slot;
+
+        Handed(TreePath t, ReferenceQueue<TreePath> collected, int node, int slot) {
+            super(t, collected);
+            this.node = node;
+            this.slot = slot;
+        }
     }
 
     /** The stock VisibleTreeStateNodeEnumeration over positions (state node, child index). */

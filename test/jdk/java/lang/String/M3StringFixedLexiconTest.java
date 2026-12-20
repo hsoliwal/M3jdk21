@@ -30,6 +30,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32C;
 
 public final class M3StringFixedLexiconTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
     private static final long BASE = 0x600000000000L;
     private static final String[] WORDS = {"Aa", "BB", "alpha", "delta", "caf\u00e9", "\u0000q",
             "\u03bb", "\ud800", "\ud83d\ude00", "\udfff"};
@@ -100,7 +106,7 @@ public final class M3StringFixedLexiconTest {
         command.add(M3StringFixedLexiconTest.class.getName()); command.add(mode);
         command.add(file.toString());
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-        if (!process.waitFor(45, TimeUnit.SECONDS)) {
+        if (!process.waitFor(seconds(45), TimeUnit.SECONDS)) {
             process.destroyForcibly(); throw new AssertionError("Child timeout: " + mode);
         }
         String output = new String(process.getInputStream().readAllBytes(),

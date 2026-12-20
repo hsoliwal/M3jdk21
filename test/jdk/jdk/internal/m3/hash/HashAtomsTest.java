@@ -20,7 +20,7 @@
  *          java.base/sun.nio.ch
  *          jdk.compiler
  *          jdk.unsupported
- * @run junit HashAtomsTest
+ * @run junit/othervm HashAtomsTest
  */
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

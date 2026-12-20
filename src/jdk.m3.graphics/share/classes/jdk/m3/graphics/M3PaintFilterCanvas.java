@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: the class initializer no longer
+// loads the native library; native calls keep their objects reachable (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;
@@ -6,7 +8,6 @@ import jdk.m3.graphics.impl.*;
  * A utility proxy base class for implementing draw/paint filters.
  */
 public abstract class M3PaintFilterCanvas extends M3Canvas {
-    static { M3Library.staticLoad(); }
     /**
      * @param unrollDrawable if needed to filter nested drawable content using this canvas (for drawables there is no paint to filter)
      */
@@ -14,6 +15,7 @@ public abstract class M3PaintFilterCanvas extends M3Canvas {
         super(_nMake(M3Native.getPtr(canvas), unrollDrawable), true, canvas);
         M3Stats.onNativeCall();
         _nAttachToJava(_ptr);
+        M3ReferenceUtil.reachabilityFence(this);
         M3Stats.onNativeCall();
         M3ReferenceUtil.reachabilityFence(canvas);
     }

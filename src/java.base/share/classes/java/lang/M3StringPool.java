@@ -6,6 +6,11 @@
  * Modified 2026-12-05: admit M3LEX001 version 3 and reuse its verified mapped direct-index
  * geometry (M3LXIDX2), restored from unmerged M3JDK 21 commit ee826c01803a; the heap
  * buildExact path remains the fallback.
+ * Modified 2026-12-18: copyBytesFromPath reports whether it copied a whole UTF-16 leaf.
+ * Modified 2026-12-18: LOCAL buckets are found without a lambda, so the VM also starts with
+ * M3 String storage and without compact strings.
+ * Modified 2026-12-18: copyBytesFromPath copies the repeated half of a high tuple once.
+ * Modified 2026-12-19: internCompactBytes mixes two-byte units from a char window.
  * GPLv2 with the Classpath exception.
  */
 package java.lang;
@@ -23,6 +28,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.Objects;
@@ -85,6 +91,10 @@ final class M3StringPool {
     /** Bits.reserveMemory uses 9 (about 0.5 s); String admission refuses after 1+2+4+8 ms. */
     private static final int MAX_SLEEPS = 4;
     private static final long SLOW_RESERVE_HOLDOFF_NANOS = 1_000_000_000L;
+    /** A range of a tuple this high is copied half by half; the leaf cursor copies lower ones. */
+    private static final int HALVES_MIN_HEIGHT = 4;
+    /** Chars of the heap window that two-byte units are copied into before they are mixed. */
+    private static final int MIX_WINDOW_CHARS = 1 << 11;
 
     private static final AtomicLong NEXT_LOCAL_ID = new AtomicLong(1L);
     private static final AtomicLong NEXT_TUPLE_ID = new AtomicLong(1L << 40);
@@ -246,7 +256,7 @@ final class M3StringPool {
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -294,7 +304,7 @@ final class M3StringPool {
         boolean latin1 = String.COMPACT_STRINGS;
         if (latin1 && sourceCoder == String.UTF16) {
             for (int index = 0; index < length; index++) {
-                if (StringUTF16.charAt(source, sourceOffset + index) > 0xff) {
+                if (StringUTF16.getChar(source, sourceOffset + index) > 0xff) {
                     latin1 = false;
                     break;
                 }
@@ -322,19 +332,15 @@ final class M3StringPool {
         int byteLength = length << targetCoder;
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ targetCoder ^ Integer.toUnsignedLong(byteLength));
-        for (int index = 0; index < length; index++) {
-            char unit =
-                    sourceCoder == String.LATIN1
-                            ? (char) (source[sourceOffset + index] & 0xff)
-                            : StringUTF16.charAt(source, sourceOffset + index);
-            hash64 = mix64(hash64 ^ unit);
-        }
+        hash64 = sourceCoder == String.LATIN1
+                ? mixLatin1(source, sourceOffset, length, hash64)
+                : mixWide(source, sourceOffset, length, hash64);
         Fingerprint fingerprint = new Fingerprint(targetCoder, byteLength, hash64);
 
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -398,14 +404,17 @@ final class M3StringPool {
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ coder ^ Integer.toUnsignedLong(byteLength));
         for (int index = 0; index < length; index++) {
-            hash64 = mix64(hash64 ^ (source[offset + index] & 0xffL));
+            hash64 ^= source[offset + index] & 0xffL;
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L; // mix64, written out
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
         }
         Fingerprint fingerprint = new Fingerprint(coder, byteLength, hash64);
 
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -478,14 +487,17 @@ final class M3StringPool {
         long hash64 =
                 mix64(0x9e3779b97f4a7c15L ^ coder ^ Integer.toUnsignedLong(byteLength));
         for (int index = 0; index < length; index++) {
-            hash64 = mix64(hash64 ^ source[offset + index]);
+            hash64 ^= source[offset + index];
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L; // mix64, written out
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
         }
         Fingerprint fingerprint = new Fingerprint(coder, byteLength, hash64);
 
         expungeLocals();
         long reserved = 0L;
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -547,7 +559,7 @@ final class M3StringPool {
 
         expungeLocals();
         for (;;) {
-            LocalBucket bucket = LOCAL.computeIfAbsent(fingerprint, ignored -> new LocalBucket());
+            LocalBucket bucket = localBucket(fingerprint);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -591,7 +603,30 @@ final class M3StringPool {
             return M3String.range(
                     left.owner(), left.start(), Math.addExact(left.length(), right.length()));
         }
-        return concatBalanced(left, right);
+        return concatBalanced(wholeParts(left), wholeParts(right));
+    }
+
+    /**
+     * A range of a tuple as a composition of whole tuples and scalar ranges. The range itself
+     * would keep the tuple it was cut from below the new one: a text that is cut and extended
+     * again and again would become a chain with one more link each time.
+     */
+    private static M3String wholeParts(M3String value) {
+        M3StringOwner owner = value.owner();
+        int start = value.start();
+        int end = value.end();
+        while (owner instanceof M3StringTuple tuple && end - start != tuple.length) {
+            int split = tuple.left.length();
+            if (start < split && end > split) {
+                return concat(tuple.left.slice(start, split), tuple.right.slice(0, end - split));
+            }
+            M3String child = start < split ? tuple.left : tuple.right;
+            int shift = start < split ? child.start() : child.start() - split;
+            start += shift;
+            end += shift;
+            owner = child.owner();
+        }
+        return owner == value.owner() ? value : M3String.range(owner, start, end - start);
     }
 
     private static M3String concatBalanced(M3String left, M3String right) {
@@ -660,7 +695,7 @@ final class M3StringPool {
         Long routeKey = tupleRouteKey(left, right, javaHash, totalLength, coder);
 
         for (;;) {
-            TupleBucket bucket = TUPLES.computeIfAbsent(routeKey, ignored -> new TupleBucket());
+            TupleBucket bucket = tupleBucket(routeKey);
             synchronized (bucket) {
                 if (bucket.retired) continue;
                 try {
@@ -716,6 +751,41 @@ final class M3StringPool {
         if (bucket.values.isEmpty() && TUPLES.remove(routeKey, bucket)) {
             bucket.retired = true;
         }
+    }
+
+    /**
+     * Returns the bucket of a fingerprint, made if absent, without a lambda: a String can
+     * be made here while java.lang.invoke is still being initialized, and a lambda would
+     * need it.
+     */
+    private static LocalBucket localBucket(Fingerprint fingerprint) {
+        LocalBucket bucket = LOCAL.get(fingerprint);
+        if (bucket == null) {
+            LocalBucket made = new LocalBucket();
+            bucket = LOCAL.putIfAbsent(fingerprint, made);
+            if (bucket == null) {
+                bucket = made;
+            }
+        }
+        return bucket;
+    }
+
+    /**
+     * Returns the bucket of a tuple route key, made if absent, without a lambda, for the
+     * reason given at {@code localBucket}. Concatenation reaches here while the class loader
+     * builds a class file name, and with system assertions enabled
+     * InvokerBytecodeGenerator's initializer concatenates through here as well.
+     */
+    private static TupleBucket tupleBucket(Long routeKey) {
+        TupleBucket bucket = TUPLES.get(routeKey);
+        if (bucket == null) {
+            TupleBucket made = new TupleBucket();
+            bucket = TUPLES.putIfAbsent(routeKey, made);
+            if (bucket == null) {
+                bucket = made;
+            }
+        }
+        return bucket;
     }
 
     private static void expungeLocals() {
@@ -861,6 +931,46 @@ final class M3StringPool {
         return mixed ^ (mixed >>> 31);
     }
 
+    /**
+     * Mixes {@code count} chars of {@code units} from {@code from} on into {@code hash64}, each as
+     * mix64 written out: a call costs more than the mixing when interpreted.
+     */
+    private static long mixChars(char[] units, int from, int count, long hash64) {
+        for (int index = from, end = from + count; index < end; index++) {
+            hash64 ^= units[index];
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
+        }
+        return hash64;
+    }
+
+    /** As mixChars, for {@code count} one-byte units of {@code source} from {@code from} on. */
+    private static long mixLatin1(byte[] source, int from, int count, long hash64) {
+        for (int index = from, end = from + count; index < end; index++) {
+            hash64 ^= source[index] & 0xffL;
+            hash64 = (hash64 ^ hash64 >>> 30) * 0xbf58476d1ce4e5b9L;
+            hash64 = (hash64 ^ hash64 >>> 27) * 0x94d049bb133111ebL;
+            hash64 ^= hash64 >>> 31;
+        }
+        return hash64;
+    }
+
+    /**
+     * As mixChars, for {@code count} two-byte units of a String value from unit {@code from} on.
+     * The units are copied to a char window a chunk at a time, so no call is made for each unit.
+     */
+    private static long mixWide(byte[] source, int from, int count, long hash64) {
+        char[] window = new char[Math.min(count, MIX_WINDOW_CHARS)];
+        for (int index = 0, size; index < count; index += size) {
+            size = Math.min(window.length, count - index);
+            long at = Unsafe.ARRAY_BYTE_BASE_OFFSET + ((long) (from + index) << 1);
+            UNSAFE.copyMemory(source, at, window, Unsafe.ARRAY_CHAR_BASE_OFFSET, (long) size << 1);
+            hash64 = mixChars(window, 0, size, hash64);
+        }
+        return hash64;
+    }
+
     /** Equal normalized leaf coordinates give equal keys, however the parts are grouped. */
     private static long tupleRouteKey(
             M3String left, M3String right, int javaHash, int totalLength, byte coder) {
@@ -937,7 +1047,19 @@ final class M3StringPool {
         return true;
     }
 
-    private record Fingerprint(byte coder, int byteLength, long hash64) {}
+    /** The generated methods of a record run through method handles, slow when interpreted. */
+    private record Fingerprint(byte coder, int byteLength, long hash64) {
+        @Override
+        public int hashCode() {
+            return 31 * (31 * coder + byteLength) + Long.hashCode(hash64);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Fingerprint that && hash64 == that.hash64
+                    && byteLength == that.byteLength && coder == that.coder;
+        }
+    }
 
     private static final class LocalBucket {
         final ArrayList<LocalRef> values = new ArrayList<>();
@@ -1000,17 +1122,72 @@ final class M3StringPool {
         }
     }
 
-    static void copyBytesFromPath(M3StringOwner root, int from, int end,
+    /**
+     * {@link #copyCharsFromPath} for bytes in {@code coder}. Returns whether a whole UTF-16
+     * scalar owner was copied: owners have the canonical coder, so the text then holds a unit
+     * above Latin-1.
+     */
+    static boolean copyBytesFromPath(M3StringOwner root, int from, int end,
             byte[] destination, int destinationStart, byte coder) {
-        if (from == end) return;
+        if (from == end) return false;
+        if (root instanceof M3StringTuple tuple && (from == 0 && end == tuple.length
+                || tuple.height >= HALVES_MIN_HEIGHT)) {
+            return copyBytesByHalves(tuple, from, end, destination, destinationStart, coder);
+        }
         M3StringLeafCursor path = new M3StringLeafCursor(root, from, end - from, true);
         int target = destinationStart;
+        boolean wide = false;
         while (path.next()) {
             int count = path.length();
             path.owner().getBytes(path.start(), Math.addExact(path.start(), count),
                     destination, target, coder);
+            wide |= path.owner().coder == String.UTF16 && path.start() == 0
+                    && count == path.owner().length;
             target = Math.addExact(target, count);
         }
+        return wide;
+    }
+
+    /**
+     * {@link #copyBytesFromPath} of a whole tuple, or of a range of a high one, one half at a
+     * time. When both halves are one coordinate, the right half is a copy of the text just
+     * copied for the left one, and is copied from {@code destination}: its leaves are not
+     * walked again. repeat() builds such tuples, and runs of equal pieces share one canonical
+     * tuple. The calls nest as deep as the tuple is high, which is logarithmic in its leaves;
+     * a leaf is copied without a cursor.
+     */
+    private static boolean copyBytesByHalves(M3StringTuple tuple, int from, int end,
+            byte[] destination, int destinationStart, byte coder) {
+        M3String left = tuple.left;
+        int split = left.length();
+        if (end <= split) {
+            return copyBytesOfPart(left, from, end, destination, destinationStart, coder);
+        }
+        M3String right = tuple.right;
+        if (from >= split) {
+            return copyBytesOfPart(right, from - split, end - split,
+                    destination, destinationStart, coder);
+        }
+        boolean wide = copyBytesOfPart(left, from, split, destination, destinationStart, coder);
+        int target = destinationStart + split - from;
+        if (from == 0 && left.sameCoordinate(right)) {
+            System.arraycopy(destination, destinationStart << coder,
+                    destination, target << coder, (end - split) << coder);
+            return wide;
+        }
+        return copyBytesOfPart(right, 0, end - split, destination, target, coder) | wide;
+    }
+
+    /** Units [from, end) of a child of a tuple, to {@code destination} at {@code target}. */
+    private static boolean copyBytesOfPart(M3String part, int from, int end,
+            byte[] destination, int target, byte coder) {
+        M3StringOwner owner = part.owner();
+        int start = part.start();
+        if (owner instanceof M3StringTuple) {
+            return copyBytesFromPath(owner, start + from, start + end, destination, target, coder);
+        }
+        owner.getBytes(start + from, start + end, destination, target, coder);
+        return owner.coder == String.UTF16 && start + from == 0 && start + end == owner.length;
     }
 
     private static final class TupleBucket {
@@ -1115,10 +1292,13 @@ final class M3StringPool {
             this.coders = coders;
             this.atoms = atoms;
             this.bigEndian = bigEndian;
-            this.exactIndex = preparedIndex != null
-                    ? preparedIndex
-                    : M3FrozenLexiconIndex.buildExact(
-                            offsets.length, this::exactKeyForRow, this::sameExactRows);
+            if (preparedIndex != null) {
+                this.exactIndex = preparedIndex;
+            } else {
+                FreezeRows freezeRows = new FreezeRows(this);
+                this.exactIndex =
+                        M3FrozenLexiconIndex.buildExact(offsets.length, freezeRows, freezeRows);
+            }
             // Heap geometry keeps its historical row view. Mapped geometry stays in the
             // image and has no heap row mirror, so this view is then empty.
             this.exactRows = exactIndex.rows();
@@ -1803,6 +1983,30 @@ final class M3StringPool {
             return true;
         }
 
+        /**
+         * The row key and duplicate test of a lexicon being frozen. A class, not method
+         * references: a lexicon can open while java.lang.invoke is still being initialized
+         * (see {@code localBucket}).
+         */
+        private static final class FreezeRows
+                implements M3FrozenLexiconIndex.ExactKeySource, M3FrozenLexiconIndex.ExactEquality {
+            private final Lexicon lexicon;
+
+            FreezeRows(Lexicon lexicon) {
+                this.lexicon = lexicon;
+            }
+
+            @Override
+            public long key(int row, long seed) {
+                return lexicon.exactKeyForRow(row, seed);
+            }
+
+            @Override
+            public boolean same(int leftRow, int rightRow) {
+                return lexicon.sameExactRows(leftRow, rightRow);
+            }
+        }
+
         private char mappedUnit(int offset, int index) {
             long at = bigEndian
                     ? baseAddress + offset + ((long) index << 1)
@@ -1866,11 +2070,7 @@ final class M3StringPool {
                 }
                 prior.put((long)position,new int[]{width,units,parts});position+=total;
             }
-            records.sort((a,b)->{
-                int common=Math.min(a[1],b[1]);
-                for(int i=0;i<common;i++){int diff=map.getChar(a[0]+i*2)-map.getChar(b[0]+i*2);if(diff!=0)return diff;}
-                return Integer.compare(a[1],b[1]);
-            });
+            records.sort(new ArenaRecordOrder(map));
             int n=records.size();int[] offsets=new int[n],lengths=new int[n],hashes=new int[n],ids=new int[n];
             M3StringAtom[] atoms = new M3StringAtom[n];
             byte[] coders = allocateCoders(n);
@@ -1879,6 +2079,28 @@ final class M3StringPool {
                     map.getLong(16)^map.getLong(24),true);
             result.namespaceHigh=map.getLong(16);result.namespaceLow=map.getLong(24);
             result.recordOffsets=ids;return result;
+        }
+
+        /**
+         * Orders arena records {payload offset, units, ...} by their big-endian UTF-16 units,
+         * then by length. A class, not a lambda (see {@code localBucket}).
+         */
+        private static final class ArenaRecordOrder implements Comparator<int[]> {
+            private final ByteBuffer map;
+
+            ArenaRecordOrder(ByteBuffer map) {
+                this.map = map;
+            }
+
+            @Override
+            public int compare(int[] a, int[] b) {
+                int common = Math.min(a[1], b[1]);
+                for (int i = 0; i < common; i++) {
+                    int diff = map.getChar(a[0] + i * 2) - map.getChar(b[0] + i * 2);
+                    if (diff != 0) return diff;
+                }
+                return Integer.compare(a[1], b[1]);
+            }
         }
 
         private static int compareRecords(

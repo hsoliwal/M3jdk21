@@ -152,8 +152,18 @@ char *getMacOSXLocale(int cat) {
         if (rmAt != NULL) {
             *rmAt = '\0';
         }
+        // A tag of another shape, e.g., "ca-ES-valencia", still names a language.
+        // Drop its last subtags until the rest can be converted.
         const char *posixLocale = convertToPOSIXLocale(retVal);
-        return posixLocale == NULL ? NULL : strdup(posixLocale);
+        while (posixLocale == NULL) {
+            char *lastSubtag = strrchr(retVal, '-');
+            if (lastSubtag == NULL || lastSubtag == retVal) {
+                return NULL;
+            }
+            *lastSubtag = '\0';
+            posixLocale = convertToPOSIXLocale(retVal);
+        }
+        return strdup(posixLocale);
     }
 
     return NULL;

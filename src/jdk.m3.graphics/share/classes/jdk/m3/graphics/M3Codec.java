@@ -1,3 +1,5 @@
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: isAnimated returns null for an unknown
+// answer instead of throwing; native calls keep their objects reachable (reachabilityFence).
 package jdk.m3.graphics;
 
 import jdk.m3.graphics.impl.*;
@@ -118,6 +120,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), 0, -1));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }
@@ -160,6 +163,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), frame, -1));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }
@@ -203,6 +207,7 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
             _validateResult(_nReadPixels(_ptr, M3Native.getPtr(bitmap), frame, priorFrame));
             return this;
         } finally {
+            M3ReferenceUtil.reachabilityFence(this);
             M3ReferenceUtil.reachabilityFence(bitmap);
         }
     }
@@ -307,7 +312,8 @@ public class M3Codec extends M3Managed implements M3IHasImageInfo {
         try {
             M3Stats.onNativeCall();
             int res = _nIsAnimated(_ptr);
-            return res == 0 ? true : res == 1 ? false : null;
+            // Boolean operands: a boolean one would unbox the null of kUnknown and throw.
+            return res == 0 ? Boolean.TRUE : res == 1 ? Boolean.FALSE : null;
         } finally {
             M3ReferenceUtil.reachabilityFence(this);
         }

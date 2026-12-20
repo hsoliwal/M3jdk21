@@ -60,8 +60,6 @@ class M3FastFloatMath {
     private static final int FLOAT_SIGNIFICAND_WIDTH = 24;
     /** A significand below 2^64 times a smaller power of ten is under half of the smallest float */
     private final static int FLOAT_MIN_EXPONENT_POWER_OF_TEN = -64;
-    /** The exponent the parsers pass on for a literal only the original converter may decide. */
-    private static final int DECLINED_EXPONENT = Integer.MIN_VALUE;
     private final static int FLOAT_MAX_EXPONENT_POWER_OF_TEN = 38;
     private final static int FLOAT_MIN_EXPONENT_POWER_OF_TWO = Float.MIN_EXPONENT;
     private final static int FLOAT_MAX_EXPONENT_POWER_OF_TWO = Float.MAX_EXPONENT;
@@ -122,11 +120,14 @@ class M3FastFloatMath {
      * 10^39 is over the largest float, and less than 2^64 * 10^-65 rounds to zero.
      *
      * @param isNegative whether the number is negative
-     * @param exponent   the power of ten, or {@link #DECLINED_EXPONENT}
-     * @return infinity or zero with the sign, or {@link Float#NaN} for a declined exponent
+     * @param exponent   the power of ten; the parsers pass {@link Integer#MIN_VALUE} for a
+     *                   literal that only the original converter may decide
+     * @return infinity or zero with the sign, or {@link Float#NaN} for an exponent beyond
+     *         {@link M3AbstractFloatValueParser#MAX_DECIDED_EXPONENT}
      */
     private static float valueOutOfRange(boolean isNegative, int exponent) {
-        if (exponent == DECLINED_EXPONENT) {
+        if (exponent > M3AbstractFloatValueParser.MAX_DECIDED_EXPONENT
+                || exponent < -M3AbstractFloatValueParser.MAX_DECIDED_EXPONENT) {
             return Float.NaN;
         }
         float value = exponent > 0 ? Float.POSITIVE_INFINITY : 0.0f;

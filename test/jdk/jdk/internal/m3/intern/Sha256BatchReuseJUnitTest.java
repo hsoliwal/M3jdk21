@@ -1,5 +1,19 @@
 // Copyright 2026 Hitesh Soliwal and contributors
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Repeated SHA-256 batches reset their provider and keep stable ordinals and quotas
+ * @comment The library makes jtreg put JUnit on the boot class path, where the classes of a
+ *          JDK module can use it
+ * @library /lib/testlibrary/bootlib
+ * @modules java.base/jdk.internal.m3.intern:+open
+ * @compile --patch-module java.base=${test.src} --add-reads java.base=ALL-UNNAMED
+ *          Sha256BatchReuseJUnitTest.java
+ * @run junit/othervm --patch-module java.base=${test.classes} --add-reads java.base=ALL-UNNAMED
+ *          jdk.internal.m3.intern.Sha256BatchReuseJUnitTest
+ */
+
 package jdk.internal.m3.intern;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

@@ -28,6 +28,7 @@ public final class M3IO {
      * avoiding a CPU-spinning zero-progress loop.
      *
      * @return number of bytes written
+     * @throws IOException if reading or writing fails
      */
     public static long transfer(InputStream source, OutputStream target, byte[] scratch)
             throws IOException {
@@ -61,6 +62,8 @@ public final class M3IO {
      * Reads the entire requested range or throws {@link EOFException}. A zero
      * bulk-read result is handled with a scalar read. Neither stream nor array
      * is retained; a zero-length request performs no reads.
+     *
+     * @throws IOException if reading fails, or (as {@link EOFException}) the stream ends first
      */
     public static void readExactly(InputStream source, byte[] destination, int offset, int length)
             throws IOException {
@@ -93,6 +96,8 @@ public final class M3IO {
      *
      * <p>All selected ranges are checked before any output is written. Stream
      * I/O failures can still leave partial output, as with ordinary streams.
+     *
+     * @throws IOException if writing fails
      */
     public static long writeMasked(OutputStream target, byte[][] pages, int[] offsets,
             int[] lengths, long[] activeWords) throws IOException {
@@ -104,6 +109,8 @@ public final class M3IO {
      * Writes a logical range by following logical-to-physical indices, checking
      * the physical state bit for each selected slot. Repeated physical indices
      * intentionally produce repeated bytes. Inactive slots emit nothing.
+     *
+     * @throws IOException if writing fails
      */
     public static long writeProjected(OutputStream target, byte[][] pages, int[] offsets,
             int[] lengths, int[] logicalToPhysical, int from, int to, long[] activeWords)

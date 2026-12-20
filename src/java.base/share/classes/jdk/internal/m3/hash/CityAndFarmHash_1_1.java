@@ -17,6 +17,9 @@
 /*
  * Changed by Synexia (2026-10-31): zero-allocation-hashing 0.16 (Apache License 2.0) absorbed into java.base
  * as jdk.internal.m3.hash; the changes are listed in src/java.base/share/legal/zero-allocation-hashing.md.
+ * Changed by Synexia (2026-12-17): hashVoid() of AsLongHashFunctionSeeded and NaSeeded computes
+ * the hash of no input on each call instead of reading a transient field, which is 0 in a
+ * deserialized copy.
  */
 package jdk.internal.m3.hash;
 
@@ -409,17 +412,15 @@ class CityAndFarmHash_1_1 {
         private static final long serialVersionUID = 0L;
 
         final long seed0, seed1;
-        private final transient long voidHash;
 
         private AsLongHashFunctionSeeded(long seed0, long seed1) {
             this.seed0 = seed0;
             this.seed1 = seed1;
-            voidHash = finalize(K2);
         }
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return finalize(K2);
         }
 
         @Override
@@ -712,17 +713,15 @@ class CityAndFarmHash_1_1 {
         private static final long serialVersionUID = 0L;
 
         private final long seed0, seed1;
-        private final transient long voidHash;
 
         private NaSeeded(long seed0, long seed1) {
             this.seed0 = seed0;
             this.seed1 = seed1;
-            voidHash = finalize(K2);
         }
 
         @Override
         public long hashVoid() {
-            return voidHash;
+            return finalize(K2);
         }
 
         @Override

@@ -11,6 +11,7 @@
  */
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
@@ -29,10 +30,11 @@ public final class M3RegexFrontierShortCircuitTest {
         if (!value) throw new AssertionError(context);
     }
 
+    // The plan a full match uses; Pattern derives it on first use, not in compile().
     private static Object plan(Pattern pattern) throws Exception {
-        Field field = Pattern.class.getDeclaredField("m3BooleanPlan");
-        field.setAccessible(true);
-        return field.get(pattern);
+        Method method = Pattern.class.getDeclaredMethod("m3BooleanPlan");
+        method.setAccessible(true);
+        return method.invoke(pattern);
     }
 
     private static void minimum(String expression, int expected) throws Exception {

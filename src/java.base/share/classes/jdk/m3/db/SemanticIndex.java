@@ -2,10 +2,12 @@
 package jdk.m3.db;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +73,7 @@ public final class SemanticIndex {
         TreeMap<String, SemanticNode> recomposed = new TreeMap<>();
         HashMap<String, VisitState> state = new HashMap<>();
         for (String nodeId : unique.keySet()) {
-            composeNode(nodeId, unique, children, recomposed, state);
+            composeFrom(nodeId, unique, children, recomposed, state);
         }
         return new SemanticIndex(List.copyOf(recomposed.values()), edges);
     }
@@ -202,42 +204,51 @@ public final class SemanticIndex {
         }
     }
 
-    private static SemanticNode composeNode(
-            String nodeId,
+    /** Composes {@code root} after everything below it; the depth is not bound by the stack. */
+    private static void composeFrom(
+            String root,
             Map<String, SemanticNode> source,
             Map<String, List<SemanticEdge>> children,
             Map<String, SemanticNode> output,
             Map<String, VisitState> state) {
-        SemanticNode known = output.get(nodeId);
-        if (known != null) return known;
-        if (state.get(nodeId) == VisitState.VISITING) {
-            throw new IllegalArgumentException("cyclic semantic composition at " + nodeId);
-        }
-
-        state.put(nodeId, VisitState.VISITING);
-        SemanticNode node = source.get(nodeId);
-        List<SemanticEdge> outgoing = children.getOrDefault(nodeId, List.of());
-        SemanticNode result = node;
-        if (!outgoing.isEmpty()) {
-            ArrayList<SemanticFingerprint.Component> components =
-                    new ArrayList<>(outgoing.size());
-            for (SemanticEdge edge : outgoing) {
-                SemanticNode child =
-                        composeNode(edge.childId(), source, children, output, state);
-                components.add(
-                        new SemanticFingerprint.Component(
-                                edge.role(),
-                                child.fingerprint()));
+        ArrayDeque<String> path = new ArrayDeque<>();
+        ArrayDeque<Iterator<SemanticEdge>> below = new ArrayDeque<>();
+        String next = root;
+        do {
+            if (!output.containsKey(next)) {
+                if (state.put(next, VisitState.VISITING) == VisitState.VISITING) {
+                    throw new IllegalArgumentException("cyclic semantic composition at " + next);
+                }
+                path.push(next);
+                below.push(children.getOrDefault(next, List.of()).iterator());
             }
-            result = node.withFingerprint(
-                    SemanticFingerprint.compose(
-                            node.kind() + ":" + node.semanticKey(),
-                            components));
-        }
+            while (!path.isEmpty() && !below.peek().hasNext()) {
+                below.pop();
+                String nodeId = path.pop();
+                output.put(nodeId, compose(source.get(nodeId),
+                        children.getOrDefault(nodeId, List.of()), output));
+                state.put(nodeId, VisitState.DONE);
+            }
+            next = path.isEmpty() ? null : below.peek().next().childId();
+        } while (next != null);
+    }
 
-        output.put(nodeId, result);
-        state.put(nodeId, VisitState.DONE);
-        return result;
+    private static SemanticNode compose(
+            SemanticNode node,
+            List<SemanticEdge> outgoing,
+            Map<String, SemanticNode> composed) {
+        if (outgoing.isEmpty()) return node;
+        ArrayList<SemanticFingerprint.Component> components = new ArrayList<>(outgoing.size());
+        for (SemanticEdge edge : outgoing) {
+            components.add(
+                    new SemanticFingerprint.Component(
+                            edge.role(),
+                            composed.get(edge.childId()).fingerprint()));
+        }
+        return node.withFingerprint(
+                SemanticFingerprint.compose(
+                        node.kind() + ":" + node.semanticKey(),
+                        components));
     }
 
     private static List<SemanticEdge> canonicalEdges(

@@ -167,7 +167,18 @@ final class M3FrozenLexiconIndex {
      * same full-content key.</p>
      */
     static M3FrozenLexiconIndex buildExact(int count, ExactKeySource source) {
-        return buildExact(count, source, (leftRow, rightRow) -> false);
+        return buildExact(count, source, new NoEqualRows());
+    }
+
+    /**
+     * No two rows are duplicates. A class, not a lambda: a lexicon can be frozen while
+     * java.lang.invoke is still being initialized, and a lambda would need it.
+     */
+    private static final class NoEqualRows implements ExactEquality {
+        @Override
+        public boolean same(int leftRow, int rightRow) {
+            return false;
+        }
     }
 
     static M3FrozenLexiconIndex buildExact(

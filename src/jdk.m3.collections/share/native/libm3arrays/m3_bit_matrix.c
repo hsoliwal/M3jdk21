@@ -40,6 +40,13 @@ static unsigned popcount64(uint64_t value) {
 #endif
 }
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static void borrow_failed(JNIEnv *env) {
+    if ((*env)->ExceptionCheck(env)) return;
+    jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+    if (error != NULL) (*env)->ThrowNew(env, error, "bit matrix array acquisition");
+}
+
 JNIEXPORT jint JNICALL
 Java_jdk_m3_arrays_BitMatrix_nativeAbi0(JNIEnv *env, jclass owner) {
     (void) env; (void) owner;
@@ -65,10 +72,14 @@ Java_jdk_m3_arrays_BitMatrix_transposeNative0(
     jlongArray output = (*env)->NewLongArray(env, (jsize) out_length);
     if (output == NULL || out_length == 0 || in_length == 0) return output;
     jlong *source = (*env)->GetLongArrayElements(env, input, NULL);
-    if (source == NULL) return NULL;
+    if (source == NULL) {
+        borrow_failed(env);
+        return NULL;
+    }
     jlong *target = (*env)->GetLongArrayElements(env, output, NULL);
     if (target == NULL) {
         (*env)->ReleaseLongArrayElements(env, input, source, JNI_ABORT);
+        borrow_failed(env);
         return NULL;
     }
 

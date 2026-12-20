@@ -774,6 +774,29 @@ public class SwingUtilities2 {
                 p.y > cellBounds.y + cellBounds.height;
     }
 
+    /** The table that a selection drag asks for a row right now. */
+    private static JTable draggedTable;
+
+    /**
+     * Returns the row that a selection drag reaches at {@code p}. A drag that leaves the table at
+     * its top, as to the header, reaches the first row: within one row height, or from everywhere
+     * if a height was set for single rows. Otherwise {@code JTable.rowAtPoint} finds no row there.
+     */
+    public static int getDraggedRow(JTable table, Point p) {
+        JTable outer = draggedTable;
+        draggedTable = table;
+        try {
+            return table.rowAtPoint(p);
+        } finally {
+            draggedTable = outer;
+        }
+    }
+
+    /** Whether {@code JTable.rowAtPoint} is called by {@link #getDraggedRow}. */
+    public static boolean isRowDragged(JTable table) {
+        return draggedTable == table;
+    }
+
     /**
      * Set the lead and anchor without affecting selection.
      */

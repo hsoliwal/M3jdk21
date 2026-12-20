@@ -14,6 +14,7 @@
  * @run main/othervm/timeout=90 --add-opens=java.base/java.lang=ALL-UNNAMED -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage -XX:-CompactStrings -Xmx128m -XX:-TieredCompilation -XX:CompileThreshold=100 -Xbatch M3StringOwnerRangeLifetimeTest
  */
 
+import java.lang.management.ManagementFactory;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -27,6 +28,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class M3StringOwnerRangeLifetimeTest {
+    /** Seconds to wait, longer by the timeout factor of jtreg on a slow machine. */
+    private static long seconds(long seconds) {
+        String factor = System.getProperty("test.timeout.factor", "1");
+        return Math.round(seconds * Double.parseDouble(factor));
+    }
+
+    /** CPU time of this thread: unlike the wall clock it does not grow with the host load. */
+    private static long cpuNanos() {
+        return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+    }
+
     private static final Field STRING_M3;
     private static final Field M3_OWNER;
     private static final Field M3_VALUE;
@@ -205,17 +217,16 @@ public class M3StringOwnerRangeLifetimeTest {
         AtomicReference<Throwable> backgroundFailure = new AtomicReference<>();
         AtomicInteger completedPressureEpochs = new AtomicInteger();
         Phaser phases = new Phaser(2);
-        long measuredDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(35L);
         Thread pressure = new Thread(() -> {
             try {
                 for (int epoch = 0; epoch < LAST_USE_EPOCHS && !stop.get(); epoch++) {
-                    awaitLastUsePhase(phases, measuredDeadline);
+                    awaitLastUsePhase(phases);
                     admitLastUsePressure(epoch);
                     System.gc();
                     // Reflection stays on this background path during measured reads.
                     EXPUNGE_LOCALS.invoke(null);
                     completedPressureEpochs.incrementAndGet();
-                    awaitLastUsePhase(phases, measuredDeadline);
+                    awaitLastUsePhase(phases);
                 }
             } catch (InterruptedException interrupted) {
                 if (!stop.get()) backgroundFailure.compareAndSet(null, interrupted);
@@ -231,13 +242,14 @@ public class M3StringOwnerRangeLifetimeTest {
         int completedReaderEpochs = 0;
         boolean measuredComplete = false;
         int[] lengths = {0, 1, 2, 7, 33, 257, 4097};
+        long readerBudget = cpuNanos() + TimeUnit.SECONDS.toNanos(seconds(35));
         try {
             pressure.start();
             for (int epoch = 0; epoch < LAST_USE_EPOCHS; epoch++) {
                 rethrowLastUseBackgroundFailure(backgroundFailure);
-                awaitLastUsePhase(phases, measuredDeadline);
+                awaitLastUsePhase(phases);
                 for (int offset = 0; offset < LAST_USE_CASES_PER_EPOCH; offset++) {
-                    check(System.nanoTime() < measuredDeadline, "last-use measured budget");
+                    check(cpuNanos() < readerBudget, "last-use measured budget, reader CPU time");
                     int ordinal = epoch * LAST_USE_CASES_PER_EPOCH + offset;
                     int round = ordinal / 14;
                     int laneAndLength = ordinal % 14;
@@ -247,7 +259,7 @@ public class M3StringOwnerRangeLifetimeTest {
                     if (round == 0) exerciseLastUseBounds(units);
                     cases++;
                 }
-                awaitLastUsePhase(phases, measuredDeadline);
+                awaitLastUsePhase(phases);
                 completedReaderEpochs++;
             }
             measuredComplete = true;
@@ -261,7 +273,7 @@ public class M3StringOwnerRangeLifetimeTest {
             stop.set(true);
             if (!measuredComplete) phases.forceTermination();
             pressure.interrupt();
-            pressure.join(5000L);
+            pressure.join(TimeUnit.SECONDS.toMillis(seconds(5)));
             phases.forceTermination();
             check(!pressure.isAlive(), "owned pressure thread must finish within join budget");
         }
@@ -279,13 +291,12 @@ public class M3StringOwnerRangeLifetimeTest {
                 + "|regressionOnly=true");
     }
 
-    private static void awaitLastUsePhase(Phaser phases, long deadline)
+    /** Waits for the other thread, longer by the timeout factor of jtreg on a slow machine. */
+    private static void awaitLastUsePhase(Phaser phases)
             throws InterruptedException, java.util.concurrent.TimeoutException {
-        long remaining = deadline - System.nanoTime();
-        if (remaining <= 0L) throw new AssertionError("last-use phase deadline");
         int phase = phases.arrive();
-        if (phase < 0 || phases.awaitAdvanceInterruptibly(phase, remaining,
-                TimeUnit.NANOSECONDS) < 0) {
+        if (phase < 0 || phases.awaitAdvanceInterruptibly(phase,
+                TimeUnit.SECONDS.toNanos(seconds(20)), TimeUnit.NANOSECONDS) < 0) {
             throw new AssertionError("last-use phase terminated before completion");
         }
     }
@@ -360,7 +371,7 @@ public class M3StringOwnerRangeLifetimeTest {
 
     private static void retireLastUseAdmissionProbes(List<WeakReference<Object>> probes)
             throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds(5));
         for (int attempt = 0; attempt < 40 && System.nanoTime() < deadline; attempt++) {
             System.gc();
             EXPUNGE_LOCALS.invoke(null);
@@ -378,13 +389,13 @@ public class M3StringOwnerRangeLifetimeTest {
     }
 
     private static int warmUpLastUseReads() {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15L);
+        long budget = cpuNanos() + TimeUnit.SECONDS.toNanos(seconds(15));
         int[] lengths = {0, 1, 2, 7, 33, 257, 4097};
         int cases = 0;
         for (int round = 0; round < LAST_USE_WARMUP_ROUNDS; round++) {
             for (int length : lengths) {
                 for (int lane = 0; lane < 2; lane++) {
-                    check(System.nanoTime() < deadline, "last-use warmup budget");
+                    check(cpuNanos() < budget, "last-use warmup budget, CPU time");
                     char[] units = lastUseUnits(length, lane != 0, round + 1024);
                     if (length != 0) units[0] = lane != 0 ? '\u6404' : 'W';
                     exerciseLastUseReads(units, (round & 1) != 0);

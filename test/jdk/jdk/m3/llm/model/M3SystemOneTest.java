@@ -1,4 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
+
+/*
+ * @test
+ * @summary Typed questions are compiled with their order, names and rubric
+ * @modules jdk.m3.llm/jdk.m3.llm.model:+open
+ * @compile --patch-module jdk.m3.llm=${test.src} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          M3SystemOneTest.java
+ * @run junit/othervm --patch-module jdk.m3.llm=${test.classes} --add-reads jdk.m3.llm=ALL-UNNAMED
+ *          jdk.m3.llm.model.M3SystemOneTest
+ */
+
 package jdk.m3.llm.model;
 
 import static org.junit.jupiter.api.Assertions.*;

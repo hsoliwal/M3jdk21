@@ -112,7 +112,7 @@ public final class PackedNative {
             try {
                 System.loadLibrary("m3_packed_integer");
                 return true;
-            } catch (UnsatisfiedLinkError unavailable) {
+            } catch (UnsatisfiedLinkError | SecurityException unavailable) {
                 return false;
             }
         }

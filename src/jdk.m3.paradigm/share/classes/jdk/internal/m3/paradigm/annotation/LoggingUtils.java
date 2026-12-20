@@ -17,7 +17,6 @@ package jdk.internal.m3.paradigm.annotation;
 import jdk.internal.m3.collections.PlaceholderLogger;
 
 import java.lang.reflect.InvocationTargetException;
-import java.util.Locale;
 /**
  * LoggingUtils - Common logging utilities.
  *
@@ -68,7 +67,7 @@ public final class LoggingUtils {
      *            the context value
      */
     public static void logStart(Object logger, String message, String key, Object value) {
-        logInfo(logger, message + ": { } = { }", key, value);
+        logInfo(logger, message + ": {} = {}", key, value);
     }
 
     /**
@@ -169,7 +168,7 @@ public final class LoggingUtils {
                 String.class,
                 message,
                 args,
-                () -> log.info("[INFO] {}", String.format(Locale.ROOT, message, args)));
+                () -> log.info("[INFO] {}", PlaceholderLogger.format(message, args)));
     }
 
     /**
@@ -201,7 +200,7 @@ public final class LoggingUtils {
                 String.class,
                 message,
                 args,
-                () -> log.debug("[DEBUG] {}", String.format(Locale.ROOT, message, args)));
+                () -> log.debug("[DEBUG] {}", PlaceholderLogger.format(message, args)));
     }
 
     /**
@@ -227,7 +226,9 @@ public final class LoggingUtils {
      *            the error
      */
     public static void logError(Object logger, String message, Exception error) {
-        invokeLogMethod(logger, "error", String.class, message, error, () -> log.error("[ERROR] {}", message, error));
+        Object[] args = {error};
+        invokeLogMethod(logger, "error", String.class, message, args,
+                () -> log.error("[ERROR] {}", message, error));
     }
 
     private static void invokeLogMethod(

@@ -2175,12 +2175,26 @@ jobs:
           -Dsurefire.failIfNoSpecifiedTests=false
           test
 
+      # -am adds tooling/migration-recipes, whose tests -Dtest does not name, so step 2 keeps
+      # failIfNoSpecifiedTests=false; this step makes a renamed or deleted class fail instead.
+      - name: 2b - Require a surefire report with tests for each focused class
+        shell: bash
+        run: |
+          reports=m3/tooling/backport-dag/target/surefire-reports
+          for class in RecipeDagTest SecondPassReviewBindingTest; do
+            report="$reports/TEST-jdk.m3.tooling.dag.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
+
+      # No -Dtest here, so failIfNoSpecifiedTests had no effect and is not passed.
       - name: 3 - Full M3 backport DAG proof including 99 percent semantic gate
         run: >-
           mvn -B -ntp
           -f m3/pom.xml
           -pl tooling/backport-dag -am
-          -Dsurefire.failIfNoSpecifiedTests=false
           verify
 
   # Standalone (2026-10-31): the former upstream-dag job cloned the donor repository at
@@ -4492,7 +4506,10 @@ jobs:
         run: |
           set -euo pipefail
           grep -F 'product(bool, ZGenerational, false,'             src/hotspot/share/gc/shared/gc_globals.hpp
-          ! grep -F '{ "ZGenerational",' src/hotspot/share/runtime/arguments.cpp
+          if grep -F '{ "ZGenerational",' src/hotspot/share/runtime/arguments.cpp; then
+            echo "arguments.cpp lists ZGenerational as a deprecated or obsolete flag" >&2
+            exit 1
+          fi
           grep -F 'Using legacy single-generation mode'             src/hotspot/share/gc/x/xInitialize.cpp
 
       - name: Install OpenJDK build prerequisites
@@ -4528,7 +4545,10 @@ jobs:
           set -euo pipefail
           "$M3_JAVA" -XX:+UseZGC -XX:+ZGenerational -XX:+PrintFlagsFinal -Xlog:gc+init -version             > target/jep474-generational.log 2>&1
           grep -E 'bool[[:space:]]+ZGenerational[[:space:]]*=[[:space:]]*true'             target/jep474-generational.log
-          ! grep -F 'Using legacy single-generation mode' target/jep474-generational.log
+          if grep -F 'Using legacy single-generation mode' target/jep474-generational.log; then
+            echo "-XX:+ZGenerational still started legacy single-generation ZGC" >&2
+            exit 1
+          fi
           ! grep -F 'Option ZGenerational was deprecated' target/jep474-generational.log
 
       - name: Prove non-generational ZGC remains explicitly available

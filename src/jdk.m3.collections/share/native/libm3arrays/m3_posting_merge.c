@@ -46,6 +46,15 @@ static void release_input(JNIEnv *env, PostingInput *in) {
     }
 }
 
+/* A failed array borrow returns NULL; HotSpot leaves no exception pending. */
+static int borrow_failed(JNIEnv *env, PostingInput *in) {
+    release_input(env, in);
+    if (!(*env)->ExceptionCheck(env)) {
+        throw_java(env, "java/lang/OutOfMemoryError", "posting array acquisition");
+    }
+    return 0;
+}
+
 static int read_input(JNIEnv *env, PostingInput *in,
         jintArray postings, jintArray offsets, jintArray positions, jint universe) {
     memset(in, 0, sizeof(*in));
@@ -66,19 +75,13 @@ static int read_input(JNIEnv *env, PostingInput *in,
     }
     if (in->posting_count != 0) {
         in->postings = (*env)->GetIntArrayElements(env, postings, NULL);
-        if (in->postings == NULL) return 0;
+        if (in->postings == NULL) return borrow_failed(env, in);
     }
     in->offsets = (*env)->GetIntArrayElements(env, offsets, NULL);
-    if (in->offsets == NULL) {
-        release_input(env, in);
-        return 0;
-    }
+    if (in->offsets == NULL) return borrow_failed(env, in);
     if (in->position_count != 0) {
         in->positions = (*env)->GetIntArrayElements(env, positions, NULL);
-        if (in->positions == NULL) {
-            release_input(env, in);
-            return 0;
-        }
+        if (in->positions == NULL) return borrow_failed(env, in);
     }
     int valid = (in->offsets[0] == 0
             && in->offsets[in->offset_count - 1] == in->posting_count);

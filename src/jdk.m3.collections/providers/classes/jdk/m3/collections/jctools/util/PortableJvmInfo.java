@@ -11,6 +11,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified 2026 by Hitesh Soliwal and Synexia contributors: CACHE_LINE_SIZE reads the property
+// jdk.m3.collections.jctools.cacheLineSize.
 package jdk.m3.collections.jctools.util;
 
 /**
@@ -19,7 +21,7 @@ package jdk.m3.collections.jctools.util;
 @InternalAPI
 public interface PortableJvmInfo
 {
-    int CACHE_LINE_SIZE = Integer.getInteger("jctools.cacheLineSize", 64);
+    int CACHE_LINE_SIZE = Integer.getInteger("jdk.m3.collections.jctools.cacheLineSize", 64);
     int CPUs = Runtime.getRuntime().availableProcessors();
     int RECOMENDED_OFFER_BATCH = CPUs * 4;
     int RECOMENDED_POLL_BATCH = CPUs * 4;
