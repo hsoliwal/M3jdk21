@@ -213,8 +213,11 @@ public class M3TreeSelectionModel implements TreeSelectionModel {
 		int [] next = new int [newCount];
 		int n = 0;
 		ItemBitSet seen = new ItemBitSet ();
-		int [] changed = new int [newCount + oldCount];
-		boolean [] added = new boolean [newCount + oldCount];
+        // selectKeyRange selects up to Integer.MAX_VALUE keys: a sum past it is refused before any
+        // change (ArithmeticException), where it was a negative array length
+        int changes = Math.addExact (newCount, oldCount);
+        int [] changed = new int [changes];
+        boolean [] added = new boolean [changes];
 		int c = 0;
 		leadKey = -1;
 		for (int i = 0; i < newCount; i++) {

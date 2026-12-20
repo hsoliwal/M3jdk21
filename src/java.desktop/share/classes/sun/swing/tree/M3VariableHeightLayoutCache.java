@@ -300,7 +300,11 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
         if (root == 0) {
             return 0;
         }
-        return (rootRow ? 1 : 0) + (expanded(root) ? below[root] : 0);
+        // A visible root with Integer.MAX_VALUE rows below it: Integer.MAX_VALUE, as
+        // Collection.size() does (the stock cache keeps a vector element per row and fails
+        // before it has that many)
+        long rows = (rootRow ? 1L : 0L) + (expanded(root) ? below[root] : 0);
+        return (int) Math.min(rows, Integer.MAX_VALUE);
     }
 
     @Override
@@ -1624,7 +1628,9 @@ public class M3VariableHeightLayoutCache extends VariableHeightLayoutCache {
     }
 
     private static int[] buildLookup(Object[] v, int n) {
-        int[] t = new int[Integer.highestOneBit(n) << 2];
+        // From 2^29 children no int table length is 2 to 4 times n: refused, as the shift
+        // wrapped to a negative length or, from 2^30, to an empty table
+        int[] t = new int[Math.multiplyExact(Integer.highestOneBit(n), 4)];
         int mask = t.length - 1;
         for (int i = 0; i < n; i++) {
             int h = mix(v[i].hashCode()) & mask;
