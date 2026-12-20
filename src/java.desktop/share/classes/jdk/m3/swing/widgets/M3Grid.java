@@ -2203,7 +2203,10 @@ public final class M3Grid extends JTable {
         protected final class AccessibleGroupedHeader extends AccessibleJTableHeader {
             private static final long serialVersionUID = 1L;
             @Override public int getAccessibleChildrenCount() {
-                return super.getAccessibleChildrenCount() + projectedGroupCount();
+                // Held to Integer.MAX_VALUE, as Collection.size() is: a column model reporting
+                // nearly Integer.MAX_VALUE leaves plus the group bands wrapped to a negative count
+                return (int) Math.min(Integer.MAX_VALUE,
+                        (long) super.getAccessibleChildrenCount() + projectedGroupCount());
             }
             @Override public Accessible getAccessibleChild(int index) {
                 int leaves = super.getAccessibleChildrenCount();
