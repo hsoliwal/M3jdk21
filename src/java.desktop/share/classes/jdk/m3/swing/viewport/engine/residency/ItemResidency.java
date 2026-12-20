@@ -211,6 +211,7 @@ public final class ItemResidency {
 
 	public void insert (int index) {
 		if (index < 0 || index > lanes.count) throw new IndexOutOfBoundsException ("insert " + index);
+        ItemLanes.checkInsert (lanes.count); // before any request, pin or slot moves
 		requests.cancelAll (this, lanes, source);
 		lanes.insert (index);
 		residencyPins.shift (index, 1, lanes.count - 1, pinScratch);
@@ -712,7 +713,8 @@ public final class ItemResidency {
 
 	private void setHotRuns (int [] runs, int count) {
 		if (hotRuns.length < 2 * count) hotRuns = new int [2 * count];
-		int size = 0, w = 0;
+        long size = 0; // runs may overlap: their lengths can sum past Integer.MAX_VALUE
+        int w = 0;
 		for (int k = 0; k < count; k++) {
 			if (runs [2 * k] >= runs [2 * k + 1]) continue;
 			int s = runs [2 * k], e = runs [2 * k + 1], b = w - 1;
@@ -727,7 +729,7 @@ public final class ItemResidency {
 			size += e - s;
 		}
 		hotRunCount = w;
-		hotSize = size;
+        hotSize = (int) Math.min (size, Integer.MAX_VALUE);
 		windowStart = w == 0 ? 0 : hotRuns [0];
 		windowEnd = w == 0 ? 0 : hotRuns [2 * w - 1];
 	}

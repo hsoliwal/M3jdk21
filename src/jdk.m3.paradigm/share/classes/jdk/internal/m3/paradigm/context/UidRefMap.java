@@ -35,7 +35,10 @@ public final class UidRefMap<V> {
     public UidRefMap(){ this(8); }
     public UidRefMap(int expected){
         int capacity=8;
-        while(capacity < Math.max(1,expected)*2) capacity<<=1;
+        while(capacity < Math.max(1,expected)*2L){
+            capacity<<=1;
+            if(capacity<=0) throw new IllegalArgumentException("expected size too large");
+        }
         high=new long[capacity]; low=new long[capacity]; values=new Object[capacity]; states=new byte[capacity];
     }
     public int size(){ return size; }

@@ -84,7 +84,7 @@ public final class ExtractiveSummarizer {
     private static double score(String sentence, Map<String, Integer> frequencies) {
         Matcher matcher = WORD.matcher(sentence.toLowerCase(Locale.ROOT));
         int words = 0;
-        int total = 0;
+        long total = 0; // whole-text frequencies of every word: up to words * words
         while (matcher.find()) {
             words++;
             total += frequencies.getOrDefault(matcher.group(), 0);

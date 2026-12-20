@@ -49,7 +49,7 @@ public final class IndexSet {
 
     public boolean add(int value) {
         IndexList.requireIndexValue(value);
-        if ((used + 1) * 10 >= table.length * 6) rehash(table.length << 1);
+        if ((used + 1) * 10L >= table.length * 6L) rehash(table.length << 1);
         int mask = table.length - 1;
         int slot = mix(value) & mask;
         int deleted = -1;
@@ -75,7 +75,7 @@ public final class IndexSet {
         table[slot] = DELETED;
         size--;
         if (size == 0) clear();
-        else if (table.length > MIN_CAPACITY && size * 8 < table.length) rehash(table.length >>> 1);
+        else if (table.length > MIN_CAPACITY && size < table.length / 8) rehash(table.length >>> 1);
         return true;
     }
 
@@ -110,6 +110,14 @@ public final class IndexSet {
     }
 
     private void rehash(int requested) {
+        if (requested <= 0 || requested > 1 << 30) {
+            // Doubling 1 << 30 slots wrapped to a negative request: no int table holds more. The
+            // largest table is rebuilt without its deleted slots while its live values leave room.
+            if (table.length != 1 << 30 || (size + 1) * 10L >= table.length * 6L) {
+                throw new IllegalStateException("Capacity exhausted");
+            }
+            requested = table.length;
+        }
         int capacity = MIN_CAPACITY;
         while (capacity < requested) capacity <<= 1;
         int[] previous = table;

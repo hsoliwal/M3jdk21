@@ -5,8 +5,8 @@
 
 /*
  * @test
- * @summary An index refuses an expected size it cannot hold instead of looping for ever, and a
- *          skill with the highest cost is not ranked as a free one
+ * @summary An index or a map refuses an expected size it cannot hold instead of looping for ever,
+ *          and a skill with the highest cost is not ranked as a free one
  * @modules jdk.m3.paradigm/jdk.internal.m3.paradigm.context
  * @run main/othervm LargestSizesTest
  */
@@ -24,6 +24,7 @@ import jdk.internal.m3.paradigm.context.ContextSkillInventory.Skill;
 import jdk.internal.m3.paradigm.context.IndexDeque;
 import jdk.internal.m3.paradigm.context.UidIndex;
 import jdk.internal.m3.paradigm.context.UidIntIndex;
+import jdk.internal.m3.paradigm.context.UidRefMap;
 
 public class LargestSizesTest {
     public static void main(String[] args) throws Exception {
@@ -55,6 +56,20 @@ public class LargestSizesTest {
                 skill("dearest", Long.MAX_VALUE, Long.MAX_VALUE)))
                 .rank(anyCost).stream().map(Match::skill).map(Skill::id).toList();
         check(order.equals(List.of("free", "cheap", "dear", "dearest")), "" + order);
+
+        // Twice these sizes is more than 1 << 30 slots: in int, the doubling looped for ever from
+        // (1 << 29) + 1 to (1 << 30) - 1, and wrapped negative to an 8-slot map above
+        for (int size : new int[] {(1 << 29) + 1, 600_000_000, (1 << 30) - 1, 1 << 30,
+                (1 << 30) + 1, Integer.MAX_VALUE}) {
+            refused(() -> new UidRefMap<Integer>(size));
+        }
+        for (int size : new int[] {-1, 0, 1, 8, 9, 100}) {
+            UidRefMap<Integer> map = new UidRefMap<>(size);
+            for (int i = 0; i < 100; i++) {
+                map.put(i, -i, i);
+            }
+            check(map.size() == 100 && map.get(99, -99) == 99, "map of " + size);
+        }
     }
 
     private static Skill skill(String id, long cost, long latency) {
