@@ -4405,7 +4405,9 @@ public final class String
             for (int i = 0; i <= last; i++) {
                 char unit = chars[i];
                 if (unit < 256) continue;
-                if (found == NONE) found = new int[2 * (last + 1 - i)];
+                // More than 2^30 units from here have no int lane length twice that: refused,
+                // where the product wrapped to a negative length
+                if (found == NONE) found = new int[Math.multiplyExact(2, last + 1 - i)];
                 boolean pair = i < last && Character.isHighSurrogate(unit)
                         && Character.isLowSurrogate(chars[i + 1]);
                 if (read == ALONE && Character.isHighSurrogate(unit)) {
