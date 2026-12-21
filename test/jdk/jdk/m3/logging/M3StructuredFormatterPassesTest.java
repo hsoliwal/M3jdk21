@@ -74,7 +74,8 @@ class M3StructuredFormatterPassesTest {
 
     @Test
     void jitEveryAtomIsCompiledByC2InItsHotCaller() throws Exception {
-        assumeTrue(System.getProperty("java.vm.name", "").contains("HotSpot"), "PrintInlining is a HotSpot flag");
+        assumeTrue(System.getProperty("java.vm.name", "").endsWith(" Server VM"),
+                "C2 alone (-XX:-TieredCompilation) and PrintInlining need a HotSpot Server VM");
         List<String> command = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:+UnlockDiagnosticVMOptions", "-XX:+PrintInlining", "-XX:-TieredCompilation", "-Xbatch"));
