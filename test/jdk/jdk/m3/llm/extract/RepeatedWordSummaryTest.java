@@ -27,9 +27,12 @@ public class RepeatedWordSummaryTest {
             check(summary.equals(sentence), words + " words: the summary is "
                     + (summary.length() > 20 ? summary.substring(0, 20) + "..." : summary));
         }
-        // The long sentence wins in second place too; a limit of two keeps both sentences
-        String sentence = "x ".repeat(50_000).trim() + ".";
+        // The long sentence wins in second place too. It starts with a capital letter: after
+        // "Tiny. " a lowercase word continues the same sentence, so "Tiny. x x ... x." is one
+        // sentence and comes back whole.
+        String sentence = "X" + " x".repeat(49_999) + ".";
         check(summarizer.summarize("Tiny. " + sentence, 1).equals(sentence), "sentence second");
+        // A limit of two keeps both sentences
         check(summarizer.summarize("Tiny. Small one.", 2).equals("Tiny. Small one."), "limit 2");
         if (failed != 0) {
             throw new AssertionError(failed + " of " + checks + " checks failed");
