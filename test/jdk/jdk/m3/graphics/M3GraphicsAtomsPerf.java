@@ -18,13 +18,21 @@
  *          alike; the blackhole keeps every result. Without the oracle: PERF_SKIPPED.
  * @requires vm.compiler2.enabled
  * @modules jdk.m3.graphics
- * @run main/othervm -Xmx512m -XX:-TieredCompilation -Xbatch -XX:+UnlockExperimentalVMOptions
+ * @run junit/othervm -Xmx512m -XX:-TieredCompilation -Xbatch -XX:+UnlockExperimentalVMOptions
  *      -XX:CompileCommand=blackhole,M3GraphicsAtomsPerfSupport::consume M3GraphicsAtomsPerf
  */
+
+import org.junit.jupiter.api.Test;
 
 public class M3GraphicsAtomsPerf {
     private static final String SKIPPED = "PERF_SKIPPED\toracle jars not configured: -D"
             + M3GraphicsAtomsOracle.ORACLE_PROPERTY;
+
+    /** jtreg's junit action: M3GraphicsAtoms, which the rows use, imports JUnit. */
+    @Test
+    void perf() throws Throwable {
+        main(new String[0]);
+    }
 
     public static void main(String[] args) throws Throwable {
         if (!M3GraphicsAtomsOracle.present()) {

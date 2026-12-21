@@ -13,7 +13,7 @@ jars (skija-shared-0.143.18.jar and types-0.2.0.jar, separated by the platform p
   test/jdk/jdk/m3/graphics/M3GraphicsAtomsRecipes.java      how the tests build values and proxies of donor types
   test/jdk/jdk/m3/graphics/M3GraphicsAtomsDomains.java      int parameters used as enum ordinals or switch codes
   test/jdk/jdk/m3/graphics/M3GraphicsAtomsRenames.java      the TYPE_RENAME names and the class-name members
-  test/jdk/jdk/m3/graphics/M3GraphicsAtomsPerf.java         jtreg main/othervm harness, one row per tested atom
+  test/jdk/jdk/m3/graphics/M3GraphicsAtomsPerf.java         JUnit harness, one row per tested atom
   test/jdk/jdk/m3/graphics/M3GraphicsAtomsPerfGroupNN.java  static final MethodHandles and timed loops per row
   m3/tooling/skija-absorb/leaf1/ATOM_TESTS.tsv              per atom: pattern, status, reason, counts
   m3/tooling/skija-absorb/leaf1/ATOM_MEMBERS.tsv            per public member: kind, status, reason, cases
@@ -1593,11 +1593,16 @@ def render_perf_main(groups, n_rows):
              " *          alike; the blackhole keeps every result. Without the oracle: PERF_SKIPPED.",
              " * @requires vm.compiler2.enabled",
              " * @modules jdk.m3.graphics",
-             " * @run main/othervm -Xmx512m -XX:-TieredCompilation -Xbatch -XX:+UnlockExperimentalVMOptions",
+             " * @run junit/othervm -Xmx512m -XX:-TieredCompilation -Xbatch"
+             " -XX:+UnlockExperimentalVMOptions",
              " *      -XX:CompileCommand=blackhole,M3GraphicsAtomsPerfSupport::consume M3GraphicsAtomsPerf", " */", "",
+             "import org.junit.jupiter.api.Test;", "",
              "public class M3GraphicsAtomsPerf {",
              "    private static final String SKIPPED = \"PERF_SKIPPED\\toracle jars not configured: -D\"",
              "            + M3GraphicsAtomsOracle.ORACLE_PROPERTY;", "",
+             "    /** jtreg's junit action: M3GraphicsAtoms, which the rows use, imports JUnit. */",
+             "    @Test", "    void perf() throws Throwable {",
+             "        main(new String[0]);", "    }", "",
              "    public static void main(String[] args) throws Throwable {",
              "        if (!M3GraphicsAtomsOracle.present()) {", "            System.out.println(SKIPPED);",
              "            return;", "        }", "        M3GraphicsAtomsPerfSupport p = new M3GraphicsAtomsPerfSupport();",
