@@ -32,6 +32,8 @@ final class M3StringPositionPrecompute {
     private static final int SIGNAL_SHIFT = 2;
     /** Bit 0 of every word of a published signal is set; units set bits 1..63 of their word. */
     private static final long SIGNAL_PUBLISHED = 1L;
+    /** An all-bits-set signal never proves a unit absent (fail-open). */
+    private static final long SIGNAL_UNKNOWN = -1L;
 
     private static final int SLOTS = 64;
     private static final int SLOT_MASK = SLOTS - 1;
@@ -81,7 +83,7 @@ final class M3StringPositionPrecompute {
         while (index < end) {
             int block = index >>> BLOCK_SHIFT;
             int blockEnd = Math.min(end, (block + 1) << BLOCK_SHIFT);
-            if ((blockSignal(source, blocks, block, word) & required) != required) {
+            if (signalProvesAbsent(blockSignal(source, blocks, block, word), required)) {
                 index = blockEnd;
                 continue;
             }
@@ -126,7 +128,7 @@ final class M3StringPositionPrecompute {
         while (index >= 0) {
             int block = index >>> BLOCK_SHIFT;
             int blockStart = block << BLOCK_SHIFT;
-            if ((blockSignal(source, blocks, block, word) & required) != required) {
+            if (signalProvesAbsent(blockSignal(source, blocks, block, word), required)) {
                 index = blockStart - 1;
                 continue;
             }
@@ -192,31 +194,42 @@ final class M3StringPositionPrecompute {
         return null;
     }
 
+    /** Whether a signal proves that every occurrence of a unit is absent from its block. */
+    private static boolean signalProvesAbsent(long signal, long required) {
+        return (signal & required) != required;
+    }
+
     /**
      * The {@code word}-th signal word of {@code block} (A40), published on first use together
      * with the block's other words: every word of a published signal carries bit 0, so a word
-     * read as zero is unpublished.
+     * read as zero is unpublished. Allocation failure returns a saturated signal, which cannot
+     * prove absence; the exact-block stage then falls back to direct unit reads.
      */
     private static long blockSignal(M3String source, Blocks blocks, int block, int word) {
         int at = (block << SIGNAL_SHIFT) + word;
         long current = blocks.signals.get(at);
         if (current != 0L) return current;
 
-        int start = block << BLOCK_SHIFT;
-        int end = Math.min(source.length(), start + BLOCK_SIZE);
-        char[] scratch = new char[end - start];
-        source.getChars(start, end, scratch, 0);
-        long[] words = new long[SIGNAL_WORDS];
-        Arrays.fill(words, SIGNAL_PUBLISHED);
-        for (char unit : scratch) {
-            words[signalWord(unit)] |= signalBits(unit);
+        try {
+            int start = block << BLOCK_SHIFT;
+            int end = Math.min(source.length(), start + BLOCK_SIZE);
+            char[] scratch = new char[end - start];
+            source.getChars(start, end, scratch, 0);
+            long[] words = new long[SIGNAL_WORDS];
+            Arrays.fill(words, SIGNAL_PUBLISHED);
+            for (char unit : scratch) {
+                words[signalWord(unit)] |= signalBits(unit);
+            }
+            // Two publishers of one block compute the same words; every word stands on its own.
+            int base = block << SIGNAL_SHIFT;
+            for (int index = 0; index < SIGNAL_WORDS; index++) {
+                blocks.signals.set(base + index, words[index]);
+            }
+            return words[word];
+        } catch (OutOfMemoryError unavailable) {
+            // Optional metadata never changes String search semantics.
+            return SIGNAL_UNKNOWN;
         }
-        // Two publishers of one block compute the same words; every word stands on its own.
-        int base = block << SIGNAL_SHIFT;
-        for (int index = 0; index < SIGNAL_WORDS; index++) {
-            blocks.signals.set(base + index, words[index]);
-        }
-        return words[word];
     }
 
     /** The word, 0..3, a unit's two signal bits live in (A40). */
