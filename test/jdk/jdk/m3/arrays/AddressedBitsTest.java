@@ -16,7 +16,7 @@ package jdk.m3.arrays;
 
 import org.junit.jupiter.api.Test;
 
-/** JUnit entry point for the deterministic million-operation-route differential proof. */
+/** JUnit entry point for the deterministic Java 21 differential proof. */
 final class AddressedBitsTest {
     @Test
     void compiledRoutesMatchTheJavaOracle() {
