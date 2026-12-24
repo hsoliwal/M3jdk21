@@ -54,7 +54,6 @@ tier1_part2 = \
     -:jdk_m3_string_long
 
 tier1_part3 = \
-    jdk/m3/arrays/AddressedBitsTest.java \
     :jdk_math \
     :jdk_svc_sanity \
     :jdk_foreign \
@@ -233,6 +232,7 @@ tier1_part3 = \
     jdk/internal/mindex/descriptor/jdk/m3/descriptor/DescriptorTest.java \
     jdk/m3/algorithm/CountBitsLengthTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
+    jdk/m3/arrays/AddressedBitsTest.java \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
