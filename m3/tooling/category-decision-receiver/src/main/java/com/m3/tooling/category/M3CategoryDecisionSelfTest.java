@@ -38,6 +38,13 @@ public final class M3CategoryDecisionSelfTest {
             }
             refuse(() -> M3CategoryDecisionRecipe.receive(
                     source, receiver, "f".repeat(64), true));
+            Files.write(target, new byte[1_048_577]);
+            try {
+                M3CategoryDecisionRecipe.receive(source, receiver, verified.sha256(), true);
+                throw new AssertionError("oversized receiver accepted");
+            } catch (IllegalStateException expected) {
+                if (!"receiver byte budget".equals(expected.getMessage())) throw expected;
+            }
             Files.writeString(target, "drift\n");
             refuse(() -> M3CategoryDecisionRecipe.receive(
                     source, receiver, verified.sha256(), true));
