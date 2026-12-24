@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/xalan-translate.yml'
       - 'src/java.xml/share/classes/com/sun/org/apache/xalan/internal/xsltc/runtime/BasisLibrary.java'
+      - 'src/java.xml/share/classes/com/sun/org/apache/xml/internal/utils/XML11Char.java'
       - 'test/jdk/javax/xml/transform/XalanTranslateTest.java'
       - 'test/jdk/javax/xml/transform/XalanBundleMessagesTest.java'
   push:
@@ -13,6 +14,7 @@ on:
     paths:
       - '.github/workflows/xalan-translate.yml'
       - 'src/java.xml/share/classes/com/sun/org/apache/xalan/internal/xsltc/runtime/BasisLibrary.java'
+      - 'src/java.xml/share/classes/com/sun/org/apache/xml/internal/utils/XML11Char.java'
       - 'test/jdk/javax/xml/transform/XalanTranslateTest.java'
       - 'test/jdk/javax/xml/transform/XalanBundleMessagesTest.java'
   workflow_dispatch:
@@ -44,6 +46,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /src/java.xml/share/classes/com/sun/org/apache/xalan/internal/xsltc/runtime/BasisLibrary.java
+            /src/java.xml/share/classes/com/sun/org/apache/xml/internal/utils/XML11Char.java
             /test/jdk/javax/xml/transform/XalanTranslateTest.java
             /test/jdk/javax/xml/transform/XalanBundleMessagesTest.java
 
@@ -65,30 +68,37 @@ jobs:
 
           package = 'com.sun.org.apache.xalan.internal.xsltc.runtime'
           relative = Path(*package.split('.'))
-          source = Path('src/java.xml/share/classes') / relative / 'BasisLibrary.java'
+          xml_package = 'com.sun.org.apache.xml.internal.utils'
+          xml_relative = Path(*xml_package.split('.'))
+          source_root = Path('src/java.xml/share/classes')
+          sources = [relative / 'BasisLibrary.java', xml_relative / 'XML11Char.java']
           test = Path('test/jdk/javax/xml/transform/XalanTranslateTest.java').resolve()
           messages = Path('test/jdk/javax/xml/transform/XalanBundleMessagesTest.java').resolve()
           export = ['--add-exports', f'java.xml/{package}=ALL-UNNAMED',
                     '--add-exports', 'java.xml/jdk.xml.internal=ALL-UNNAMED']
           with TemporaryDirectory() as directory:
               root = Path(directory).resolve()
-              owner = root / 'src' / relative / source.name
-              owner.parent.mkdir(parents=True)
-              copyfile(source, owner)
+              # Compile the checked-out overload provider with its checked-out caller.
+              owners = [root / 'src' / source for source in sources]
+              for source, owner in zip(sources, owners):
+                  owner.parent.mkdir(parents=True, exist_ok=True)
+                  copyfile(source_root / source, owner)
               patch = root / 'patch'
               tests = root / 'tests'
               patch.mkdir()
               tests.mkdir()
               run(['javac', '-encoding', 'UTF-8', '--patch-module', f'java.xml={root / "src"}',
-                   '-d', patch, owner], check=True)
+                   '-d', patch, *owners], check=True)
               members = sorted(p for p in patch.rglob('*') if p.is_file())
-              if not (patch / relative / 'BasisLibrary.class').is_file() or any(
-                  p.parent != patch / relative or
-                  (p.name != 'BasisLibrary.class' and not (p.name.startswith('BasisLibrary$') and
-                   p.suffix == '.class')) for p in members
+              required = {patch / relative / 'BasisLibrary.class',
+                          patch / xml_relative / 'XML11Char.class'}
+              if not required.issubset(members) or any(
+                  p not in required and not (p.parent == patch / relative and
+                      p.name.startswith('BasisLibrary$') and p.suffix == '.class')
+                  for p in members
               ):
                   raise RuntimeError(f'Unexpected patch members: {members}')
-              owners = {f'{package}.{member.stem}' for member in members}
+              owners = {'.'.join(member.relative_to(patch).with_suffix('').parts) for member in members}
               forbidden = {'com.sun.xml.internal.stream.util.BufferAllocator',
                            'com.sun.xml.internal.stream.util.ThreadLocalBufferAllocator',
                            'jdk.xml.internal.SecuritySupport'}
@@ -119,12 +129,16 @@ jobs:
                   if (!nativeJdk || Runtime.version().feature() != 21) {
                       throw new AssertionError("Unexpected JDK " + Runtime.version() + " " + arch + " on " + runner);
                   }
-                  Class<?> basis = Class.forName("com.sun.org.apache.xalan.internal.xsltc.runtime.BasisLibrary", false, null);
-                  if (!"java.xml".equals(basis.getModule().getName())) {
-                      throw new AssertionError(basis.getModule());
-                  }
                   for (int i = 0; i < args.length; i += 2) {
-                      try (var input = basis.getResourceAsStream(args[i])) {
+                      Class<?> owner = Class.forName(args[i], false, null);
+                      if (!"java.xml".equals(owner.getModule().getName())) {
+                          throw new AssertionError(owner.getModule());
+                      }
+                      String resource = "/" + args[i].replace('.', '/') + ".class";
+                      try (var input = owner.getResourceAsStream(resource)) {
+                          if (input == null) {
+                              throw new AssertionError("Missing runtime bytes for " + args[i]);
+                          }
                           var digest = MessageDigest.getInstance("SHA-256").digest(input.readAllBytes());
                           if (!HexFormat.of().formatHex(digest).equals(args[i + 1])) {
                               throw new AssertionError("Unexpected runtime bytes for " + args[i]);
@@ -137,23 +151,25 @@ jobs:
           ''', encoding='utf-8')
               run(['javac', '-encoding', 'UTF-8', *export, '-d', tests, test, messages, verifier], check=True)
               expected = [value for member in members for value in
-                          (member.name, sha256(member.read_bytes()).hexdigest())]
+                          ('.'.join(member.relative_to(patch).with_suffix('').parts),
+                           sha256(member.read_bytes()).hexdigest())]
               run(['java', '-version'], check=True)
               run(['java', '-Xlog:class+load=info:file=loads.log', '--patch-module',
                    f'java.xml={patch}', *export, '-cp', tests, 'VerifyTranslate', *expected],
                   cwd=root, check=True)
-              marker = f' {package}.BasisLibrary source: '
-              urls = [line.split(marker)[1] for line in (root / 'loads.log').read_text().splitlines()
-                      if marker in line]
-              if len(urls) != 1:
-                  raise RuntimeError(f'Unexpected BasisLibrary origins: {urls}')
-              origin = urls[0]
-              if origin.startswith('file:'):
-                  origin = url2pathname(urlsplit(origin).path)
-              if Path(origin).resolve() != patch:
-                  raise RuntimeError(f'Unexpected BasisLibrary origin: {origin}')
+              load_lines = (root / 'loads.log').read_text().splitlines()
+              for owner in sorted(owners):
+                  marker = f' {owner} source: '
+                  urls = [line.split(marker)[1] for line in load_lines if marker in line]
+                  if len(urls) != 1:
+                      raise RuntimeError(f'Unexpected {owner} origins: {urls}')
+                  origin = urls[0]
+                  if origin.startswith('file:'):
+                      origin = url2pathname(urlsplit(origin).path)
+                  if Path(origin).resolve() != patch:
+                      raise RuntimeError(f'Unexpected {owner} origin: {origin}')
               for language, country in [('en', 'US'), ('fr', 'FR'), ('ja', 'JP'), ('zh', 'CN')]:
                   run(['java', '-Duser.language=' + language, '-Duser.country=' + country,
                        '--patch-module', f'java.xml={patch}', *export, '-cp', tests,
                        'XalanBundleMessagesTest'], cwd=root, check=True)
-              print(f'PASS XalanTranslateTest and 4 localized bundle trials with {len(members)} checked class files from {urls[0]}')
+              print(f'PASS XalanTranslateTest and 4 localized bundle trials with {len(members)} checked class files from {patch}')
