@@ -40,7 +40,9 @@ public final class CharSequenceCursor implements ChunkCursor {
         int length = text.length();
         int[] ends = Arrays.copyOf(cuts, cuts.length + (length == 0 ? 0 : 1));
         int previous = 0;
-        for (int cut : cuts) {
+        // Validate the snapshot we retain. The caller can still change cuts.
+        for (int i = 0; i < cuts.length; i++) {
+            int cut = ends[i];
             if (cut <= previous || cut >= length) throw new IllegalArgumentException("cut " + cut);
             previous = cut;
         }
