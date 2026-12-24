@@ -26,13 +26,14 @@
  *          texts over a sparse alphabet, a dense ASCII alphabet, the full Latin-1 range, a
  *          CJK-mixed and a dense BMP alphabet, of 0..40000 units on both sides of the 256..32768
  *          block band, each search run three times (the blocks and their signals are built on the
- *          repeat use), agree with the flat String.
+ *          repeat use), agree with the flat String. An unavailable signal must fail open.
  * @modules java.base/java.lang:+open
  *          java.base/jdk.internal.misc
  * @run main M3BlockSignalTest
  * @run main/othervm -XX:+UnlockExperimentalVMOptions -XX:+UseM3StringStorage M3BlockSignalTest
  */
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,12 +50,15 @@ public class M3BlockSignalTest {
     private static Method internChars;
     private static Method concat;
     private static Method slice;
+    private static Method signalProvesAbsent;
+    private static long unknownSignal;
     private static long valueOffset;
     private static long coderOffset;
     private static long m3Offset;
 
     public static void main(String[] args) throws Exception {
         bind();
+        verifyUnknownSignal();
         Random random = new Random(0x5349474e414c32L);
         for (int length : LENGTHS) {
             for (int kind = 0; kind < 5; kind++) {
@@ -74,9 +78,29 @@ public class M3BlockSignalTest {
                 int.class));
         concat = accessible(m3.getDeclaredMethod("concat", m3));
         slice = accessible(m3.getDeclaredMethod("slice", int.class, int.class));
+        Class<?> precompute = Class.forName("java.lang.M3StringPositionPrecompute");
+        signalProvesAbsent = accessible(precompute.getDeclaredMethod(
+                "signalProvesAbsent", long.class, long.class));
+        Field unknown = precompute.getDeclaredField("SIGNAL_UNKNOWN");
+        unknown.setAccessible(true);
+        unknownSignal = unknown.getLong(null);
         valueOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("value"));
         coderOffset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("coder"));
         m3Offset = UNSAFE.objectFieldOffset(String.class.getDeclaredField("m3"));
+    }
+
+    /** An unavailable signal must fail open for every two-bit query mask. */
+    private static void verifyUnknownSignal() throws Exception {
+        check(unknownSignal == -1L, "unknown signal sentinel");
+        for (int first = 1; first < Long.SIZE; first++) {
+            for (int second = first; second < Long.SIZE; second++) {
+                long required = (1L << first) | (1L << second);
+                boolean absent = (Boolean) signalProvesAbsent.invoke(null, unknownSignal, required);
+                check(!absent, "unknown signal rejected required mask " + first + "/" + second);
+            }
+        }
+        check((Boolean) signalProvesAbsent.invoke(null, 0L, 1L << 1),
+                "an unpublished zero signal must remain a negative result");
     }
 
     private static void compare(String flat, String m3, Random random) {
