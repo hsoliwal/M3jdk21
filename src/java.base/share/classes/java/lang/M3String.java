@@ -549,7 +549,7 @@ final class M3String implements CharSequence {
         M3String newline = M3StringPool.internUnit('\n');
         M3String spaces =
                 amount > 0 ? M3StringPool.internUnit(' ').repeat(amount) : EMPTY;
-        ArrayList<M3String> pieces = new ArrayList<>(Math.max(2, lineCount * 3));
+        ArrayList<M3String> pieces = new ArrayList<>(indentInitialCapacity(lineCount));
         for (int index = 0; index < length();) {
             int end = index;
             while (end < length()) {
@@ -584,6 +584,15 @@ final class M3String implements CharSequence {
             }
         }
         return joinValues(pieces);
+    }
+
+    /** Bound only the initial hint; ArrayList can grow as the output requires. */
+    private static int indentInitialCapacity(int lineCount) {
+        if (lineCount < 0) {
+            throw new IllegalArgumentException("negative line count");
+        }
+        long requested = Math.max(2L, (long) lineCount * 3L);
+        return (int) Math.min(requested, 1 << 20);
     }
 
     /**
