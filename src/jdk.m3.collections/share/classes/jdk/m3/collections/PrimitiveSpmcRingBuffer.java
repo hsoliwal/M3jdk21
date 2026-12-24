@@ -152,7 +152,6 @@ public final class PrimitiveSpmcRingBuffer {
         if (from < 0 || limit < 0 || from > targetLength - limit) {
             throw new IndexOutOfBoundsException();
         }
-        kind.checkArray(target);
         int drained = 0;
         while (drained < limit) {
             long consumer = (long) CONSUMER_INDEX.getAcquire(this);
@@ -164,6 +163,8 @@ public final class PrimitiveSpmcRingBuffer {
                 Thread.onSpinWait();
                 continue;
             }
+            // Preserve empty and zero-limit no-ops; refuse before claiming a published slot.
+            if (drained == 0) kind.checkArray(target);
             if (!CONSUMER_INDEX.compareAndSet(this, consumer, consumer + 1L)) {
                 Thread.onSpinWait();
                 continue;

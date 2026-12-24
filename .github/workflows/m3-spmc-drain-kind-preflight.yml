@@ -39,4 +39,4 @@ jobs:
             test/jdk/jdk/m3/collections/PrimitiveSpmcDrainTypeSelfTest.java
           output="$(java -cp out jdk.m3.collections.PrimitiveSpmcDrainTypeSelfTest)"
           printf '%s\n' "$output"
-          test "$output" = "M3_SPMC_DRAIN_TYPE_PASS checks=112"
+          test "$output" = "M3_SPMC_DRAIN_TYPE_PASS checks=352"
