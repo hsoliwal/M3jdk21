@@ -10,13 +10,13 @@
  *          when main returns, at System.exit, for a store that is gone while the cleaner is
  *          busy, and while the cleaner is closing the file of a store that is gone
  * @modules java.base/java.io:+open
- *          java.base/jdk.internal.ref
  *          java.desktop/jdk.m3.swing.viewport.engine.swap:+open
  * @library /test/lib
  * @run main/othervm -Djava.awt.headless=true SwapStoreExitTest
  */
 
 import java.io.RandomAccessFile;
+import java.lang.ref.Cleaner;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -30,7 +30,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
-import jdk.internal.ref.CleanerFactory;
 import jdk.m3.swing.viewport.engine.swap.FileSwapStore;
 import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOps;
 import jdk.m3.swing.viewport.engine.swap.SwapPageBinaryOpsSelector;
@@ -53,7 +52,6 @@ public class SwapStoreExitTest {
             Path file = Path.of(end + ".swap").toAbsolutePath();
             OutputAnalyzer jvm = ProcessTools.executeTestJava(
                     "--add-opens=java.base/java.io=ALL-UNNAMED",
-                    "--add-exports=java.base/jdk.internal.ref=ALL-UNNAMED",
                     "--add-opens=java.desktop/jdk.m3.swing.viewport.engine.swap=ALL-UNNAMED",
                     "-Djava.awt.headless=true", "SwapStoreExitTest", end, file.toString());
             jvm.shouldHaveExitValue(0);
@@ -75,6 +73,10 @@ public class SwapStoreExitTest {
         keepsName.setAccessible(true);
         FileSwapStore store =
                 keepsName.newInstance(file, SwapPageBinaryOpsSelector.select(null), false);
+        Field cleanerField = Class.forName(FileSwapStore.class.getName() + "$NamedFile")
+                .getDeclaredField("CLEANER");
+        cleanerField.setAccessible(true);
+        Cleaner cleanup = (Cleaner) cleanerField.get(null);
         byte[] record = {1, 2, 3};
         long id = store.reserve(record.length);
         store.write(Map.of(id, record), null);
@@ -97,7 +99,7 @@ public class SwapStoreExitTest {
                 // With the cleaner busy, the hook deletes the file of a store that is gone.
                 CountDownLatch never = new CountDownLatch(1);
                 AtomicBoolean busy = new AtomicBoolean();
-                CleanerFactory.cleaner().register(new Object(), () -> {
+                cleanup.register(new Object(), () -> {
                     busy.set(true);
                     try {
                         never.await();
@@ -123,7 +125,7 @@ public class SwapStoreExitTest {
                 Field closeLock = RandomAccessFile.class.getDeclaredField("closeLock");
                 closeLock.setAccessible(true);
                 Object lock = closeLock.get(data.get(store));
-                Thread cleaner = cleanerThread();
+                Thread cleaner = cleanerThread(cleanup);
                 CountDownLatch held = new CountDownLatch(1);
                 CountDownLatch letGo = new CountDownLatch(1);
                 Thread holder = new Thread(() -> {
@@ -154,10 +156,10 @@ public class SwapStoreExitTest {
         }
     }
 
-    /** The thread of the common cleaner, from an action that it runs. */
-    private static Thread cleanerThread() throws InterruptedException {
+    /** The thread of the store's cleaner, from an action that it runs. */
+    private static Thread cleanerThread(Cleaner cleanup) throws InterruptedException {
         AtomicReference<Thread> thread = new AtomicReference<>();
-        CleanerFactory.cleaner().register(new Object(), () -> thread.set(Thread.currentThread()));
+        cleanup.register(new Object(), () -> thread.set(Thread.currentThread()));
         waitFor(() -> thread.get() != null, "the cleaner to run an action");
         return thread.get();
     }
