@@ -42,11 +42,19 @@ public final class M3CategoryDecisionRecipe {
     private M3CategoryDecisionRecipe() {}
 
     public static Receipt verify(Path catalogue) throws IOException {
+        return verifyBytes(readCatalogue(catalogue));
+    }
+
+    /** Reads a validated source once so verification and receiving use identical bytes. */
+    private static byte[] readCatalogue(Path catalogue) throws IOException {
         if (catalogue == null || Files.isSymbolicLink(catalogue)
                 || !Files.isRegularFile(catalogue) || Files.size(catalogue) > MAX_BYTES) {
             throw new IllegalArgumentException("catalogue must be a bounded regular file");
         }
-        byte[] bytes = readBounded(catalogue, "catalogue");
+        return readBounded(catalogue, "catalogue");
+    }
+
+    private static Receipt verifyBytes(byte[] bytes) {
         if (bytes.length == 0) {
             throw new IllegalArgumentException("catalogue byte budget");
         }
@@ -110,7 +118,8 @@ public final class M3CategoryDecisionRecipe {
             Path source, Path receiverRoot, String reviewedSha256, boolean apply)
             throws IOException {
         hashShape(reviewedSha256, 64);
-        Receipt admitted = verify(source);
+        byte[] sourceBytes = readCatalogue(source);
+        Receipt admitted = verifyBytes(sourceBytes);
         if (!admitted.sha256().equals(reviewedSha256)) {
             throw new IllegalStateException("stale reviewed source");
         }
@@ -138,7 +147,7 @@ public final class M3CategoryDecisionRecipe {
         Files.createDirectories(dest.getParent());
         checkSymlinks(root, dest.getParent());
         try {
-            Files.write(dest, Files.readAllBytes(source),
+            Files.write(dest, sourceBytes,
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         } catch (FileAlreadyExistsException raced) {
             throw new IllegalStateException("concurrent receiver writer", raced);
