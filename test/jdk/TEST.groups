@@ -54,6 +54,7 @@ tier1_part2 = \
     -:jdk_m3_string_long
 
 tier1_part3 = \
+    jdk/m3/arrays/AddressedBitsTest.java \
     :jdk_math \
     :jdk_svc_sanity \
     :jdk_foreign \
