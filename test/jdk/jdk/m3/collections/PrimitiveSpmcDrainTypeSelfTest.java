@@ -84,7 +84,8 @@ public final class PrimitiveSpmcDrainTypeSelfTest {
         expect(IndexOutOfBoundsException.class,
                 () -> ring.drainToBits(wrong, 2, 1), kind + " bounds precedence");
         check(ring.size() == 1, kind + " no-transfer size");
-        check(ring.relaxedPollOrDefaultBits(0) == kind.storageBits(bits), kind + " no-transfer carrier");
+        check(ring.relaxedPollOrDefaultBits(0) == kind.storageBits(bits),
+                kind + " no-transfer carrier");
         check(ring.isEmpty(), kind + " no-transfer final empty");
     }
 
@@ -110,7 +111,8 @@ public final class PrimitiveSpmcDrainTypeSelfTest {
         check(ring.relaxedOfferBits(0L), kind + " first slot reused");
         check(ring.relaxedOfferBits(bits), kind + " second slot reused");
         check(ring.relaxedPollOrDefaultBits(-1L) == 0L, kind + " reuse first value");
-        check(ring.relaxedPollOrDefaultBits(-1L) == kind.storageBits(bits), kind + " reuse second value");
+        check(ring.relaxedPollOrDefaultBits(-1L) == kind.storageBits(bits),
+                kind + " reuse second value");
         check(ring.isEmpty(), kind + " reuse final empty");
     }
 

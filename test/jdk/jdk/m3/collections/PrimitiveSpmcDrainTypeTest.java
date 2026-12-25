@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class PrimitiveSpmcDrainTypeTest {
     @Test
-    void incompatibleTargetsDoNotConsumeOrWedgeSlots() {
+    void invalidTargetsPreserveQueueSlots() {
         assertTrue(PrimitiveSpmcDrainTypeSelfTest.run() >= 8 * 10);
     }
 }
