@@ -41,6 +41,8 @@ never rebase or force-push the default branch; licensing is the owner's call. Po
 not evidence that any code here has been processed or verified.
 
 
+Read full AGENTS.md: SYNEXIA-LDD-1; reuse first; log first divergence; red/green; stub gaps only.
+
 ## Priority 0 — M3Scale mechanical build-failure admission (2026-12-06; existing canon, not a new authority)
 
 The [locked M3Scale v3.3 system anchor](https://github.com/hsoliwal/com.synexia/blob/develop/docs/M3-SCALE/M3Scale.txt) already requires **BLLSE** (Build/Lint Log Signal Extraction), **PSE** (Patch Structure Extraction), **CCPS** (Commit Chain Patch Signal Extraction), **LSEM/LLDCIM** (source/leaf localization), and **TOT** (diff -> linter -> compile -> configured tests -> required runtime). These rules are also present in the original v3.0 witness. This section makes their use discoverable at the product agent entry point; it does not copy/rewrite the locked canon or supersede the stricter MOP, clean-output, licensing, full-history or release gates below.
@@ -102,7 +104,7 @@ receipts or qualification evidence in this repository.
 
 ## MOP SDK compatible atom/pattern details (included in the same Priority-0 rule; 2026-11-18)
 
-For every source-changing JDK/SDK coding task, follow the [canonical Synexia MOP SDK invariant](https://github.com/hsoliwal/com.synexia/blob/develop/docs/M3-SCALE/invariants/SYNEXIA-MOP-SDK-CORE-INVARIANTS-1.md), together with the existing file-atom, recipe-first and M3Scale locked rules. MOP means **contract-sealed top-down inventory and atomization** (repository -> project -> module -> package/interface -> file -> fields/methods/native symbols -> behavioral atoms), followed by **bottom-up multipass patternization** (verified atoms -> file -> package/interface and callers -> module -> project -> repository/installed SDK). Every newly affected dependency requires a fresh downward discovery pass before upward promotion.
+For every source-changing JDK/SDK coding task, follow the canonical Synexia MOP SDK invariant linked above, together with the existing file-atom, recipe-first and M3Scale locked rules. MOP means **contract-sealed top-down inventory and atomization** (repository -> project -> module -> package/interface -> file -> fields/methods/native symbols -> behavioral atoms), followed by **bottom-up multipass patternization** (verified atoms -> file -> package/interface and callers -> module -> project -> repository/installed SDK). Every newly affected dependency requires a fresh downward discovery pass before upward promotion.
 
 Independent files may have bounded parallel **candidate preparation** only when their writes/effects are conflict-free; mutation review inside each file and canonical owner promotion remain serial and externally proof-gated. Prefer documented private/private-static implementation atoms and higher-level composition only when language, API, ABI, reflection, stack/effect, JNI/GC, performance and behavior contracts allow them. Never extract helpers solely to satisfy a form. Require actual catalogue patterns, documented contracts, algorithm/data-structure identities, owning Synexia recipes and reproducible qualification; do not let an LLM, pattern label, similarity hash or finite test claim code is inherently optimal. **Only Synexia** owns recipes and their evidence/memory; M3JDK21 receives qualified JDK product postimages and target-native tests. The clean-output, licensing and receiving-order rules above remain controlling.
 
