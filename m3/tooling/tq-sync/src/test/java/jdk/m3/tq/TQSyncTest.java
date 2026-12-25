@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import jdk.m3.rewrite.backport.M3Jdk21HashPinnedTextSnapshotRecipe;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.InMemoryExecutionContext;
@@ -38,6 +40,10 @@ final class TQSyncTest {
     }
 
     @Test void exactBytesAndFixedPoint() throws Exception {
+        byte[] current = Files.readAllBytes(RES.resolve("manifest.tsv"));
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(current));
+        assertEquals("b35b5eb5219c88373f19c45da278ccbadb351efd69aad39283e036ec0053f20b", digest,
+                "current recipe manifest must match the reviewed seven-cell successor");
         var after = apply(before());
         assertEquals(24, after.size());
         assertTrue(apply(after).isEmpty());
