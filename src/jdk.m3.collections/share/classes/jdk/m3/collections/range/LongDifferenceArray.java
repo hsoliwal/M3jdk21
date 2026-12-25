@@ -48,6 +48,11 @@ public final class LongDifferenceArray {
             return;
         }
         long nextFrom = Math.addExact(delta[fromInclusive], value);
+        if (toExclusive == length) {
+            // The sentinel past the final element contributes to no observable value.
+            delta[fromInclusive] = nextFrom;
+            return;
+        }
         long nextTo = Math.subtractExact(delta[toExclusive], value);
         delta[fromInclusive] = nextFrom;
         delta[toExclusive] = nextTo;
