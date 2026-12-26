@@ -36,4 +36,4 @@ jobs:
           cache-dependency-path: m3/tooling/mop-cpu-tools/pom.xml
 
       - name: Verify the standalone MOP CPU tools module
-        run: mvn -B -ntp -Dstyle.color=never -f m3/tooling/mop-cpu-tools/pom.xml clean verify
+        run: mvn -B -ntp -f m3/tooling/mop-cpu-tools/pom.xml clean verify
