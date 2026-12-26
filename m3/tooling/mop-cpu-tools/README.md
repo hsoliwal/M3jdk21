@@ -91,8 +91,8 @@ The verification receipts (BLLSE parses of every compile and test log, the diffs
 `atoms` keeps its original full-scan behavior when `--cache-dir` is omitted. When supplied, the tool fingerprints every
 manifest file by SHA-256 and reuses the validated per-file TSV for an unchanged path and source hash. Only cache misses
 are sent to the compiler parser. A changed or corrupt entry is rescanned and atomically replaced. Cache scope includes
-the normalized source root and scanner identity; keep one writer per cache folder. Symbolic-link source files fail
-closed so the cache cannot silently read outside the source tree.
+the normalized source root and scanner identity; keep one writer per cache folder. Root-relative paths reject traversal and symbolic links at every component. The manifest, full-scan atom,
+incremental atom and dependency paths apply the same boundary so a source cannot escape the declared tree.
 
 The run writes `SOURCE_CACHE.tsv` with the source hash and `CACHE_HIT` or `SCANNED` result for every file, plus
 `CACHE_SUMMARY.tsv` with file counts and fingerprint/parser/validation/total logical bytes. Fingerprinting still reads
