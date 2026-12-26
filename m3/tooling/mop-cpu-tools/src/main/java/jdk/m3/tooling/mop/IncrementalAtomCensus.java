@@ -152,13 +152,7 @@ public final class IncrementalAtomCensus {
     private static ScannedFile scanOne(Path root, String relative, AtomScanner scanner, Path cacheRoot,
             Path stopFile) {
         checkStop(stopFile);
-        Path source = root.resolve(relative).normalize();
-        if (!source.startsWith(root) || source.equals(root)) {
-            throw new IllegalArgumentException("source path escapes root: " + relative);
-        }
-        if (Files.isSymbolicLink(source)) {
-            throw new IllegalArgumentException("symbolic source files are not cacheable: " + relative);
-        }
+        Path source = SourceManifest.resolveSource(root, relative);
         try {
             byte[] bytes = Files.readAllBytes(source);
             String sourceHash = Sha256.hex(bytes);
