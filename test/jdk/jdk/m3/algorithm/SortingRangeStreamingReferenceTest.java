@@ -285,7 +285,7 @@ class SortingRangeStreamingReferenceTest {
         StreamingStructures.MovingAverage overflow = new StreamingStructures.MovingAverage(2);
         overflow.add(Long.MAX_VALUE);
         assertThrows(ArithmeticException.class, () -> overflow.add(1));
-        finding("MovingAverage", "a window sum outside long refuses with ArithmeticException after the ring slot was "
-                + "overwritten (add is not failure-atomic): size after the refusal=" + overflow.size());
+        assertEquals(1, overflow.size());
+        assertEquals((Long.MAX_VALUE - 1) / 2.0, overflow.add(-1));
     }
 }

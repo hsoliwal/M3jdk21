@@ -4,6 +4,7 @@ package jdk.m3.algorithm;
 
 import java.util.Arrays;
 import java.util.Objects;
+import jdk.m3.collections.range.LongDifferenceArray;
 
 /** Primitive range-query structures with explicit half-open range semantics. */
 //FLLDCIM: RELOCATE - donor blob 346309a81f3b at commit 3385d79a2968 (repository, path, URL and digests: m3/algorithms/recipe/algorithm-extras-20261106/PROVENANCE.tsv); recipe m3/algorithms/recipe/algorithm-extras-20261106/relocate.py v1
@@ -38,12 +39,17 @@ public final class RangeQueryStructures {
             return tree[base + index];
         }
 
+        /** Replaces one value. On overflow it throws and changes nothing. */
         public void set(int index, long value) {
             checkIndex(index, length);
             int node = base + index;
-            tree[node] = value;
-            for (node >>= 1; node > 0; node >>= 1) {
-                tree[node] = Math.addExact(tree[node << 1], tree[(node << 1) | 1]);
+            // Every ancestor sum must fit before the first write.
+            long sum = value;
+            for (int at = node; at > 1; at >>= 1) sum = Math.addExact(sum, tree[at ^ 1]);
+            tree[node] = sum = value;
+            for (; node > 1; node >>= 1) {
+                sum += tree[node ^ 1];
+                tree[node >> 1] = sum;
             }
         }
 
@@ -112,29 +118,23 @@ public final class RangeQueryStructures {
 
     /** Mutable difference-array builder for many range-add operations followed by materialization. */
     public static final class RangeAdder {
-        private final long[] difference;
+        private final LongDifferenceArray difference;
 
         public RangeAdder(int size) {
             if (size < 0) throw new IllegalArgumentException("size must be non-negative");
-            difference = new long[size + 1];
+            difference = new LongDifferenceArray(size);
         }
 
-        public int size() { return difference.length - 1; }
+        public int size() { return difference.length(); }
 
+        /** Adds to every value of the range. A refused add throws and changes nothing. */
         public void add(int fromInclusive, int toExclusive, long delta) {
             checkRange(fromInclusive, toExclusive, size());
-            difference[fromInclusive] = Math.addExact(difference[fromInclusive], delta);
-            difference[toExclusive] = Math.subtractExact(difference[toExclusive], delta);
+            difference.rangeAdd(fromInclusive, toExclusive, delta);
         }
 
         public long[] materialize() {
-            long[] output = new long[size()];
-            long current = 0L;
-            for (int index = 0; index < output.length; index++) {
-                current = Math.addExact(current, difference[index]);
-                output[index] = current;
-            }
-            return output;
+            return difference.materialize();
         }
     }
 

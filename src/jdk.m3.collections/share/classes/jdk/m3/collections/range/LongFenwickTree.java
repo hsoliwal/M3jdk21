@@ -7,6 +7,7 @@ package jdk.m3.collections.range;
 
 import java.util.Arrays;
 import java.util.Objects;
+import jdk.internal.m3.collections.range.LongSqrtDecomposition;
 
 /**
  * Primitive Fenwick tree with exact arithmetic and failure-atomic point mutation.
@@ -98,15 +99,14 @@ public final class LongFenwickTree {
     public void add(int index, long delta) {
         Objects.checkIndex(index, points.length);
         long nextPoint = Math.addExact(points[index], delta);
-        int count = stagePath(index, delta);
+        int count = stagePath(index, 0L, delta);
         publish(index, nextPoint, count);
     }
 
     /** Failure-atomic exact point replacement. */
     public void set(int index, long value) {
         Objects.checkIndex(index, points.length);
-        long delta = Math.subtractExact(value, points[index]);
-        int count = stagePath(index, delta);
+        int count = stagePath(index, points[index], value);
         publish(index, value, count);
     }
 
@@ -148,11 +148,11 @@ public final class LongFenwickTree {
         negativePoints = 0;
     }
 
-    private int stagePath(int index, long delta) {
+    private int stagePath(int index, long previous, long value) {
         int count = 0;
         for (int i = index + 1; i <= points.length; i += Integer.lowestOneBit(i)) {
             stagedIndexes[count] = i;
-            stagedValues[count] = Math.addExact(tree[i], delta);
+            stagedValues[count] = LongSqrtDecomposition.replaceExact(tree[i], previous, value);
             count++;
         }
         return count;
