@@ -92,6 +92,12 @@ class JavaDependencyCatalogueTest {
                 () -> SourceManifest.resolveSource(root, "../outside/Secret.java"));
         assertThrows(IllegalArgumentException.class,
                 () -> JavaDependencyCatalogue.scan(root, List.of("../outside/Secret.java")));
+        assertThrows(IllegalArgumentException.class,
+                () -> SourceManifest.resolveSource(root, "C:/outside/Secret.java"));
+        assertThrows(IllegalArgumentException.class,
+                () -> SourceManifest.resolveSource(root, "C:outside/Secret.java"));
+        assertThrows(IllegalArgumentException.class,
+                () -> SourceManifest.resolveSource(root, "\\\\server\\share\\Secret.java"));
     }
 
     @Test
