@@ -125,3 +125,53 @@ internal M3 helpers retained wherever their contracts require them.
 
 Run `python3 m3/tooling/name-contract/check.py` before proposing changes.
 It is a candidate/queue gate, **not** installed-JDK runtime admission.
+
+
+## Log-driven scaffolding and defect localization (all M3JDK21 modules)
+
+Apply the owner-approved Synexia SYNEXIA-LDD-1 and SYNEXIA-MOP-STUB-LOG-FILL-1
+v7 workflow to bugs, documentation, enhancements, proposals and new development.
+Consolidate before invention: locate the existing behavioral atom, reusable
+recipe, prior evidence and compatible licensed donor before proposing code.
+Pin the source and parent contract. Drill down project -> module -> package ->
+class -> method/import; use contract-bearing logging stubs for missing behavior
+and bounded test-only debug statements for defects. Record WHAT, HOW, WHY, IN,
+OUT, EFFECTS, COST and EXAMPLES with source and caller/callee identity, never
+private payloads. Run the original failing case, locate the first divergence
+from the sealed contract, then fix one owning atom via its canonical Synexia
+recipe and prove red-to-green, fixed point and refusal. Remove temporary debug
+probes before product admission unless independently approved as production
+instrumentation. Unresolved stubs remain HOLD; gates not executed remain NOT_RUN.
+Use deterministic CPU compiler diagnostics, MOP/M3 and Luhn summarizers first;
+invoke CPULLM only when an actual local runtime is available. Drill back up
+file -> package -> module -> project -> repository from retained raw logs,
+contract results, provenance and independently executed target gates. Persist
+reviewable recipe, source, tests and evidence in Synexia and authorized private
+workspace storage. This policy is not proof of installed-image qualification and
+does not change the integrated M3JDK21 ownership or receiving order.
+
+### M3-DCD-LDD-1 — graph-bound materialization and glue
+
+Use the existing Synexia LDD sections 11–12 and DCD owner, not a second
+engine. For each bounded Java/HotSpot/JNI change, catalogue equivalent
+licensed algorithms and existing target atoms before creating code. Capture
+structured redacted correlation/span IDs, revision, contract hash, branch,
+outcome and elapsed time; contrast failing and passing traces. Logs locate
+defects but never substitute for independent gates.
+
+Materialize each required child and reverse consumer with stable source,
+contract and typed graph identities. A reached stub holds affected callers
+and required ancestors; an actual FAIL stays FAIL, unrelated qualified
+siblings retain their evidence, and missing gates remain NOT_RUN or
+NOT_COVERED. On graph, source or roster drift replan and requalify affected
+scopes before promotion. Use faceted/tree evidence summaries with exact
+occurrence and artifact references, ordered child rosters and explicit
+omissions; a summary is not a proof. Record the next bounded frontier.
+
+Apply the same procedure to collection wrappers, Java/JNI bridges, SDK
+bindings, facades and protocol glue: pin both endpoint contracts, observe
+both sides, verify lifecycle, failure, ownership and data-shape parity, and
+prefer existing compatible delegates. No new runtime layer, unverified
+model execution, live-provider claim from test doubles, or product
+promotion from recipe-only tests. Retain existing receiving order and all
+stricter local contracts.
