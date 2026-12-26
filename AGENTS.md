@@ -149,3 +149,29 @@ contract results, provenance and independently executed target gates. Persist
 reviewable recipe, source, tests and evidence in Synexia and authorized private
 workspace storage. This policy is not proof of installed-image qualification and
 does not change the integrated M3JDK21 ownership or receiving order.
+
+### M3-DCD-LDD-1 — graph-bound materialization and glue
+
+Use the existing Synexia LDD sections 11–12 and DCD owner, not a second
+engine. For each bounded Java/HotSpot/JNI change, catalogue equivalent
+licensed algorithms and existing target atoms before creating code. Capture
+structured redacted correlation/span IDs, revision, contract hash, branch,
+outcome and elapsed time; contrast failing and passing traces. Logs locate
+defects but never substitute for independent gates.
+
+Materialize each required child and reverse consumer with stable source,
+contract and typed graph identities. A reached stub holds affected callers
+and required ancestors; an actual FAIL stays FAIL, unrelated qualified
+siblings retain their evidence, and missing gates remain NOT_RUN or
+NOT_COVERED. On graph, source or roster drift replan and requalify affected
+scopes before promotion. Use faceted/tree evidence summaries with exact
+occurrence and artifact references, ordered child rosters and explicit
+omissions; a summary is not a proof. Record the next bounded frontier.
+
+Apply the same procedure to collection wrappers, Java/JNI bridges, SDK
+bindings, facades and protocol glue: pin both endpoint contracts, observe
+both sides, verify lifecycle, failure, ownership and data-shape parity, and
+prefer existing compatible delegates. No new runtime layer, unverified
+model execution, live-provider claim from test doubles, or product
+promotion from recipe-only tests. Retain existing receiving order and all
+stricter local contracts.
