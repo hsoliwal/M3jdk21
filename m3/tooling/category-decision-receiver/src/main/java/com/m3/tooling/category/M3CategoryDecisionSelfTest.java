@@ -20,6 +20,14 @@ public final class M3CategoryDecisionSelfTest {
             Path source = root.resolve("source.tsv");
             Files.writeString(source, M3CategoryDecisionRecipe.HEADER + "\n" + row);
             var verified = M3CategoryDecisionRecipe.verify(source);
+            Path oversizedSource = root.resolve("oversized-source.tsv");
+            Files.write(oversizedSource, new byte[1_048_577]);
+            Path oversizedSourceReceiver = root.resolve("oversized-source-receiver");
+            refuse(() -> M3CategoryDecisionRecipe.receive(
+                    oversizedSource, oversizedSourceReceiver, verified.sha256(), true));
+            if (Files.exists(oversizedSourceReceiver)) {
+                throw new AssertionError("oversized source receiver mutation");
+            }
             if (verified.categories() != 1) throw new AssertionError("category count");
             Path receiver = root.resolve("receiver");
             var dry = M3CategoryDecisionRecipe.receive(source, receiver, verified.sha256(), false);
@@ -38,6 +46,13 @@ public final class M3CategoryDecisionSelfTest {
             }
             refuse(() -> M3CategoryDecisionRecipe.receive(
                     source, receiver, "f".repeat(64), true));
+            Files.write(target, new byte[1_048_577]);
+            try {
+                M3CategoryDecisionRecipe.receive(source, receiver, verified.sha256(), true);
+                throw new AssertionError("oversized receiver accepted");
+            } catch (IllegalStateException expected) {
+                if (!"receiver byte budget".equals(expected.getMessage())) throw expected;
+            }
             Files.writeString(target, "drift\n");
             refuse(() -> M3CategoryDecisionRecipe.receive(
                     source, receiver, verified.sha256(), true));

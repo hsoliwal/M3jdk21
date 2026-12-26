@@ -42,12 +42,20 @@ public final class M3CategoryDecisionRecipe {
     private M3CategoryDecisionRecipe() {}
 
     public static Receipt verify(Path catalogue) throws IOException {
+        return verifyBytes(readCatalogue(catalogue));
+    }
+
+    /** Reads a validated source once so verification and receiving use identical bytes. */
+    private static byte[] readCatalogue(Path catalogue) throws IOException {
         if (catalogue == null || Files.isSymbolicLink(catalogue)
                 || !Files.isRegularFile(catalogue) || Files.size(catalogue) > MAX_BYTES) {
             throw new IllegalArgumentException("catalogue must be a bounded regular file");
         }
-        byte[] bytes = Files.readAllBytes(catalogue);
-        if (bytes.length == 0 || bytes.length > MAX_BYTES) {
+        return readBounded(catalogue, "catalogue");
+    }
+
+    private static Receipt verifyBytes(byte[] bytes) {
+        if (bytes.length == 0) {
             throw new IllegalArgumentException("catalogue byte budget");
         }
         String content = utf8(bytes);
@@ -110,7 +118,8 @@ public final class M3CategoryDecisionRecipe {
             Path source, Path receiverRoot, String reviewedSha256, boolean apply)
             throws IOException {
         hashShape(reviewedSha256, 64);
-        Receipt admitted = verify(source);
+        byte[] sourceBytes = readCatalogue(source);
+        Receipt admitted = verifyBytes(sourceBytes);
         if (!admitted.sha256().equals(reviewedSha256)) {
             throw new IllegalStateException("stale reviewed source");
         }
@@ -120,8 +129,16 @@ public final class M3CategoryDecisionRecipe {
         if (!dest.startsWith(root)) throw new IllegalArgumentException("receiver escape");
         checkSymlinks(root, dest.getParent());
         if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.isSymbolicLink(dest) || !Files.isRegularFile(dest)
-                    || !admitted.sha256().equals(sha(Files.readAllBytes(dest)))) {
+            if (Files.isSymbolicLink(dest) || !Files.isRegularFile(dest)) {
+                throw new IllegalStateException("receiver drift");
+            }
+            byte[] existing;
+            try {
+                existing = readBounded(dest, "receiver");
+            } catch (IllegalArgumentException oversized) {
+                throw new IllegalStateException("receiver byte budget", oversized);
+            }
+            if (!admitted.sha256().equals(sha(existing))) {
                 throw new IllegalStateException("receiver drift");
             }
             return new Receipt(admitted.categories(), admitted.sha256(), State.FIXED_POINT);
@@ -130,7 +147,7 @@ public final class M3CategoryDecisionRecipe {
         Files.createDirectories(dest.getParent());
         checkSymlinks(root, dest.getParent());
         try {
-            Files.write(dest, Files.readAllBytes(source),
+            Files.write(dest, sourceBytes,
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         } catch (FileAlreadyExistsException raced) {
             throw new IllegalStateException("concurrent receiver writer", raced);
@@ -139,6 +156,17 @@ public final class M3CategoryDecisionRecipe {
             throw new IllegalStateException("receiver verification failed");
         }
         return new Receipt(admitted.categories(), admitted.sha256(), State.APPLIED);
+    }
+
+    /** Reads at most the admitted byte budget plus one detection byte. */
+    private static byte[] readBounded(Path path, String label) throws IOException {
+        try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = input.readNBytes(MAX_BYTES + 1);
+            if (bytes.length > MAX_BYTES || input.read() != -1) {
+                throw new IllegalArgumentException(label + " byte budget");
+            }
+            return bytes;
+        }
     }
 
     private static void checkSymlinks(Path root, Path parent) {
