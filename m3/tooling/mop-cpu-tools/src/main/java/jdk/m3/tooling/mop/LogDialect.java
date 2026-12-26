@@ -75,7 +75,7 @@ public enum LogDialect {
     PMD("pmd", "^(?<file>.+?\\.(?:java|jsp|xml|cls|trigger|js|vm|sql)):(?<line>\\d+):\\s+"
             + "(?:(?<rule>[A-Z][A-Za-z0-9]+):\\s+)?(?<msg>.+)$", Severity.WARNING, ""),
     /** Location-less JUnit root exception: {@code => java.lang.StackOverflowError}. */
-    JUNIT_ROOT_EXCEPTION("junit", "^=>\\\\s+(?<msg>(?:[A-Za-z_$][\\\\w$]*\\\\.)*[A-Za-z_$][\\\\w$]*(?:Error|Exception)(?:\\\\s*:\\\\s*.*)?)$",
+    JUNIT_ROOT_EXCEPTION("junit", "^=>\\s+(?<msg>(?:[A-Za-z_$][\\w$]*\\.)*[A-Za-z_$][\\w$]*(?:Error|Exception)(?:\\s*:\\s*.*)?)$",
             Severity.ERROR, "junit-exception-root"),
     /** Location-less javac diagnostics: {@code error: module not found: m}, {@code error: invalid flag: -x}. */
     JAVAC_GLOBAL("javac", "^(?<sev>error|warning): (?<msg>.+)$", Severity.ERROR, ""),
