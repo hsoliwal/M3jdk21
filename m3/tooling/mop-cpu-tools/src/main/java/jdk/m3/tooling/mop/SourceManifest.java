@@ -64,7 +64,7 @@ public final class SourceManifest {
     public static Path resolveSource(Path root, String relative) {
         Objects.requireNonNull(root, "root");
         Objects.requireNonNull(relative, "relative");
-        String portable = relative.replace('\\\\', '/');
+        String portable = relative.replace('\\', '/');
         if (portable.isBlank() || portable.startsWith("/") || portable.matches("^[A-Za-z]:.*")) {
             throw new IllegalArgumentException("source path must be root-relative: " + relative);
         }
