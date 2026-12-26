@@ -52,7 +52,8 @@ public final class SourceManifest {
 
     /**
      * Resolves one root-relative source file while rejecting path traversal and symbolic links at every component.
-     * The physical file must remain under the real source root and must be a regular file.
+     * The physical file must remain under the real source root and must be a regular file. This is a point-in-time
+     * path check; callers must keep the source tree stable while path-based compiler APIs consume the file.
      *
      * @param root the source root
      * @param relative the portable root-relative path
