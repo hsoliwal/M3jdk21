@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
  *   <tr><td>ESLint</td><td>{@code app.js:5:10 error Unexpected token semi}</td></tr>
  *   <tr><td>gcc/clang</td><td>{@code main.c:10:5: warning: unused variable}</td></tr>
  *   <tr><td>MSVC</td><td>{@code main.cpp(10): error C2065: 'x': undeclared identifier}</td></tr>
+ *   <tr><td>JUnit root</td><td>{@code => java.lang.StackOverflowError}</td></tr>
  *   <tr><td>location-less</td><td>{@code error: module not found: m}, {@code [ERROR] Failed to execute goal ...},
  *       {@code [ERROR] Plugin g:a:v or one of its dependencies could not be resolved}, {@code [INFO] BUILD FAILURE}
  *       </td></tr>
@@ -73,6 +74,9 @@ public enum LogDialect {
     /** PMD text renderer: {@code path:line: [Rule:] message}. */
     PMD("pmd", "^(?<file>.+?\\.(?:java|jsp|xml|cls|trigger|js|vm|sql)):(?<line>\\d+):\\s+"
             + "(?:(?<rule>[A-Z][A-Za-z0-9]+):\\s+)?(?<msg>.+)$", Severity.WARNING, ""),
+    /** Location-less JUnit root exception: {@code => java.lang.StackOverflowError}. */
+    JUNIT_ROOT_EXCEPTION("junit", "^=>\\\\s+(?<msg>(?:[A-Za-z_$][\\\\w$]*\\\\.)*[A-Za-z_$][\\\\w$]*(?:Error|Exception)(?:\\\\s*:\\\\s*.*)?)$",
+            Severity.ERROR, "junit-exception-root"),
     /** Location-less javac diagnostics: {@code error: module not found: m}, {@code error: invalid flag: -x}. */
     JAVAC_GLOBAL("javac", "^(?<sev>error|warning): (?<msg>.+)$", Severity.ERROR, ""),
     /** Location-less compiler-driver and linker diagnostics: {@code gcc: fatal error: no input files}. */
