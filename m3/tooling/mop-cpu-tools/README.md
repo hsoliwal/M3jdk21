@@ -58,7 +58,7 @@ cooperatively between source files; the dependency runner terminates the child J
   `compiler.warn` WARNING, `compiler.note`/`compiler.misc` INFO, and `- compiler.…` lines are location-less.
   then the dialect's fixed rule, then a slug of the message head. Deduplication uses `(file, line, rule)`;
   location-less records use `(log, rule, message)` instead. Claim: extraction is a pure function of the log bytes.
-  Limit: dialect coverage is the table in `LogDialect`. In ESLint's compact form, the last word is taken as the rule.
+  The JUnit root arrow form `=> java.lang.StackOverflowError` is a location-less error; quoted copies and `Caused by:` lines are not promoted as roots, and repeated lines remain separate unless `--dedup` is requested. Limit: dialect coverage is the table in `LogDialect`; this rule is line-local and does not reconstruct nested cause trees. In ESLint's compact form, the last word is taken as the rule.
 - **Census**: Each file is searched whole (multi-line). Every covered line counts once per rule, which matches
   `rg -U -P -n`. Expressions are compiled with `UNICODE_CHARACTER_CLASS`, as ripgrep's PCRE2 mode compiles them. The
   default file set is ripgrep's `java` type (`*.java, *.jsp, *.jspx, *.properties`). Binary files (NUL bytes) are
