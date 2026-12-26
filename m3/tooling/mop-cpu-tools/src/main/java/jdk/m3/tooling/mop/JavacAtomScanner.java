@@ -50,7 +50,8 @@ public final class JavacAtomScanner implements AtomScanner {
     @Override
     public List<MethodAtom> scan(Path root, List<String> files) {
         Path base = root.toAbsolutePath().normalize();
-        List<Path> sources = files.stream().filter(f -> f.endsWith(".java")).map(base::resolve).toList();
+        List<Path> sources = files.stream().filter(f -> f.endsWith(".java"))
+                .map(file -> SourceManifest.resolveSource(base, file)).toList();
         if (sources.isEmpty()) {
             return List.of();
         }
