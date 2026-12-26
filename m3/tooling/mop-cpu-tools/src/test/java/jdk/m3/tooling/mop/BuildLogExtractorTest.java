@@ -153,6 +153,17 @@ class BuildLogExtractorTest {
     }
 
     @Test
+    void junitRootExceptionIsAnchoredAndPreservesRepeatedRows() {
+        assertIssue("=> java.lang.StackOverflowError", "junit", "", 0, 0, "junit-exception-root", Severity.ERROR);
+        assertIssue("=> java.lang.AssertionError: expected leaf depth 4", "junit", "", 0, 0,
+                "junit-exception-root", Severity.ERROR);
+        assertTrue(extractor.extract("t.log", "\\\"=> java.lang.StackOverflowError\\\"").isEmpty());
+        assertTrue(extractor.extract("t.log", "Caused by: java.lang.StackOverflowError").isEmpty());
+        assertEquals(2, extractor.extract("t.log", String.join("\\n", "=> java.lang.StackOverflowError",
+                "=> java.lang.StackOverflowError")).size());
+    }
+
+    @Test
     void locationLessNegativeControlLogIsCapturedWithoutPositions() {
         String log = String.join("\n",
                 "error: module not found: jdk.m3.collections",
