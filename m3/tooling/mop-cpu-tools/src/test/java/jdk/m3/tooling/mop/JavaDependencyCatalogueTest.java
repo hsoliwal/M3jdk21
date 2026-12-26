@@ -2,6 +2,7 @@
 package jdk.m3.tooling.mop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -79,6 +81,40 @@ class JavaDependencyCatalogueTest {
                 result.affectedDependents(Set.of("src/p/A.java")).stream()
                         .filter(item -> item.distance() > 0).map(JavaDependencyCatalogue.Impact::source).toList());
         assertEquals(2, result.affectedDependents(Set.of("src/p/A.java")).get(2).distance());
+    }
+
+    @Test
+    void rejectsManifestPathsOutsideTheDeclaredRoot(@TempDir Path temp) throws IOException {
+        Path root = temp.resolve("corpus");
+        write(root, "src/p/Safe.java", "package p; class Safe {}\\n");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> SourceManifest.resolveSource(root, "../outside/Secret.java"));
+        assertThrows(IllegalArgumentException.class,
+                () -> JavaDependencyCatalogue.scan(root, List.of("../outside/Secret.java")));
+    }
+
+    @Test
+    void excludesAndRejectsSymbolicFilesAndDirectories(@TempDir Path temp) throws IOException {
+        Path root = temp.resolve("corpus");
+        write(root, "src/p/Visible.java", "package p; class Visible {}\\n");
+        Path outside = temp.resolve("outside");
+        write(outside, "Secret.java", "package p; class Secret {}\\n");
+        Path linkedFile = root.resolve("src/p/Linked.java");
+        Path linkedDirectory = root.resolve("src/linked-directory");
+        try {
+            Files.createSymbolicLink(linkedFile, outside.resolve("Secret.java"));
+            Files.createSymbolicLink(linkedDirectory, outside);
+        } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
+            Assumptions.assumeTrue(false, "symbolic links are unavailable in this environment");
+        }
+
+        assertEquals(List.of("src/p/Visible.java"), SourceManifest.files(root, "src", Set.of("java")));
+        assertThrows(IllegalArgumentException.class, () -> SourceManifest.resolveSource(root, "src/p/Linked.java"));
+        assertThrows(IllegalArgumentException.class,
+                () -> SourceManifest.resolveSource(root, "src/linked-directory/Secret.java"));
+        assertThrows(IllegalArgumentException.class,
+                () -> JavaDependencyCatalogue.scan(root, List.of("src/p/Linked.java")));
     }
 
     private static void write(Path root, String relative, String contents) throws IOException {
