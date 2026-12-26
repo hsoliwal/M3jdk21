@@ -155,6 +155,9 @@ class BuildLogExtractorTest {
     @Test
     void junitRootExceptionIsAnchoredAndPreservesRepeatedRows() {
         assertIssue("=> java.lang.StackOverflowError", "junit", "", 0, 0, "junit-exception-root", Severity.ERROR);
+        assertIssue("=> org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: "
+                + "<java.lang.IllegalStateException> but was: <java.lang.StackOverflowError>", "junit", "", 0, 0,
+                "junit-exception-root", Severity.ERROR);
         assertIssue("=> java.lang.AssertionError: expected leaf depth 4", "junit", "", 0, 0,
                 "junit-exception-root", Severity.ERROR);
         assertTrue(extractor.extract("t.log", "\"=> java.lang.StackOverflowError\"").isEmpty());
