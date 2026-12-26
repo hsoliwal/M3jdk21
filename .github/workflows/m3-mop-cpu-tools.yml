@@ -23,6 +23,10 @@ jobs:
         java: ["21", "27"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            m3/tooling/mop-cpu-tools
+          sparse-checkout-cone-mode: true
 
       - uses: actions/setup-java@v4
         with:
