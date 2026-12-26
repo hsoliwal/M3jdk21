@@ -86,7 +86,7 @@ class JavaDependencyCatalogueTest {
     @Test
     void rejectsManifestPathsOutsideTheDeclaredRoot(@TempDir Path temp) throws IOException {
         Path root = temp.resolve("corpus");
-        write(root, "src/p/Safe.java", "package p; class Safe {}\\n");
+        write(root, "src/p/Safe.java", "package p; class Safe {}\n");
 
         assertThrows(IllegalArgumentException.class,
                 () -> SourceManifest.resolveSource(root, "../outside/Secret.java"));
@@ -103,7 +103,7 @@ class JavaDependencyCatalogueTest {
     @Test
     void excludesAndRejectsSymbolicFilesAndDirectories(@TempDir Path temp) throws IOException {
         Path root = temp.resolve("corpus");
-        write(root, "src/p/Visible.java", "package p; class Visible {}\\n");
+        write(root, "src/p/Visible.java", "package p; class Visible {}\n");
         Path outside = temp.resolve("outside");
         write(outside, "Secret.java", "package p; class Secret {}\\n");
         Path linkedFile = root.resolve("src/p/Linked.java");
