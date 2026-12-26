@@ -121,11 +121,11 @@ public final class JavaDependencyCatalogue {
     /** Parses a deterministic manifest without resolving external classpaths or executing annotation processors. */
     public static Result scan(Path root, List<String> manifest) {
         Path absoluteRoot = root.toAbsolutePath().normalize();
-        List<Path> files = manifest.stream().map(JavaDependencyCatalogue::normaliseRelative)
-                .map(absoluteRoot::resolve).toList();
-        if (files.stream().anyMatch(file -> !file.startsWith(absoluteRoot))) {
-            throw new IllegalArgumentException("manifest path escapes source root");
+        List<String> sources = manifest.stream().map(JavaDependencyCatalogue::normaliseRelative).toList();
+        if (new HashSet<>(sources).size() != sources.size()) {
+            throw new IllegalArgumentException("manifest contains duplicate source paths");
         }
+        List<Path> files = sources.stream().map(source -> SourceManifest.resolveSource(absoluteRoot, source)).toList();
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             throw new IllegalStateException("a full JDK is required for Java dependency parsing");
@@ -141,7 +141,7 @@ public final class JavaDependencyCatalogue {
             } catch (IOException e) {
                 throw new IllegalStateException("could not fingerprint Java source " + file, e);
             }
-            initialHashes.put(normaliseRelative(manifest.get(index)), Sha256.file(file));
+            initialHashes.put(sources.get(index), Sha256.file(file));
         }
         try (StandardJavaFileManager fileManager = compiler.getStandardFileManager(diagnostics, Locale.ROOT,
                 StandardCharsets.UTF_8)) {
@@ -170,7 +170,7 @@ public final class JavaDependencyCatalogue {
             throw new IllegalArgumentException("Java syntax errors while building dependency catalogue: "
                     + errors.stream().limit(8).map(JavaDependencyCatalogue::formatDiagnostic).toList());
         }
-        if (unitsBySource.size() != manifest.size()) {
+        if (unitsBySource.size() != sources.size()) {
             throw new IllegalStateException("javac parsed " + unitsBySource.size() + " of " + manifest.size()
                     + " manifest files");
         }
@@ -183,7 +183,7 @@ public final class JavaDependencyCatalogue {
             } catch (IOException e) {
                 throw new IllegalStateException("could not validate Java source " + file, e);
             }
-            String relative = normaliseRelative(manifest.get(index));
+            String relative = sources.get(index);
             String hash = Sha256.file(file);
             if (!initialHashes.get(relative).equals(hash)) {
                 throw new IllegalStateException("Java source changed during dependency parsing: " + relative);
