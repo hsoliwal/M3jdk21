@@ -3,6 +3,7 @@
 package jdk.m3.algorithm;
 
 import java.util.Arrays;
+import jdk.internal.m3.collections.range.LongSqrtDecomposition;
 
 /** Stateful primitive structures corresponding to common streaming/design problem shapes. */
 //FLLDCIM: RELOCATE - donor blob 8463f9274475 at commit 3385d79a2968 (repository, path, URL and digests: m3/algorithms/recipe/algorithm-extras-20261106/PROVENANCE.tsv); recipe m3/algorithms/recipe/algorithm-extras-20261106/relocate.py v1
@@ -101,14 +102,12 @@ public final class StreamingStructures {
         public int window() { return ring.length; }
         public int size() { return size; }
 
+        /** Adds one value. When the window sum has no long it throws and changes nothing. */
         public double add(long value) {
-            if (size == ring.length) {
-                sum = Math.subtractExact(sum, ring[cursor]);
-            } else {
-                size++;
-            }
+            // A slot that was never filled holds 0.
+            sum = LongSqrtDecomposition.replaceExact(sum, ring[cursor], value);
+            if (size < ring.length) size++;
             ring[cursor] = value;
-            sum = Math.addExact(sum, value);
             cursor = (cursor + 1) % ring.length;
             return sum / (double) size;
         }

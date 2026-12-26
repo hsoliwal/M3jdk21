@@ -69,12 +69,19 @@ public final class LongSqrtDecomposition {
             return previous;
         }
         int block = index / blockSize;
-        long nextBlock = Math.addExact(
-                Math.subtractExact(blockSums[block], previous),
-                value);
+        long nextBlock = replaceExact(blockSums[block], previous, value);
         values[index] = value;
         blockSums[block] = nextBlock;
         return previous;
+    }
+
+    /** The exact {@code sum - previous + value}; it overflows only when that result has no long. */
+    public static long replaceExact(long sum, long previous, long value) {
+        long rest = sum - previous;
+        // When the rest alone overflows, only a value of the opposite sign brings the result back.
+        return ((sum ^ previous) & (sum ^ rest)) < 0L
+                ? Math.subtractExact(Math.addExact(sum, value), previous)
+                : Math.addExact(rest, value);
     }
 
     public long add(int index, long delta) {
