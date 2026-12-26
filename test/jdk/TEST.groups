@@ -303,6 +303,7 @@ tier1_part3 = \
     jdk/m3/collections/PackedBooleanCapacityTest.java \
     jdk/m3/collections/PackedBooleanReverseSearchTest.java \
     jdk/m3/collections/PrimitiveDirectIntMapMaxKeyTest.java \
+    jdk/m3/collections/PrimitiveMpmcDrainTypeTest.java \
     jdk/m3/collections/PrimitivePrimitiveMapResizeTest.java \
     jdk/m3/collections/RelationForEachTest.java \
     jdk/m3/collections/ResidencyReentryTest.java \
