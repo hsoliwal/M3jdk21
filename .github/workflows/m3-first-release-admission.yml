@@ -164,6 +164,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install pinned M3 vendor source artifacts
+        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml install
       - name: Full M3 Maven verification
         run: mvn -B -ntp -fae -f m3/pom.xml clean verify
       - name: Full-family and receiving-policy verification
