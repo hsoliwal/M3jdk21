@@ -6266,7 +6266,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Strict JSON source, unique keys and exact hash binding
+      - name: Check out the sealed 94-record recovery successor
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8d7a6260811c919c4f522d1854fd81bf136b4a81
+          path: .m3-name-map-94-history
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            m3/docs/name-mapping.json
+            m3/tooling/name-contract/name-plan.json
+            m3/compatibility/name-map-94-recovery-20261113.json
+            m3/compatibility/name-map-94-dependency-pending-20261113.json
+      - name: Verify historical recovery and current authority
         shell: bash
         run: |
           set -euo pipefail
@@ -6288,10 +6300,17 @@ jobs:
           def blob(data):
               return hashlib.sha1(b"blob " + str(len(data)).encode("ascii")
                                   + b"\x00" + data).hexdigest()
-          map_bytes, mapping = load("m3/docs/name-mapping.json")
-          plan_bytes, plan = load("m3/tooling/name-contract/name-plan.json")
-          _, receipt = load("m3/compatibility/name-map-94-recovery-20261113.json")
-          _, successor = load("m3/compatibility/name-map-94-dependency-pending-20261113.json")
+          history = Path(".m3-name-map-94-history")
+          map_path = "m3/docs/name-mapping.json"
+          plan_path = "m3/tooling/name-contract/name-plan.json"
+          receipt_path = "m3/compatibility/name-map-94-recovery-20261113.json"
+          successor_path = "m3/compatibility/name-map-94-dependency-pending-20261113.json"
+          map_bytes, mapping = load(history / map_path)
+          plan_bytes, plan = load(history / plan_path)
+          receipt_bytes, receipt = load(history / receipt_path)
+          successor_bytes, successor = load(history / successor_path)
+          assert Path(receipt_path).read_bytes() == receipt_bytes, "historical recovery receipt drift"
+          assert Path(successor_path).read_bytes() == successor_bytes, "historical successor receipt drift"
           values = mapping["migration"]["records"]
           ids = [entry["id"] for entry in values]
           assert len(ids) == len(set(ids)) == 94, "migration record loss/duplication"
@@ -6322,6 +6341,14 @@ jobs:
           assert owner["source_state"] == "partial"
           assert successor["qualified_jdk_promotions"] == 0
           print("M3_94_NAME_MAP_STRICT_JSON_PASS records=94 queued=4")
+
+          live_map_bytes, live_mapping = load(map_path)
+          _, live_plan = load(plan_path)
+          live_ids = [entry["id"] for entry in live_mapping["migration"]["records"]]
+          assert len(live_ids) == len(set(live_ids)), "duplicate current migration record"
+          assert set(ids).issubset(live_ids), "historical migration record missing from current authority"
+          assert live_plan["authority_blob"] == blob(live_map_bytes), "current authority source drift"
+          print(f"M3_CURRENT_NAME_MAP_SOURCE_PASS records={len(live_ids)} retained_historical={len(ids)}")
           PY
       - name: Existing M3JDK21 naming contract checker
         run: python3 m3/tooling/name-contract/check.py
