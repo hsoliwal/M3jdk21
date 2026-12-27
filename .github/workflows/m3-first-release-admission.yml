@@ -165,7 +165,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned M3 vendor source artifacts
-        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml install
+        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl org.openrewrite:rewrite-java,org.openrewrite:rewrite-java-21,org.openrewrite:rewrite-test,org.junit.jupiter:junit-jupiter -am install
       - name: Full M3 Maven verification
         run: mvn -B -ntp -fae -f m3/pom.xml clean verify
       - name: Full-family and receiving-policy verification
