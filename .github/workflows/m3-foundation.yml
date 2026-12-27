@@ -73,7 +73,7 @@ jobs:
           trap - EXIT
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py --check
       - name: Install pinned M3 vendor source artifacts
-        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl org.openrewrite:rewrite-java,org.openrewrite:rewrite-java-21,org.openrewrite:rewrite-test,org.junit.jupiter:junit-jupiter -am install
+        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml -pl org.openrewrite:rewrite-java,org.openrewrite:rewrite-java-21,org.openrewrite:rewrite-test,org.junit.jupiter:junit-jupiter,org.junit.platform:junit-platform-launcher -am install
       - name: Verify OpenRewrite convergence DAG
         run: |
           java -version
