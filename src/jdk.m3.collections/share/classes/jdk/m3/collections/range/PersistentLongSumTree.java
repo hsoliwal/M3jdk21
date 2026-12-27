@@ -96,6 +96,9 @@ public final class PersistentLongSumTree {
     public int set(int baseVersion, int index, long value) {
         checkVersion(baseVersion);
         checkIndex(index);
+        // Reserve the version and its whole path, so that a failed allocation adds no node.
+        ensureRootCapacity(Math.addExact(versionCount, 1));
+        ensureNodeCapacity(Math.addExact(nodeCount, pathNodeCount(size)));
         int root = update(roots[baseVersion], 0, size, index, value);
         return appendVersion(root);
     }
