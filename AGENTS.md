@@ -1520,4 +1520,3 @@ behavior with the existing recipe and gates. This also applies when reviewing
 existing code: inventory first without writing, keep justified shapes, and use
 a source-pinned recipe only for an evidenced gap.
 <!-- /MOP-M3-ROLES-AS-NEEDED-20261227 -->
-
