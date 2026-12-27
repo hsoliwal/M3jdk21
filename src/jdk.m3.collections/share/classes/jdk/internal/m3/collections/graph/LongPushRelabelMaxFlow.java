@@ -73,9 +73,9 @@ public final class LongPushRelabelMaxFlow {
     /** Executes once because residual capacities are mutated in place. */
     public long maxFlow(int source, int sink) {
         if (consumed) throw new IllegalStateException("flow instance already consumed");
-        consumed = true;
         checkVertex(source);
         checkVertex(sink);
+        consumed = true;
         if (source == sink) {
             solved = true;
             solvedSource = source;

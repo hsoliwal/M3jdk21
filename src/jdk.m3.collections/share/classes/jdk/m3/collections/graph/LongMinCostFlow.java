@@ -83,6 +83,7 @@ public final class LongMinCostFlow {
         head[target] = backward;
     }
 
+    /** Sends flow at the lowest cost. A refused call throws and leaves every capacity as it was. */
     public Result minCostFlow(int source, int sink, long maximumFlow) {
         checkVertex(source);
         checkVertex(sink);
@@ -91,6 +92,8 @@ public final class LongMinCostFlow {
 
         int n = head.length;
         long[] potential = initialPotentials(source);
+        // Published at the end: a later path can still overflow.
+        long[] residual = capacity.clone();
         long[] distance = new long[n];
         int[] previousEdge = new int[n];
         int[] previousVertex = new int[n];
@@ -114,7 +117,7 @@ public final class LongMinCostFlow {
                 if (known != distance[vertex]) continue;
 
                 for (int edge = head[vertex]; edge >= 0; edge = next[edge]) {
-                    if (capacity[edge] <= 0L) continue;
+                    if (residual[edge] <= 0L) continue;
                     int target = to[edge];
                     long reduced = Math.addExact(
                             cost[edge],
@@ -144,14 +147,14 @@ public final class LongMinCostFlow {
             for (int vertex = sink; vertex != source; vertex = previousVertex[vertex]) {
                 int edge = previousEdge[vertex];
                 if (edge < 0) throw new IllegalStateException("broken predecessor path");
-                augment = Math.min(augment, capacity[edge]);
+                augment = Math.min(augment, residual[edge]);
             }
 
             long pathCost = 0L;
             for (int vertex = sink; vertex != source; vertex = previousVertex[vertex]) {
                 int edge = previousEdge[vertex];
-                capacity[edge] -= augment;
-                capacity[reverse[edge]] = Math.addExact(capacity[reverse[edge]], augment);
+                residual[edge] -= augment;
+                residual[reverse[edge]] = Math.addExact(residual[reverse[edge]], augment);
                 pathCost = Math.addExact(pathCost, cost[edge]);
             }
 
@@ -159,6 +162,7 @@ public final class LongMinCostFlow {
             totalCost = Math.addExact(totalCost, Math.multiplyExact(augment, pathCost));
         }
 
+        capacity = residual;
         return new Result(flow, totalCost);
     }
 

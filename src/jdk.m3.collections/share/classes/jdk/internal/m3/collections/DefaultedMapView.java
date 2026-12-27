@@ -72,8 +72,9 @@ public final class DefaultedMapView<K, V> {
             long grown = keyLane.length == 0 ? 8L
                     : (long) keyLane.length + (keyLane.length >>> 1) + 1;
             int capacity = (int) Math.min(Integer.MAX_VALUE, Math.max(grown, needed));
-            keyLane = Arrays.copyOf(keyLane, capacity);
             valueLane = Arrays.copyOf(valueLane, capacity);
+            // Last: the length of this lane is the capacity the others are checked against.
+            keyLane = Arrays.copyOf(keyLane, capacity);
         }
         if (hashCapacity != hashIndexLane.length) rebuild(hashCapacity);
     }

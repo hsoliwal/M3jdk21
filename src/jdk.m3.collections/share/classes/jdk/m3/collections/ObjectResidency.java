@@ -80,7 +80,7 @@ public final class ObjectResidency<T> {
     private int lruFirstEncoded;
     private int lruLastEncoded;
     private long lruLastTick;
-    /** Preserve the original signed scan after rollover, ties, or incomplete publication. */
+    /** Preserve the original signed scan after rollover or ties. */
     private boolean lruScanRequired;
     private final int[] active;
     /** Explicit cooperative lease counts, not JVM heap reference counts. */
@@ -401,12 +401,12 @@ public final class ObjectResidency<T> {
         if (estimatedBytes < 0) throw new IllegalArgumentException("estimatedBytes must be non-negative");
         if (stateAt(slot) != State.ABSENT) throw new IllegalStateException("slot is not absent");
         admit(estimatedBytes, slot);
+        long total = Math.addExact(residentBytes, estimatedBytes);
         resident[slot] = value;
         callerInstalled[slot] = true;
         if ((flags & PIN_EXPOSED) != 0) states[slot] = (byte) (states[slot] | SLOT_PINNED);
         weights[slot] = estimatedBytes;
-        if (residentBytes > Long.MAX_VALUE - estimatedBytes) lruScanRequired = true;
-        residentBytes = Math.addExact(residentBytes, estimatedBytes);
+        residentBytes = total;
         setState(slot, State.RESIDENT);
         touch(slot);
         decision(slot, State.ABSENT, State.RESIDENT, "installed");
@@ -462,10 +462,10 @@ public final class ObjectResidency<T> {
                 setState(slot, before);
                 throw failure;
             }
+            long total = Math.addExact(residentBytes, estimatedBytes);
             resident[slot] = value;
             weights[slot] = estimatedBytes;
-            if (residentBytes > Long.MAX_VALUE - estimatedBytes) lruScanRequired = true;
-            residentBytes = Math.addExact(residentBytes, estimatedBytes);
+            residentBytes = total;
             setState(slot, State.RESIDENT);
             touch(slot);
             decision(slot, before, State.RESIDENT, before == State.SWAPPED ? "restored" : "created");

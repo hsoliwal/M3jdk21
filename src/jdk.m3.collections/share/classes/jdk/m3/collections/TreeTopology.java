@@ -124,6 +124,8 @@ public final class TreeTopology {
         if (childIndex < 0) {
             throw new IllegalArgumentException("negative child index");
         }
+		// Grow first: a failed allocation must not leave the siblings shifted.
+		ensureCapacity (id + 1);
 		shiftSiblingIndices (parentId, childIndex, 1);
 		bind (id, parentId, childIndex);
 		adjustKnownChildCount (parentId, 1);
@@ -629,20 +631,25 @@ public final class TreeTopology {
         }
 		int next = Math.max (required, Math.max (4, parentIds.length * 3 / 2));
 		int old = parentIds.length;
-		parentIds = Arrays.copyOf (parentIds, next);
-		childIndices = Arrays.copyOf (childIndices, next);
 		childCounts = Arrays.copyOf (childCounts, next);
 		firstChildIds = Arrays.copyOf (firstChildIds, next);
 		nextSiblingIds = Arrays.copyOf (nextSiblingIds, next);
 		stateMasks = Arrays.copyOf (stateMasks, next);
-		visibleExtraRows = Arrays.copyOf (visibleExtraRows, next);
 		childVisibleExtraSums = Arrays.copyOf (childVisibleExtraSums, next);
-		Arrays.fill (parentIds, old, next, ABSENT);
-		Arrays.fill (childIndices, old, next, -1);
+		siblings.ensureCapacity (next);
+		// The sibling index borrows two of the last three lanes, and the length of parentIds
+		// is the capacity: allocate all three before any of them is replaced.
+		int [] indices = Arrays.copyOf (childIndices, next);
+		long [] extraRows = Arrays.copyOf (visibleExtraRows, next);
+		int [] parents = Arrays.copyOf (parentIds, next);
+		Arrays.fill (parents, old, next, ABSENT);
+		Arrays.fill (indices, old, next, -1);
 		Arrays.fill (childCounts, old, next, UNKNOWN_CHILD_COUNT);
 		Arrays.fill (firstChildIds, old, next, -1);
 		Arrays.fill (nextSiblingIds, old, next, -1);
-		siblings.ensureCapacity (next);
+		parentIds = parents;
+		childIndices = indices;
+		visibleExtraRows = extraRows;
 		siblings.lanes (childIndices, visibleExtraRows);
 	}
 

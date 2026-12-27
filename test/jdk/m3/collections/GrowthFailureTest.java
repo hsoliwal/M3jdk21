@@ -6,7 +6,8 @@
 /*
  * @test
  * @summary an owner keeps its contents and stays usable when an allocation fails while it grows
- * @modules jdk.m3.collections/jdk.m3.collections
+ * @modules jdk.m3.collections/jdk.m3.algorithm
+ *          jdk.m3.collections/jdk.m3.collections
  *          jdk.m3.collections/jdk.m3.collections.bits
  *          jdk.m3.collections/jdk.m3.collections.graph
  *          jdk.m3.collections/jdk.m3.collections.packed
@@ -16,17 +17,22 @@
  *          jdk.m3.collections/jdk.internal.m3.collections.mat
  *          jdk.m3.collections/jdk.internal.m3.collections.packed
  *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
- * @run main/othervm -Xmx48m -XX:+UseSerialGC GrowthFailureTest
+ * @run main/othervm/timeout=240 -Xmx48m -XX:+UseSerialGC GrowthFailureTest
  */
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+import jdk.internal.m3.collections.DefaultedMapView;
+import jdk.internal.m3.collections.IndexedCollectionView;
 import jdk.internal.m3.collections.IntDoubleSparseVector;
+import jdk.internal.m3.collections.ListOrderedMapView;
 import jdk.internal.m3.collections.LongByteSortedMap;
+import jdk.internal.m3.collections.TransformedCollectionView;
 import jdk.internal.m3.collections.TransformedMapView;
 import jdk.internal.m3.collections.concurrent.ConcurrentMultiset;
+import jdk.internal.m3.collections.mat.AdaptiveLongToLongMap;
 import jdk.internal.m3.collections.mat.RecordArena;
 import jdk.internal.m3.collections.packed.PackedIntLongSparseArray;
 import jdk.internal.m3.collections.packed.PackedLongByteHashMap;
@@ -49,10 +55,13 @@ import jdk.internal.m3.paradigm.context.IndexArena;
 import jdk.internal.m3.paradigm.context.UidIndex;
 import jdk.internal.m3.paradigm.context.UidRefMap;
 import jdk.internal.m3.paradigm.context.UidTable;
+import jdk.m3.algorithm.PrimitiveTrie;
 import jdk.m3.collections.LongLongLinkedHashMap;
 import jdk.m3.collections.LongLongSortedMap;
 import jdk.m3.collections.PrimitiveHashMultiMap;
 import jdk.m3.collections.PrimitiveKind;
+import jdk.m3.collections.TreeProjection;
+import jdk.m3.collections.TreeTopology;
 import jdk.m3.collections.bits.RoaringLongSet;
 import jdk.m3.collections.graph.IntLongAdjacencyGraph;
 import jdk.m3.collections.packed.RunLengthLongList;
@@ -218,6 +227,61 @@ public final class GrowthFailureTest {
             return owner(i -> m.put(key(i), i, i),
                     i -> Integer.valueOf(i).equals(m.get(key(i), i)));
         }));
+        all.add(new Case("DefaultedMapView", () -> {
+            var m = new DefaultedMapView<Integer, Integer>();
+            return owner(i -> m.put(i, ~i), i -> Integer.valueOf(~i).equals(m.get(i)));
+        }));
+        all.add(new Case("IndexedCollectionView", () -> {
+            var v = new IndexedCollectionView<Integer, Integer>();
+            return owner(v::add, i -> Integer.valueOf(i).equals(v.get(i)));
+        }));
+        all.add(new Case("ListOrderedMapView", () -> {
+            var m = new ListOrderedMapView<Integer, Integer>();
+            return owner(i -> m.put(i, ~i), i -> m.get(i) == i && m.getValue(i) == ~i);
+        }));
+        all.add(new Case("TransformedCollectionView", () -> {
+            var v = new TransformedCollectionView<Integer>();
+            return owner(v::add, i -> {
+                if (i != 0) return v.size() > i;
+                int next = 0;
+                for (var it = v.iterator(); it.hasNext(); next++) {
+                    if (it.next() != next) return false;
+                }
+                return next == v.size();
+            });
+        }));
+        all.add(new Case("AdaptiveLongToLongMap.Builder", () -> {
+            var b = AdaptiveLongToLongMap.builder();
+            // Only build() reads the entries, so element 0 stands for all of them.
+            return owner(i -> b.put(i, ~i), i -> {
+                if (i != 0) return true;
+                var m = b.build();
+                for (int k = 0; k < m.size(); k++) {
+                    if (m.getOrDefault(k, k) != ~k) return false;
+                }
+                return true;
+            });
+        }));
+        all.add(new Case("PrimitiveTrie", () -> {
+            var t = new PrimitiveTrie();
+            return owner(i -> t.add(Integer.toString(i, 36)),
+                    i -> t.contains(Integer.toString(i, 36)));
+        }));
+        all.add(new Case("TreeTopology", () -> {
+            var t = new TreeTopology();
+            // Parent -1 is the root of the tree.
+            return owner(i -> t.bind(i, -1, i), i -> t.childIndex(i) == i
+                    && t.materializedChildId(-1, i) == i);
+        }));
+        all.add(new Case("TreeProjection.Residency", () -> {
+            var t = new TreeTopology();
+            t.setChildCount(-1, Integer.MAX_VALUE);
+            var p = new TreeProjection(t);
+            var r = new TreeProjection.Residency();
+            return owner(i -> {
+                if (i >= r.size()) p.residencyWindow(0, 2 * i + 2, r);
+            }, i -> r.childIndex(i) == i && r.visibleRow(i) == i);
+        }));
         return all;
     }
 
@@ -302,6 +366,46 @@ public final class GrowthFailureTest {
         }
     }
 
+    /** The calls after a failure need less room than the failed one, or none. */
+    private static void treeWorksAfterFailedGrowth() {
+        int large = 100_000;
+        int failures = 0;
+        for (int free = 1; free <= 128; free++) {
+            for (boolean insert : new boolean[] {false, true}) {
+                TreeTopology tree = new TreeTopology();
+                tree.setChildCount(-1, 3);
+                tree.bind(0, -1, 0);
+                tree.bind(1, -1, 2);
+                byte[][] ballast = fill(free);
+                try {
+                    if (insert) {
+                        tree.insertCoordinate(-1, 0, large);
+                    } else {
+                        tree.bind(large, -1, 1);
+                    }
+                    ballast = null;
+                    continue;
+                } catch (OutOfMemoryError expected) {
+                    failures++;
+                }
+                if (ballast.length == 0) throw new AssertionError();
+                ballast = null;
+                tree.insertCoordinate(-1, 1, 2);
+                tree.bind(5, -1, 2);
+                tree.bind(large, -1, 4);
+                int[] ids = {0, 2, 5, 1, large};
+                for (int i = 0; i < ids.length; i++) {
+                    if (tree.childIndex(ids[i]) != i || tree.materializedChildId(-1, i) != ids[i]) {
+                        throw new AssertionError("child " + i + " after a failure with " + free
+                                + " free chunks, insert=" + insert);
+                    }
+                }
+            }
+        }
+        if (failures == 0) throw new AssertionError("no tree allocation failed");
+        System.out.println("TreeTopology growth: " + failures + " failed allocations");
+    }
+
     public static void main(String[] args) {
         List<String> faults = new ArrayList<>();
         for (Case c : cases()) {
@@ -328,6 +432,7 @@ public final class GrowthFailureTest {
             }
         }
         deletedSlotsAreReclaimed();
+        treeWorksAfterFailedGrowth();
         if (!faults.isEmpty()) {
             throw new AssertionError(faults.size() + " owners: " + String.join("; ", faults));
         }

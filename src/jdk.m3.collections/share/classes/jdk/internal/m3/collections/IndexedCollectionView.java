@@ -78,8 +78,9 @@ public final class IndexedCollectionView<K, E> {
             long expanded = elementLane.length == 0 ? 8L
                     : (long) elementLane.length + (elementLane.length >>> 1) + 1;
             int capacity = (int) Math.min(Integer.MAX_VALUE, Math.max(expanded, required));
-            elementLane = Arrays.copyOf(elementLane, capacity);
             indexKeyLane = Arrays.copyOf(indexKeyLane, capacity);
+            // Last: the length of this lane is the capacity the others are checked against.
+            elementLane = Arrays.copyOf(elementLane, capacity);
         }
         if (next != indexOffsetLane.length) {
             int[] replacement = new int[next];
