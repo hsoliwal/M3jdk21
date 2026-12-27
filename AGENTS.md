@@ -41,6 +41,13 @@ never rebase or force-push the default branch; licensing is the owner's call. Po
 not evidence that any code here has been processed or verified.
 
 
+## Owner invariant — Interface / abstract base / concrete implementation (2026-12-27)
+
+<!-- MOP-CONTRACT-BASE-CONCRETE-2026-12-27-1 -->
+For every new or changed software unit, identify and document the **contract/interface**, the justified reusable implementation/**abstract base**, and the **concrete implementation**, in that scaffolding order. Reuse existing owners; separate declarations are required only as necessary. Record every role's status and reason, including reuse, lawful composition, or explicit inapplicable/refused cases. Do not manufacture empty interfaces, abstract classes or wrappers. Use actual language equivalents; preserve existing superclass/finality, API/ABI, observable behavior, dispatch, reflection, serialization, native and resource contracts.
+
+Apply LDD and the existing Synexia atomization/patternization, recipe-first and independent ordered gates; give each MOP pass a single contract-sealed implementation slot and retain typed unresolved roles. Canonical policy: SYNEXIA-UNIVERSAL-API-ATOM-PATTERN-EVOLUTION-1, owner addendum 2026-12-27 ([canonical policy PR](https://github.com/hsoliwal/com.synexia/pull/21622)). The existing M3InterfaceAbstractBaseRecipe and class/API evolution owners remain in Synexia; no new receiver-side recipe or tooling. This policy pointer is not evidence that existing source has been inventoried, transformed or qualified. Merge only after the canonical policy is admitted and repository-specific gates are met.
+
 ## Priority 0 — M3Scale mechanical build-failure admission (2026-12-06; existing canon, not a new authority)
 
 The [locked M3Scale v3.3 system anchor](https://github.com/hsoliwal/com.synexia/blob/develop/docs/M3-SCALE/M3Scale.txt) already requires **BLLSE** (Build/Lint Log Signal Extraction), **PSE** (Patch Structure Extraction), **CCPS** (Commit Chain Patch Signal Extraction), **LSEM/LLDCIM** (source/leaf localization), and **TOT** (diff -> linter -> compile -> configured tests -> required runtime). These rules are also present in the original v3.0 witness. This section makes their use discoverable at the product agent entry point; it does not copy/rewrite the locked canon or supersede the stricter MOP, clean-output, licensing, full-history or release gates below.
