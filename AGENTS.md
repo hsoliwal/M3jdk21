@@ -6,17 +6,7 @@
 <!-- MOP-LOCAL-CHROME-LLM-2026-12-20-1 -->
 <!-- MOP-EASE-RECORD-2026-12-20-1 -->
 
-<!-- MOP-M3-ROLES-AS-NEEDED-20261227 -->
-**MOP/M3 design roles, as needed.** For every code change, identify what contract
-callers depend on, what shared invariant or lifecycle needs enforcement, and
-what concrete behavior must run. Reuse an interface, an abstract base or a
-language-native equivalent only when it has that job. Record the roles reused,
-added or not needed. Do not generate empty layers, force inheritance onto
-helpers or data, or break existing contracts. Verify the selected roles and
-behavior with the existing recipe and gates. This also applies when reviewing
-existing code: inventory first without writing, keep justified shapes, and use
-a source-pinned recipe only for an evidenced gap.
-<!-- /MOP-M3-ROLES-AS-NEEDED-20261227 -->
+**Design roles:** inventory contracts/interfaces, shared abstract behavior and concrete implementations as needed; preserve contracts, no empty hierarchy. **SDK >> JDK:** integrated, verified backward-compatible complete JDK superset. See full rules below.
 
 Everything else in this file is detail. The work itself is one loop:
 
@@ -1516,3 +1506,18 @@ Only current, executed, source-bound diff/lint/compile/test/contract/integration
 ## M3-DCD-LDD-1 donor-first, debug/log-driven development (all modules)
 For bugs, docs, enhancements, proposals, requirements, refactoring, tests and process changes: search and reconcile pinned existing implementations, donor forks, Maven artifacts, APIs, licenses and regression oracles first. Prefer reuse -> composition -> bridge -> adaptation -> fork -> new implementation only for typed gaps. Preserve contracts, licenses, provenance and stricter nested AGENTS rules. M3/MOP, FAQDD, SYNEXIA-LDD, deterministic CPU knowledge compilation, Luhn/Sumy navigation, optional bounded untrusted CpuLLM residuals; Maven-first and established-HTTP OpenAPI-first. Drill down Project->Module->Package->Class->Method->imports/callers/callees. Scaffold typed WHAT/HOW/WHY/IN/OUT/EFFECTS/COST/EXAMPLES stubs; log correlation IDs, span/parent, revision, contract hash, redacted input shape, branch, outcome, elapsed time and next independent gate. Reproduce bugs with minimal safe debugging statements and good/bad trace comparison to identify the earliest violated contract; logs are evidence, never proof. Run independent diff/lint/compile/test/runtime/security/license/privacy gates bottom-up; NOT_RUN and missing logs are never PASS. Independently qualify process improvements, record SHA-256 receipts and deposit permitted artifacts to GitHub and Drive. No archives; no secrets in logs. This additive policy does not certify execution.
 <!-- /M3-DCD-LDD-1:2026-12-26 -->
+
+## MOP/M3 design-role review (full rule)
+
+<!-- MOP-M3-ROLES-AS-NEEDED-20261227 -->
+**MOP/M3 design roles, as needed.** For every code change, identify what contract
+callers depend on, what shared invariant or lifecycle needs enforcement, and
+what concrete behavior must run. Reuse an interface, an abstract base or a
+language-native equivalent only when it has that job. Record the roles reused,
+added or not needed. Do not generate empty layers, force inheritance onto
+helpers or data, or break existing contracts. Verify the selected roles and
+behavior with the existing recipe and gates. This also applies when reviewing
+existing code: inventory first without writing, keep justified shapes, and use
+a source-pinned recipe only for an evidenced gap.
+<!-- /MOP-M3-ROLES-AS-NEEDED-20261227 -->
+
