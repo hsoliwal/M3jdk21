@@ -36,15 +36,20 @@ public final class PrimitiveTrie {
     public void add(String value) {
         Objects.requireNonNull(value, "value");
         int node = 0;
-        for (int index = 0; index < value.length(); index++) {
-            char label = value.charAt(index);
-            int edge = findEdge(node, label);
-            if (edge < 0) {
-                int target = newNode();
-                edge = newEdge(label, target, firstEdge[node]);
-                firstEdge[node] = edge;
-            }
+        int index = 0;
+        for (; index < value.length(); index++) {
+            int edge = findEdge(node, value.charAt(index));
+            if (edge < 0) break;
             node = edgeTarget[edge];
+        }
+        // A missing edge implies that the entire remaining suffix is new.
+        // Reserve every lane before creating any observable nodes or edges.
+        reserve(value.length() - index);
+        for (; index < value.length(); index++) {
+            int target = newNode();
+            int edge = newEdge(value.charAt(index), target, firstEdge[node]);
+            firstEdge[node] = edge;
+            node = target;
         }
         terminal[node] = true;
     }
@@ -89,26 +94,49 @@ public final class PrimitiveTrie {
         return -1;
     }
 
-    private int newNode() {
-        if (nodes == firstEdge.length) {
+    private void reserve(int suffixLength) {
+        int neededNodes = Math.addExact(nodes, suffixLength);
+        int neededEdges = Math.addExact(edges, suffixLength);
+        if (neededNodes <= firstEdge.length && neededEdges <= edgeLabel.length) return;
+        int[] newFirstEdge = firstEdge;
+        boolean[] newTerminal = terminal;
+        char[] newLabel = edgeLabel;
+        int[] newTarget = edgeTarget;
+        int[] newNext = edgeNext;
+        if (neededNodes > firstEdge.length) {
             int old = firstEdge.length;
-            terminal = Arrays.copyOf(terminal, old << 1);
-            // Last: the length of this lane is the capacity the others are checked against.
-            firstEdge = Arrays.copyOf(firstEdge, old << 1);
-            Arrays.fill(firstEdge, old, firstEdge.length, -1);
+            int capacity = grownCapacity(old, neededNodes);
+            newTerminal = Arrays.copyOf(terminal, capacity);
+            newFirstEdge = Arrays.copyOf(firstEdge, capacity);
+            Arrays.fill(newFirstEdge, old, capacity, -1);
         }
+        if (neededEdges > edgeLabel.length) {
+            int capacity = grownCapacity(edgeLabel.length, neededEdges);
+            newTarget = Arrays.copyOf(edgeTarget, capacity);
+            newNext = Arrays.copyOf(edgeNext, capacity);
+            newLabel = Arrays.copyOf(edgeLabel, capacity);
+        }
+        // All five lane allocations succeeded. Publish the capacity transaction.
+        terminal = newTerminal;
+        firstEdge = newFirstEdge;
+        edgeTarget = newTarget;
+        edgeNext = newNext;
+        edgeLabel = newLabel;
+    }
+
+    private static int grownCapacity(int current, int needed) {
+        // Retain geometric growth, without signed overflow on the last doubling.
+        long capacity = current;
+        while (capacity < needed) capacity = Math.min(Integer.MAX_VALUE, capacity * 2);
+        return (int) capacity;
+    }
+
+    private int newNode() {
         firstEdge[nodes] = -1;
         return nodes++;
     }
 
     private int newEdge(char label, int target, int next) {
-        if (edges == edgeLabel.length) {
-            int capacity = edgeLabel.length << 1;
-            edgeTarget = Arrays.copyOf(edgeTarget, capacity);
-            edgeNext = Arrays.copyOf(edgeNext, capacity);
-            // Last: the length of this lane is the capacity the others are checked against.
-            edgeLabel = Arrays.copyOf(edgeLabel, capacity);
-        }
         int edge = edges++;
         edgeLabel[edge] = label;
         edgeTarget[edge] = target;
