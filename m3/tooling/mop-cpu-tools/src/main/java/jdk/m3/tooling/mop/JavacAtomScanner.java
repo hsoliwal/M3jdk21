@@ -17,6 +17,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import javax.tools.JavaCompiler;
@@ -45,6 +46,17 @@ public final class JavacAtomScanner implements AtomScanner {
     @Override
     public String name() {
         return "javac-tree";
+    }
+
+    /**
+     * Includes the atomization algorithm version and running JDK version; bump the algorithm token when atom output
+     * semantics change.
+     *
+     * @return a stable cache identity for this scanner implementation
+     */
+    @Override
+    public Optional<String> cacheIdentity() {
+        return Optional.of("javac-tree-v1/jdk-" + Runtime.version());
     }
 
     @Override

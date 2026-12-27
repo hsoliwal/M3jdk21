@@ -16,7 +16,7 @@ import java.util.concurrent.ForkJoinPool;
 
 /** Durable source-hash cache for per-file atom scans. */
 public final class IncrementalAtomCensus {
-    private static final String CACHE_FORMAT = "mop-atom-cache-v1";
+    private static final String CACHE_FORMAT = "mop-atom-cache-v2";
     private static final String FILE_HEADER = "path\tsource_sha256\tstatus\tsource_bytes\tvalidation_bytes\tatom_count";
     private static final String SUMMARY_HEADER = "metric\tvalue";
 
@@ -106,6 +106,11 @@ public final class IncrementalAtomCensus {
         if (parallelism < 1) {
             throw new IllegalArgumentException("parallelism must be at least one");
         }
+        String scannerIdentity = Objects.requireNonNull(scanner.cacheIdentity(), "scanner.cacheIdentity()")
+                .orElse(null);
+        if (scannerIdentity != null && scannerIdentity.isBlank()) {
+            throw new IllegalArgumentException("scanner cache identity must not be blank");
+        }
 
         Path sourceRoot = root.toAbsolutePath().normalize();
         Path normalizedStopFile = stopFile == null ? null : stopFile.toAbsolutePath().normalize();
@@ -114,11 +119,11 @@ public final class IncrementalAtomCensus {
         if (new HashSet<>(files).size() != files.size()) {
             throw new IllegalArgumentException("manifest contains duplicate source paths");
         }
-        Path scopedCache = cacheRoot(sourceRoot, scanner, cacheDir);
+        Path scopedCache = scannerIdentity == null ? null : cacheRoot(sourceRoot, scannerIdentity, cacheDir);
         List<ScannedFile> scanned;
         try (ForkJoinPool pool = new ForkJoinPool(parallelism)) {
             scanned = pool.submit(() -> files.parallelStream()
-                    .map(file -> scanOne(sourceRoot, file, scanner, scopedCache, normalizedStopFile))
+                    .map(file -> scanOne(sourceRoot, file, scanner, scannerIdentity, scopedCache, normalizedStopFile))
                     .toList()).join();
         }
 
@@ -149,18 +154,21 @@ public final class IncrementalAtomCensus {
         Tsv.write(out.resolve("CACHE_SUMMARY.tsv"), SUMMARY_HEADER, summary);
     }
 
-    private static ScannedFile scanOne(Path root, String relative, AtomScanner scanner, Path cacheRoot,
-            Path stopFile) {
+    private static ScannedFile scanOne(Path root, String relative, AtomScanner scanner, String scannerIdentity,
+            Path cacheRoot, Path stopFile) {
         checkStop(stopFile);
         Path source = SourceManifest.resolveSource(root, relative);
         try {
             byte[] bytes = Files.readAllBytes(source);
             String sourceHash = Sha256.hex(bytes);
-            Path cacheFile = cacheFile(cacheRoot, relative);
-            List<MethodAtom> cached = readCache(cacheFile, relative, sourceHash, scanner.name());
-            if (cached != null) {
-                return new ScannedFile(new FileReceipt(relative, sourceHash, Status.CACHE_HIT, bytes.length, 0,
-                        cached.size()), cached);
+            Path cacheFile = null;
+            if (scannerIdentity != null) {
+                cacheFile = cacheFile(cacheRoot, relative);
+                List<MethodAtom> cached = readCache(cacheFile, relative, sourceHash, scannerIdentity);
+                if (cached != null) {
+                    return new ScannedFile(new FileReceipt(relative, sourceHash, Status.CACHE_HIT, bytes.length, 0,
+                            cached.size()), cached);
+                }
             }
 
             List<MethodAtom> atoms = scanner.scan(root, List.of(relative)).stream().sorted(MethodAtom.ORDER).toList();
@@ -172,7 +180,9 @@ public final class IncrementalAtomCensus {
             if (!sourceHash.equals(Sha256.hex(verifiedBytes))) {
                 throw new IOException("source changed while it was being scanned: " + relative);
             }
-            writeCache(cacheFile, relative, sourceHash, scanner.name(), atoms);
+            if (scannerIdentity != null) {
+                writeCache(cacheFile, relative, sourceHash, scannerIdentity, atoms);
+            }
             return new ScannedFile(new FileReceipt(relative, sourceHash, Status.SCANNED, bytes.length,
                     verifiedBytes.length, atoms.size()), atoms);
         } catch (IOException e) {
@@ -180,8 +190,8 @@ public final class IncrementalAtomCensus {
         }
     }
 
-    private static Path cacheRoot(Path root, AtomScanner scanner, Path cacheDir) {
-        String scope = Sha256.text(root.toString() + "\n" + scanner.name() + "\n" + CACHE_FORMAT);
+    private static Path cacheRoot(Path root, String scannerIdentity, Path cacheDir) {
+        String scope = Sha256.text(root.toString() + "\n" + scannerIdentity + "\n" + CACHE_FORMAT);
         return cacheDir.toAbsolutePath().normalize().resolve(CACHE_FORMAT).resolve(scope.substring(0, 24));
     }
 
@@ -196,22 +206,27 @@ public final class IncrementalAtomCensus {
         }
     }
 
-    private static List<MethodAtom> readCache(Path file, String relative, String sourceHash, String scanner)
+    private static List<MethodAtom> readCache(Path file, String relative, String sourceHash,
+            String scannerIdentity)
             throws IOException {
         if (Files.isSymbolicLink(file) || !Files.isRegularFile(file)) {
             return null;
         }
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        if (lines.size() < 5
+        String atomRowsPrefix = "# atom_rows_sha256\t";
+        if (lines.size() < 6
                 || !lines.get(0).equals("# " + CACHE_FORMAT)
                 || !lines.get(1).equals("# path\t" + Tsv.cell(relative))
                 || !lines.get(2).equals("# source_sha256\t" + sourceHash)
-                || !lines.get(3).equals("# scanner\t" + Tsv.cell(scanner))
-                || !lines.get(4).equals(MethodAtom.HEADER)) {
+                || !lines.get(3).equals("# scanner_identity\t" + Tsv.cell(scannerIdentity))
+                || !lines.get(4).startsWith(atomRowsPrefix)
+                || !lines.get(5).equals(MethodAtom.HEADER)
+                || !Sha256.text(String.join("\n", lines.subList(6, lines.size())))
+                        .equals(lines.get(4).substring(atomRowsPrefix.length()))) {
             return null;
         }
         List<MethodAtom> atoms = new ArrayList<>();
-        for (String line : lines.subList(5, lines.size())) {
+        for (String line : lines.subList(6, lines.size())) {
             if (line.isBlank()) {
                 continue;
             }
@@ -228,15 +243,17 @@ public final class IncrementalAtomCensus {
         return atoms.stream().sorted(MethodAtom.ORDER).toList();
     }
 
-    private static void writeCache(Path file, String relative, String sourceHash, String scanner,
+    private static void writeCache(Path file, String relative, String sourceHash, String scannerIdentity,
             List<MethodAtom> atoms) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add("# " + CACHE_FORMAT);
         lines.add("# path\t" + Tsv.cell(relative));
         lines.add("# source_sha256\t" + sourceHash);
-        lines.add("# scanner\t" + Tsv.cell(scanner));
+        lines.add("# scanner_identity\t" + Tsv.cell(scannerIdentity));
+        List<String> atomRows = atoms.stream().map(MethodAtom::toTsv).toList();
+        lines.add("# atom_rows_sha256\t" + Sha256.text(String.join("\n", atomRows)));
         lines.add(MethodAtom.HEADER);
-        lines.addAll(atoms.stream().map(MethodAtom::toTsv).toList());
+        lines.addAll(atomRows);
 
         Files.createDirectories(file.toAbsolutePath().getParent());
         Path temporary = Files.createTempFile(file.toAbsolutePath().getParent(), "mop-cache-", ".tmp");

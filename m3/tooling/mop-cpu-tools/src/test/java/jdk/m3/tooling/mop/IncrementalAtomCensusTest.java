@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,89 @@ class IncrementalAtomCensusTest {
     }
 
     @Test
+    void cacheIdentitySeparatesScannersWithTheSameDisplayName(@TempDir Path root) throws IOException {
+        write(root, "src/p/One.java", "package p; class One { int value() { return 1; } }\n");
+        List<String> manifest = SourceManifest.files(root, "src", Set.of("java"));
+        Path cache = root.resolve("shared-cache");
+
+        IncrementalAtomCensus.Result first = IncrementalAtomCensus.scan(root, manifest,
+                scannerWithIdentity("scanner-v1", true), 1, cache);
+        IncrementalAtomCensus.Result changedIdentity = IncrementalAtomCensus.scan(root, manifest,
+                scannerWithIdentity("scanner-v2", false), 1, cache);
+        IncrementalAtomCensus.Result freshSameIdentity = IncrementalAtomCensus.scan(root, manifest,
+                scannerWithIdentity("scanner-v2", false), 1, cache);
+
+        assertEquals(0, first.cacheHits());
+        assertEquals(1, first.scannedFiles());
+        assertFalse(first.atoms().isEmpty());
+        assertEquals(0, changedIdentity.cacheHits());
+        assertEquals(1, changedIdentity.scannedFiles());
+        assertTrue(changedIdentity.atoms().isEmpty());
+        assertEquals(1, freshSameIdentity.cacheHits());
+        assertEquals(0, freshSameIdentity.scannedFiles());
+        assertTrue(freshSameIdentity.atoms().isEmpty());
+    }
+
+    @Test
+    void validButCorruptCacheRowsAreRescanned(@TempDir Path root) throws IOException {
+        write(root, "src/p/Corrupt.java", "package p; class Corrupt { int value() { return 1; } }\n");
+        List<String> manifest = SourceManifest.files(root, "src", Set.of("java"));
+        Path cache = root.resolve("durable-cache");
+
+        IncrementalAtomCensus.Result original = IncrementalAtomCensus.scan(root, manifest,
+                new JavacAtomScanner(), 1, cache);
+        assertEquals(1, original.scannedFiles());
+        assertFalse(original.atoms().isEmpty());
+
+        Path cacheFile;
+        try (var entries = Files.walk(cache)) {
+            cacheFile = entries.filter(path -> path.toString().endsWith(".tsv")).findFirst().orElseThrow();
+        }
+        List<String> lines = Files.readAllLines(cacheFile);
+        String[] atomCells = lines.get(6).split("\t", -1);
+        atomCells[1] = atomCells[1] + "Corrupt";
+        lines.set(6, String.join("\t", atomCells));
+        Files.writeString(cacheFile, String.join("\n", lines) + "\n");
+
+        IncrementalAtomCensus.Result recovered = IncrementalAtomCensus.scan(root, manifest,
+                new JavacAtomScanner(), 1, cache);
+
+        assertEquals(0, recovered.cacheHits());
+        assertEquals(1, recovered.scannedFiles());
+        assertEquals(original.atoms(), recovered.atoms());
+    }
+
+    @Test
+    void scannerWithoutCacheIdentityIsAlwaysScanned(@TempDir Path root) throws IOException {
+        write(root, "src/p/Uncached.java", "package p; class Uncached { void run() { } }\n");
+        List<String> manifest = SourceManifest.files(root, "src", Set.of("java"));
+        Path cache = root.resolve("uncached-directory");
+        AtomicInteger calls = new AtomicInteger();
+        AtomScanner scanner = new AtomScanner() {
+            @Override
+            public String name() {
+                return "uncached-display-name";
+            }
+
+            @Override
+            public List<MethodAtom> scan(Path scanRoot, List<String> files) {
+                calls.incrementAndGet();
+                return new JavacAtomScanner().scan(scanRoot, files);
+            }
+        };
+
+        IncrementalAtomCensus.Result first = IncrementalAtomCensus.scan(root, manifest, scanner, 1, cache);
+        IncrementalAtomCensus.Result second = IncrementalAtomCensus.scan(root, manifest, scanner, 1, cache);
+
+        assertEquals(0, first.cacheHits());
+        assertEquals(1, first.scannedFiles());
+        assertEquals(0, second.cacheHits());
+        assertEquals(1, second.scannedFiles());
+        assertEquals(2, calls.get());
+        assertFalse(Files.exists(cache.resolve("mop-atom-cache-v2")));
+    }
+
+    @Test
     void cacheScopeSeparatesRepositoriesWithTheSameRelativePath(@TempDir Path root) throws IOException {
         Path first = root.resolve("first");
         Path second = root.resolve("second");
@@ -108,6 +192,25 @@ class IncrementalAtomCensusTest {
 
         assertEquals(0, calls.get());
         assertFalse(Files.exists(cache));
+    }
+
+    private static AtomScanner scannerWithIdentity(String identity, boolean emitAtoms) {
+        return new AtomScanner() {
+            @Override
+            public String name() {
+                return "same-display-name";
+            }
+
+            @Override
+            public Optional<String> cacheIdentity() {
+                return Optional.of(identity);
+            }
+
+            @Override
+            public List<MethodAtom> scan(Path root, List<String> files) {
+                return emitAtoms ? new JavacAtomScanner().scan(root, files) : List.of();
+            }
+        };
     }
 
     private static void write(Path root, String relative, String content) throws IOException {
