@@ -75,8 +75,8 @@ public final class LongPushRelabelMaxFlow {
         if (consumed) throw new IllegalStateException("flow instance already consumed");
         checkVertex(source);
         checkVertex(sink);
-        consumed = true;
         if (source == sink) {
+            consumed = true;
             solved = true;
             solvedSource = source;
             solvedSink = sink;
@@ -90,6 +90,7 @@ public final class LongPushRelabelMaxFlow {
         int[] current = head.clone();
         boolean[] active = new boolean[n];
         int[] queue = new int[Math.max(1, n)];
+        consumed = true;
         int queueHead = 0;
         int queueTail = 0;
         int queueSize = 0;

@@ -68,13 +68,19 @@ public final class PackedLongLongMultiMap implements LongLongMultiMap {
     }
 
     public void add(long key, long value) {
+        long tailPlusOne = tails.getOrDefault(key, 0L);
+        if (tailPlusOne == 0L) {
+            // Reserve first: a failure between the insertions would leave the key in only some.
+            heads.reserveOne();
+            tails.reserveOne();
+            counts.reserveOne();
+        }
         int slot = allocateSlot();
         entryKeys[slot] = key;
         entryValues[slot] = value;
         next[slot] = -1;
         states[slot] = LIVE;
 
-        long tailPlusOne = tails.getOrDefault(key, 0L);
         if (tailPlusOne == 0L) {
             heads.put(key, slot + 1L);
         } else {

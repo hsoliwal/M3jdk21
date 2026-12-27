@@ -329,8 +329,8 @@ public final class TreeProjection {
 			lastChildren = Arrays.copyOf (lastChildren, next);
 			nextSiblings = Arrays.copyOf (nextSiblings, next);
 			visibleRows = Arrays.copyOf (visibleRows, next);
-			// Last: the length of this lane is the capacity the others are checked against.
-			parentIds = Arrays.copyOf (parentIds, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            parentIds = Arrays.copyOf (parentIds, next);
 		}
 
 		private void ensurePathCapacity (int required) {
@@ -338,8 +338,8 @@ public final class TreeProjection {
 			int next = capacity (pathIds.length, required);
 			pathEntries = Arrays.copyOf (pathEntries, next);
 			pathVisibleRows = Arrays.copyOf (pathVisibleRows, next);
-			// Last: the length of this lane is the capacity the others are checked against.
-			pathIds = Arrays.copyOf (pathIds, next);
+            // Last: the length of this lane is the capacity the others are checked against.
+            pathIds = Arrays.copyOf (pathIds, next);
 		}
 
 		private static int capacity (int current, int required) {

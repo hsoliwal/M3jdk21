@@ -253,6 +253,14 @@ public final class PackedLongLongHashMap implements PackedLongLongMap {
         }
     }
 
+    /** Makes room for one more key, so that the next insertion does not allocate. */
+    void reserveOne() {
+        allocateIfNeeded();
+        if (PackedHashAtoms.pressure(used, reservedCapacity)) {
+            rehash(PackedHashAtoms.capacityAfterPressure(size, keys.length));
+        }
+    }
+
     private void allocateIfNeeded() {
         if (keys.length != 0) {
             return;

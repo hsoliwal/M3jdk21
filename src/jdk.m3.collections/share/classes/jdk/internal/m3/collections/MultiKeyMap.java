@@ -260,8 +260,9 @@ public final class MultiKeyMap<K, V> {
             key1Lane = Arrays.copyOf(key1Lane, slots);
             key2Lane = Arrays.copyOf(key2Lane, slots);
             key3Lane = Arrays.copyOf(key3Lane, slots);
-            valueLane = Arrays.copyOf(valueLane, slots);
             stateMaskWords = Arrays.copyOf(stateMaskWords, slots + (1 << WORD_SHIFT) - 1 >>> WORD_SHIFT);
+            // Last: the length of this array is the capacity the others are checked against.
+            valueLane = Arrays.copyOf(valueLane, slots);
         }
         if (2 * (size + 1) > hashIndexLane.length) {
             hashIndexLane = new int[Math.max(2 * MIN_SLOTS, 2 * hashIndexLane.length)];

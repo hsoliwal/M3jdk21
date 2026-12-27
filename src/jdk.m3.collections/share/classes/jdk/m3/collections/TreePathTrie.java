@@ -391,19 +391,23 @@ public final class TreePathTrie {
 	}
 
 	private void grow (int capacity) {
-		parents = Arrays.copyOf (parents, capacity);
 		segments = Arrays.copyOf (segments, capacity);
 		depths = Arrays.copyOf (depths, capacity);
 		firstChildren = Arrays.copyOf (firstChildren, capacity);
 		nextSiblings = Arrays.copyOf (nextSiblings, capacity);
 		prevSiblings = Arrays.copyOf (prevSiblings, capacity);
 		flags = Arrays.copyOf (flags, capacity);
+        // Last: the length of this array is the capacity the others are checked against.
+        parents = Arrays.copyOf (parents, capacity);
 	}
 
 	/* As in LabelPool, free ids are reused first, so every id is live when the table grows. */
 	private void rehash (int capacity) {
-		edgeKeys = new long [capacity];
-		edgeIds = new int [capacity];
+        // Allocate every array first, so that a failed allocation leaves the owner as it was.
+        long [] newEdgeKeys = new long [capacity];
+        int [] newEdgeIds = new int [capacity];
+        edgeKeys = newEdgeKeys;
+        edgeIds = newEdgeIds;
 		Arrays.fill (edgeKeys, EMPTY);
 		edgeShift = 64 - Integer.numberOfTrailingZeros (capacity);
 		for (int id = 1; id < idCount; id++) placeEdge (edgeKey (parents [id], segments [id]), id);

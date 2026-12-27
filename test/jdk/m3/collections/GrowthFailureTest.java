@@ -14,10 +14,11 @@
  *          jdk.m3.collections/jdk.m3.collections.text
  *          jdk.m3.collections/jdk.internal.m3.collections
  *          jdk.m3.collections/jdk.internal.m3.collections.concurrent
+ *          jdk.m3.collections/jdk.internal.m3.collections.graph
  *          jdk.m3.collections/jdk.internal.m3.collections.mat
  *          jdk.m3.collections/jdk.internal.m3.collections.packed
  *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
- * @run main/othervm/timeout=240 -Xmx48m -XX:+UseSerialGC GrowthFailureTest
+ * @run main/othervm/timeout=480 -Xmx48m -XX:+UseSerialGC GrowthFailureTest
  */
 
 import java.util.ArrayList;
@@ -29,9 +30,13 @@ import jdk.internal.m3.collections.IndexedCollectionView;
 import jdk.internal.m3.collections.IntDoubleSparseVector;
 import jdk.internal.m3.collections.ListOrderedMapView;
 import jdk.internal.m3.collections.LongByteSortedMap;
+import jdk.internal.m3.collections.LongLfuCache;
+import jdk.internal.m3.collections.MultiKeyMap;
 import jdk.internal.m3.collections.TransformedCollectionView;
 import jdk.internal.m3.collections.TransformedMapView;
+import jdk.internal.m3.collections.TreeWindowPlan;
 import jdk.internal.m3.collections.concurrent.ConcurrentMultiset;
+import jdk.internal.m3.collections.graph.LongPushRelabelMaxFlow;
 import jdk.internal.m3.collections.mat.AdaptiveLongToLongMap;
 import jdk.internal.m3.collections.mat.RecordArena;
 import jdk.internal.m3.collections.packed.PackedIntLongSparseArray;
@@ -56,12 +61,15 @@ import jdk.internal.m3.paradigm.context.UidIndex;
 import jdk.internal.m3.paradigm.context.UidRefMap;
 import jdk.internal.m3.paradigm.context.UidTable;
 import jdk.m3.algorithm.PrimitiveTrie;
+import jdk.m3.collections.LabelPool;
 import jdk.m3.collections.LongLongLinkedHashMap;
 import jdk.m3.collections.LongLongSortedMap;
 import jdk.m3.collections.PrimitiveHashMultiMap;
 import jdk.m3.collections.PrimitiveKind;
+import jdk.m3.collections.TreePathTrie;
 import jdk.m3.collections.TreeProjection;
 import jdk.m3.collections.TreeTopology;
+import jdk.m3.collections.bits.RoaringIntSet;
 import jdk.m3.collections.bits.RoaringLongSet;
 import jdk.m3.collections.graph.IntLongAdjacencyGraph;
 import jdk.m3.collections.packed.RunLengthLongList;
@@ -155,7 +163,8 @@ public final class GrowthFailureTest {
         }));
         all.add(new Case("PackedLongLongMultiMap", () -> {
             var m = new PackedLongLongMultiMap();
-            return owner(i -> m.add(key(i >> 1), i), i -> m.containsEntry(key(i >> 1), i));
+            return owner(i -> m.add(key(i >> 1), i), i -> m.containsEntry(key(i >> 1), i)
+                    && (i != 0 || entries(m) == m.size()));
         }));
         all.add(new Case("PackedLongPairs", () -> {
             var p = new PackedLongPairs();
@@ -282,7 +291,68 @@ public final class GrowthFailureTest {
                 if (i >= r.size()) p.residencyWindow(0, 2 * i + 2, r);
             }, i -> r.childIndex(i) == i && r.visibleRow(i) == i);
         }));
+        all.add(new Case("RoaringLongSet front", () -> {
+            var s = new RoaringLongSet();
+            return owner(i -> s.add(-(long) i << 33), i -> s.contains(-(long) i << 33));
+        }));
+        all.add(new Case("RoaringIntSet", () -> {
+            var s = new RoaringIntSet();
+            return owner(i -> s.add((i ^ 7) << 16), i -> s.contains((i ^ 7) << 16));
+        }));
+        all.add(new Case("LongLfuCache", () -> {
+            int capacity = 1 << 16;
+            var c = new LongLfuCache(capacity);
+            int[] last = new int[1];
+            // The cache keeps the last entries, and drops one before it sweeps its table.
+            return owner(i -> {
+                last[0] = i;
+                c.put(key(i), ~i);
+            }, i -> i <= last[0] - capacity || c.peekOrDefault(key(i), i) == ~i);
+        }));
+        all.add(new Case("MultiKeyMap", () -> {
+            var m = new MultiKeyMap<Integer, Integer>();
+            return owner(i -> m.put(i, i >> 1, ~i),
+                    i -> Integer.valueOf(~i).equals(m.get(i, i >> 1)));
+        }));
+        all.add(new Case("LabelPool", () -> {
+            var p = new LabelPool();
+            return owner(i -> p.intern(Integer.toString(i, 36)), i -> {
+                String text = Integer.toString(i, 36);
+                int id = p.find(text);
+                return id != LabelPool.NOT_FOUND && p.contentEquals(id, text);
+            });
+        }));
+        all.add(new Case("TreePathTrie", () -> {
+            var t = new TreePathTrie();
+            return owner(i -> t.child(TreePathTrie.ROOT, i), i -> {
+                int id = t.find(TreePathTrie.ROOT, i);
+                return id != TreePathTrie.NOT_FOUND && t.segment(id) == i;
+            });
+        }));
+        all.add(new Case("TreeWindowPlan", () -> {
+            var t = new TreeTopology();
+            t.setChildCount(-1, Integer.MAX_VALUE);
+            var p = new TreeProjection(t);
+            var r = new TreeProjection.Residency();
+            var w = new TreeWindowPlan();
+            return owner(i -> {
+                if (i < w.size()) return;
+                p.residencyWindow(0, 2 * i + 2, r);
+                w.plan(r);
+                long[] handles = new long[r.size()];
+                for (int k = 0; k < handles.length; k++) {
+                    handles[k] = k + 1;
+                }
+                w.commit(handles);
+            }, i -> w.handleOf(-1, i) == i + 1);
+        }));
         return all;
+    }
+
+    private static int entries(PackedLongLongMultiMap m) {
+        int[] n = new int[1];
+        m.forEach((k, v) -> n[0]++);
+        return n[0];
     }
 
     /** Takes the whole heap, then gives {@code free} chunks back. */
@@ -366,6 +436,60 @@ public final class GrowthFailureTest {
         }
     }
 
+    /** The element that turns an array into a bitmap is added after the bitmap exists. */
+    private static void bitmapAfterFailedSwitch() {
+        var set = new RoaringIntSet();
+        for (int i = 0; i < 4096; i++) {
+            set.add(2 * i);
+        }
+        byte[][] rest = new byte[4096][];
+        byte[][] ballast = fill(0);
+        try {
+            for (int i = 0; i < rest.length; i++) {
+                rest[i] = new byte[1000];
+            }
+            throw new AssertionError("the heap is not full");
+        } catch (OutOfMemoryError full) {
+            // Less than one bitmap is left.
+        }
+        try {
+            set.add(1);
+            throw new AssertionError("no bitmap allocation failed");
+        } catch (OutOfMemoryError expected) {
+            // The set must be as it was.
+        }
+        if (ballast.length == 0 || rest.length == 0) {
+            throw new AssertionError();
+        }
+        ballast = null;
+        rest = null;
+        if (set.contains(1) || set.cardinality() != 4096 || !set.add(1)
+                || set.cardinality() != 4097 || !set.contains(1) || !set.contains(8190)) {
+            throw new AssertionError("RoaringIntSet after a failed switch to a bitmap");
+        }
+    }
+
+    /** A flow allocates all its work arrays before it changes a capacity. */
+    private static void flowRunsAfterFailedStart() {
+        int failures = 0;
+        for (int free = 1; free <= 48; free++) {
+            var flow = new LongPushRelabelMaxFlow(1 << 16);
+            flow.addEdge(0, 1, 7);
+            byte[][] ballast = fill(free);
+            try {
+                flow.maxFlow(0, 1);
+                continue;
+            } catch (OutOfMemoryError expected) {
+                failures++;
+            }
+            if (ballast.length == 0) throw new AssertionError();
+            ballast = null;
+            if (flow.maxFlow(0, 1) != 7) throw new AssertionError("flow after a failed start");
+        }
+        if (failures == 0) throw new AssertionError("no flow allocation failed");
+        System.out.println("LongPushRelabelMaxFlow start: " + failures + " failed allocations");
+    }
+
     /** The calls after a failure need less room than the failed one, or none. */
     private static void treeWorksAfterFailedGrowth() {
         int large = 100_000;
@@ -433,6 +557,8 @@ public final class GrowthFailureTest {
         }
         deletedSlotsAreReclaimed();
         treeWorksAfterFailedGrowth();
+        flowRunsAfterFailedStart();
+        bitmapAfterFailedSwitch();
         if (!faults.isEmpty()) {
             throw new AssertionError(faults.size() + " owners: " + String.join("; ", faults));
         }

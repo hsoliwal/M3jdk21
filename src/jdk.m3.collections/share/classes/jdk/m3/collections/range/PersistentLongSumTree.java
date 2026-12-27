@@ -140,9 +140,13 @@ public final class PersistentLongSumTree {
         }
         if (scratchNodes == null) {
             int pathNodes = pathNodeCount(size);
-            scratchNodes = new int[pathNodes];
-            scratchSums = new long[pathNodes];
-            scratchRight = new boolean[pathNodes];
+            // Allocate every array first, so that a failed allocation leaves the owner as it was.
+            int[] newScratchNodes = new int[pathNodes];
+            long[] newScratchSums = new long[pathNodes];
+            boolean[] newScratchRight = new boolean[pathNodes];
+            scratchNodes = newScratchNodes;
+            scratchSums = newScratchSums;
+            scratchRight = newScratchRight;
         }
 
         int oldNode = roots[baseVersion];
@@ -207,10 +211,13 @@ public final class PersistentLongSumTree {
         }
 
         int mid = (leftBound + rightBound) >>> 1;
+        // The call can replace both arrays, so keep its result before naming the target.
         if (index < mid) {
-            left[copy] = update(left[copy], leftBound, mid, index, value);
+            int child = update(left[copy], leftBound, mid, index, value);
+            left[copy] = child;
         } else {
-            right[copy] = update(right[copy], mid, rightBound, index, value);
+            int child = update(right[copy], mid, rightBound, index, value);
+            right[copy] = child;
         }
         sums[copy] = sums[left[copy]] + sums[right[copy]];
         return copy;

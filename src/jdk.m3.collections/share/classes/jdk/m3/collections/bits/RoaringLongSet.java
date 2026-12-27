@@ -173,13 +173,14 @@ public final class RoaringLongSet {
 
     private void insertContainer(int index, int high) {
         ensureCapacity(containerCount + 1);
+        RoaringIntSet values = new RoaringIntSet();
         int moved = containerCount - index;
         if (moved > 0) {
             System.arraycopy(highKeys, index, highKeys, index + 1, moved);
             System.arraycopy(containers, index, containers, index + 1, moved);
         }
         highKeys[index] = high;
-        containers[index] = new RoaringIntSet();
+        containers[index] = values;
         containerCount++;
     }
 
