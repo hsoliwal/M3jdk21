@@ -72,6 +72,8 @@ jobs:
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py
           trap - EXIT
           python3 m3/runtime-integration/char-array-copy/recipe/apply.py --check
+      - name: Install pinned M3 vendor source artifacts
+        run: mvn -B -ntp -f m3/vendor/third_party/pom.xml install
       - name: Verify OpenRewrite convergence DAG
         run: |
           java -version
