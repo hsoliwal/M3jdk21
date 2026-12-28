@@ -99,8 +99,14 @@ public final class LongSegmentTree {
         return operation.applyAsLong(leftResult, rightResult);
     }
 
+    /**
+     * Aggregates the entire logical range in encounter order.
+     * The compact root is ordered only when the nonempty leaf count is a power of two.
+     * For other sizes, reuse the ordered two-accumulator query; no additional storage.
+     */
     public long all() {
-        return size == 0 ? identity : tree[1];
+        if (size == 0) return identity;
+        return (size & (size - 1)) == 0 ? tree[1] : query(0, size);
     }
 
     private void checkIndex(int index) {
