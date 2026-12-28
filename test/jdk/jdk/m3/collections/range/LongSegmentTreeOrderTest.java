@@ -51,15 +51,19 @@ public class LongSegmentTreeOrderTest {
 
     public static void main(String[] args) {
         long[] counterexample = {encode(2,0), encode(1,1), encode(1,2)};
-        LongSegmentTree example = new LongSegmentTree(counterexample, ID, LongSegmentTreeOrderTest::combine);
+        LongSegmentTree example = new LongSegmentTree(
+                counterexample, ID, LongSegmentTreeOrderTest::combine);
         long expect = oracle(counterexample, 0, 3);
         check(expect, example.query(0, 3), "ordered query");
         check(expect, example.all(), "ordered all (three elements)");
         Random random = new Random(20261228L);
         for (int size = 0; size <= 64; size++) {
             long[] values = new long[size];
-            for (int i = 0; i < size; i++) values[i] = encode(random.nextInt(MOD), random.nextInt(MOD));
-            LongSegmentTree tree = new LongSegmentTree(values, ID, LongSegmentTreeOrderTest::combine);
+            for (int i = 0; i < size; i++) {
+                values[i] = encode(random.nextInt(MOD), random.nextInt(MOD));
+            }
+            LongSegmentTree tree = new LongSegmentTree(
+                    values, ID, LongSegmentTreeOrderTest::combine);
             check(size, tree.size(), "size");
             check(8L * Math.max(1, 2 * size), tree.payloadBytes(), "compact layout");
             check(oracle(values, 0, size), tree.all(), "initial fold size=" + size);
