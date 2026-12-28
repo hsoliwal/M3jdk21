@@ -282,6 +282,7 @@ tier1_part3 = \
     jdk/m3/collections/LongArena28BulkTest.java \
     jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
     jdk/m3/collections/LongLfuCacheClearTest.java \
+    jdk/m3/collections/LongLfuCacheRefusalTest.java \
     jdk/m3/collections/LongLongIndexedSortedMaskWindow.java \
     jdk/m3/collections/LruLongLongMapArrayTest.java \
     jdk/m3/collections/LruMapPackedStateTest.java \
