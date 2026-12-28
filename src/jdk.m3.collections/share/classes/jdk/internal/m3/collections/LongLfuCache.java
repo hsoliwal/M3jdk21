@@ -94,11 +94,13 @@ public final class LongLfuCache {
             touch(slot);
             return false;
         }
+        // Admit any allocating rebuild before mutating the victim or its metadata.
+        if (occupiedCount + 1 > sweepThreshold
+                || (size == capacity && needsSweepAfterRemoval())) {
+            sweep();
+        }
         if (size == capacity) {
             evictOne();
-        }
-        if (occupiedCount + 1 > sweepThreshold) {
-            sweep();
         }
         slot = claimSlot(key);
         values[slot] = value;
@@ -140,6 +142,10 @@ public final class LongLfuCache {
         int slot = findSlot(key);
         if (slot == NONE) {
             return false;
+        }
+        if (needsSweepAfterRemoval()) {
+            sweep();
+            slot = findSlot(key);
         }
         removeSlot(slot);
         return true;
@@ -292,6 +298,10 @@ public final class LongLfuCache {
         removeSlot(slot);
     }
 
+    private boolean needsSweepAfterRemoval() {
+        return size > 1 && occupiedCount > (size - 1) * 2 && occupiedCount > MIN_TABLE;
+    }
+
     private void removeSlot(int slot) {
         detach(slot);
         clearBit(occupied, slot);
@@ -305,8 +315,6 @@ public final class LongLfuCache {
             Arrays.fill(occupied, 0L);
             Arrays.fill(tombstones, 0L);
             occupiedCount = 0;
-        } else if (occupiedCount > size * 2 && occupiedCount > MIN_TABLE) {
-            sweep();
         }
     }
 
