@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        id: source_checkout
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -42,6 +43,8 @@ jobs:
           python3 m3/collections/qualification/installed_source_triage.py --self-test
           python3 -m unittest discover -s m3/collections -p 'test_verify_*.py'
       - name: Require the current installed source ledger to reconcile
+        # Retain current-chain evidence even when earlier verifier tests fail.
+        if: ${{ !cancelled() && steps.source_checkout.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
