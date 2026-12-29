@@ -43,7 +43,31 @@ public final class M3BuildStateContract {
     private static void rows(M3BuildState.Plan plan, int... expected) {
         check(Arrays.equals(expected, plan.recompileRows()));
     }
+    private static M3BuildState reclassified(byte kind) {
+        return M3BuildState.of(digest(7), new String[]{"A.java", "B.java", "generated"},
+                new byte[]{M3BuildState.SOURCE, M3BuildState.SOURCE, kind},
+                hashes(1, 2, 3), hashes(11, 12, 0), new byte[]{1, 1, 0}, new int[0], new int[0]);
+    }
+    private static void inputRoleChanges() {
+        // Same paths, content and context. The two unrelated sources have no graph edges.
+        M3BuildState input = reclassified(M3BuildState.INPUT);
+        M3BuildState binary = reclassified(M3BuildState.CLASS);
+        M3BuildState source = reclassified(M3BuildState.SOURCE);
+        int changed = M3BuildState.DIRECT | M3BuildState.INPUT_CHANGED;
+        M3BuildState.Plan toClass = binary.planAfter(input);
+        rows(toClass, 0, 1);
+        check(toClass.reasonAt(0) == changed && toClass.reasonAt(1) == changed);
+        check(toClass.reasonAt(2) == 0);
+        M3BuildState.Plan toSource = source.planAfter(input);
+        rows(toSource, 0, 1, 2);
+        for (int row = 0; row < 3; row++) check(toSource.reasonAt(row) == changed);
+        rows(input.planAfter(binary), 0, 1);
+        rows(input.planAfter(input));
+        rows(source.planAfter(binary), 2);
+        rows(binary.planAfter(source));
+    }
     public static void main(String[] ignored) throws Exception {
+        inputRoleChanges();
         M3BuildState old = graph(1, 11, 4, 14, 7, 5, true);
         check(old.rows() == 5 && old.edges() == 3);
         check(old.identityAt(0).equals("A.java"));
