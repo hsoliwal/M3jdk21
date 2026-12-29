@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2013, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026 by Hitesh Soliwal and contributors: identify inherited Object
+ * methods by their declaring class while retaining overrides and overloads.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,9 +38,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
@@ -201,18 +201,7 @@ public class DefaultStaticInvokeTest {
     }
 
 
-    private static final String[] OBJECT_METHOD_NAMES = {
-        "equals",
-        "hashCode",
-        "getClass",
-        "notify",
-        "notifyAll",
-        "toString",
-        "wait",
-        "wait",
-        "wait",};
     private static final String LAMBDA_METHOD_NAMES = "lambda$";
-    private static final HashSet<String> OBJECT_NAMES = new HashSet<>(Arrays.asList(OBJECT_METHOD_NAMES));
     private static final boolean DECLARED_ONLY = true;
     private static final boolean ALL_METHODS = false;
 
@@ -248,8 +237,9 @@ public class DefaultStaticInvokeTest {
         HashMap<String, Method> myMethods = new HashMap<>(methods.length);
         for (Method m : methods) {
             String mName = m.getName();
-            // don't add Object methods and method created from lambda expression
-            if ((!OBJECT_NAMES.contains(mName)) && (!mName.contains(LAMBDA_METHOD_NAMES))) {
+            // Exclude inherited Object methods, including the adapter extensions.
+            // Keep overrides and overloads declared by the types under test.
+            if (m.getDeclaringClass() != Object.class && !mName.contains(LAMBDA_METHOD_NAMES)) {
                 myMethods.put(mName, m);
             }
         }

@@ -35,15 +35,23 @@ include NativeCompilation.gmk
 # Hook to include the corresponding custom file, if present.
 $(eval $(call IncludeCustomExtension, common/JdkNativeCompilation.gmk))
 
+# A mobile override wins over the reused operating-system implementation.
+JDK_NATIVE_OS_FALLBACK_android := linux
+JDK_NATIVE_OS_FALLBACK_ios := macosx
+
 FindSrcDirsForLib += \
   $(call uniq, $(wildcard \
       $(TOPDIR)/src/$(strip $1)/$(OPENJDK_TARGET_OS)/native/lib$(strip $2) \
+      $(if $(JDK_NATIVE_OS_FALLBACK_$(OPENJDK_TARGET_OS)), \
+          $(TOPDIR)/src/$(strip $1)/$(JDK_NATIVE_OS_FALLBACK_$(OPENJDK_TARGET_OS))/native/lib$(strip $2)) \
       $(TOPDIR)/src/$(strip $1)/$(OPENJDK_TARGET_OS_TYPE)/native/lib$(strip $2) \
       $(TOPDIR)/src/$(strip $1)/share/native/lib$(strip $2)))
 
 FindSrcDirsForComponent += \
   $(call uniq, $(wildcard \
       $(TOPDIR)/src/$(strip $1)/$(OPENJDK_TARGET_OS)/native/$(strip $2) \
+      $(if $(JDK_NATIVE_OS_FALLBACK_$(OPENJDK_TARGET_OS)), \
+          $(TOPDIR)/src/$(strip $1)/$(JDK_NATIVE_OS_FALLBACK_$(OPENJDK_TARGET_OS))/native/$(strip $2)) \
       $(TOPDIR)/src/$(strip $1)/$(OPENJDK_TARGET_OS_TYPE)/native/$(strip $2) \
       $(TOPDIR)/src/$(strip $1)/share/native/$(strip $2)))
 
@@ -98,7 +106,7 @@ GLOBAL_VERSION_INFO_RESOURCE := $(TOPDIR)/src/java.base/windows/native/common/ve
 
 JDK_RCFLAGS=$(RCFLAGS) \
     -D"JDK_VERSION_STRING=$(VERSION_STRING)" \
-    -D"JDK_COMPANY=$(COMPANY_NAME)" \
+    -D"JDK_COMPANY=$(JDK_RC_COMPANY_NAME)" \
     -D"JDK_VER=$(VERSION_NUMBER_FOUR_POSITIONS)" \
     -D"JDK_COPYRIGHT=Copyright \xA9 $(COPYRIGHT_YEAR)" \
     -D"JDK_NAME=$(JDK_RC_NAME) $(VERSION_SHORT)" \

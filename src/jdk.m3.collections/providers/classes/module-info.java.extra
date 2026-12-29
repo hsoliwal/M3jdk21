@@ -1,0 +1,301 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0 OR EPL-2.0
+ * Copyright (c) 2026 Synexia, Hitesh Soliwal (hsoliwal@gmail.com) and others
+ */
+
+// The provider superset of jdk.m3.collections: the packages of the libraries carried in providers/classes.
+// The JDK build merges these exports into the module descriptor (make/common/modules/GensrcModuleInfo.gmk);
+// share/classes/module-info.java alone stays a complete descriptor of the module's own packages.
+
+// Guava 33.4.8 (legal/guava.md): the packages Guava's own descriptor exports
+exports jdk.m3.collections.guava.annotations;
+exports jdk.m3.collections.guava.base;
+exports jdk.m3.collections.guava.cache;
+exports jdk.m3.collections.guava.collect;
+exports jdk.m3.collections.guava.escape;
+exports jdk.m3.collections.guava.eventbus;
+exports jdk.m3.collections.guava.graph;
+exports jdk.m3.collections.guava.hash;
+exports jdk.m3.collections.guava.html;
+exports jdk.m3.collections.guava.io;
+exports jdk.m3.collections.guava.math;
+exports jdk.m3.collections.guava.net;
+exports jdk.m3.collections.guava.primitives;
+exports jdk.m3.collections.guava.reflect;
+exports jdk.m3.collections.guava.util.concurrent;
+exports jdk.m3.collections.guava.util.concurrent.internal;
+exports jdk.m3.collections.guava.xml;
+
+// Apache Commons Collections, the fork's state after release 4.5.0 (legal/commons-collections.md).
+// The root package jdk.m3.collections.apache is exported by share/classes/module-info.java already:
+// the module owns three classes in it.
+exports jdk.m3.collections.apache.bag;
+exports jdk.m3.collections.apache.bidimap;
+exports jdk.m3.collections.apache.bloomfilter;
+exports jdk.m3.collections.apache.collection;
+exports jdk.m3.collections.apache.comparators;
+exports jdk.m3.collections.apache.functors;
+exports jdk.m3.collections.apache.iterators;
+exports jdk.m3.collections.apache.keyvalue;
+exports jdk.m3.collections.apache.list;
+exports jdk.m3.collections.apache.map;
+exports jdk.m3.collections.apache.multimap;
+exports jdk.m3.collections.apache.multiset;
+exports jdk.m3.collections.apache.properties;
+exports jdk.m3.collections.apache.queue;
+exports jdk.m3.collections.apache.sequence;
+exports jdk.m3.collections.apache.set;
+exports jdk.m3.collections.apache.splitmap;
+exports jdk.m3.collections.apache.trie;
+exports jdk.m3.collections.apache.trie.analyzer;
+
+// Eclipse Collections, development state 14.0.0-SNAPSHOT (legal/eclipse-collections.md). The library has no
+// module descriptor (as an automatic module it exports every package), so every package is exported here.
+// The library finds its 239 factories through java.util.ServiceLoader. They are not declared here as uses and
+// provides: every start of the virtual machine would create those entries, also for programs that use no
+// collection. api.factory.ServiceLoaderUtils declares the use and finds the module's factory on first access.
+exports jdk.m3.collections.eclipse.api;
+exports jdk.m3.collections.eclipse.api.annotation;
+exports jdk.m3.collections.eclipse.api.annotation.category;
+exports jdk.m3.collections.eclipse.api.bag;
+exports jdk.m3.collections.eclipse.api.bag.primitive;
+exports jdk.m3.collections.eclipse.api.bag.sorted;
+exports jdk.m3.collections.eclipse.api.bimap;
+exports jdk.m3.collections.eclipse.api.block;
+exports jdk.m3.collections.eclipse.api.block.comparator;
+exports jdk.m3.collections.eclipse.api.block.comparator.primitive;
+exports jdk.m3.collections.eclipse.api.block.factory;
+exports jdk.m3.collections.eclipse.api.block.function;
+exports jdk.m3.collections.eclipse.api.block.function.primitive;
+exports jdk.m3.collections.eclipse.api.block.predicate;
+exports jdk.m3.collections.eclipse.api.block.predicate.primitive;
+exports jdk.m3.collections.eclipse.api.block.procedure;
+exports jdk.m3.collections.eclipse.api.block.procedure.primitive;
+exports jdk.m3.collections.eclipse.api.collection;
+exports jdk.m3.collections.eclipse.api.collection.primitive;
+exports jdk.m3.collections.eclipse.api.factory;
+exports jdk.m3.collections.eclipse.api.factory.bag;
+exports jdk.m3.collections.eclipse.api.factory.bag.primitive;
+exports jdk.m3.collections.eclipse.api.factory.bag.sorted;
+exports jdk.m3.collections.eclipse.api.factory.bag.strategy;
+exports jdk.m3.collections.eclipse.api.factory.bimap;
+exports jdk.m3.collections.eclipse.api.factory.list;
+exports jdk.m3.collections.eclipse.api.factory.list.primitive;
+exports jdk.m3.collections.eclipse.api.factory.map;
+exports jdk.m3.collections.eclipse.api.factory.map.ordered;
+exports jdk.m3.collections.eclipse.api.factory.map.primitive;
+exports jdk.m3.collections.eclipse.api.factory.map.sorted;
+exports jdk.m3.collections.eclipse.api.factory.map.strategy;
+exports jdk.m3.collections.eclipse.api.factory.primitive;
+exports jdk.m3.collections.eclipse.api.factory.set;
+exports jdk.m3.collections.eclipse.api.factory.set.primitive;
+exports jdk.m3.collections.eclipse.api.factory.set.sorted;
+exports jdk.m3.collections.eclipse.api.factory.set.strategy;
+exports jdk.m3.collections.eclipse.api.factory.stack;
+exports jdk.m3.collections.eclipse.api.factory.stack.primitive;
+exports jdk.m3.collections.eclipse.api.iterator;
+exports jdk.m3.collections.eclipse.api.list;
+exports jdk.m3.collections.eclipse.api.list.primitive;
+exports jdk.m3.collections.eclipse.api.map;
+exports jdk.m3.collections.eclipse.api.map.primitive;
+exports jdk.m3.collections.eclipse.api.map.sorted;
+exports jdk.m3.collections.eclipse.api.multimap;
+exports jdk.m3.collections.eclipse.api.multimap.bag;
+exports jdk.m3.collections.eclipse.api.multimap.list;
+exports jdk.m3.collections.eclipse.api.multimap.ordered;
+exports jdk.m3.collections.eclipse.api.multimap.set;
+exports jdk.m3.collections.eclipse.api.multimap.sortedbag;
+exports jdk.m3.collections.eclipse.api.multimap.sortedset;
+exports jdk.m3.collections.eclipse.api.ordered;
+exports jdk.m3.collections.eclipse.api.ordered.primitive;
+exports jdk.m3.collections.eclipse.api.partition;
+exports jdk.m3.collections.eclipse.api.partition.bag;
+exports jdk.m3.collections.eclipse.api.partition.bag.sorted;
+exports jdk.m3.collections.eclipse.api.partition.list;
+exports jdk.m3.collections.eclipse.api.partition.ordered;
+exports jdk.m3.collections.eclipse.api.partition.set;
+exports jdk.m3.collections.eclipse.api.partition.set.sorted;
+exports jdk.m3.collections.eclipse.api.partition.stack;
+exports jdk.m3.collections.eclipse.api.set;
+exports jdk.m3.collections.eclipse.api.set.primitive;
+exports jdk.m3.collections.eclipse.api.set.sorted;
+exports jdk.m3.collections.eclipse.api.stack;
+exports jdk.m3.collections.eclipse.api.stack.primitive;
+exports jdk.m3.collections.eclipse.api.tuple;
+exports jdk.m3.collections.eclipse.api.tuple.primitive;
+exports jdk.m3.collections.eclipse.impl;
+exports jdk.m3.collections.eclipse.impl.bag;
+exports jdk.m3.collections.eclipse.impl.bag.immutable;
+exports jdk.m3.collections.eclipse.impl.bag.immutable.primitive;
+exports jdk.m3.collections.eclipse.impl.bag.mutable;
+exports jdk.m3.collections.eclipse.impl.bag.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.bag.sorted.immutable;
+exports jdk.m3.collections.eclipse.impl.bag.sorted.mutable;
+exports jdk.m3.collections.eclipse.impl.bag.strategy.mutable;
+exports jdk.m3.collections.eclipse.impl.bimap;
+exports jdk.m3.collections.eclipse.impl.bimap.immutable;
+exports jdk.m3.collections.eclipse.impl.bimap.mutable;
+exports jdk.m3.collections.eclipse.impl.block.comparator;
+exports jdk.m3.collections.eclipse.impl.block.comparator.primitive;
+exports jdk.m3.collections.eclipse.impl.block.factory;
+exports jdk.m3.collections.eclipse.impl.block.factory.primitive;
+exports jdk.m3.collections.eclipse.impl.block.function;
+exports jdk.m3.collections.eclipse.impl.block.function.checked;
+exports jdk.m3.collections.eclipse.impl.block.function.primitive;
+exports jdk.m3.collections.eclipse.impl.block.predicate;
+exports jdk.m3.collections.eclipse.impl.block.predicate.checked;
+exports jdk.m3.collections.eclipse.impl.block.predicate.primitive;
+exports jdk.m3.collections.eclipse.impl.block.procedure;
+exports jdk.m3.collections.eclipse.impl.block.procedure.checked;
+exports jdk.m3.collections.eclipse.impl.block.procedure.checked.primitive;
+exports jdk.m3.collections.eclipse.impl.block.procedure.primitive;
+exports jdk.m3.collections.eclipse.impl.collection;
+exports jdk.m3.collections.eclipse.impl.collection.immutable;
+exports jdk.m3.collections.eclipse.impl.collection.mutable;
+exports jdk.m3.collections.eclipse.impl.collection.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.collector;
+exports jdk.m3.collections.eclipse.impl.factory;
+exports jdk.m3.collections.eclipse.impl.factory.primitive;
+exports jdk.m3.collections.eclipse.impl.iterator;
+exports jdk.m3.collections.eclipse.impl.lazy;
+exports jdk.m3.collections.eclipse.impl.lazy.iterator;
+exports jdk.m3.collections.eclipse.impl.lazy.parallel;
+exports jdk.m3.collections.eclipse.impl.lazy.parallel.bag;
+exports jdk.m3.collections.eclipse.impl.lazy.parallel.list;
+exports jdk.m3.collections.eclipse.impl.lazy.parallel.set;
+exports jdk.m3.collections.eclipse.impl.lazy.parallel.set.sorted;
+exports jdk.m3.collections.eclipse.impl.lazy.primitive;
+exports jdk.m3.collections.eclipse.impl.list;
+exports jdk.m3.collections.eclipse.impl.list.fixed;
+exports jdk.m3.collections.eclipse.impl.list.immutable;
+exports jdk.m3.collections.eclipse.impl.list.immutable.primitive;
+exports jdk.m3.collections.eclipse.impl.list.mutable;
+exports jdk.m3.collections.eclipse.impl.list.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.list.primitive;
+exports jdk.m3.collections.eclipse.impl.map;
+exports jdk.m3.collections.eclipse.impl.map.fixed;
+exports jdk.m3.collections.eclipse.impl.map.immutable;
+exports jdk.m3.collections.eclipse.impl.map.immutable.primitive;
+exports jdk.m3.collections.eclipse.impl.map.mutable;
+exports jdk.m3.collections.eclipse.impl.map.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.map.ordered.immutable;
+exports jdk.m3.collections.eclipse.impl.map.ordered.mutable;
+exports jdk.m3.collections.eclipse.impl.map.primitive;
+exports jdk.m3.collections.eclipse.impl.map.sorted.immutable;
+exports jdk.m3.collections.eclipse.impl.map.sorted.mutable;
+exports jdk.m3.collections.eclipse.impl.map.strategy.immutable;
+exports jdk.m3.collections.eclipse.impl.map.strategy.mutable;
+exports jdk.m3.collections.eclipse.impl.multimap;
+exports jdk.m3.collections.eclipse.impl.multimap.bag;
+exports jdk.m3.collections.eclipse.impl.multimap.bag.sorted;
+exports jdk.m3.collections.eclipse.impl.multimap.bag.sorted.immutable;
+exports jdk.m3.collections.eclipse.impl.multimap.bag.sorted.mutable;
+exports jdk.m3.collections.eclipse.impl.multimap.bag.strategy;
+exports jdk.m3.collections.eclipse.impl.multimap.list;
+exports jdk.m3.collections.eclipse.impl.multimap.set;
+exports jdk.m3.collections.eclipse.impl.multimap.set.sorted;
+exports jdk.m3.collections.eclipse.impl.multimap.set.strategy;
+exports jdk.m3.collections.eclipse.impl.parallel;
+exports jdk.m3.collections.eclipse.impl.partition.bag;
+exports jdk.m3.collections.eclipse.impl.partition.bag.sorted;
+exports jdk.m3.collections.eclipse.impl.partition.list;
+exports jdk.m3.collections.eclipse.impl.partition.set;
+exports jdk.m3.collections.eclipse.impl.partition.set.sorted;
+exports jdk.m3.collections.eclipse.impl.partition.set.strategy;
+exports jdk.m3.collections.eclipse.impl.partition.stack;
+exports jdk.m3.collections.eclipse.impl.primitive;
+exports jdk.m3.collections.eclipse.impl.set;
+exports jdk.m3.collections.eclipse.impl.set.fixed;
+exports jdk.m3.collections.eclipse.impl.set.immutable;
+exports jdk.m3.collections.eclipse.impl.set.immutable.primitive;
+exports jdk.m3.collections.eclipse.impl.set.mutable;
+exports jdk.m3.collections.eclipse.impl.set.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.set.primitive;
+exports jdk.m3.collections.eclipse.impl.set.sorted.immutable;
+exports jdk.m3.collections.eclipse.impl.set.sorted.mutable;
+exports jdk.m3.collections.eclipse.impl.set.strategy.immutable;
+exports jdk.m3.collections.eclipse.impl.set.strategy.mutable;
+exports jdk.m3.collections.eclipse.impl.stack.immutable;
+exports jdk.m3.collections.eclipse.impl.stack.immutable.primitive;
+exports jdk.m3.collections.eclipse.impl.stack.mutable;
+exports jdk.m3.collections.eclipse.impl.stack.mutable.primitive;
+exports jdk.m3.collections.eclipse.impl.stack.primitive;
+exports jdk.m3.collections.eclipse.impl.stream;
+exports jdk.m3.collections.eclipse.impl.stream.primitive;
+exports jdk.m3.collections.eclipse.impl.string.immutable;
+exports jdk.m3.collections.eclipse.impl.tuple;
+exports jdk.m3.collections.eclipse.impl.tuple.primitive;
+exports jdk.m3.collections.eclipse.impl.utility;
+exports jdk.m3.collections.eclipse.impl.utility.internal;
+exports jdk.m3.collections.eclipse.impl.utility.internal.primitive;
+exports jdk.m3.collections.eclipse.impl.utility.primitive;
+
+// LMAX Disruptor, development state 4.0.0-SNAPSHOT (legal/disruptor.md): the packages its own descriptor exports
+exports jdk.m3.collections.disruptor;
+exports jdk.m3.collections.disruptor.dsl;
+exports jdk.m3.collections.disruptor.util;
+
+// RoaringBitmap, release 1.6.30 of Maven Central plus one later commit (legal/roaring.md): the four packages its own
+// descriptor exports and the three of its bit-sliced index (bsi), which has no descriptor.
+// jdk.m3.collections.roaring.art is not exported, as in the library
+exports jdk.m3.collections.roaring;
+exports jdk.m3.collections.roaring.bsi;
+exports jdk.m3.collections.roaring.bsi.buffer;
+exports jdk.m3.collections.roaring.bsi.longlong;
+exports jdk.m3.collections.roaring.buffer;
+exports jdk.m3.collections.roaring.insights;
+exports jdk.m3.collections.roaring.longlong;
+
+// Brownies Collections 0.9.24 (legal/brownies.md). The library has no module descriptor; its manifest exports
+// every package
+exports jdk.m3.collections.brownies;
+exports jdk.m3.collections.brownies.exceptions;
+exports jdk.m3.collections.brownies.helper;
+exports jdk.m3.collections.brownies.helper.primitive;
+exports jdk.m3.collections.brownies.primitive;
+
+// JCTools, development state 5.0.0-SNAPSHOT (legal/jctools.md): the projects jctools-core and jctools-core-jdk11.
+// The nine packages the library's module descriptors (org.jctools.core, org.jctools.core.jdk11, which its build
+// generates from @Export annotations) export
+exports jdk.m3.collections.jctools.counters;
+exports jdk.m3.collections.jctools.maps;
+exports jdk.m3.collections.jctools.queues;
+exports jdk.m3.collections.jctools.queues.atomic;
+exports jdk.m3.collections.jctools.queues.atomic.unpadded;
+exports jdk.m3.collections.jctools.queues.unpadded;
+exports jdk.m3.collections.jctools.queues.varhandle;
+exports jdk.m3.collections.jctools.queues.varhandle.unpadded;
+exports jdk.m3.collections.jctools.util;
+
+// Capsule 0.7.2 (legal/capsule.md). The library has no module descriptor: every package
+exports jdk.m3.collections.capsule;
+exports jdk.m3.collections.capsule.annotation;
+exports jdk.m3.collections.capsule.core;
+exports jdk.m3.collections.capsule.core.trie;
+exports jdk.m3.collections.capsule.factory;
+exports jdk.m3.collections.capsule.util;
+exports jdk.m3.collections.capsule.util.collection;
+exports jdk.m3.collections.capsule.util.function;
+exports jdk.m3.collections.capsule.util.iterator;
+exports jdk.m3.collections.capsule.util.stream;
+
+// Bifurcan 0.2.0 (legal/bifurcan.md). The library has no module descriptor: every package
+exports jdk.m3.collections.bifurcan;
+exports jdk.m3.collections.bifurcan.hash;
+exports jdk.m3.collections.bifurcan.nodes;
+exports jdk.m3.collections.bifurcan.utils;
+
+// Vavr, development state 2.0.0-SNAPSHOT (legal/vavr.md): the four packages its own descriptor exports
+exports jdk.m3.collections.vavr;
+exports jdk.m3.collections.vavr.collection;
+exports jdk.m3.collections.vavr.concurrent;
+exports jdk.m3.collections.vavr.control;
+
+// HPPC 0.13.0 (legal/hppc.md): the seven packages its own descriptor exports
+exports jdk.m3.collections.hppc;
+exports jdk.m3.collections.hppc.comparators;
+exports jdk.m3.collections.hppc.cursors;
+exports jdk.m3.collections.hppc.internals;
+exports jdk.m3.collections.hppc.predicates;
+exports jdk.m3.collections.hppc.procedures;
+exports jdk.m3.collections.hppc.sorting;

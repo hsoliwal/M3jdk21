@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3 long bitmap algebra Java/JNI receiver
+# Former triggers (below, as of the move) now start job(s) 'm3-long-bitmap-algebra-20261017__*' in
+# .github/workflows/checks-superset-05.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     pull_request:
+#       paths:
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongBitmapFilterPlan.java'
+#         - 'test/jdk/jdk/m3/collections/M3LongBitmapFilterPlanSelfTest.java'
+#         - 'm3/collections/qualification/m3-long-bitmap-algebra-20261017/**'
+#         - '.github/workflows/m3-long-bitmap-algebra-20261017.yml'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongBitmapFilterPlan.java'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapFilterPlanSelfTest.java'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapStateWindowTest.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIterator.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongCollection.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/DenseHash.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveKind.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongAddressKernel.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongIndexProjection.java'
+#         - 'src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_mask_compactor.c'
+#         - 'make/m3/arrays/**'
+#         - 'src/jdk.m3.collections/share/native/libm3arrays/**'
+#         - 'm3/native/include/**'
+#         - 'test/jdk/jdk/m3/arrays/native/**'
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/arrays/**'
+#         - 'm3/arrays/pom.xml'
+#         - 'm3/collections/pom.xml'
+#         - '.github/scripts/long-bitmap-receiver.sh'
+#         - 'test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java'
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  m3-bitmap-algebra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Exact historical source-sealed recipe and current receiving custody
+        run: |
+          set -euo pipefail
+          RECIPE=m3/collections/qualification/m3-long-bitmap-algebra-20261017/recipe
+          mvn -B -ntp -f "$RECIPE/pom.xml" verify
+          bash .github/scripts/long-bitmap-receiver.sh history "$RECIPE/target/classes"
+      - name: Real current selected-source Java/JNI parity, ownership and UBSan
+        run: |
+          set -euo pipefail
+          bash .github/scripts/long-bitmap-receiver.sh runtime
+      - name: Build actual array JNI prerequisite and run its native tests
+        run: |
+          set -euo pipefail
+          ARRAY_BUILD="$RUNNER_TEMP/m3-bitmap-algebra-arrays"
+          cmake -S make/m3/arrays -B "$ARRAY_BUILD" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DJAVA_HOME=$JAVA_HOME"
+          cmake --build "$ARRAY_BUILD" --config Release --parallel "$(nproc)"
+          ctest --test-dir "$ARRAY_BUILD" --output-on-failure -C Release \
+            --no-tests=error --parallel "$(nproc)"
+          test -s "$ARRAY_BUILD/libm3_arrays.so"
+      - name: Owning collection Maven tests
+        run: |
+          set -euo pipefail
+          ARRAY_NATIVE="$RUNNER_TEMP/m3-bitmap-algebra-arrays/libm3_arrays.so"
+          test -s "$ARRAY_NATIVE"
+          mvn -B -ntp -f m3/arrays/pom.xml -DskipTests install
+          mvn -B -ntp -f m3/collections/pom.xml "-Dm3.arrays.native.path=$ARRAY_NATIVE" test

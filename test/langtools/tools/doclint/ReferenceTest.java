@@ -1,6 +1,6 @@
 /*
  * @test /nodynamiccopyright/
- * @bug 8004832 8020556 8002154 8200432 8177280
+ * @bug 8004832 8020556 8002154 8200432 8177280 8284315
  * @summary Add new doclint package
  * @modules jdk.javadoc/jdk.javadoc.internal.doclint
  * @build DocLintTester
@@ -84,6 +84,13 @@ public class ReferenceTest {
      * @see not.Found[]
      */
     public void invalid_array_types() { }
+
+    /**
+     * {@link int}
+     * {@link int[]}
+     * @see int[]
+     */
+    public void primitive_types() { }
 
     /** . */
     private ReferenceTest() { }

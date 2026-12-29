@@ -38,6 +38,8 @@ import javax.swing.SwingUtilities;
 import java.lang.ref.WeakReference;
 import java.lang.ref.ReferenceQueue;
 
+import sun.security.action.GetBooleanAction;
+
 /**
  * An implementation of the AbstractDocument.Content interface
  * implemented using a gapped buffer similar to that used by emacs.
@@ -328,6 +330,14 @@ public class GapContent extends GapVector implements AbstractDocument.Content, S
     // --- variables --------------------------------------
 
     private static final char[] empty = new char[0];
+
+    /**
+     * Whether -Dm3.swing.viewport=true is set: then the first of a run of
+     * equal mark indexes is found by a binary search; JDK 21 walks the run.
+     */
+    private static final boolean VIEWPORT_SWITCH =
+            GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
+
     private transient MarkVector marks;
 
     /**
@@ -514,17 +524,37 @@ public class GapContent extends GapVector implements AbstractDocument.Content, S
     final int findMarkAdjustIndex(int searchIndex) {
         search.index = Math.max(searchIndex, 1);
         int index = findSortIndex(search);
-
-        // return the first in the series
-        // (ie. there may be duplicates).
-        for (int i = index - 1; i >= 0; i--) {
-            MarkData d = marks.elementAt(i);
-            if (d.index != search.index) {
-                break;
+        if (!VIEWPORT_SWITCH) {
+            // return the first in the series
+            // (ie. there may be duplicates).
+            for (int i = index - 1; i >= 0; i--) {
+                MarkData d = marks.elementAt(i);
+                if (d.index != search.index) {
+                    break;
+                }
+                index -= 1;
             }
-            index -= 1;
+            return index;
         }
-        return index;
+        if (index == 0 || marks.elementAt(index - 1).index != search.index) {
+            return index;
+        }
+
+        // With the viewport switch: a deletion can collapse many positions
+        // onto one raw index. Keep the ordinary search fast path, then locate
+        // the first duplicate by lower bound instead of walking the equal run
+        // backwards.
+        int lower = 0;
+        int upper = index - 1;
+        while (lower < upper) {
+            int mid = lower + ((upper - lower) >>> 1);
+            if (marks.elementAt(mid).index < search.index) {
+                lower = mid + 1;
+            } else {
+                upper = mid;
+            }
+        }
+        return lower;
     }
 
     /**

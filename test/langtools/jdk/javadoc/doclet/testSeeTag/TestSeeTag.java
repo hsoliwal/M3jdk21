@@ -24,6 +24,7 @@
 /*
  * @test
  * @bug      8017191 8182765 8200432 8239804 8250766 8262992 8281944 8307377
+ *           8284315
  * @summary  Javadoc is confused by at-link to imported classes outside of the set of generated packages
  * @library  /tools/lib ../../lib
  * @modules jdk.javadoc/jdk.javadoc.internal.tool
@@ -116,6 +117,51 @@ public class TestSeeTag extends JavadocTester {
     }
 
     ToolBox tb = new ToolBox();
+
+    @Test
+    public void testArraysPrimitivesAndModules(Path base) throws IOException {
+        Path src = base.resolve("src");
+        tb.writeJavaFiles(src, """
+                package p;
+                /**
+                 * Comment.
+                 * @see C[]
+                 * @see C.D[][]
+                 * @see String[]#length
+                 * @see int[]
+                 * @see java.base/java.util.List
+                 * @see java.base/java.util.List<String>
+                 * @see java.util.List<String>
+                 */
+                public class C {
+                    private C() { }
+                    /** Comment. */
+                    public interface D { }
+                }
+                """);
+
+        javadoc("-d", base.resolve("api").toString(),
+                "-sourcepath", src.toString(),
+                "--no-platform-links",
+                "p");
+        checkExit(Exit.OK);
+
+        checkOutput("p/C.html", true,
+                """
+                    <li><a href="C.html" title="class in p"><code>C</code></a></li>
+                    <li><a href="C.D.html" title="interface in p"><code>C.D</code></a></li>
+                    <li><code>String.length()</code></li>
+                    <li>
+                    <details class="invalid-tag">
+                    <summary>invalid reference</summary>
+                    <pre><code>int[]</code></pre>
+                    </details>
+                    </li>
+                    <li><code>List</code></li>
+                    <li><code>java.util.List&lt;java.lang.String&gt;</code></li>
+                    <li><code>java.util.List&lt;java.lang.String&gt;</code></li>
+                    """);
+    }
 
     @Test
     public void testErroneous() throws IOException {

@@ -1,0 +1,213 @@
+# member	donor API (as proven by the family's oracle)
+countMatches	commons-lang3 3.22.0 StringUtils.countMatches(CharSequence, char)
+indexOfDifference	commons-lang3 3.22.0 StringUtils.indexOfDifference(CharSequence, CharSequence)
+containsAny	commons-lang3 3.22.0 StringUtils.containsAny
+containsAnyIgnoreCase	commons-lang3 3.22.0 StringUtils.containsAnyIgnoreCase
+containsIgnoreCase	commons-lang3 3.22.0 StringUtils.containsIgnoreCase
+containsNone	commons-lang3 3.22.0 StringUtils.containsNone
+containsOnly	commons-lang3 3.22.0 StringUtils.containsOnly
+containsWhitespace	commons-lang3 3.22.0 StringUtils.containsWhitespace
+indexOfAny	commons-lang3 3.22.0 StringUtils.indexOfAny
+indexOfAnyBut	commons-lang3 3.22.0 StringUtils.indexOfAnyBut
+lastIndexOfAny	commons-lang3 3.22.0 StringUtils.lastIndexOfAny
+indexOfIgnoreCase	commons-lang3 3.22.0 StringUtils.indexOfIgnoreCase
+lastIndexOfIgnoreCase	commons-lang3 3.22.0 StringUtils.lastIndexOfIgnoreCase
+ordinalIndexOf	commons-lang3 3.22.0 StringUtils.ordinalIndexOf
+lastOrdinalIndexOf	commons-lang3 3.22.0 StringUtils.lastOrdinalIndexOf
+startsWithAny	commons-lang3 3.22.0 StringUtils.startsWithAny
+endsWithAny	commons-lang3 3.22.0 StringUtils.endsWithAny
+startsWithIgnoreCase	commons-lang3 3.22.0 StringUtils.startsWithIgnoreCase
+endsWithIgnoreCase	commons-lang3 3.22.0 StringUtils.endsWithIgnoreCase
+containsAllWords	commons-text 1.15.0 WordUtils.containsAllWords
+chomp	commons-lang3 3.22.0 StringUtils.chomp
+chop	commons-lang3 3.22.0 StringUtils.chop
+deleteWhitespace	commons-lang3 3.22.0 StringUtils.deleteWhitespace
+normalizeSpace	commons-lang3 3.22.0 StringUtils.normalizeSpace
+stripAccents	commons-lang3 3.22.0 StringUtils.stripAccents
+strip	commons-lang3 3.22.0 StringUtils.strip(String, String)
+stripStart	commons-lang3 3.22.0 StringUtils.stripStart
+stripEnd	commons-lang3 3.22.0 StringUtils.stripEnd
+isNotBlank	commons-lang3 3.22.0 StringUtils.isNotBlank
+isNotEmpty	commons-lang3 3.22.0 StringUtils.isNotEmpty
+isNullOrEmpty	commons-lang3 3.22.0 StringUtils.isEmpty
+isAnyBlank	commons-lang3 3.22.0 StringUtils.isAnyBlank
+isAllBlank	commons-lang3 3.22.0 StringUtils.isAllBlank
+isNoneBlank	commons-lang3 3.22.0 StringUtils.isNoneBlank
+isAnyEmpty	commons-lang3 3.22.0 StringUtils.isAnyEmpty
+isAllEmpty	commons-lang3 3.22.0 StringUtils.isAllEmpty
+isNoneEmpty	commons-lang3 3.22.0 StringUtils.isNoneEmpty
+defaultIfBlank	commons-lang3 3.22.0 StringUtils.defaultIfBlank
+defaultIfEmpty	commons-lang3 3.22.0 StringUtils.defaultIfEmpty
+defaultString	commons-lang3 3.22.0 StringUtils.defaultString
+firstNonBlank	commons-lang3 3.22.0 StringUtils.firstNonBlank
+firstNonEmpty	commons-lang3 3.22.0 StringUtils.firstNonEmpty
+getIfBlank	commons-lang3 3.22.0 StringUtils.getIfBlank
+getIfEmpty	commons-lang3 3.22.0 StringUtils.getIfEmpty
+stripAll	commons-lang3 3.22.0 StringUtils.stripAll
+stripToEmpty	commons-lang3 3.22.0 StringUtils.stripToEmpty
+stripToNull	commons-lang3 3.22.0 StringUtils.stripToNull
+trimToEmpty	commons-lang3 3.22.0 StringUtils.trimToEmpty
+trimToNull	commons-lang3 3.22.0 StringUtils.trimToNull
+isAlpha	commons-lang3 3.22.0 StringUtils.isAlpha
+isAlphaSpace	commons-lang3 3.22.0 StringUtils.isAlphaSpace
+isAlphanumeric	commons-lang3 3.22.0 StringUtils.isAlphanumeric
+isAlphanumericSpace	commons-lang3 3.22.0 StringUtils.isAlphanumericSpace
+isAsciiPrintable	commons-lang3 3.22.0 StringUtils.isAsciiPrintable
+isNumeric	commons-lang3 3.22.0 StringUtils.isNumeric
+isNumericSpace	commons-lang3 3.22.0 StringUtils.isNumericSpace
+isAllLowerCase	commons-lang3 3.22.0 StringUtils.isAllLowerCase
+isAllUpperCase	commons-lang3 3.22.0 StringUtils.isAllUpperCase
+isMixedCase	commons-lang3 3.22.0 StringUtils.isMixedCase
+compare	commons-lang3 3.22.0 StringUtils.compare
+compareIgnoreCase	commons-lang3 3.22.0 StringUtils.compareIgnoreCase
+equals	commons-lang3 3.22.0 StringUtils.equals / equalsIgnoreCase (.NET String.Equals(a, b, comparison))
+getCommonPrefix	commons-lang3 3.22.0 StringUtils.getCommonPrefix
+differenceOfAll	commons-lang3 3.22.0 StringUtils.indexOfDifference(CharSequence...)
+difference	commons-lang3 3.22.0 StringUtils.difference
+equalsAny	commons-lang3 3.22.0 StringUtils.equalsAny
+equalsAnyIgnoreCase	commons-lang3 3.22.0 StringUtils.equalsAnyIgnoreCase
+contentEqualsIgnoreCase	commons-lang3 3.22.0 StringUtils.equalsIgnoreCase (CharSequence)
+compareCodePoints	CPython 3.12 str ordering (code point order); Rust str Ord
+equalsIgnoreAsciiCase	Rust str::eq_ignore_ascii_case
+compareToIgnoreAsciiCase	ASCII case folding definition (UTF-16 unit order)
+commonPrefix	Guava 33.7.2 Strings.commonPrefix; Kotlin 2.2.20 CharSequence.commonPrefixWith
+commonSuffix	Guava 33.7.2 Strings.commonSuffix; Kotlin 2.2.20 CharSequence.commonSuffixWith
+canonicalEquals	CPython 3.12 unicodedata.normalize('NFC') equality
+left	commons-lang3 3.22.0 StringUtils.left
+right	commons-lang3 3.22.0 StringUtils.right
+mid	commons-lang3 3.22.0 StringUtils.mid
+truncate	commons-lang3 3.22.0 StringUtils.truncate
+drop	Kotlin 2.2.20 String.drop
+dropLast	Kotlin 2.2.20 String.dropLast
+takeWhile	Kotlin 2.2.20 String.takeWhile
+dropWhile	Kotlin 2.2.20 String.dropWhile
+takeLastWhile	Kotlin 2.2.20 String.takeLastWhile
+dropLastWhile	Kotlin 2.2.20 String.dropLastWhile
+substringBefore	commons-lang3 3.22.0 StringUtils.substringBefore; Kotlin 2.2.20 substringBefore(delimiter, missingDelimiterValue)
+substringAfter	commons-lang3 3.22.0 StringUtils.substringAfter; Kotlin 2.2.20 substringAfter(delimiter, missingDelimiterValue)
+substringBeforeLast	commons-lang3 3.22.0 StringUtils.substringBeforeLast; Kotlin 2.2.20 substringBeforeLast(delimiter, missingDelimiterValue)
+substringAfterLast	commons-lang3 3.22.0 StringUtils.substringAfterLast; Kotlin 2.2.20 substringAfterLast(delimiter, missingDelimiterValue)
+substringBetween	commons-lang3 3.22.0 StringUtils.substringBetween
+removeStart	commons-lang3 3.22.0 StringUtils.removeStart; Python 3.12 str.removeprefix
+removeEnd	commons-lang3 3.22.0 StringUtils.removeEnd; Python 3.12 str.removesuffix
+removeStartIgnoreCase	commons-lang3 3.22.0 StringUtils.removeStartIgnoreCase
+removeEndIgnoreCase	commons-lang3 3.22.0 StringUtils.removeEndIgnoreCase
+removeSurrounding	Kotlin 2.2.20 String.removeSurrounding
+unwrap	commons-lang3 3.22.0 StringUtils.unwrap
+leftPad	commons-lang3 3.22.0 StringUtils.leftPad(String, int[, char|String])
+rightPad	commons-lang3 3.22.0 StringUtils.rightPad(String, int[, char|String])
+center	commons-lang3 3.22.0 StringUtils.center(String, int[, char|String])
+padStart	JavaScript String.prototype.padStart(maxLength, fillString) (Node.js v25.9.0)
+padEnd	JavaScript String.prototype.padEnd(maxLength, fillString) (Node.js v25.9.0)
+zeroFill	CPython 3.12 str.zfill(width)
+repeat	commons-lang3 3.22.0 StringUtils.repeat(String, String, int)
+reverse	commons-lang3 3.22.0 StringUtils.reverse(String) (= StringBuilder.reverse; Kotlin CharSequence.reversed agrees)
+reverseDelimited	commons-lang3 3.22.0 StringUtils.reverseDelimited(String, char)
+rotate	commons-lang3 3.22.0 StringUtils.rotate(String, int)
+appendIfMissing	commons-lang3 3.22.0 StringUtils.appendIfMissing(String, CharSequence, CharSequence...) (Strings.CS)
+appendIfMissingIgnoreCase	commons-lang3 3.22.0 StringUtils.appendIfMissingIgnoreCase(String, CharSequence, CharSequence...) (Strings.CI)
+prependIfMissing	commons-lang3 3.22.0 StringUtils.prependIfMissing(String, CharSequence, CharSequence...) (Strings.CS)
+prependIfMissingIgnoreCase	commons-lang3 3.22.0 StringUtils.prependIfMissingIgnoreCase(String, CharSequence, CharSequence...) (Strings.CI)
+wrap	commons-lang3 3.22.0 StringUtils.wrap(String, char|String)
+wrapIfMissing	commons-lang3 3.22.0 StringUtils.wrapIfMissing(String, char|String)
+overlay	commons-lang3 3.22.0 StringUtils.overlay(String, String, int, int)
+split	commons-lang3 3.22.0 split(str): runs of whitespace (Character.isWhitespace(char), unit by unit); no empty parts
+splitPreserveAllTokens	commons splitPreserveAllTokens(str)
+splitByWholeSeparator	commons splitByWholeSeparator(str, sep); "" means whitespace
+splitByWholeSeparatorPreserveAllTokens	commons, same name
+splitByCharacterType	commons splitByCharacterType: code points by Character.getType
+splitByCharacterTypeCamelCase	commons splitByCharacterTypeCamelCase
+partition	CPython 3.12 str.partition
+rpartition	CPython 3.12 str.rpartition
+rsplit	CPython 3.12 str.rsplit(sep, maxsplit)
+splitLines	CPython 3.12 str.splitlines(keepends)
+chunked	Kotlin 2.2.20 CharSequence.chunked(size)
+replace	commons-lang3 3.22.0 Strings.CS.replace(text, s, r, max)
+replaceOnce	commons Strings.CS.replaceOnce (= max 1)
+replaceIgnoreCase	commons Strings.CI.replace (max -1)
+replaceOnceIgnoreCase	commons Strings.CI.replaceOnce
+remove	commons Strings.CS.remove (= replace with "", max -1)
+removeIgnoreCase	commons Strings.CI.remove
+replaceEach	commons StringUtils.replaceEach (replaceEachOnce)
+replaceEachRepeatedly	commons StringUtils.replaceEachRepeatedly (DEFAULT_TTL 5 = 6 passes)
+replaceChars	commons StringUtils.replaceChars(String, String, String)
+replaceFirstChar	Kotlin 2.2.20 String.replaceFirstChar((Char) -> Char)
+replaceBefore	Kotlin replaceBefore(delimiter: String, ...)
+replaceAfter	Kotlin replaceAfter
+replaceBeforeLast	Kotlin replaceBeforeLast
+replaceAfterLast	Kotlin replaceAfterLast
+translate	CPython 3.12 str.translate
+capitalize	commons-lang3 3.22.0 StringUtils.capitalize
+uncapitalize	commons-lang3 StringUtils.uncapitalize
+swapCase	commons-lang3 StringUtils.swapCase
+swapCaseWords	commons-text 1.15.0 WordUtils.swapCase (differs from StringUtils, see below)
+capitalizeWords	WordUtils.capitalize(str) / capitalize(str, char...)
+capitalizeFully	WordUtils.capitalizeFully
+uncapitalizeWords	WordUtils.uncapitalize
+initials	WordUtils.initials
+toCamelCase	commons-text CaseUtils.toCamelCase
+caseFold	CPython 3.12 str.casefold (Unicode 15.0.0 CaseFolding.txt status C + F)
+equalsFoldCase	a.casefold() == b.casefold() (CPython 3.12)
+equalsSimpleFold	Go 1.26.2 strings.EqualFold (Unicode 15.0.0, status C + S)
+member	donor_api
+escapeJava()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.escapeJava(String) (ESCAPE_JAVA)
+unescapeJava()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.unescapeJava(String) (UNESCAPE_JAVA)
+escapeEcmaScript()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.escapeEcmaScript(String) (ESCAPE_ECMASCRIPT)
+unescapeEcmaScript()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.unescapeEcmaScript(String) (= UNESCAPE_JAVA)
+escapeJson()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.escapeJson(String) (ESCAPE_JSON)
+unescapeJson()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.unescapeJson(String) (= UNESCAPE_JAVA)
+escapeCsv()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.escapeCsv(String) (CsvTranslators.CsvEscaper)
+unescapeCsv()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.unescapeCsv(String) (CsvTranslators.CsvUnescaper); excluded divergence: a lone quotation mark (donor StringIndexOutOfBoundsException) is returned unchanged
+escapeXSI()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.escapeXSI(String) (ESCAPE_XSI)
+unescapeXSI()	org.apache.commons:commons-text:1.15.0 StringEscapeUtils.unescapeXSI(String) (XsiUnescaper)
+escapeCssString()	org.unbescape:unbescape:1.1.8.RELEASE CssEscape.escapeCssString(String) = escapeCssString(text, BACKSLASH_ESCAPES_DEFAULT_TO_COMPACT_HEXA, LEVEL_2_ALL_NON_ASCII_PLUS_BASIC_ESCAPE_SET)
+escapeCssIdentifier()	org.unbescape:unbescape:1.1.8.RELEASE CssEscape.escapeCssIdentifier(String) = escapeCssIdentifier(text, BACKSLASH_ESCAPES_DEFAULT_TO_COMPACT_HEXA, LEVEL_2_ALL_NON_ASCII_PLUS_BASIC_ESCAPE_SET)
+unescapeCss()	org.unbescape:unbescape:1.1.8.RELEASE CssEscape.unescapeCss(String) (CssUnescapeUtil.unescape)
+escapePropertiesValue()	org.unbescape:unbescape:1.1.8.RELEASE PropertiesEscape.escapePropertiesValue(String) = escapePropertiesValue(text, LEVEL_2_ALL_NON_ASCII_PLUS_BASIC_ESCAPE_SET)
+escapePropertiesKey()	org.unbescape:unbescape:1.1.8.RELEASE PropertiesEscape.escapePropertiesKey(String) = escapePropertiesKey(text, LEVEL_2_ALL_NON_ASCII_PLUS_BASIC_ESCAPE_SET)
+unescapeProperties()	org.unbescape:unbescape:1.1.8.RELEASE PropertiesEscape.unescapeProperties(String) (PropertiesUnescapeUtil.unescape)
+translateEscapes(EscapeSyntax) FTL	org.freemarker:freemarker:2.3.35 freemarker.template.utility.StringUtil.FTLStringLiteralDec(String) (ParseException read as IllegalArgumentException)
+translateEscapes(EscapeSyntax) ST	org.antlr:ST4:4.3.4 org.stringtemplate.v4.compiler.STLexer.mSTRING (STRING token of <"body">, antlr-runtime 3.5.3; lexer error read as IllegalArgumentException)
+EscapeSyntax	public nested enum of the two proven syntaxes (FTL, ST); catalogue TEMPLATE_ENGINES_OPERATIONS.tsv rows 145 and 147
+encodePercent()	CPython 3.12.6 urllib.parse.quote(s, safe=''); RFC 3986 section 2.3 unreserved set; Guava 33.7.2 PercentEscaper("-._~", false)
+encodePercent(String)	CPython 3.12.6 urllib.parse.quote(s, safe); Guava PercentEscaper(safe + "-._~", false); Go 1.26.2 url.PathEscape = encodePercent("$&+:=@"); Guava urlPathSegmentEscaper / unbescape 1.1.8 escapeUriPathSegment = encodePercent("!$&'()*+,;=:@"); Guava urlFragmentEscaper / unbescape escapeUriFragmentId = encodePercent("!$&'()*+,;=:@/?")
+encodePercentPlus()	CPython 3.12.6 urllib.parse.quote_plus(s); Go 1.26.2 url.QueryEscape; Guava PercentEscaper("-._~", true)
+encodePercentPlus(String)	CPython 3.12.6 urllib.parse.quote_plus(s, safe)
+decodePercent()	CPython 3.12.6 urllib.parse.unquote(s) (encoding='utf-8', errors='replace')
+decodePercentPlus()	CPython 3.12.6 urllib.parse.unquote_plus(s)
+encodeUriComponent()	ECMAScript encodeURIComponent (node 25.9.0, V8 14.1); FreeMarker 2.3.35 ?url / StringUtil.URLEnc(s, "UTF-8") on well-formed text; URIError -> IllegalArgumentException
+encodeUri()	ECMAScript encodeURI (node 25.9.0); URIError -> IllegalArgumentException
+decodeUriComponent()	ECMAScript decodeURIComponent (node 25.9.0); URIError -> IllegalArgumentException
+decodeUri()	ECMAScript decodeURI (node 25.9.0); URIError -> IllegalArgumentException
+toWellFormed()	ECMAScript String.prototype.toWellFormed (node 25.9.0)
+utf8Length()	Guava 33.7.2 Utf8.encodedLength; CPython len(s.encode('utf-8')) (UnicodeEncodeError -> IllegalArgumentException)
+rot13()	CPython 3.12.6 codecs.encode(s, 'rot13'); PHP str_rot13 (catalogue row, no PHP oracle run)
+escapeHtml3()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.escapeHtml3(String)
+escapeHtml4()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.escapeHtml4(String)
+unescapeHtml3()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.unescapeHtml3(String)
+unescapeHtml4()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.unescapeHtml4(String)
+escapeXml10()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.escapeXml10(String) (= escapeXml(XML_1_0, CHARACTER_ENTITY_REFERENCES_DEFAULT_TO_DECIMAL, LEVEL_1_ONLY_MARKUP_SIGNIFICANT, false), proven)
+escapeXml11()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.escapeXml11(String) (= escapeXml(XML_1_1, CHARACTER_ENTITY_REFERENCES_DEFAULT_TO_DECIMAL, LEVEL_1_ONLY_MARKUP_SIGNIFICANT, false), proven)
+unescapeXml()	org.apache.commons:commons-text:1.15.0 org.apache.commons.text.StringEscapeUtils.unescapeXml(String)
+escapeHtml4Xml()	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscape.escapeHtml4Xml(String)
+escapeHtml5()	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscape.escapeHtml5(String)
+escapeHtml5Xml()	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscape.escapeHtml5Xml(String)
+escapeHtml(HtmlEscapeType, HtmlEscapeLevel)	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscape.escapeHtml(String, HtmlEscapeType, HtmlEscapeLevel) (also HtmlEscape.escapeHtml4(String) = HTML4_NAMED_REFERENCES_DEFAULT_TO_DECIMAL + LEVEL_2)
+unescapeHtml()	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscape.unescapeHtml(String)
+escapeXml(XmlVersion, XmlEscapeType, XmlEscapeLevel, boolean)	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.xml.XmlEscape.escapeXml10/escapeXml11/escapeXml10Attribute/escapeXml11Attribute(String, XmlEscapeType, XmlEscapeLevel) and the fixed escapeXml10Minimal, escapeXml11Minimal, escapeXml10AttributeMinimal, escapeXml11AttributeMinimal, escapeXml10, escapeXml11, escapeXml10Attribute, escapeXml11Attribute (String)
+unescapeXmlStrict()	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.xml.XmlEscape.unescapeXml(String)
+escapeHtml(boolean)	CPython 3.12.6 html.escape(s, quote)
+unescapeHtml5Python()	CPython 3.12.6 html.unescape(s)
+String.HtmlEscapeType	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscapeType (same constants, same order)
+String.HtmlEscapeLevel	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscapeLevel (same constants, same order)
+String.XmlVersion	org.unbescape:unbescape:1.1.8.RELEASE XmlEscape escapeXml10* / escapeXml11* method pairs (catalogue proposal XmlVersion)
+String.XmlEscapeType	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.xml.XmlEscapeType (same constants, same order)
+String.XmlEscapeLevel	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.xml.XmlEscapeLevel (same constants, same order)
+private Html5Names.TABLE	WHATWG https://html.spec.whatwg.org/entities.json sha256 d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6 (2231 names); lookup order and escape names of unbescape 1.1.8 HtmlEscapeSymbols.HTML5_SYMBOLS (Html5EscapeSymbolsInitializer); equal to CPython 3.12.6 html.entities.html5
+private Html4Names.TABLE	unbescape 1.1.8 Html4EscapeSymbolsInitializer = commons-text 1.15.0 EntityArrays BASIC_ESCAPE + ISO8859_1_ESCAPE + HTML40_EXTENDED_ESCAPE (252 names)
+private MarkupNames.findLenient / compare	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscapeSymbols.binarySearch / compare (ported)
+private markupLenient	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.html.HtmlEscapeUtil.unescape(String) + translateIllFormedCodepoint
+private markupStrict	org.unbescape:unbescape:1.1.8.RELEASE org.unbescape.xml.XmlEscapeUtil.unescape(String, XmlEscapeSymbols) + isLegalReferencedChar
+private markupCommons / markupCommonsNumber	commons-text 1.15.0 LookupTranslator + NumericEntityUnescaper (default semiColonRequired)
+private markupPython	CPython 3.12.6 Lib/html/__init__.py _charref, _replace_charref, _invalid_charrefs, _invalid_codepoints
+private MARKUP_C1	Windows-1252 0x80..0x9F as HTML5 numeric-reference fix-up (unbescape translateIllFormedCodepoint = CPython _invalid_charrefs 0x80..0x9F)

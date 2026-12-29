@@ -427,4 +427,170 @@ public interface ExecutorService extends Executor, AutoCloseable {
             }
         }
     }
+
+    /**
+     * Submits a checked task with an explicitly borrowed progress monitor.
+     * Future cancellation and cooperative monitor cancellation remain distinct.
+     * The monitor is bound during execution and is not completed by this task.
+     *
+     * @param <T> the task's result type
+     * @param task the task to submit
+     * @param monitor the borrowed monitor to bind during the task
+     * @return a future representing pending completion of the task
+     * @throws NullPointerException if {@code task} or {@code monitor} is null
+     * @throws RejectedExecutionException if the task cannot be scheduled
+     */
+    default <T> Future<T> submitMonitored(Callable<T> task, ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(task, "task");
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        return submit((Callable<T>) () -> ProgressMonitors.call(task, monitor));
+    }
+
+    /**
+     * Submits a runnable with a borrowed monitor scoped to its execution.
+     * Avoids overloading {@code submit(Runnable,T)}, which would change
+     * overload resolution. Completion does not finish the borrowed monitor.
+     *
+     * @param task the task to submit
+     * @param monitor the borrowed monitor to bind during the task
+     * @return a future whose successful completion result is {@code null}
+     * @throws NullPointerException if {@code task} or {@code monitor} is null
+     * @throws RejectedExecutionException if the task cannot be scheduled
+     */
+    default Future<?> submitMonitored(Runnable task, ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(task, "task");
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        return submit((Runnable) () -> ProgressMonitors.run(task, monitor));
+    }
+
+    /**
+     * Submits a runnable with a borrowed monitor and a result to return on
+     * successful completion. The monitor is bound only during execution and
+     * is not completed by this method. Cooperative monitor cancellation and
+     * cancellation of the returned future remain distinct.
+     *
+     * @implSpec
+     * The default implementation delegates to {@link #submit(Runnable, Object)}
+     * with a runnable that invokes {@link ProgressMonitors#run(Runnable,
+     * ProgressMonitor)}. Monitor cancellation is checked inside the submitted
+     * operation, so the executor's future records any resulting exception.
+     * The result and the returned future are those of the delegate submission.
+     *
+     * @param <T> the type of the supplied result
+     * @param task the task to submit
+     * @param result the result to return on success, which may be {@code null}
+     * @param monitor the borrowed monitor to bind during the task
+     * @return the future returned by the delegate submission
+     * @throws NullPointerException if {@code task} or {@code monitor} is null
+     * @throws RejectedExecutionException if the task cannot be scheduled
+     */
+    default <T> Future<T> submitMonitored(
+            Runnable task, T result, ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(task, "task");
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        return submit((Runnable) () -> ProgressMonitors.run(task, monitor), result);
+    }
+
+    /**
+     * Executes all tasks using this executor's existing scheduling policy, with
+     * the supplied progress monitor bound independently to each task.
+     * The monitor belongs to the caller: neither this method nor its task
+     * wrappers begin or complete it. Ordinary Futures own cancellation.
+     *
+     * @param <T> the callable result type
+     * @param tasks the tasks to execute in collection encounter order
+     * @param monitor the borrowed monitor to bind during each task
+     * @return the Futures in task encounter order
+     * @throws InterruptedException if interrupted while waiting
+     * @throws NullPointerException if tasks, a task, or monitor is null
+     * @throws RejectedExecutionException if the executor rejects a task
+     */
+    default <T> List<Future<T>> invokeAllMonitored(
+            Collection<? extends Callable<T>> tasks, ProgressMonitor monitor)
+            throws InterruptedException {
+        return invokeAll(monitoredTasks(tasks, monitor));
+    }
+
+    /**
+     * Timed bulk execution with the same Future ordering and cancellation
+     * contract as {@link #invokeAll(Collection, long, TimeUnit)}.
+     * The timeout is passed unchanged to the owning executor after task
+     * wrappers have been prepared. No second queue or scheduler is created.
+     *
+     * @param <T> the callable result type
+     * @param tasks the tasks to execute
+     * @param timeout the existing executor's timeout
+     * @param unit the unit of the timeout
+     * @param monitor the borrowed monitor for each task
+     * @return the Futures in encounter order, possibly cancelled on timeout
+     * @throws InterruptedException if interrupted while waiting
+     * @throws NullPointerException if tasks, a task, unit, or monitor is null
+     * @throws RejectedExecutionException if a task cannot be scheduled
+     */
+    default <T> List<Future<T>> invokeAllMonitored(
+            Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit,
+            ProgressMonitor monitor) throws InterruptedException {
+        java.util.Objects.requireNonNull(unit, "unit");
+        return invokeAll(monitoredTasks(tasks, monitor), timeout, unit);
+    }
+
+    /**
+     * Returns the first successful result using this executor's existing
+     * invokeAny arbitration and cancellation policy. Each task borrows the
+     * same supplied monitor in its execution scope only.
+     *
+     * @param <T> the callable result type
+     * @param tasks the tasks to execute
+     * @param monitor the borrowed monitor
+     * @return a successfully completed task's result
+     * @throws InterruptedException if interrupted while waiting
+     * @throws ExecutionException if no task completes successfully
+     * @throws IllegalArgumentException if tasks is empty
+     * @throws NullPointerException if tasks, a task, or monitor is null
+     * @throws RejectedExecutionException if tasks cannot be scheduled
+     */
+    default <T> T invokeAnyMonitored(
+            Collection<? extends Callable<T>> tasks, ProgressMonitor monitor)
+            throws InterruptedException, ExecutionException {
+        return invokeAny(monitoredTasks(tasks, monitor));
+    }
+
+    /**
+     * Timed first-success execution using the existing executor's timeout,
+     * arbitration, exception and outstanding-task cancellation behavior.
+     * The borrowed monitor is not completed by this operation.
+     *
+     * @param <T> the callable result type
+     * @param tasks the tasks to execute
+     * @param timeout the existing executor's timeout
+     * @param unit the timeout unit
+     * @param monitor the borrowed monitor
+     * @return a successfully completed task's result
+     * @throws InterruptedException if interrupted while waiting
+     * @throws ExecutionException if no task succeeds
+     * @throws TimeoutException if the executor's timeout expires
+     * @throws IllegalArgumentException if tasks is empty
+     * @throws NullPointerException if tasks, a task, unit, or monitor is null
+     * @throws RejectedExecutionException if tasks cannot be scheduled
+     */
+    default <T> T invokeAnyMonitored(
+            Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit,
+            ProgressMonitor monitor)
+            throws InterruptedException, ExecutionException, TimeoutException {
+        java.util.Objects.requireNonNull(unit, "unit");
+        return invokeAny(monitoredTasks(tasks, monitor), timeout, unit);
+    }
+
+    /** Prepare one scoped callable per task, with no retained task-entry graph. */
+    private static <T> List<Callable<T>> monitoredTasks(
+            Collection<? extends Callable<T>> tasks, ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(tasks, "tasks");
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        List<Callable<T>> prepared = new java.util.ArrayList<>(tasks.size());
+        for (Callable<T> task : tasks) {
+            prepared.add(ProgressMonitors.wrap(task, monitor));
+        }
+        return prepared;
+    }
+
 }

@@ -1,5 +1,12 @@
 /*
  * Copyright (c) 1994, 2022, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-10-18 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * add the exact lazy M3Object toAdapter capability.
+ * Modified 2026-11-02 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * document the overridable toAdpater alias and its virtual delegation contract.
+ * Modified 2026-12-18 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * remove the misspelled toAdpater alias.
+ *
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,6 +34,7 @@ package java.lang;
 
 import jdk.internal.misc.Blocker;
 import jdk.internal.vm.annotation.IntrinsicCandidate;
+import java.security.SHA256Adapter;
 
 /**
  * Class {@code Object} is the root of the class hierarchy.
@@ -43,6 +51,37 @@ public class Object {
      */
     @IntrinsicCandidate
     public Object() {}
+
+    /**
+     * Adapt this object to a requested Java type or M3JDK object capability.
+     * Assignable types return this receiver without allocation or conversion.
+     * An exact request for a JDK-internal object capability type returns its lazy
+     * capability; unsupported types return null. Creating that capability does not
+     * read fields, index an object graph, or start observation delivery.
+     *
+     * <p>Capability-bearing subclasses may override this method. No resident
+     * state is added to Object, and a nonmatching type is never cast unsafely.
+     *
+     * @param clazz the requested type
+     * @param <T> requested result type
+     * @return this instance when assignable, its JDK-internal capability for that
+     *         exact type, otherwise null
+     * @throws NullPointerException if clazz is null
+     */
+    public <T> T toAdapter(Class<T> clazz) {
+        if (clazz == null) {
+            throw new NullPointerException("clazz");
+        }
+        if (clazz.isInstance(this)) {
+            return clazz.cast(this);
+        }
+        if (clazz == M3Object.class) {
+            return clazz.cast(M3Object.of(this));
+        }
+        return clazz == SHA256Adapter.class
+                ? clazz.cast(SHA256Adapter.of(this)) : null;
+    }
+
 
     /**
      * Returns the runtime class of this {@code Object}. The returned

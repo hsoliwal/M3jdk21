@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2013, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026 by Hitesh Soliwal and contributors: cover Object method
+ * overrides, inherited overrides and same-name overloads in reflection tests.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -323,6 +325,30 @@ class TestClass18 extends TestClass17 {
 }
 
 
+@MethodDesc(name = "toString", retval = "ObjectMethodOverride.toString", mod = REGULAR,
+        declared = YES)
+class ObjectMethodOverride {
+
+    @Override
+    public String toString() {
+        return "ObjectMethodOverride.toString";
+    }
+}
+
+@MethodDesc(name = "toString", retval = "ObjectMethodOverride.toString", mod = REGULAR,
+        declared = NO)
+class InheritedObjectMethodOverride extends ObjectMethodOverride {
+}
+
+@MethodDesc(name = "wait", retval = "ObjectMethodOverload.wait", mod = REGULAR, declared = YES)
+class ObjectMethodOverload {
+
+    public Object wait(Object value) {
+        return "ObjectMethodOverload.wait";
+    }
+}
+
+
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(MethodDescs.class)
 @interface MethodDesc {
@@ -400,6 +426,9 @@ public class DefaultStaticTestData {
             {"TestClass16", null},
             {"TestClass17", null},
             {"TestClass18", null},
+            {"ObjectMethodOverride", null},
+            {"InheritedObjectMethodOverride", null},
+            {"ObjectMethodOverload", "argument"},
         };
     }
 

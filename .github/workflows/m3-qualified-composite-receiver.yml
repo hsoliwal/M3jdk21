@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Hitesh Soliwal and contributors
+# SPDX-License-Identifier: Apache-2.0
+name: M3 qualified-composite receiver preflight (not runtime admission)
+
+# Former triggers (below, as of the move) now start job(s) 'm3-qualified-composite-receiver__*' in
+# .github/workflows/checks-superset-06.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     pull_request:
+#       paths:
+#         - 'm3/m3-import/qualification/qualified-composites.json'
+#         - 'm3/tooling/qualified-composite-receiver/**'
+#         - 'm3/docs/M3_QUALIFIED_COMPOSITE_RECEIVER.md'
+#         - '.github/workflows/m3-qualified-composite-receiver.yml'
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-seals-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check exact existing JDK source preimages and pending qualification
+        run: python3 m3/tooling/qualified-composite-receiver/check.py
+      - name: Exercise fail-closed drift and premature-promotion refusals
+        run: python3 -m unittest discover -s m3/tooling/qualified-composite-receiver -p 'test_*.py' -v

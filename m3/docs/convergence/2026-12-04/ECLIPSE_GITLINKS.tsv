@@ -1,0 +1,13 @@
+aggregator_path	pinned_fork_repo	pinned_commit_sha	remote	source_readback_status	release_qualification
+eclipse.jdt	hsoliwal/eclipse.jdt	28561c3c115d442d45161e698fcd280035fa62f0	https://github.com/hsoliwal/eclipse.jdt.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.jdt.core	hsoliwal/eclipse.jdt.core	885cb5da8c2a3e4ab0b7d5da727850762f1c2807	https://github.com/hsoliwal/eclipse.jdt.core.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.jdt.core.binaries	hsoliwal/eclipse.jdt.core.binaries	981c22d7ff9e78df20703526e80f44c00b3adf14	https://github.com/hsoliwal/eclipse.jdt.core.binaries.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.jdt.debug	hsoliwal/eclipse.jdt.debug	8e17081d4df811f53dae1622d3530052db4af474	https://github.com/hsoliwal/eclipse.jdt.debug.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.jdt.ui	hsoliwal/eclipse.jdt.ui	387f8c36621906b93e958ef8b8bb07cf470e2d5f	https://github.com/hsoliwal/eclipse.jdt.ui.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.pde	hsoliwal/initiative31-eclipse.pde	ff8ce024963c5b2ad79db4b6d326acc0d5c5b755	https://github.com/hsoliwal/initiative31-eclipse.pde.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.platform	hsoliwal/eclipse.platform	e3d861883087908d39db8eb678c9960559fe79ce	https://github.com/hsoliwal/eclipse.platform.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.platform.swt	hsoliwal/eclipse.platform.swt	51a70dad3ea1d4ede76ab74e79b42926b82b4857	https://github.com/hsoliwal/eclipse.platform.swt.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+eclipse.platform.ui	hsoliwal/eclipse.platform.ui	a6fa7796f150149eea123445fac4808dd14b3b3f	https://github.com/hsoliwal/eclipse.platform.ui.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+equinox.binaries	hsoliwal/equinox.binaries	e55c8b9f92e7caeadf33be140f88d61267e9063d	https://github.com/hsoliwal/equinox.binaries.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+equinox	hsoliwal/equinox	7db23e96b1a6cb9b0b639cdb1199146a431dac66	https://github.com/hsoliwal/equinox.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING
+equinox.p2	hsoliwal/p2	8ad0f77935ed41c419cbd960a0838177d2173b0d	https://github.com/hsoliwal/p2.git	GITLINK_PIN_VERIFIED	BUILD_AND_TCK_PENDING

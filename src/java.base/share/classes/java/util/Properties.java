@@ -42,6 +42,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.UnsupportedCharsetException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ProgressMonitor;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -1332,6 +1333,11 @@ public class Properties extends Hashtable<Object,Object> {
     }
 
     @Override
+    public boolean containsValueMonitored(Object target, ProgressMonitor monitor) {
+        return map.containsValueMonitored(target, monitor);
+    }
+
+    @Override
     public boolean containsKey(Object key) {
         return map.containsKey(key);
     }
@@ -1354,6 +1360,13 @@ public class Properties extends Hashtable<Object,Object> {
     @Override
     public synchronized void putAll(Map<?, ?> t) {
         map.putAll(t);
+    }
+
+    // Each mapping goes through put, so that a subclass which checks or records its puts,
+    // such as java.security.Provider, still sees every one of them.
+    @Override
+    public synchronized void putAllMonitored(Map<?, ?> source, ProgressMonitor monitor) {
+        super.putAllMonitored(source, monitor);
     }
 
     @Override

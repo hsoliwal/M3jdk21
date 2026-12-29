@@ -1,0 +1,20 @@
+requirement_id	user_requirement	status	evidence_or_document	condition
+M3JDK21_NOT_M3_PLUS_JDK	One integrated runtime/JDK21 product; no external layer	ARCHITECTURE_INVARIANT	PRODUCT_AND_RECIPE_INVARIANTS.md	ALWAYS
+SYNEXIA_CONVERGENCE_ONLY	Synexia and nonpublic repos are laboratories, not runtime dependencies	ARCHITECTURE_INVARIANT	BEHAVIORAL_ATOM_PROTOCOL.md	ALWAYS
+JAVA_JNI_COMPREHENSIVE	Implement Java/JNI source-local enhancements, no JNI callback/pointer hazards	ONGOING	ECLIPSE_PLATFORM_COVERAGE.md	native/full build pending
+ALL_ECLIPSE_PLATFORM	Cover all aggregator modules, Gitlinks, OSGi and native/platform delivery	CENSUSED_NOT_FULLY_QUALIFIED	ECLIPSE_PLATFORM_COVERAGE.md	full 17 module/12 gitlink build pending
+THREADPOOL_RUNNABLE_CALLABLE	Default Java monitors, scheduler, jobs, Future ordering	SOURCE_MERGED_PARTIAL	PR_LEDGER.tsv	JobManager parity pending
+M3FS_IRESOURCE_EFS	M3FS native metadata/copy/delete and workspace IResource	SOURCE_MERGED_PARTIAL	PR_LEDGER.tsv	resource/workspace parity pending
+M3AST_JDT_MAVEN	JDT via M3AST + javac/ECJ, Maven and compiler deltas	DESIGN_AND_SOURCE_PARTIAL	PRIORITIZED_IMPLEMENTATION_PLAN.md	JDT differential pending
+UI_SWT_SWING_NEBULA	Native SWT/Swing/JFace/GEF/Nebula Z-axis viewport	SOURCE_AND_DESIGN_PARTIAL	ECLIPSE_PLATFORM_COVERAGE.md	native pixel/input/accessibility pending
+FILE_MARKS_TAGS	Preserve Eclipse marker/AST/FLLDCIM candidate marks	SOURCE_INVENTORY	ECLIPSE_PLATFORM_COVERAGE.md	marks not implementations
+DYNAMIC_ARRAYS_OFFSETS_BITMASKS	One array owner, dynamic growth, offset math, bit state, no entry graph	SOURCE_MERGED_AND_INVARIANT	PRODUCT_AND_RECIPE_INVARIANTS.md	contract qualification per owner
+FILTERED_SORTED_WRAPPERS	Sorted/filtered collection wrappers preserve comparator/range/callback	SOURCE_PARTIAL	ALGORITHM_CATALOGUE.tsv	view differential on installed binary pending
+SERIAL_FILE_BY_FILE	M3Scale serial per-file atomization/patternization without contract change	CANONICAL_INVARIANT	BEHAVIORAL_ATOM_PROTOCOL.md	mandatory each edit
+UNLIMITED_BEHAVIOR_ATOMS	Atomize semantically, unlimited unless fragmentation harms reuse/proof	CANONICAL_INVARIANT	BEHAVIORAL_ATOM_PROTOCOL.md	every file
+RECIPE_FIRST	Reusable validated OpenRewrite recipe, compiler/JUnit/ABI oracles and fixed point	CANONICAL_INVARIANT	BEHAVIORAL_ATOM_PROTOCOL.md	execute new gates
+ALGORITHM_CATEGORY_CATALOGUE	Searchable category-wise GitHub/LC/HackerRank/GFG comparison	CATALOGUED	ALGORITHM_CATALOGUE.tsv	no challenge solution code copied
+DONOR_RIGHTS	Pin donor commit/path/license/NOTICE/compatibility	REQUIRED	PRODUCT_AND_RECIPE_INVARIANTS.md	per file
+SUPERSERVICE_ALL_PRS	Chronological additive superset PRs; no loss/no force push	PROCESS_LOCKED	PRIORITIZED_IMPLEMENTATION_PLAN.md	not all merged
+RELEASE_COMPLETE	All-platform JDK/Eclipse, JNI, Tycho, OSGi, p2 acceptance	NOT_QUALIFIED	EVIDENCE_AND_RELEASE_GATES.md	must execute real product gates
+PERSIST_ALL_GITHUB_DRIVE	Deposit reviewable GitHub doc/recipe pointers + Drive source/proof pack	DELIVERED_CONSOLIDATION	PROVENANCE_AND_DESTINATIONS.md	update links after verification

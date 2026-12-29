@@ -26,6 +26,9 @@
 package java.io;
 
 import java.util.Objects;
+import java.util.function.IntUnaryOperator;
+import jdk.internal.access.JavaLangAccess;
+import jdk.internal.access.SharedSecrets;
 
 /**
  * A character stream whose source is a string.
@@ -38,6 +41,7 @@ public class StringReader extends Reader {
 
     private final int length;
     private String str;
+    private IntUnaryOperator codeUnits;
     private int next = 0;
     private int mark = 0;
 
@@ -49,6 +53,8 @@ public class StringReader extends Reader {
     public StringReader(String s) {
         this.length = s.length();
         this.str = s;
+        JavaLangAccess access = SharedSecrets.getJavaLangAccess();
+        this.codeUnits = access == null ? null : access.stringCodeUnitCursor(s);
     }
 
     /** Check to make sure that the stream has not been closed */
@@ -70,7 +76,7 @@ public class StringReader extends Reader {
             ensureOpen();
             if (next >= length)
                 return -1;
-            return str.charAt(next++);
+            return codeUnits == null ? str.charAt(next++) : codeUnits.applyAsInt(next++);
         }
     }
 
@@ -198,6 +204,61 @@ public class StringReader extends Reader {
         }
     }
 
+    /** Called by Reader.transferTo for exact built-in string streams. */
+    long transferToStringWriter(StringWriter out) throws IOException {
+        long transferred = 0;
+        while (true) {
+            String source;
+            int start;
+            int count;
+            synchronized (lock) {
+                ensureOpen();
+                if (next >= length) return transferred;
+                source = str;
+                start = next;
+                count = Math.min(8192, length - next);
+                next += count;
+            }
+            out.write(source, start, count);
+            transferred = Long.MAX_VALUE - transferred < count
+                    ? Long.MAX_VALUE : transferred + count;
+        }
+    }
+
+    /**
+     * Transfers the text through one char window, which is not larger than
+     * the text, only when both endpoints have exact trusted JDK classes.
+     * Subclasses and arbitrary writers retain Reader's original dispatch.
+     *
+     * <p>The source lock is released before invoking the writer, preserving
+     * Reader.transferTo's per-read/per-write lock boundary.
+     */
+    @Override
+    public long transferTo(Writer out) throws IOException {
+        Objects.requireNonNull(out, "out");
+        if (getClass() != StringReader.class
+                || (out.getClass() != OutputStreamWriter.class
+                        && out.getClass() != FileWriter.class)) {
+            return super.transferTo(out);
+        }
+        long transferred = 0L;
+        char[] window = null;
+        for (;;) {
+            int count;
+            synchronized (lock) {
+                ensureOpen();
+                if (next >= length) return transferred;
+                if (window == null) window = new char[Math.min(length - next, 8192)];
+                count = Math.min(length - next, window.length);
+                str.getChars(next, next + count, window, 0);
+                next += count;
+            }
+            // not write(String, int, int), which makes a new window for every call
+            out.write(window, 0, count);
+            transferred += count;
+        }
+    }
+
     /**
      * Closes the stream and releases any system resources associated with
      * it. Once the stream has been closed, further read(),
@@ -208,6 +269,7 @@ public class StringReader extends Reader {
     public void close() {
         synchronized (lock) {
             str = null;
+            codeUnits = null;
         }
     }
 }

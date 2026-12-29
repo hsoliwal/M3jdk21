@@ -1,5 +1,9 @@
 /*
  * Copyright (c) 2016, 2017, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-04 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * hold parsed source declarations softly per file instead of retaining every
+ * JavacTask until close().
+ *
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +29,7 @@
 package jdk.internal.shellsupport.doc;
 
 import java.io.IOException;
+import java.lang.ref.SoftReference;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -36,6 +41,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -140,6 +146,10 @@ public abstract class JavadocHelper implements AutoCloseable {
      * be resolved from source, if it can be found. Returns the original element if the source for
      * the given element cannot be found.
      *
+     * <p>A helper may parse a source file again after it has released the earlier parse. The
+     * element returned for the same program element can then be a different object, from a
+     * different {@code JavacTask}; compare such elements by name and signature, not by identity.
+     *
      * @param forElement element for which the source element should be searched
      * @return source element if found, the original element otherwise
      * @throws IOException if something goes wrong in the search
@@ -157,7 +167,41 @@ public abstract class JavadocHelper implements AutoCloseable {
         private final JavacTask mainTask;
         private final JavaFileManager baseFileManager;
         private final StandardJavaFileManager fm;
-        private final Map<String, Pair<JavacTask, TreePath>> signature2Source = new HashMap<>();
+        // Every parsed source file keeps its own JavacTask. One helper serves a whole package
+        // in jshell and in JavadocHelperTest.testAllDocs, so the parsed declarations are held
+        // softly per source file. The two most recently used files (usually the type being
+        // documented and the supertype it inherits documentation from) stay strongly
+        // reachable, so consecutive lookups do not parse them again under memory pressure.
+        // A reclaimed file is parsed again on demand from the same JavaFileObject, so lookups
+        // find the same declarations, doc comments and source positions as when every parsed
+        // file was retained until close(). The javac objects are new after a re-parse: a fresh
+        // JavacTask, TreePath and source Element, so element identity is not preserved across
+        // a reclamation.
+        private static final int RECENT_SOURCES = 2;
+        private final Map<String, SourceDeclarations> signature2Source = new HashMap<>();
+        private final Set<String> signaturesWithoutSource = new HashSet<>();
+        private final Map<SourceDeclarations, Map<String, Pair<JavacTask, TreePath>>> recentSources =
+                new LinkedHashMap<>(RECENT_SOURCES, 0.75f, true) {
+                    @Override
+                    protected boolean removeEldestEntry(
+                            Entry<SourceDeclarations, Map<String, Pair<JavacTask, TreePath>>> eldest) {
+                        return size() > RECENT_SOURCES;
+                    }
+                };
+
+        /**One parsed source file and its declarations by element signature.
+         */
+        private static final class SourceDeclarations {
+            private final JavaFileObject file;
+            private final String moduleName;
+            private SoftReference<Map<String, Pair<JavacTask, TreePath>>> declarations =
+                    new SoftReference<>(null);
+
+            private SourceDeclarations(JavaFileObject file, String moduleName) {
+                this.file = file;
+                this.moduleName = moduleName;
+            }
+        }
 
         private OnDemandJavadocHelper(JavacTask mainTask, StandardJavaFileManager fm) {
             this.mainTask = mainTask;
@@ -637,10 +681,19 @@ public abstract class JavadocHelper implements AutoCloseable {
 
         private Pair<JavacTask, TreePath> getSourceElement(JavacTask origin, Element el) throws IOException {
             String handle = elementSignature(el);
-            Pair<JavacTask, TreePath> cached = signature2Source.get(handle);
 
-            if (cached != null) {
-                return cached.fst != null ? cached : null;
+            if (signaturesWithoutSource.contains(handle)) {
+                return null;
+            }
+
+            SourceDeclarations declaringSource = signature2Source.get(handle);
+
+            if (declaringSource != null) {
+                Pair<JavacTask, TreePath> cached = declarations(declaringSource).get(handle);
+
+                if (cached != null) {
+                    return cached;
+                }
             }
 
             TypeElement type = topLevelType(el);
@@ -654,21 +707,46 @@ public abstract class JavadocHelper implements AutoCloseable {
             String moduleName = module == null || module.isUnnamed()
                     ? null
                     : module.getQualifiedName().toString();
-            Pair<JavacTask, CompilationUnitTree> source = findSource(moduleName, binaryName);
+            JavaFileObject jfo = fm.getJavaFileForInput(StandardLocation.SOURCE_PATH,
+                                                        binaryName,
+                                                        JavaFileObject.Kind.SOURCE);
 
-            if (source == null)
+            if (jfo == null)
                 return null;
 
-            fillElementCache(source.fst, source.snd);
+            SourceDeclarations source = new SourceDeclarations(jfo, moduleName);
+            Map<String, Pair<JavacTask, TreePath>> declarations = declarations(source);
 
-            cached = signature2Source.get(handle);
+            for (String signature : declarations.keySet()) {
+                signaturesWithoutSource.remove(signature);
+                signature2Source.put(signature, source);
+            }
+
+            Pair<JavacTask, TreePath> cached = declarations.get(handle);
 
             if (cached != null) {
                 return cached;
             } else {
-                signature2Source.put(handle, Pair.of(null, null));
+                signature2Source.remove(handle);
+                signaturesWithoutSource.add(handle);
                 return null;
             }
+        }
+
+        /**Returns the declarations of {@code source}, parsing the file again if they were
+         * reclaimed, and marks the file as recently used.
+         */
+        private Map<String, Pair<JavacTask, TreePath>> declarations(SourceDeclarations source) throws IOException {
+            Map<String, Pair<JavacTask, TreePath>> declarations = source.declarations.get();
+
+            if (declarations == null) {
+                Pair<JavacTask, CompilationUnitTree> parsed = findSource(source.moduleName, source.file);
+                declarations = fillElementCache(parsed.fst, parsed.snd);
+                source.declarations = new SoftReference<>(declarations);
+            }
+
+            recentSources.put(source, declarations);
+            return declarations;
         }
         //where:
             private String elementSignature(Element el) {
@@ -718,8 +796,9 @@ public abstract class JavadocHelper implements AutoCloseable {
                 return el != null && (el.getKind().isClass() || el.getKind().isInterface()) ? (TypeElement) el : null;
             }
 
-            private void fillElementCache(JavacTask task, CompilationUnitTree cut) throws IOException {
+            private Map<String, Pair<JavacTask, TreePath>> fillElementCache(JavacTask task, CompilationUnitTree cut) throws IOException {
                 Trees trees = Trees.instance(task);
+                Map<String, Pair<JavacTask, TreePath>> declarations = new HashMap<>();
 
                 new TreePathScanner<Void, Void>() {
                     @Override @DefinedBy(Api.COMPILER_TREE)
@@ -744,21 +823,16 @@ public abstract class JavadocHelper implements AutoCloseable {
                         Element currentElement = trees.getElement(getCurrentPath());
 
                         if (currentElement != null) {
-                            signature2Source.put(elementSignature(currentElement), Pair.of(task, getCurrentPath()));
+                            declarations.put(elementSignature(currentElement), Pair.of(task, getCurrentPath()));
                         }
                     }
                 }.scan(cut, null);
+
+                return declarations;
             }
 
         private Pair<JavacTask, CompilationUnitTree> findSource(String moduleName,
-                                                                String binaryName) throws IOException {
-            JavaFileObject jfo = fm.getJavaFileForInput(StandardLocation.SOURCE_PATH,
-                                                        binaryName,
-                                                        JavaFileObject.Kind.SOURCE);
-
-            if (jfo == null)
-                return null;
-
+                                                                JavaFileObject jfo) throws IOException {
             List<JavaFileObject> jfos = Arrays.asList(jfo);
             JavaFileManager patchFM = moduleName != null
                     ? new PatchModuleFileManager(baseFileManager, jfo, moduleName)
@@ -773,6 +847,9 @@ public abstract class JavadocHelper implements AutoCloseable {
 
         @Override
         public void close() throws IOException {
+            recentSources.clear();
+            signature2Source.clear();
+            signaturesWithoutSource.clear();
             fm.close();
         }
 

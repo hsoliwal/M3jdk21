@@ -1,0 +1,295 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3LEX001 v2 source-built java.base mapped-reader acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'src/java.base/share/classes/java/lang/M3StringPool.java'
+      - 'm3/lexicon/receiver/**'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java'
+      - '.github/workflows/m3lex-v2-source-built-vm.yml'
+  push:
+    branches:
+      - m3lex-v2-contiguous-geometry-20261123
+      - m3lex-jtreg-package-launcher-20261124
+      - m3lex-native-egl-gles-link-20261126
+    paths:
+      - 'src/java.base/share/classes/java/lang/M3StringPool.java'
+      - 'm3/lexicon/receiver/**'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java'
+      - 'test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java'
+      - '.github/workflows/m3lex-v2-source-built-vm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m3lex-v2-source-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-run-actual-vm:
+    name: Source-built M3JDK21 -> java.base -> mapped reader normal/Xint/JNI
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout exactly the candidate source being tested
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify review-sealed VM, reader and jtreg sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_blob() {
+            local file="$1" expected="$2"
+            test -f "$file"
+            test "$(git hash-object "$file")" = "$expected" || {
+              echo "::error::Unreviewed source changed: $file"; exit 1;
+            }
+          }
+          check_blob src/java.base/share/classes/java/lang/M3StringPool.java 4116debc3fe418f3968e20f55492ffbec8ff8a64
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001Image.java 37848b09dc02751eeaa862b96bb5c791e8d38d2d
+          check_blob m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java cc475cc379905c9bc5f70a24f854cf11a8bd27e5
+          check_blob test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java 665811163879e704f967008b98d17b07d4b58246
+          # V3 implementation and receiver proofs are sealed individually.
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3Lex001DirectIndex.java 2977bee65b395a94aadb0b64ecf63c912d6e480d
+          check_blob m3/lexicon/receiver/src/main/java/jdk/m3/lexicon/M3LexiconFormat.java b45449936160be57baf4950a678d68b101a7648f
+          check_blob m3/lexicon/receiver/src/test/java/M3Lex001DirectIndexV3Test.java ed7fcaa9b4b35d684db10984ae7cd946b5f92a13
+          check_blob m3/lexicon/receiver/src/test/java/jdk/m3/lexicon/M3LexiconReceiverProof.java d3b8aded923308906e118a31be5bcfdb03035310
+          check_blob src/java.base/share/classes/java/lang/M3FrozenLexiconIndex.java e7aabceed99ddf1921b77afafc1c23f044f9350a
+          check_blob test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java d60b7b15eafef65b4524f7fde8448b83eeecef35
+          check_blob test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java 6cf795cb22b1a948a0bcc6f847725e64a0533c6a
+          check_blob m3/lexicon/receiver/scripts/resolve-jtreg8.sh f7bbf01602a3f2794bdb5867b87dcb88c2dc863a
+          check_blob m3/lexicon/receiver/scripts/test-resolve-jtreg8.sh 5f9f438d5018cae8514245f5cdc4923601cd4bde
+          # Review-seal the fork's Skia configure logic: bundled Skia requires
+          # pinned GN 2175 (no unpinned GN may substitute) and a Java-only
+          # lane stays available.
+          check_blob make/autoconf/lib-skia.m4 5698de30250fa2a202388327e7624f93df2cc0c1
+          grep -Fq 'elif test "x$with_skia" != xnone' make/autoconf/lib-skia.m4
+          grep -qx 'DEFAULT_VERSION_FEATURE=21' make/conf/version-numbers.conf
+          grep -qx 'DEFAULT_ACCEPTABLE_BOOT_VERSIONS="20 21"' make/conf/version-numbers.conf
+          grep -qx 'requiredVersion=8.2.1+1' test/jdk/TEST.ROOT
+          echo "M3LEX_V3_REVIEWED_SOURCE_BLOBS_PASS commit=$(git rev-parse HEAD)"
+      - name: Install stock Java21 as the BOOT JDK only
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # pinned v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install official Ubuntu JDK compilation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf zip unzip file curl python3 \
+            libasound2-dev libcups2-dev libfreetype-dev \
+            libx11-dev libxext-dev libxrender-dev libxtst-dev libxt-dev libxrandr-dev \
+            libfontconfig1-dev libffi-dev libegl-dev libgles-dev jtreg8
+      - name: Verify actual Ubuntu EGL and GLESv2 linker interfaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Native Skia JNI links -lGLESv2 and -lEGL. Require exact
+          # dev-package unversioned symlinks; runtime SONAMEs are insufficient.
+          dpkg-query -W -f='${Package} ${Version}\n' libegl-dev libgles-dev
+          dpkg-query -L libegl-dev | grep -Eq '/libEGL[.]so$'
+          dpkg-query -L libgles-dev | grep -Eq '/libGLESv2[.]so$'
+          printf 'int main(void) { return 0; }\n' \
+            | g++ -x c++ - -o "$RUNNER_TEMP/m3lex-glvnd-link" \
+                -Wl,--no-as-needed -lGLESv2 -lEGL
+          test -x "$RUNNER_TEMP/m3lex-glvnd-link"
+          "$RUNNER_TEMP/m3lex-glvnd-link"
+          echo "M3LEX_GLVND_NATIVE_LINK_INTERFACE_PASS EGL/GLESv2"
+      - name: Prove package-owned JTReg8 launcher discovery and refusals
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash m3/lexicon/receiver/scripts/test-resolve-jtreg8.sh
+      - name: Verify distribution jtreg meets exact JDK source requirement
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(dpkg-query -W -f='${Version}' jtreg8)"
+          dpkg --compare-versions "$version" ge '8.2.1+1' || {
+            echo "::error::JDK source requires jtreg >= 8.2.1+1, found $version"
+            exit 1
+          }
+          jtreg_files="$(dpkg-query -L jtreg8)"
+          jtreg_bin=
+          while IFS= read -r candidate; do
+            case "$candidate" in
+              /*/bin/jtreg)
+                if test -x "$candidate"; then
+                  resolved="$(readlink -f "$candidate")"
+                  printf '%s\n' "$jtreg_files" | grep -Fx -- "$resolved" > /dev/null || {
+                    echo "::error::jtreg launcher resolves outside the jtreg8 package: $candidate"
+                    exit 1
+                  }
+                  test -z "$jtreg_bin" || test "$jtreg_bin" = "$resolved" || {
+                    echo "::error::Ambiguous executable launchers in jtreg8 package"
+                    exit 1
+                  }
+                  jtreg_bin="$resolved"
+                fi
+                ;;
+            esac
+          done <<< "$jtreg_files"
+          test -n "$jtreg_bin" && test -x "$jtreg_bin" || {
+            echo "::error::No package-owned executable jtreg from reviewed Ubuntu 26.04 package"
+            exit 1
+          }
+          # Independent cross-check with the source-tested package resolver
+          # (proven by test-resolve-jtreg8.sh above). It re-checks the jtreg8
+          # version floor and requires a package-owned launcher that passes
+          # -version; it never falls back to a jtreg5/jtreg7 launcher on PATH.
+          script_bin="$(bash m3/lexicon/receiver/scripts/resolve-jtreg8.sh)"
+          test -n "$script_bin" && test -x "$script_bin"
+          if test "$(readlink -f "$script_bin")" != "$jtreg_bin"; then
+            echo "::warning::resolve-jtreg8.sh chose $script_bin; using the inline package-owned launcher $jtreg_bin"
+          fi
+          "$jtreg_bin" -version
+          echo "M3_JTREG_BIN=$jtreg_bin" >> "$GITHUB_ENV"
+          echo "M3LEX_JTREG_VERSION_ADMITTED $version"
+      - name: Acquire hash-pinned bundled Skia build tools
+        run: |
+          set -euo pipefail
+          tools_dir="$RUNNER_TEMP/m3-native-build-tools"
+          mkdir -p "$tools_dir/gn" "$tools_dir/ninja"
+          curl --fail --location --retry 3 \
+            'https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/git_revision:b2afae122eeb6ce09c52d63f67dc53fc517dbdc8' \
+            -o "$tools_dir/gn.zip"
+          printf '%s  %s\n' \
+            '6a3bfc53d825bccac5e5b4b7bdcc10ce9396a04a689ac684ec3308ca5c7f3d9c' \
+            "$tools_dir/gn.zip" | sha256sum --check -
+          unzip -q "$tools_dir/gn.zip" -d "$tools_dir/gn"
+          curl --fail --location --retry 3 \
+            'https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip' \
+            -o "$tools_dir/ninja.zip"
+          printf '%s  %s\n' \
+            '6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255' \
+            "$tools_dir/ninja.zip" | sha256sum --check -
+          unzip -q "$tools_dir/ninja.zip" -d "$tools_dir/ninja"
+          "$tools_dir/gn/gn" --version | tee "$RUNNER_TEMP/m3-gn-version.log"
+          "$tools_dir/ninja/ninja" --version | tee "$RUNNER_TEMP/m3-ninja-version.log"
+          grep -Fx '2175 (b2afae122eeb)' "$RUNNER_TEMP/m3-gn-version.log"
+          grep -Fx '1.12.1' "$RUNNER_TEMP/m3-ninja-version.log"
+          printf 'M3_GN=%s\n' "$tools_dir/gn/gn" >> "$GITHUB_ENV"
+          printf 'M3_NINJA=%s\n' "$tools_dir/ninja/ninja" >> "$GITHUB_ENV"
+      - name: Configure unmodified OpenJDK build machinery for this fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME/bin/java"
+          "$JAVA_HOME/bin/java" -version
+          # 'auto' selects bundled Skia on Linux and demands pinned GN 2175; the
+          # step above supplies hash-pinned GN 2175 and Ninja 1.12.1 for it.
+          # Do not install a different distro GN or bypass the source-built JDK.
+          bash configure --with-boot-jdk="$JAVA_HOME" \
+            --with-gn="$M3_GN" --with-ninja="$M3_NINJA" \
+            --with-debug-level=release --with-jvm-variants=server
+      - name: Build real fork JDK images (no stock-JDK substitution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          make images JOBS=2
+          mapfile -t built < <(find build -type f -path '*/images/jdk/bin/java' -print)
+          test "${#built[@]}" -eq 1 || {
+            echo "::error::Expected exactly one source-built JDK image"; exit 1;
+          }
+          jdk_home="$(cd "$(dirname "${built[0]}")/.." && pwd -P)"
+          test "$jdk_home" != "$JAVA_HOME"
+          test -f "$jdk_home/jmods/java.base.jmod"
+          test -x "$jdk_home/bin/java" && test -x "$jdk_home/bin/javac"
+          "$jdk_home/bin/java" -version
+          echo "M3_SOURCE_BUILT_JDK_HOME=$jdk_home" >> "$GITHUB_ENV"
+          echo "M3LEX_SOURCE_BUILT_IMAGE_PASS home=$jdk_home"
+      - name: Strict-compile original jtreg source using built M3JDK21
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${M3_SOURCE_BUILT_JDK_HOME:-}"
+          mkdir -p "$RUNNER_TEMP/m3lex-vm-test"
+          "$M3_SOURCE_BUILT_JDK_HOME/bin/javac" --release 21 \
+            -encoding UTF-8 -Xlint:all -Werror \
+            -d "$RUNNER_TEMP/m3lex-vm-test" \
+            test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java
+      - name: Execute ACTUAL java.lang.M3StringPool mmap reader in three VM modes
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk="$M3_SOURCE_BUILT_JDK_HOME"
+          classpath="$RUNNER_TEMP/m3lex-vm-test"
+          for mode in normal interpreted checked-jni; do
+            args=()
+            case "$mode" in
+              normal) ;;
+              interpreted) args+=(-Xint) ;;
+              checked-jni) args+=(-Xcheck:jni) ;;
+            esac
+            "$jdk/bin/java" "${args[@]}" \
+              --add-opens=java.base/java.lang=ALL-UNNAMED \
+              -cp "$classpath" M3LexiconV2MappedReaderTest \
+              | tee "$RUNNER_TEMP/m3lex-vm-$mode.log"
+            grep -q '^M3LEX_V2_REAL_VM_MAPPED_READER_PASS assertions=' \
+              "$RUNNER_TEMP/m3lex-vm-$mode.log"
+            "$jdk/bin/java" "${args[@]}" \
+              --add-opens=java.base/java.lang=ALL-UNNAMED \
+              -cp "$classpath" M3LexiconMappedIndexTest \
+              | tee "$RUNNER_TEMP/m3lex-v3-vm-$mode.log"
+            grep -q '^M3_LEXICON_MAPPED_INDEX_PASS checks=' \
+              "$RUNNER_TEMP/m3lex-v3-vm-$mode.log"
+            "$jdk/bin/java" "${args[@]}" \
+              --add-opens=java.base/java.lang=ALL-UNNAMED \
+              -cp "$classpath" M3LexiconLegacyDimensionTest \
+              | tee "$RUNNER_TEMP/m3lex-legacy-$mode.log"
+            grep -q '^VM_READER_PASS [0-9][0-9]*$' "$RUNNER_TEMP/m3lex-legacy-$mode.log"
+            echo "M3LEX_REAL_MAPPED_VM_PASS mode=$mode v2+v3"
+          done
+          {
+            echo '### Source-built M3LEX mapped-reader results'
+            echo "Git revision: $(git rev-parse HEAD)"
+            echo 'Actual M3JDK21 JDK home: `' "$jdk" '`'
+            for mode in normal interpreted checked-jni; do
+              grep '^M3LEX_V2_REAL_VM_MAPPED_READER_PASS' "$RUNNER_TEMP/m3lex-vm-$mode.log"
+              grep '^M3_LEXICON_MAPPED_INDEX_PASS' "$RUNNER_TEMP/m3lex-v3-vm-$mode.log"
+            done
+            echo 'Formal jtreg harness, GC, Windows and production corpus admission remain separate.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run receiver dimension regression on the exact SOURCE-BUILT JDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk="$M3_SOURCE_BUILT_JDK_HOME"
+          mkdir -p "$RUNNER_TEMP/m3lex-receiver-test"
+          mapfile -d '' -t sources < <(find m3/lexicon/receiver/src/main/java -name '*.java' -type f -print0 | sort -z)
+          "$jdk/bin/javac" --release 21 -encoding UTF-8 -Xlint:all -Werror \
+            -d "$RUNNER_TEMP/m3lex-receiver-test" "${sources[@]}" \
+            m3/lexicon/receiver/src/test/java/M3Lex001ContiguousV2Test.java
+          "$jdk/bin/java" -cp "$RUNNER_TEMP/m3lex-receiver-test" M3Lex001ContiguousV2Test \
+            | tee "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
+          grep -q '^M3LEX_DIMENSION_BOUNDS_PASS checks=' "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
+          grep -q '^M3LEX_V2_CONTIGUOUS_JAVA21_PASS assertions=' "$RUNNER_TEMP/m3lex-receiver-dimensions.log"
+      - name: Run formal JTReg harness against the exact SOURCE-BUILT JDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk="$M3_SOURCE_BUILT_JDK_HOME"
+          jtreg="$M3_JTREG_BIN"
+          test -x "$jdk/bin/java" && test -x "$jtreg"
+          mkdir -p "$RUNNER_TEMP/jtreg-work" "$RUNNER_TEMP/jtreg-report"
+          "$jtreg" -jdk:"$jdk" -w:"$RUNNER_TEMP/jtreg-work" \
+            -r:"$RUNNER_TEMP/jtreg-report" \
+            test/jdk/java/lang/M3StringPool/M3LexiconV2MappedReaderTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconMappedIndexTest.java \
+            test/jdk/java/lang/M3StringPool/M3LexiconLegacyDimensionTest.java \
+            | tee "$RUNNER_TEMP/m3lex-real-jtreg.log"
+          echo "M3LEX_V2_SOURCE_BUILT_JTREG_PASS jdk=$jdk"
+          echo "Formal Jtreg: M3LEX_V2_SOURCE_BUILT_JTREG_PASS" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,26 @@
+{
+  "schema": "m3jdk21-eclipse-convergence-v1",
+  "as_of_utc_date": "2026-12-04",
+  "product": "M3JDK21 integrated Java21/HotSpot/JNI, not M3+JDK",
+  "repos": {
+    "hsoliwal/M3jdk21": "7a03e465f7523a6e275a34a977eef805da2ce74f",
+    "hsoliwal/com.synexia": "99f1277c6a956096866b6df0109649668436f6a4",
+    "hsoliwal/eclipse.platform.releng.aggregator": "1a94ba0d0d5084c842416c416338bb89ac7e456c"
+  },
+  "eclipse_gitlinks": 12,
+  "eclipse_top_reactor_modules": 17,
+  "canonical_gap_rows": 109,
+  "pr_rows": 20,
+  "merged_rows": 19,
+  "unmerged_rows": 1,
+  "source_status": "partial/verified specific original owners",
+  "release_status": "not qualified",
+  "historical_proof_archives": [
+    "m3-eclipse-platform-coverage-verified-20261021.zip",
+    "m3-executor-bulk-20261118-handoff.zip",
+    "m3jdk21-deque-array-mask-jni-proof-20261118.zip",
+    "m3jdk21-deque-masked-runs-20261124.zip"
+  ],
+  "drive_folder_id": "1nvQM7C7lBBBsiIkjqpcCXXSgmBix9NHN",
+  "proof_caveat": "tests noted as prior historical receipts; not rerun current entire M3JDK21/Eclipse image"
+}

@@ -25,10 +25,12 @@
 
 package javax.swing.plaf.basic;
 
+import sun.awt.AWTAccessor;
 import sun.swing.SwingUtilities2;
 import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.event.*;
+import java.awt.peer.FramePeer;
 import javax.swing.*;
 import javax.swing.event.*;
 import javax.swing.plaf.*;
@@ -62,6 +64,22 @@ public class BasicProgressBarUI extends ProgressBarUI {
      */
     protected ChangeListener changeListener;
     private Handler handler;
+
+    /*
+     * True while the indeterminate animation waits because nobody can see the
+     * bar (not showing, or its frame iconified): the timer is stopped and the
+     * Handler restarts it when the bar shows, or deiconify does on the frame.
+     */
+    private boolean animationParked;
+    private Window parkedWindow;
+    private WindowStateListener deiconify;
+
+    /*
+     * Whether -Dm3.swing.viewport=true is set. Without it the animation never
+     * parks and takes every frame, as in JDK 21.
+     */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
 
     /**
      * The current state of the indeterminate animation's cycle.
@@ -259,6 +277,7 @@ public class BasicProgressBarUI extends ProgressBarUI {
      * Removes all listeners installed by this object.
      */
     protected void uninstallListeners() {
+        unparkAnimation();
         progressBar.removeChangeListener(changeListener);
         progressBar.removePropertyChangeListener(getHandler());
         handler = null;
@@ -1195,6 +1214,82 @@ public class BasicProgressBarUI extends ProgressBarUI {
         componentInnards = oldComponentInnards = null;
 
         progressBar.removeHierarchyListener(getHandler());
+        unparkAnimation();
+    }
+
+    /*
+     * Rule 24: a tick for a bar nobody can see draws no frame. It stops the
+     * animation and parks it; returns true when parked.
+     */
+    private boolean parkAnimation() {
+        if (!VIEWPORT_SWITCH) {
+            return false;
+        }
+        Window window = SwingUtilities.getWindowAncestor(progressBar);
+        if (window == null || SwingUtilities.getAncestorOfClass(
+                CellRendererPane.class, progressBar) != null) {
+            // A cell renderer is never showing, also while its table paints it again and again.
+            return false;
+        }
+        boolean iconified = isIconified(window);
+        if (progressBar.isShowing() && !iconified) {
+            return false;
+        }
+        animationParked = true; //FLLDCIM: MARK — every-widget JProgressBar H
+        stopAnimationTimer();
+        if (iconified && parkedWindow != window) {
+            unwatchWindow();
+            parkedWindow = window;
+            deiconify = e -> resumeAnimation();
+            window.addWindowStateListener(deiconify);
+        }
+        return true;
+    }
+
+    /* A parked animation runs again once the bar can be seen. */
+    private void resumeAnimation() {
+        if (animationParked && progressBar != null && progressBar.isIndeterminate()
+                && progressBar.isShowing()
+                && !isAncestorIconified()) {
+            animationParked = false;
+            unwatchWindow();
+            startAnimationTimer();
+        }
+    }
+
+    private boolean isAncestorIconified() {
+        return isIconified(SwingUtilities.getWindowAncestor(progressBar));
+    }
+
+    private static boolean hasIconifiedState(Window window) {
+        return window instanceof Frame frame
+                && (frame.getExtendedState() & Frame.ICONIFIED) != 0;
+    }
+
+    /*
+     * A frame keeps the state it was given when no window manager acts on it.
+     * No event reports the end of such a state. The peer tells whether a window
+     * manager refused it. If there is none, the peer of a frame that was given
+     * the state before it was shown does not know; then nothing can maximize.
+     */
+    private static boolean isIconified(Window window) {
+        return hasIconifiedState(window)
+                && AWTAccessor.getComponentAccessor().getPeer(window) instanceof FramePeer peer
+                && (peer.getState() & Frame.ICONIFIED) != 0
+                && window.getToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH);
+    }
+
+    private void unparkAnimation() {
+        animationParked = false;
+        unwatchWindow();
+    }
+
+    private void unwatchWindow() {
+        if (parkedWindow != null) {
+            parkedWindow.removeWindowStateListener(deiconify);
+            parkedWindow = null;
+            deiconify = null;
+        }
     }
 
     // Called from initIndeterminateValues to initialize the animation index.
@@ -1261,6 +1356,9 @@ public class BasicProgressBarUI extends ProgressBarUI {
          * Reacts to the timer's action events.
          */
         public void actionPerformed(ActionEvent e) {
+            if (parkAnimation()) {
+                return;
+            }
             if (ADJUSTTIMER) {
                 long time = System.currentTimeMillis();
 
@@ -1283,7 +1381,10 @@ public class BasicProgressBarUI extends ProgressBarUI {
                 lastCall = time;
             }
 
-            incrementAnimationIndex(); //paint next frame
+            if (!VIEWPORT_SWITCH
+                    || !hasIconifiedState(SwingUtilities.getWindowAncestor(progressBar))) {
+                incrementAnimationIndex(); //paint next frame
+            }
         }
     }
 
@@ -1344,12 +1445,16 @@ public class BasicProgressBarUI extends ProgressBarUI {
 
         // we don't want the animation to keep running if we're not displayable
         public void hierarchyChanged(HierarchyEvent he) {
+            if ((he.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
+                resumeAnimation();
+            }
             if ((he.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0) {
                 if (progressBar.isIndeterminate()) {
                     if (progressBar.isDisplayable()) {
                         startAnimationTimer();
                     } else {
                         stopAnimationTimer();
+                        unparkAnimation();
                     }
                 }
             }

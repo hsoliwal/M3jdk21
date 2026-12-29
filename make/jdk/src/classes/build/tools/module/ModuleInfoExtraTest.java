@@ -60,6 +60,9 @@ public class ModuleInfoExtraTest {
         "module m {",
         "    requires m1;",
         "    requires transitive m2;",
+        "    requires static m3;",
+        "    requires static transitive m4;",
+        "    requires transitive static m5;",
         "    exports p",
         "    to",
         "               // comment ... ",
@@ -178,6 +181,21 @@ public class ModuleInfoExtraTest {
         new String[] {
             "module x {",
             "   requires transitive m1",
+            "}"
+        },                      ".*, line .*, missing semicolon.*",
+        new String[] {
+            "module x {",
+            "   requires static static m1;",
+            "}"
+        },                      ".*, line .*, repeated modifier static.*",
+        new String[] {
+            "module x {",
+            "   requires static transitive static m1;",
+            "}"
+        },                      ".*, line .*, repeated modifier static.*",
+        new String[] {
+            "module x {",
+            "   requires static m1",
             "}"
         },                      ".*, line .*, missing semicolon.*",
         new String[] {

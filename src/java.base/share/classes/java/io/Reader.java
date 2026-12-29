@@ -439,6 +439,9 @@ public abstract class Reader implements Readable, Closeable {
      */
     public long transferTo(Writer out) throws IOException {
         Objects.requireNonNull(out, "out");
+        if (getClass() == StringReader.class && out.getClass() == StringWriter.class) {
+            return ((StringReader) this).transferToStringWriter((StringWriter) out);
+        }
         long transferred = 0;
         char[] buffer = new char[TRANSFER_BUFFER_SIZE];
         int nRead;
@@ -453,6 +456,106 @@ public abstract class Reader implements Readable, Closeable {
             }
         }
         return transferred;
+    }
+
+
+    /**
+     * Reads one bounded character chunk with caller-owned progress and
+     * cooperative cancellation. A blocked read remains subject to the
+     * delegate's own interruption/close contract.
+     *
+     * @param chars destination array
+     * @param offset first destination position
+     * @param length maximum characters
+     * @param monitor borrowed monitor
+     * @return count, or -1 at end of input
+     * @throws IOException on delegate failure
+     * @throws java.util.concurrent.CancellationException if cancelled
+     */
+    public int readMonitored(char[] chars, int offset, int length,
+            java.util.concurrent.ProgressMonitor monitor) throws IOException {
+        Objects.requireNonNull(monitor, "monitor");
+        Objects.checkFromIndexSize(offset, length, chars.length);
+        monitor.checkCancelled();
+        int count = read(chars, offset, Math.min(length, TRANSFER_BUFFER_SIZE));
+        if (length > 0 && count == 0) throw new IOException("No progress from Reader.read");
+        if (count > 0) monitor.worked(count);
+        monitor.checkCancelled();
+        return count;
+    }
+
+    /**
+     * Transfers UTF-16 code units without splitting an individual delegate
+     * write. Work is credited only after a full write completes; no delegate
+     * or borrowed monitor is closed by this method.
+     *
+     * @param output destination writer
+     * @param monitor borrowed monitor
+     * @return characters successfully written, saturated at Long.MAX_VALUE
+     * @throws IOException on delegate failure
+     * @throws java.util.concurrent.CancellationException if cancelled
+     */
+    public long transferToMonitored(Writer output,
+            java.util.concurrent.ProgressMonitor monitor) throws IOException {
+        Objects.requireNonNull(output, "output");
+        Objects.requireNonNull(monitor, "monitor");
+        char[] buffer = new char[TRANSFER_BUFFER_SIZE];
+        long transferred = 0L;
+        while (true) {
+            monitor.checkCancelled();
+            int count = read(buffer, 0, buffer.length);
+            if (count < 0) break;
+            if (count == 0) throw new IOException("No progress from Reader.read");
+            if (count > 0) {
+                monitor.checkCancelled();
+                output.write(buffer, 0, count);
+                monitor.worked(count);
+                transferred = count > Long.MAX_VALUE - transferred
+                        ? Long.MAX_VALUE : transferred + count;
+            }
+        }
+        monitor.checkCancelled();
+        return transferred;
+    }
+
+    /*
+     * Whole-array monitored I/O additions:
+     * Copyright (c) 2026, Hitesh Soliwal and Contributors to the Synexia Project.
+     * The original OpenJDK copyright and license notices above are retained.
+     */
+
+    /**
+     * Reads UTF-16 code units into the supplied array with caller-owned progress.
+     *
+     * <p>When the inherited four-argument implementation is selected,
+     * this operation performs at most one bounded read and can return
+     * fewer code units than the array's length. It does not promise to
+     * fill the array. Progress and cooperative cancellation follow
+     * that implementation's contract.
+     *
+     * @implSpec
+     * This implementation invokes {@code readMonitored(chars, 0, chars.length, monitor)}
+     * exactly once when the array is nonnull, using virtual dispatch.
+     * It returns the selected implementation's result unchanged.
+     * The monitor is forwarded unchanged, including when null; the selected
+     * implementation owns its validation. A null array fails before that
+     * invocation. This method adds no progress, cancellation or lifecycle
+     * callbacks, and propagates failures from the selected implementation.
+     *
+     * @param chars destination array
+     * @param monitor monitor passed to the selected four-argument implementation
+     * @return the selected implementation's result, which is the number of
+     *         UTF-16 code units read or {@code -1} at end of input for the inherited implementation
+     * @throws IOException if the selected implementation throws it
+     * @throws NullPointerException if {@code chars} is null; the inherited
+     *         four-argument implementation also rejects a null monitor
+     * @throws java.util.concurrent.CancellationException if the selected
+     *         implementation reports cancellation
+     * @see #readMonitored(char[], int, int, java.util.concurrent.ProgressMonitor)
+     */
+    public int readMonitored(char[] chars,
+            java.util.concurrent.ProgressMonitor monitor) throws IOException {
+        return readMonitored(chars, 0, chars.length, monitor);
     }
 
 }

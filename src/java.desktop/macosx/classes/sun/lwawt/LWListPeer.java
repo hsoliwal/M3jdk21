@@ -49,6 +49,10 @@ import javax.swing.ListSelectionModel;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
+import static java.awt.event.ItemEvent.DESELECTED;
+import static java.awt.event.ItemEvent.ITEM_STATE_CHANGED;
+import static java.awt.event.ItemEvent.SELECTED;
+
 /**
  * Lightweight implementation of {@link ListPeer}. Delegates most of the work to
  * the {@link JList}, which is placed inside {@link JScrollPane}.
@@ -135,9 +139,15 @@ final class LWListPeer extends LWComponentPeer<List, LWListPeer.ScrollableJList>
     @Override
     public void select(final int index) {
         synchronized (getDelegateLock()) {
-            getDelegate().setSkipStateChangedEvent(true);
-            getDelegate().getView().setSelectedIndex(index);
-            getDelegate().setSkipStateChangedEvent(false);
+            javax.swing.ListModel<String> model = getDelegate().getModel();
+            if (index >= 0 && index < model.getSize()) {
+                getDelegate().setSkipStateChangedEvent(true);
+                try {
+                    getDelegate().getView().addSelectionInterval(index, index);
+                } finally {
+                    getDelegate().setSkipStateChangedEvent(false);
+                }
+            }
         }
     }
 
@@ -159,9 +169,24 @@ final class LWListPeer extends LWComponentPeer<List, LWListPeer.ScrollableJList>
     @Override
     public void setMultipleMode(final boolean m) {
         synchronized (getDelegateLock()) {
-            getDelegate().getView().setSelectionMode(m ?
-                    ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
-                    : ListSelectionModel.SINGLE_SELECTION);
+            JList<String> view = getDelegate().getView();
+            int newMode = m ? javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
+                    : javax.swing.ListSelectionModel.SINGLE_SELECTION;
+            if (view.getSelectionMode() == newMode) {
+                return;
+            }
+            int lead = view.getLeadSelectionIndex();
+            boolean wasSelected = lead != -1 && view.isSelectedIndex(lead);
+            getDelegate().setSkipStateChangedEvent(true);
+            try {
+                view.clearSelection();
+                view.setSelectionMode(newMode);
+                if (wasSelected) {
+                    view.setSelectedIndex(lead);
+                }
+            } finally {
+                getDelegate().setSkipStateChangedEvent(false);
+            }
         }
     }
 
@@ -256,21 +281,18 @@ final class LWListPeer extends LWComponentPeer<List, LWListPeer.ScrollableJList>
         @Override
         @SuppressWarnings("unchecked")
         public void valueChanged(final ListSelectionEvent e) {
-            if (!e.getValueIsAdjusting() && !isSkipStateChangedEvent()) {
-                final JList<?> source = (JList<?>) e.getSource();
-                for(int i = 0 ; i < source.getModel().getSize(); i++) {
-
-                    final boolean wasSelected = Arrays.binarySearch(oldSelectedIndices, i) >= 0;
-                    final boolean isSelected = source.isSelectedIndex(i);
-
-                    if (wasSelected == isSelected) {
-                        continue;
+            if (!e.getValueIsAdjusting()) {
+                JList<?> source = (JList<?>) e.getSource();
+                if (!isSkipStateChangedEvent()) {
+                    for (int i = 0; i < source.getModel().getSize(); i++) {
+                        boolean wasSelected =
+                                Arrays.binarySearch(oldSelectedIndices, i) >= 0;
+                        if (wasSelected != source.isSelectedIndex(i)) {
+                            int state = wasSelected ? DESELECTED : SELECTED;
+                            LWListPeer.this.postEvent(new ItemEvent(getTarget(),
+                                                ITEM_STATE_CHANGED, i, state));
+                        }
                     }
-
-                    final int state = !wasSelected && isSelected ? ItemEvent.SELECTED: ItemEvent.DESELECTED;
-
-                    LWListPeer.this.postEvent(new ItemEvent(getTarget(), ItemEvent.ITEM_STATE_CHANGED,
-                            i, state));
                 }
                 oldSelectedIndices = source.getSelectedIndices();
             }

@@ -58,6 +58,66 @@ import sun.nio.ch.Interruptible;
 
 public interface JavaLangAccess {
 
+    /** Primitive, invocation-owned token image of one M3-backed ASCII String. */
+    record M3StringTokenSnapshot(byte[] packedAscii, int[] offsets, int[] lengths, int[] sequence) {
+        public M3StringTokenSnapshot {
+            packedAscii = java.util.Objects.requireNonNull(packedAscii, "packedAscii").clone();
+            offsets = java.util.Objects.requireNonNull(offsets, "offsets").clone();
+            lengths = java.util.Objects.requireNonNull(lengths, "lengths").clone();
+            sequence = java.util.Objects.requireNonNull(sequence, "sequence").clone();
+            if (offsets.length != lengths.length) {
+                throw new IllegalArgumentException("token geometry");
+            }
+            for (int token = 0; token < offsets.length; token++) {
+                java.util.Objects.checkFromIndexSize(
+                        offsets[token], lengths[token], packedAscii.length);
+                if (lengths[token] == 0) throw new IllegalArgumentException("empty token");
+            }
+            for (int token : sequence) java.util.Objects.checkIndex(token, offsets.length);
+        }
+
+        @Override public byte[] packedAscii() { return packedAscii.clone(); }
+        @Override public int[] offsets() { return offsets.clone(); }
+        @Override public int[] lengths() { return lengths.clone(); }
+        @Override public int[] sequence() { return sequence.clone(); }
+    }
+
+    /**
+     * Lane layout of {@link JavaLangAccess#stringM3LeafRanges(String, long[])}. Each leaf occupies
+     * {@link #STRIDE} consecutive longs; no per-leaf object exists.
+     *
+     * <pre>
+     *   lanes[STRIDE * i + ADDRESS]     ATOM leaf:   address of the leaf's first UTF-16 unit
+     *                                   INLINE leaf: units 0..7, unit k in bits 8k..8k+7
+     *   lanes[STRIDE * i + DESCRIPTOR]  bits  0..31  unit count (UTF-16 code units, at least 1)
+     *                                   bits 32..39  bytes per unit: 1 (Latin-1) or 2 (UTF-16)
+     *                                   bit  40      BIG_ENDIAN: set only for big-endian width 2
+     *                                   bit  41      INLINE: the units are carried in the lanes
+     *                                   bits 48..63  INLINE leaf: unit 8 + j in bits 48 + 8j..55 + 8j
+     * </pre>
+     *
+     * <p>An INLINE leaf has width 1, at most {@link #INLINE_MAX_UNITS} units and no address.
+     * An ATOM address has no alignment guarantee; native readers load bytes.</p>
+     */
+    //FLLDCIM: DOOP - leaf ranges as packed primitive lanes; constants are the C-kernel ABI
+    final class M3StringLeafLanes {
+        /** Result for a String without M3 storage (stock layout or storage not admitted). */
+        public static final int NOT_M3 = -1;
+        public static final int STRIDE = 2;
+        public static final int ADDRESS = 0;
+        public static final int DESCRIPTOR = 1;
+        public static final long UNITS_MASK = 0xffff_ffffL;
+        public static final int WIDTH_SHIFT = 32;
+        public static final long WIDTH_MASK = 0xffL;
+        public static final long BIG_ENDIAN = 1L << 40;
+        public static final long INLINE = 1L << 41;
+        public static final int INLINE_HEAD_UNITS = 8;
+        public static final int INLINE_TAIL_SHIFT = 48;
+        public static final int INLINE_MAX_UNITS = 10;
+
+        private M3StringLeafLanes() {}
+    }
+
     /**
      * Returns the list of {@code Method} objects for the declared public
      * methods of this class or interface that have the specified method name
@@ -175,11 +235,6 @@ public interface JavaLangAccess {
      * Define a Package of the given name and module by the given class loader.
      */
     Package definePackage(ClassLoader cl, String name, Module module);
-
-    /**
-     * Invokes Long.fastUUID
-     */
-    String fastUUID(long lsb, long msb);
 
     /**
      * Record the non-exported packages of the modules in the given layer
@@ -421,6 +476,139 @@ public interface JavaLangAccess {
      */
     long stringConcatMix(long lengthCoder, String constant);
 
+    /**
+     * Returns true when ordinary String concatenation should preserve M3
+     * segmented storage rather than eagerly materializing one byte array.
+     */
+    boolean stringConcatUsesM3Storage();
+
+    /**
+     * Returns a thread-confined logical UTF-16 cursor for an already-admitted
+     * M3 String, or null for a flat String. The cursor retains its canonical
+     * owner and never copies text or triggers storage admission.
+     */
+    default java.util.function.IntUnaryOperator stringCodeUnitCursor(String text) {
+        return null;
+    }
+
+    /**
+     * Return immutable, already-prepared M3 String trigram candidate facts, or null.
+     * Lookup never admits storage or prepares facts. Absence proves nothing.
+     */
+    default java.util.function.LongPredicate stringM3TrigramFacts(String text) {
+        return null;
+    }
+
+    /**
+     * Return the exact whole-String trigram facts that an M3-backed String's canonical owner
+     * shares among its searches, or null (A18). Unlike {@link #stringM3TrigramFacts}, which only
+     * looks up, this request may build them: inside the precompute's size band, a String's first
+     * request registers it and a repeated request builds the facts once per canonical owner.
+     * Null for a flat String, a length outside the band, a first request or unavailable facts;
+     * the caller then keeps its exact path. Absence of a trigram proves absence; presence is
+     * never a match proof.
+     */
+    default jdk.internal.mindex.M3TQ.Facts m3TrigramFacts(String text) {
+        return null;
+    }
+
+    /**
+     * Fixed-size scalar facts of one exact visible range of an M3-backed String, copied from
+     * the canonical owner's precompute (L6). Signals and hashes are candidate filters only;
+     * exact String operations remain the semantic authority. No text, owner or array is
+     * retained, so a snapshot never extends the lifetime of canonical storage. Trim and strip
+     * bounds are half-open; a non-empty range made only of trimmed (or stripped) units reports
+     * start == utf16Length and end == 0, and an empty range reports zeros.
+     */
+    record M3StringFactsSnapshot(
+            int utf16Length,
+            int utf8Length,
+            int modifiedUtf8Length,
+            int codePointCount,
+            int unpairedSurrogateCount,
+            int javaHash,
+            int hash31Power,
+            long bitSignal64,
+            boolean ascii,
+            boolean latin1,
+            int asciiUpperHash,
+            int asciiLowerHash,
+            int asciiTitleHash,
+            long prefix4,
+            long suffix4,
+            long bigramSignal64,
+            long trigramSignal64,
+            int trimStart,
+            int trimEnd,
+            int stripStart,
+            int stripEnd,
+            long ownerStructuralHash64,
+            long coordinate) { }
+
+    /**
+     * Returns the facts of the whole String, or null when the String has no M3 storage; a null
+     * result is therefore also the storage test (L6). This may prepare the canonical owner's
+     * fixed-size facts once; it never admits storage or copies text.
+     *
+     * @throws NullPointerException if {@code text} is null
+     */
+    default M3StringFactsSnapshot stringM3Facts(String text) {
+        java.util.Objects.requireNonNull(text, "text");
+        return null;
+    }
+
+    /**
+     * Returns the facts of the exact half-open UTF-16 range, or null when the String has no M3
+     * storage (L6). Bounds are checked exactly like String range operations, before storage is
+     * consulted.
+     *
+     * @throws NullPointerException if {@code text} is null
+     * @throws IndexOutOfBoundsException if the range is not inside {@code text}
+     */
+    default M3StringFactsSnapshot stringM3Facts(String text, int beginIndex, int endIndex) {
+        java.util.Objects.requireNonNull(text, "text");
+        java.util.Objects.checkFromToIndex(beginIndex, endIndex, text.length());
+        return null;
+    }
+
+    /**
+     * Returns a bounded token image over canonical M3 scalar ranges, or null when the String is
+     * not M3-backed, contains non-ASCII text, or exceeds the caller's resource budget.
+     */
+    M3StringTokenSnapshot m3StringAsciiTokens(
+            String value, int maxSequence, int maxVocabulary,
+            int maxTokenLength, int maxPackedBytes);
+
+    /**
+     * Writes the leaf ranges of an M3-backed String into caller-owned primitive lanes, in the
+     * layout of {@link M3StringLeafLanes}.
+     *
+     * <p>Leaves are the scalar owner ranges of the String's canonical M3 DAG in logical order:
+     * tuple nodes are flattened left to right and adjacent ranges of one owner are coalesced.
+     * An ATOM leaf reports the address of its first visible unit (owner address plus start times
+     * width), its unit count, width and byte order. An IMMEDIATE owner has no native payload; its
+     * leaf is INLINE and carries its decoded Latin-1 units in the lanes themselves.</p>
+     *
+     * <p>Returns {@link M3StringLeafLanes#NOT_M3} when the String has no M3 storage, and otherwise
+     * the total leaf count {@code n} ({@code 0} for empty text). Only the first
+     * {@code min(n, lanes.length / STRIDE)} leaves are written and no other element is touched;
+     * a caller whose lanes were too small retries with {@code STRIDE * n} longs. The call never
+     * admits storage, copies text or allocates per leaf.</p>
+     *
+     * <p>Lifetime: an address is valid only while {@code text} is strongly reachable. The caller
+     * keeps {@code text} reachable for as long as it uses any returned address, for example with
+     * {@link java.lang.ref.Reference#reachabilityFence(Object)} after the last native read.
+     * Addresses are read-only: they name shared canonical storage (mapped lexicon pages or
+     * interned VM-local blocks), and a write is undefined behavior that may fault or corrupt
+     * every String sharing that owner.</p>
+     *
+     * @param text  the String whose M3 leaves are reported
+     * @param lanes caller-owned output lanes
+     * @return the total leaf count, or {@link M3StringLeafLanes#NOT_M3}
+     * @throws NullPointerException if {@code text} or {@code lanes} is null
+     */
+    int stringM3LeafRanges(String text, long[] lanes);
+
    /**
     * Get the coder for the supplied character.
     */
@@ -579,4 +767,10 @@ public interface JavaLangAccess {
      * explicitly set otherwise <qualified-class-name> @<id>
      */
     String getLoaderNameID(ClassLoader loader);
+
+    /**
+     * Is a security manager already set or allowed to be set
+     * (using -Djava.security.manager=allow)?
+     */
+    boolean allowSecurityManager();
 }

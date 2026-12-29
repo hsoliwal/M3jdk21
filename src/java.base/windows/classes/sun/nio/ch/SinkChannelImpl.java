@@ -119,6 +119,22 @@ class SinkChannelImpl
         return newOps;
     }
 
+    /**
+     * Marks the beginning of a transfer to this channel.
+     * @throws ClosedChannelException if channel is closed
+     */
+    void beforeTransferTo() throws IOException {
+        sc.beforeTransferTo();
+    }
+
+    /**
+     * Marks the end of a transfer to this channel.
+     * @throws AsynchronousCloseException if not completed and the channel is closed
+     */
+    void afterTransferTo(boolean completed) throws AsynchronousCloseException {
+        sc.afterTransferTo(completed);
+    }
+
     public int write(ByteBuffer src) throws IOException {
         try {
             return sc.write(src);

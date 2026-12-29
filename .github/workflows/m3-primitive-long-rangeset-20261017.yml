@@ -1,0 +1,53 @@
+name: M3 primitive long RangeSet real array/mask owner Java21
+# Former triggers (below, as of the move) now start job(s) 'm3-primitive-long-rangeset-20261017__*' in
+# .github/workflows/checks-superset-04.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     push:
+#       branches: ['m3/primitive-long-rangeset-receiver-20261017']
+#     pull_request:
+#       paths:
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/M3LongRangeSet.java'
+#         - 'test/jdk/jdk/m3/collections/M3LongRangeSet*'
+#         - 'm3/collections/qualification/range-atom/successor/**'
+#         - 'm3/collections/algorithm-catalog/long-range-set-20261017/**'
+#         - '.github/workflows/m3-primitive-long-rangeset-20261017.yml'
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-java21-indexed-masks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile actual M3 Java 21 owners and run differential
+        shell: bash
+        run: |
+          mkdir -p /tmp/m3-rangeset-classes
+          javac --release 21 -proc:none -Xlint:all -Werror -d /tmp/m3-rangeset-classes \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongConsumer.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LaneSearch.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongRangeSet.java \
+            test/jdk/jdk/m3/collections/LongRangeSetSelfTest.java
+          java -ea -Xmx64m -cp /tmp/m3-rangeset-classes jdk.m3.collections.LongRangeSetSelfTest
+      - name: Build required Java21 m3-arrays module before dependent tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -Dmaven.test.skip=true install
+          test -s m3/arrays/target/m3-arrays-0.1.0-SNAPSHOT.jar
+      - name: Full m3-collections Maven/JUnit contract proof
+        shell: bash
+        run: |
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=LongRangeSetTest,LongRangeSetAtomTest test

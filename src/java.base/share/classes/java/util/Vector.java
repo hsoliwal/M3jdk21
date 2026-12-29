@@ -28,10 +28,12 @@ package java.util;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.StreamCorruptedException;
+import java.util.concurrent.ProgressMonitor;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
+import jdk.internal.mindex.M3CollectionMaskCompactor;
 import jdk.internal.util.ArraysSupport;
 
 /**
@@ -998,9 +1000,15 @@ public class Vector<E>
                 throw new ConcurrentModificationException();
             modCount++;
             int w = beg;
-            for (i = beg; i < end; i++)
-                if (isClear(deathRow, i - beg))
-                    es[w++] = es[i];
+            // M3JDK: use indexed deletion-mask runs only after predicate
+            // execution and the original fail-fast check have completed.
+            if (end - beg >= 512) {
+                w = M3CollectionMaskCompactor.compact(es, beg, end, deathRow);
+            } else {
+                for (i = beg; i < end; i++)
+                    if (isClear(deathRow, i - beg))
+                        es[w++] = es[i];
+            }
             for (i = elementCount = w; i < end; i++)
                 es[i] = null;
             return true;
@@ -1386,6 +1394,43 @@ public class Vector<E>
         if (modCount != expectedModCount)
             throw new ConcurrentModificationException();
         modCount++;
+    }
+
+    // These inherited operations walk an iterator, so they hold the lock throughout.
+    @Override
+    public synchronized void copyRangeToArray(int fromIndex, int length,
+            Object[] destination, int destinationOffset) {
+        super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+    }
+
+    @Override
+    public synchronized int indexOfMonitored(Object target, ProgressMonitor monitor) {
+        return super.indexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public synchronized int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+        return super.lastIndexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public synchronized void forEachMonitored(Consumer<? super E> action,
+            ProgressMonitor monitor) {
+        super.forEachMonitored(action, monitor);
+    }
+
+    // These make one call for each element; the lock keeps them one operation, as in
+    // containsAll and addAll.
+    @Override
+    public synchronized boolean containsAllMonitored(Collection<?> elements,
+            ProgressMonitor monitor) {
+        return super.containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public synchronized boolean addAllMonitored(Collection<? extends E> elements,
+            ProgressMonitor monitor) {
+        return super.addAllMonitored(elements, monitor);
     }
 
     /**

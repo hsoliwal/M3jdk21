@@ -1,5 +1,8 @@
 /*
  * Copyright (c) 1997, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2026, Hitesh Soliwal and contributors. All rights reserved.
+ * Modified 2026-11-15 by Hitesh Soliwal and contributors: detect IPv6 on
+ * Android without requiring access to restricted procfs network files.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -128,8 +131,11 @@ jint  IPv6_supported()
     /**
      * Linux - check if any interface has an IPv6 address.
      * Don't need to parse the line - we just need an indication.
+     * Android applications cannot rely on access to /proc/net. The socket
+     * and API probes still determine whether IPv6 is usable on Android.
+     * Android restricts access to /proc/net; use the socket and API probes.
      */
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
     {
         FILE *fP = fopen("/proc/net/if_inet6", "r");
         char buf[255];
@@ -270,7 +276,7 @@ NET_InetAddressToSockaddr(JNIEnv *env, jobject iaObj, int port,
     } else {
         jint address;
         if (family != java_net_InetAddress_IPv4) {
-            JNU_ThrowByName(env, JNU_JAVANETPKG "SocketException", "Protocol family unavailable");
+            JNU_ThrowByName(env, JNU_JAVANETPKG "SocketException", "IPv6 protocol family unavailable");
             return -1;
         }
         address = getInetAddress_addr(env, iaObj);
@@ -428,9 +434,7 @@ NET_GetSockOpt(int fd, int level, int opt, void *result,
     }
 #endif
 
-/* Workaround for Mac OS treating linger value as
- *  signed integer
- */
+/* macOS stores linger values as signed shorts in the kernel. */
 #ifdef MACOSX
     if (level == SOL_SOCKET && opt == SO_LINGER) {
         struct linger* to_cast = (struct linger*)result;
@@ -456,6 +460,16 @@ int
 NET_SetSockOpt(int fd, int level, int  opt, const void *arg,
                int len)
 {
+
+#ifdef MACOSX
+    /* macOS stores linger values as signed shorts in the kernel. */
+    if (level == SOL_SOCKET && opt == SO_LINGER) {
+        struct linger* to_cast = (struct linger*)arg;
+        if (to_cast->l_linger > 32767) {
+            to_cast->l_linger = 32767;
+        }
+    }
+#endif
 
 #ifndef IPTOS_TOS_MASK
 #define IPTOS_TOS_MASK 0x1e
@@ -615,7 +629,9 @@ NET_SetSockOpt(int fd, int level, int  opt, const void *arg,
         }
 
         if (sotype == SOCK_DGRAM) {
-            setsockopt(fd, level, SO_REUSEPORT, arg, len);
+            if (setsockopt(fd, level, SO_REUSEPORT, arg, len) < 0) {
+                return -1;
+            }
         }
     }
 #endif

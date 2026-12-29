@@ -25,15 +25,18 @@
 
 package javax.swing.plaf.basic;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.IllegalComponentStateException;
 import java.awt.Insets;
 import java.awt.Polygon;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -79,6 +82,10 @@ import sun.swing.UIAction;
 public class BasicSliderUI extends SliderUI{
     // Old actions forward to an instance of this.
     private static final Actions SHARED_ACTION = new Actions();
+
+    /** Whether -Dm3.swing.viewport=true is set: then a tick column is painted once. */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
 
     /** Positive scroll */
     public static final int POSITIVE_SCROLL = +1;
@@ -1291,10 +1298,15 @@ public class BasicSliderUI extends SliderUI{
 
             if (slider.getMinorTickSpacing() > 0) {
                 int value = slider.getMinimum();
+                // one tick per pixel column: a tick at the last painted position paints the same pixels //FLLDCIM: MARK — every-widget BasicSliderUI ticks D
+                int painted = Integer.MIN_VALUE;
 
                 while ( value <= slider.getMaximum() ) {
                     int xPos = xPositionForValue(value);
-                    paintMinorTickForHorizSlider( g, tickBounds, xPos );
+                    if (xPos != painted) {
+                        paintMinorTickForHorizSlider( g, tickBounds, xPos );
+                        painted = getCoveredPosition(g, xPos);
+                    }
 
                     // Overflow checking
                     if (Integer.MAX_VALUE - slider.getMinorTickSpacing() < value) {
@@ -1307,10 +1319,14 @@ public class BasicSliderUI extends SliderUI{
 
             if (slider.getMajorTickSpacing() > 0) {
                 int value = slider.getMinimum();
+                int painted = Integer.MIN_VALUE;
 
                 while ( value <= slider.getMaximum() ) {
                     int xPos = xPositionForValue(value);
-                    paintMajorTickForHorizSlider( g, tickBounds, xPos );
+                    if (xPos != painted) {
+                        paintMajorTickForHorizSlider( g, tickBounds, xPos );
+                        painted = getCoveredPosition(g, xPos);
+                    }
 
                     // Overflow checking
                     if (Integer.MAX_VALUE - slider.getMajorTickSpacing() < value) {
@@ -1333,10 +1349,14 @@ public class BasicSliderUI extends SliderUI{
                 }
 
                 int value = slider.getMinimum();
+                int painted = Integer.MIN_VALUE;
 
                 while (value <= slider.getMaximum()) {
                     int yPos = yPositionForValue(value);
-                    paintMinorTickForVertSlider( g, tickBounds, yPos );
+                    if (yPos != painted) {
+                        paintMinorTickForVertSlider( g, tickBounds, yPos );
+                        painted = getCoveredPosition(g, yPos);
+                    }
 
                     // Overflow checking
                     if (Integer.MAX_VALUE - slider.getMinorTickSpacing() < value) {
@@ -1357,10 +1377,14 @@ public class BasicSliderUI extends SliderUI{
                 }
 
                 int value = slider.getMinimum();
+                int painted = Integer.MIN_VALUE;
 
                 while (value <= slider.getMaximum()) {
                     int yPos = yPositionForValue(value);
-                    paintMajorTickForVertSlider( g, tickBounds, yPos );
+                    if (yPos != painted) {
+                        paintMajorTickForVertSlider( g, tickBounds, yPos );
+                        painted = getCoveredPosition(g, yPos);
+                    }
 
                     // Overflow checking
                     if (Integer.MAX_VALUE - slider.getMajorTickSpacing() < value) {
@@ -1376,6 +1400,24 @@ public class BasicSliderUI extends SliderUI{
             }
             g.translate(-tickBounds.x, 0);
         }
+    }
+
+    /**
+     * Returns the position at which no further tick is needed after one was
+     * painted at {@code position}. Ticks of a translucent color add up, as do
+     * ticks painted with another composite or with antialiasing, so for them
+     * there is none. Without -Dm3.swing.viewport=true there is none either:
+     * every tick value is painted, as in JDK 21.
+     */
+    private static int getCoveredPosition(Graphics g, int position) {
+        Color color = g.getColor();
+        boolean covered = VIEWPORT_SWITCH
+                && (color == null || color.getAlpha() == 255)
+                && g instanceof Graphics2D g2
+                && AlphaComposite.SrcOver.equals(g2.getComposite())
+                && g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING)
+                        != RenderingHints.VALUE_ANTIALIAS_ON;
+        return covered ? position : Integer.MIN_VALUE;
     }
 
     /**

@@ -204,4 +204,76 @@ public abstract class OutputStream implements Closeable, Flushable {
     public void close() throws IOException {
     }
 
+
+    /**
+     * Writes in bounded chunks, observing cancellation between delegate
+     * calls. A borrowed monitor is not completed. Progress records only
+     * chunks whose write returns successfully; a partially written failing
+     * chunk cannot be counted exactly. Flush and close are caller-owned.
+     *
+     * @param bytes input buffer
+     * @param offset first byte
+     * @param length number of bytes
+     * @param monitor borrowed monitor
+     * @throws IOException if an underlying write fails
+     * @throws java.util.concurrent.CancellationException if cancelled
+     */
+    public void writeMonitored(byte[] bytes, int offset, int length,
+            java.util.concurrent.ProgressMonitor monitor) throws IOException {
+        Objects.requireNonNull(monitor, "monitor");
+        Objects.checkFromIndexSize(offset, length, bytes.length);
+        monitor.checkCancelled();
+        if (length == 0) {
+            write(bytes, offset, 0);
+            monitor.checkCancelled();
+            return;
+        }
+        int written = 0;
+        while (written < length) {
+            monitor.checkCancelled();
+            int count = Math.min(length - written, 8192);
+            write(bytes, offset + written, count);
+            written += count;
+            monitor.worked(count);
+        }
+        monitor.checkCancelled();
+    }
+
+    /*
+     * Whole-array monitored I/O additions:
+     * Copyright (c) 2026, Hitesh Soliwal and Contributors to the Synexia Project.
+     * The original OpenJDK copyright and license notices above are retained.
+     */
+
+    /**
+     * Writes the supplied byte array with caller-owned progress.
+     *
+     * <p>When the inherited four-argument implementation is selected,
+     * this operation writes bounded chunks and credits progress only
+     * after each complete write succeeds. Cooperative cancellation
+     * follows that implementation's contract. The monitor, flushing
+     * and closing remain caller-owned.
+     *
+     * @implSpec
+     * This implementation invokes {@code writeMonitored(bytes, 0, bytes.length, monitor)}
+     * exactly once when the array is nonnull, using virtual dispatch.
+     * The monitor is forwarded unchanged, including when null; the selected
+     * implementation owns its validation. A null array fails before that
+     * invocation. This method adds no progress, cancellation or lifecycle
+     * callbacks, and propagates failures from the selected implementation.
+     *
+     * @param bytes source array
+     * @param monitor monitor passed to the selected four-argument implementation
+     * @throws IOException if the selected implementation throws it
+     * @throws NullPointerException if {@code bytes} is null; the inherited
+     *         four-argument implementation also rejects a null monitor
+     * @throws java.util.concurrent.CancellationException if the selected
+     *         implementation reports cancellation
+     * @see #writeMonitored(byte[], int, int, java.util.concurrent.ProgressMonitor)
+     */
+    public void writeMonitored(byte[] bytes,
+            java.util.concurrent.ProgressMonitor monitor) throws IOException {
+        writeMonitored(bytes, 0, bytes.length, monitor);
+    }
+
 }

@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2011, 2023, Oracle and/or its affiliates. All rights reserved.
+# Copyright (c) 2011, 2024, Oracle and/or its affiliates. All rights reserved.
 # DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 #
 # This code is free software; you can redistribute it and/or modify it
@@ -188,7 +188,7 @@ AC_DEFUN([TOOLCHAIN_SETUP_FILENAME_PATTERNS],
     STATIC_LIBRARY='lib[$]1.a'
     OBJ_SUFFIX='.o'
     EXECUTABLE_SUFFIX=''
-    if test "x$OPENJDK_TARGET_OS" = xmacosx; then
+    if test "x$OPENJDK_TARGET_OS" = xmacosx || test "x$OPENJDK_TARGET_OS" = xios; then
       # For full static builds, we're overloading the SHARED_LIBRARY
       # variables in order to limit the amount of changes required.
       # It would be better to remove SHARED and just use LIBRARY and
@@ -380,7 +380,7 @@ AC_DEFUN_ONCE([TOOLCHAIN_POST_DETECTION],
 [
   # Restore old path, except for the microsoft toolchain, which requires the
   # toolchain path to remain in place. Otherwise the compiler will not work in
-  # some siutations in later configure checks.
+  # some situations in later configure checks.
   if test "x$TOOLCHAIN_TYPE" != "xmicrosoft"; then
     PATH="$OLD_PATH"
   fi
@@ -445,6 +445,11 @@ AC_DEFUN([TOOLCHAIN_EXTRACT_COMPILER_VERSION],
     #     Copyright (C) 2013 Free Software Foundation, Inc.
     #     This is free software; see the source for copying conditions.  There is NO
     #     warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+    # or look like
+    #     gcc (GCC) 10.2.1 20200825 (Alibaba 10.2.1-3.8 2.32)
+    #     Copyright (C) 2020 Free Software Foundation, Inc.
+    #     This is free software; see the source for copying conditions.  There is NO
+    #     warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
     COMPILER_VERSION_OUTPUT=`$COMPILER --version 2>&1`
     # Check that this is likely to be GCC.
     $ECHO "$COMPILER_VERSION_OUTPUT" | $GREP "Free Software Foundation" > /dev/null
@@ -458,7 +463,8 @@ AC_DEFUN([TOOLCHAIN_EXTRACT_COMPILER_VERSION],
     COMPILER_VERSION_STRING=`$ECHO $COMPILER_VERSION_OUTPUT | \
         $SED -e 's/ *Copyright .*//'`
     COMPILER_VERSION_NUMBER=`$ECHO $COMPILER_VERSION_OUTPUT | \
-        $SED -e 's/^.* \(@<:@1-9@:>@<:@0-9@:>@*\.@<:@0-9.@:>@*\)@<:@^0-9.@:>@.*$/\1/'`
+        $AWK -F ')' '{print [$]2}' | \
+        $AWK '{print [$]1}'`
   elif test  "x$TOOLCHAIN_TYPE" = xclang; then
     # clang --version output typically looks like
     #    Apple LLVM version 5.0 (clang-500.2.79) (based on LLVM 3.3svn)
@@ -643,6 +649,94 @@ AC_DEFUN(TOOLCHAIN_VERIFY_LINK_BINARY,
     AC_MSG_RESULT([yes])
   fi
 ])
+# Verify mobile compiler identity without executing target binaries. The compiler
+# wrapper or explicit compiler flags own the architecture and deployment level.
+AC_DEFUN([TOOLCHAIN_CHECK_MOBILE_COMPILER],
+[
+  AC_LANG_PUSH([$1])
+  AC_MSG_CHECKING([whether the $1 compiler matches the mobile target])
+  if test "x$OPENJDK_TARGET_OS" = xandroid; then
+    AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
+      #include <android/api-level.h>
+      #if !defined(__ANDROID__) || !defined(__ANDROID_API__)
+      #error Android NDK target required
+      #endif
+      #if !defined($MOBILE_CPU_DEFINE)
+      #error Mobile target architecture mismatch
+      #endif
+      int mobile_target;
+    ]])], [AC_MSG_RESULT([yes])],
+        [AC_MSG_ERROR([The $1 compiler must target Android $OPENJDK_TARGET_CPU with an explicit API level])])
+    AC_COMPUTE_INT([MOBILE_COMPILER_LEVEL], [__ANDROID_API__], [],
+        [AC_MSG_ERROR([Cannot determine Android API level from the $1 compiler])])
+  else
+    AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
+      #include <TargetConditionals.h>
+      #if !defined(__APPLE__) || !TARGET_OS_IOS
+      #error iOS SDK target required
+      #endif
+      #if !defined($MOBILE_CPU_DEFINE)
+      #error Mobile target architecture mismatch
+      #endif
+      int mobile_target;
+    ]])], [AC_MSG_RESULT([yes])],
+        [AC_MSG_ERROR([The $1 compiler must target iOS $OPENJDK_TARGET_CPU with an iOS SDK])])
+    AC_COMPUTE_INT([MOBILE_COMPILER_LEVEL], [__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__], [],
+        [AC_MSG_ERROR([Cannot determine iOS deployment target from the $1 compiler])])
+    AC_COMPUTE_INT([MOBILE_COMPILER_SIMULATOR], [TARGET_OS_SIMULATOR],
+        [[#include <TargetConditionals.h>]],
+        [AC_MSG_ERROR([Cannot determine iOS device or simulator target from the $1 compiler])])
+    case "$MOBILE_COMPILER_SIMULATOR" in
+      0|1) ;;
+      *) AC_MSG_ERROR([Invalid iOS simulator target from the $1 compiler]) ;;
+    esac
+  fi
+  AC_LANG_POP([$1])
+])
+
+AC_DEFUN([TOOLCHAIN_CHECK_MOBILE_TARGET],
+[
+  OPENJDK_TARGET_ANDROID_API=
+  OPENJDK_TARGET_IOS_DEPLOYMENT_TARGET=
+  OPENJDK_TARGET_IOS_SIMULATOR=
+  if test "x$OPENJDK_TARGET_OS" = xandroid || test "x$OPENJDK_TARGET_OS" = xios; then
+    if test "x$TOOLCHAIN_TYPE" != xclang; then
+      AC_MSG_ERROR([Mobile targets require a Clang toolchain])
+    fi
+    case "$OPENJDK_TARGET_CPU" in
+      aarch64) MOBILE_CPU_DEFINE=__aarch64__ ;;
+      arm)     MOBILE_CPU_DEFINE=__arm__ ;;
+      x86_64)  MOBILE_CPU_DEFINE=__x86_64__ ;;
+      x86)     MOBILE_CPU_DEFINE=__i386__ ;;
+      *) AC_MSG_ERROR([Unsupported mobile CPU $OPENJDK_TARGET_CPU]) ;;
+    esac
+    TOOLCHAIN_CHECK_MOBILE_COMPILER([C])
+    MOBILE_C_LEVEL=$MOBILE_COMPILER_LEVEL
+    if test "x$OPENJDK_TARGET_OS" = xios; then
+      MOBILE_C_SIMULATOR=$MOBILE_COMPILER_SIMULATOR
+    fi
+    TOOLCHAIN_CHECK_MOBILE_COMPILER([C++])
+    if test "x$MOBILE_C_LEVEL" != "x$MOBILE_COMPILER_LEVEL"; then
+      AC_MSG_ERROR([C and C++ mobile deployment targets differ])
+    fi
+    if test "x$OPENJDK_TARGET_OS" = xandroid; then
+      OPENJDK_TARGET_ANDROID_API=$MOBILE_COMPILER_LEVEL
+      AC_MSG_NOTICE([Android API level selected by the compilers: $OPENJDK_TARGET_ANDROID_API])
+    else
+      if test "x$MOBILE_C_SIMULATOR" != "x$MOBILE_COMPILER_SIMULATOR"; then
+        AC_MSG_ERROR([C and C++ iOS device or simulator targets differ])
+      fi
+      OPENJDK_TARGET_IOS_DEPLOYMENT_TARGET=$MOBILE_COMPILER_LEVEL
+      OPENJDK_TARGET_IOS_SIMULATOR=$MOBILE_COMPILER_SIMULATOR
+      AC_MSG_NOTICE([iOS deployment target selected by the compilers: $OPENJDK_TARGET_IOS_DEPLOYMENT_TARGET])
+      AC_MSG_NOTICE([iOS simulator target selected by the compilers: $OPENJDK_TARGET_IOS_SIMULATOR])
+    fi
+  fi
+  AC_SUBST(OPENJDK_TARGET_ANDROID_API)
+  AC_SUBST(OPENJDK_TARGET_IOS_DEPLOYMENT_TARGET)
+  AC_SUBST(OPENJDK_TARGET_IOS_SIMULATOR)
+])
+
 # Detect the core components of the toolchain, i.e. the compilers (CC and CXX),
 # preprocessor (CPP and CXXCPP), the linker (LD), the assembler (AS) and the
 # archiver (AR). Verify that the compilers are correct according to the
@@ -804,7 +898,11 @@ AC_DEFUN_ONCE([TOOLCHAIN_DETECT_TOOLCHAIN_EXTRA],
 
   case $TOOLCHAIN_TYPE in
     gcc|clang)
-      UTIL_REQUIRE_TOOLCHAIN_PROGS(CXXFILT, c++filt)
+      if test "x$OPENJDK_TARGET_OS" = xaix; then
+        UTIL_REQUIRE_TOOLCHAIN_PROGS(CXXFILT, ibm-llvm-cxxfilt)
+      else
+        UTIL_REQUIRE_TOOLCHAIN_PROGS(CXXFILT, c++filt)
+      fi
       ;;
   esac
 ])

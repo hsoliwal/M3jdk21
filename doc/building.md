@@ -20,6 +20,13 @@ on Windows) and cloned the top-level JDK repository that you want to build.
     your platform. Follow the instructions, and try running `bash configure`
     again.
 
+    In M3JDK 21, a default build also needs GN, Ninja and Python 3 for the
+    bundled Skia engine of `jdk.m3.graphics` (checked by `configure`), and on
+    Linux the EGL and GLES development libraries (needed at link time); see
+    [GN, Ninja and
+    Python 3](#gn-ninja-and-python-3). Add `--with-skia=none` to build without
+    that engine.
+
  3. [Run make](#running-make): \
     `make images`
 
@@ -289,7 +296,7 @@ will most likely need to install developer packages.
 
 For apt-based distributions (Debian, Ubuntu, etc), try this:
 ```
-sudo apt-get install build-essential
+sudo apt-get install build-essential autoconf
 ```
 
 For rpm-based distributions (Fedora, Red Hat, etc), try this:
@@ -336,7 +343,7 @@ issues.
 
 | Operating system   | Toolchain version                          |
 | ------------------ | ------------------------------------------ |
-| Linux              | gcc 11.2.0                                 |
+| Linux              | gcc 13.2.0                                 |
 | macOS              | Apple Xcode 10.1 (using clang 10.0.0)      |
 | Windows            | Microsoft Visual Studio 2022 update 17.1.0 |
 
@@ -350,7 +357,7 @@ features that it does support.
 The minimum accepted version of gcc is 5.0. Older versions will generate a warning
 by `configure` and are unlikely to work.
 
-The JDK is currently known to be able to compile with at least version 11.2 of
+The JDK is currently known to be able to compile with at least version 13.2 of
 gcc.
 
 In general, any version between these two should be usable.
@@ -366,12 +373,9 @@ To use clang instead of gcc on Linux, use `--with-toolchain-type=clang`.
 
 The oldest supported version of Xcode is 8.
 
-You will need the Xcode command line developer tools to be able to build
-the JDK. (Actually, *only* the command line tools are needed, not the IDE.)
-The simplest way to install these is to run:
-```
-xcode-select --install
-```
+You will need to download Xcode either from the App Store or specific versions
+can be easily located via the [Xcode Releases](https://xcodereleases.com)
+website.
 
 When updating Xcode, it is advisable to keep an older version for building the JDK.
 To use a specific version of Xcode you have multiple options:
@@ -392,7 +396,7 @@ available for this update.
 The minimum accepted version is Visual Studio 2019 version 16.8. (Note that this
 version is often presented as "MSVC 14.28", and reported by cl.exe as 19.28.)
 Older versions will not be accepted by `configure` and will not work. The
-maximum accepted version of Visual Studio is 2022.
+maximum accepted version of Visual Studio is 2026.
 
 If you have multiple versions of Visual Studio installed, `configure` will by
 default pick the latest. You can request a specific version to be used by
@@ -597,6 +601,74 @@ The JDK requires [GNU Bash](http://www.gnu.org/software/bash). No other shells
 are supported.
 
 At least version 3.2 of GNU Bash must be used.
+
+### GN, Ninja and Python 3
+
+This section applies to M3JDK 21 only. By default (`--with-skia=auto`), the
+build compiles the bundled Skia graphics engine of the `jdk.m3.graphics` module
+on these targets:
+
+  * Linux on x86_64, aarch64, x86 and arm;
+  * macOS on x86_64 and aarch64;
+  * Windows on x86_64, aarch64 and x86;
+  * Android on x86_64, aarch64, x86 and arm;
+  * iOS on x86_64 and aarch64.
+
+On other targets, `auto` builds `jdk.m3.graphics` without the native engine.
+
+The bundled engine needs three build tools, and `configure` stops with an error
+if one of them is missing:
+
+  * GN 2175, built from revision `b2afae122eeb6ce09c52d63f67dc53fc517dbdc8`.
+    `configure` runs `gn --version` and also stops unless the output starts
+    with `2175 (b2afae`.
+  * Ninja (`ninja` or `ninja-build`).
+  * `python3`.
+
+`configure` looks for `gn` and `ninja` on your `PATH`. Use `--with-gn=<path>`
+and `--with-ninja=<path>` to select other binaries.
+
+The Skia sources in this repository include Skia's own download scripts for
+both tools. The scripts need network access:
+
+```
+python3 src/jdk.m3.graphics/share/native/libm3graphics/skia/bin/fetch-gn
+python3 src/jdk.m3.graphics/share/native/libm3graphics/skia/bin/fetch-ninja
+```
+
+`fetch-gn` downloads the required GN revision for the build host to
+`src/jdk.m3.graphics/share/native/libm3graphics/skia/bin/gn` (`gn.exe` on
+Windows). `fetch-ninja` downloads the Ninja version named in Skia's `DEPS` file
+to `src/jdk.m3.graphics/share/native/libm3graphics/skia/third_party/ninja/`.
+The Linux and macOS GitHub Actions builds run these scripts and pass both paths
+to `configure` with `--with-gn` and `--with-ninja` (see
+`.github/workflows/build-linux.yml` and `.github/workflows/build-macos.yml`).
+
+The scripts recognise only the `sys.platform` values `darwin`, `linux`, `linux2`
+and `win32`, so they fail under a Cygwin or MSYS2 `python3`. On a Windows build
+host, run them with a native Windows Python 3, for example the one you give to
+`--with-skia-script-python`. As an
+alternative, `.github/workflows/build-windows.yml` downloads the same GN
+revision and the Ninja version from Skia's `DEPS` with `curl` from the same
+package server, checks their SHA-256 digests and unpacks them to the same
+locations.
+
+Some build hosts and targets need more:
+
+  * On Linux the native engine links `libEGL` and `libGLESv2`. Install their
+    development packages (`libegl-dev` and `libgles-dev` on Ubuntu, as
+    `.github/workflows/build-linux.yml` does). `configure` does not check for
+    them; without them the link of `libm3graphics` fails.
+  * On a Windows build host, `python3` must be a POSIX Python (one whose
+    `os.name` is `posix`); set `SKIA_PYTHON=<path>` to select one. GN also
+    needs a native Windows Python 3 to run Skia's build scripts. `configure`
+    uses `python` from your `PATH`, or the path given with
+    `--with-skia-script-python=<path>`.
+  * Android builds need `--with-skia-ndk=<path>`.
+
+To build without the native engine, use `--with-skia=none`. The
+`jdk.m3.graphics` module is then Java-only. `--with-skia=bundled` requests the
+engine explicitly, and `configure` stops if the target is not supported.
 
 ## Running Configure
 
@@ -884,11 +956,11 @@ Download the latest `.tar.gz` file, unpack it, and point `--with-jtreg` to the
 Building of Hotspot Gtest suite requires the source code of Google
 Test framework.  The top directory, which contains both `googletest`
 and `googlemock` directories, should be specified via `--with-gtest`.
-The minimum supported version of Google Test is 1.13.0, whose source
+The minimum supported version of Google Test is 1.14.0, whose source
 code can be obtained:
 
- * by downloading and unpacking the source bundle from [here](https://github.com/google/googletest/releases/tag/v1.13.0)
- * or by checking out `v1.13.0` tag of `googletest` project: `git clone -b v1.13.0 https://github.com/google/googletest`
+ * by downloading and unpacking the source bundle from [here](https://github.com/google/googletest/releases/tag/v1.14.0)
+ * or by checking out `v1.14.0` tag of `googletest` project: `git clone -b v1.14.0 https://github.com/google/googletest`
 
 To execute the most basic tests (tier 1), use:
 ```

@@ -1,0 +1,8 @@
+package-version=${versionmask;===;${Bundle-Version}}
+
+-jpms-module-info: jdk.m3.collections.eclipse.api;version="${package-version}"
+Bundle-SymbolicName: jdk.m3.collections.eclipse.api
+Export-Package: \
+  jdk.m3.collections.eclipse.api.*;version="${package-version}"
+Import-Package: \
+  *

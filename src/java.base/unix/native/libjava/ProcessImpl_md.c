@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 1995, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2026, Hitesh Soliwal and Contributors to the Synexia Project.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -45,6 +46,10 @@
 #include <string.h>
 
 #include <spawn.h>
+
+#ifdef __ANDROID__
+#include <paths.h>
+#endif
 
 #include "childproc.h"
 
@@ -230,7 +235,11 @@ xmalloc(JNIEnv *env, size_t size)
 static const char*
 defaultPath(void)
 {
+#ifdef __ANDROID__
+    return _PATH_DEFPATH;
+#else
     return ":/bin:/usr/bin";
+#endif
 }
 
 static const char*
@@ -300,6 +309,10 @@ Java_java_lang_ProcessImpl_init(JNIEnv *env, jclass clazz)
 #define WTERMSIG(status) ((status)&0x7F)
 #endif
 
+#ifndef VERSION_STRING
+#error VERSION_STRING must be defined
+#endif
+
 static const char *
 getBytes(JNIEnv *env, jbyteArray arr)
 {
@@ -314,12 +327,23 @@ releaseBytes(JNIEnv *env, jbyteArray arr, const char* parr)
         (*env)->ReleaseByteArrayElements(env, arr, (jbyte*) parr, JNI_ABORT);
 }
 
-#define IOE_FORMAT "error=%d, %s"
+#define IOE_FORMAT "%s, error: %d (%s) %s"
+
+#define SPAWN_HELPER_INTERNAL_ERROR_MSG "\n" \
+  "Possible reasons:\n" \
+  "  - Spawn helper ran into JDK version mismatch\n" \
+  "  - Spawn helper ran into unexpected internal error\n" \
+  "  - Spawn helper was terminated by another process\n" \
+  "Possible solutions:\n" \
+  "  - Restart JVM, especially after in-place JDK updates\n" \
+  "  - Check system logs for JDK-related errors\n" \
+  "  - Re-install JDK to fix permission/versioning problems\n" \
+  "  - Switch to legacy launch mechanism with -Djdk.lang.Process.launchMechanism=VFORK\n"
 
 static void
-throwIOException(JNIEnv *env, int errnum, const char *defaultDetail)
+throwIOExceptionImpl(JNIEnv *env, int errnum, const char *externalDetail, const char *internalDetail)
 {
-    const char *detail = defaultDetail;
+    const char *errorDetail;
     char *errmsg;
     size_t fmtsize;
     char tmpbuf[1024];
@@ -327,16 +351,22 @@ throwIOException(JNIEnv *env, int errnum, const char *defaultDetail)
 
     if (errnum != 0) {
         int ret = getErrorString(errnum, tmpbuf, sizeof(tmpbuf));
-        if (ret != EINVAL)
-            detail = tmpbuf;
+        if (ret != EINVAL) {
+            errorDetail = tmpbuf;
+        } else {
+            errorDetail = "unknown";
+        }
+    } else {
+        errorDetail = "none";
     }
+
     /* ASCII Decimal representation uses 2.4 times as many bits as binary. */
-    fmtsize = sizeof(IOE_FORMAT) + strlen(detail) + 3 * sizeof(errnum);
+    fmtsize = sizeof(IOE_FORMAT) + strlen(externalDetail) + 3 * sizeof(errnum) + strlen(errorDetail) +  strlen(internalDetail) + 1;
     errmsg = NEW(char, fmtsize);
     if (errmsg == NULL)
         return;
 
-    snprintf(errmsg, fmtsize, IOE_FORMAT, errnum, detail);
+    snprintf(errmsg, fmtsize, IOE_FORMAT, externalDetail, errnum, errorDetail, internalDetail);
     s = JNU_NewStringPlatform(env, errmsg);
     if (s != NULL) {
         jobject x = JNU_NewObjectByName(env, "java/io/IOException",
@@ -348,13 +378,37 @@ throwIOException(JNIEnv *env, int errnum, const char *defaultDetail)
 }
 
 /**
+ * Throws IOException that signifies an internal error, e.g. spawn helper failure.
+ */
+static void
+throwInternalIOException(JNIEnv *env, int errnum, const char *externalDetail, int mode)
+{
+  switch (mode) {
+    case MODE_POSIX_SPAWN:
+      throwIOExceptionImpl(env, errnum, externalDetail, SPAWN_HELPER_INTERNAL_ERROR_MSG);
+      break;
+    default:
+      throwIOExceptionImpl(env, errnum, externalDetail, "");
+  }
+}
+
+/**
+ * Throws IOException that signifies a normal error.
+ */
+static void
+throwIOException(JNIEnv *env, int errnum, const char *externalDetail)
+{
+  throwIOExceptionImpl(env, errnum, externalDetail, "");
+}
+
+/**
  * Throws an IOException with a message composed from the result of waitpid status.
  */
-static void throwExitCause(JNIEnv *env, int pid, int status) {
+static void throwExitCause(JNIEnv *env, int pid, int status, int mode) {
     char ebuf[128];
     if (WIFEXITED(status)) {
         snprintf(ebuf, sizeof ebuf,
-            "Failed to exec spawn helper: pid: %d, exit value: %d",
+            "Failed to exec spawn helper: pid: %d, exit code: %d",
             pid, WEXITSTATUS(status));
     } else if (WIFSIGNALED(status)) {
         snprintf(ebuf, sizeof ebuf,
@@ -365,7 +419,7 @@ static void throwExitCause(JNIEnv *env, int pid, int status) {
             "Failed to exec spawn helper: pid: %d, status: 0x%08x",
             pid, status);
     }
-    throwIOException(env, 0, ebuf);
+    throwInternalIOException(env, 0, ebuf, mode);
 }
 
 #ifdef DEBUG_PROCESS
@@ -389,6 +443,7 @@ copyPipe(int from[2], int to[2])
     to[1] = from[1];
 }
 
+#if !defined(__ANDROID__) || __ANDROID_API__ >= 28
 /* arg is an array of pointers to 0 terminated strings. array is terminated
  * by a null element.
  *
@@ -433,6 +488,7 @@ static int copystrings(char *buf, int offset, const char * const *arg) {
     }
     return offset+count;
 }
+#endif
 
 /**
  * We are unusually paranoid; use of vfork is
@@ -483,12 +539,13 @@ forkChild(ChildStuff *c) {
     return resultPid;
 }
 
+#if !defined(__ANDROID__) || __ANDROID_API__ >= 28
 static pid_t
 spawnChild(JNIEnv *env, jobject process, ChildStuff *c, const char *helperpath) {
     pid_t resultPid;
     int i, offset, rval, bufsize, magic;
     char *buf, buf1[(3 * 11) + 3]; // "%d:%d:%d\0"
-    char *hlpargs[3];
+    char *hlpargs[4];
     SpawnInfo sp;
 
     /* need to tell helper which fd is for receiving the childstuff
@@ -497,11 +554,13 @@ spawnChild(JNIEnv *env, jobject process, ChildStuff *c, const char *helperpath) 
     snprintf(buf1, sizeof(buf1), "%d:%d:%d", c->childenv[0], c->childenv[1], c->fail[1]);
     /* NULL-terminated argv array.
      * argv[0] contains path to jspawnhelper, to follow conventions.
-     * argv[1] contains the fd string as argument to jspawnhelper
+     * argv[1] contains the version string as argument to jspawnhelper
+     * argv[2] contains the fd string as argument to jspawnhelper
      */
     hlpargs[0] = (char*)helperpath;
-    hlpargs[1] = buf1;
-    hlpargs[2] = NULL;
+    hlpargs[1] = VERSION_STRING;
+    hlpargs[2] = buf1;
+    hlpargs[3] = NULL;
 
     /* Following items are sent down the pipe to the helper
      * after it is spawned.
@@ -552,9 +611,20 @@ spawnChild(JNIEnv *env, jobject process, ChildStuff *c, const char *helperpath) 
         return -1;
     }
     offset = copystrings(buf, 0, &c->argv[0]);
-    offset = copystrings(buf, offset, &c->envv[0]);
-    memcpy(buf+offset, c->pdir, sp.dirlen);
-    offset += sp.dirlen;
+    if (c->envv != NULL) {
+        offset = copystrings(buf, offset, &c->envv[0]);
+    }
+    if (c->pdir != NULL) {
+        if (sp.dirlen > 0) {
+            memcpy(buf+offset, c->pdir, sp.dirlen);
+            offset += sp.dirlen;
+        }
+    } else {
+        if (sp.dirlen > 0) {
+            free(buf);
+            return -1;
+        }
+    }
     offset = copystrings(buf, offset, parentPathv);
     assert(offset == bufsize);
 
@@ -587,6 +657,7 @@ spawnChild(JNIEnv *env, jobject process, ChildStuff *c, const char *helperpath) 
      * via the statement below */
     return resultPid;
 }
+#endif
 
 /*
  * Start a child process running function childProcess.
@@ -602,8 +673,10 @@ startChild(JNIEnv *env, jobject process, ChildStuff *c, const char *helperpath) 
       #endif
       case MODE_FORK:
         return forkChild(c);
+#if !defined(__ANDROID__) || __ANDROID_API__ >= 28
       case MODE_POSIX_SPAWN:
         return spawnChild(env, process, c, helperpath);
+#endif
       default:
         return -1;
     }
@@ -630,6 +703,14 @@ Java_java_lang_ProcessImpl_forkAndExec(JNIEnv *env,
     const char *pargBlock = NULL;
     const char *penvBlock = NULL;
     ChildStuff *c;
+
+#if defined(__ANDROID__) && __ANDROID_API__ < 28
+    /* Bionic gained posix_spawn in API 28. Reuse the existing fork/exec
+     * protocol, including its error pipe, before selecting the handshake. */
+    if (mode == MODE_POSIX_SPAWN) {
+        mode = MODE_FORK;
+    }
+#endif
 
     in[0] = in[1] = out[0] = out[1] = err[0] = err[1] = fail[0] = fail[1] = -1;
     childenv[0] = childenv[1] = -1;
@@ -675,7 +756,7 @@ Java_java_lang_ProcessImpl_forkAndExec(JNIEnv *env,
         (fds[2] == -1 && pipe(err) < 0) ||
         (pipe(childenv) < 0) ||
         (pipe(fail) < 0)) {
-        throwIOException(env, errno, "Bad file descriptor");
+        throwInternalIOException(env, errno, "Bad file descriptor", c->mode);
         goto Catch;
     }
     c->fds[0] = fds[0];
@@ -709,13 +790,13 @@ Java_java_lang_ProcessImpl_forkAndExec(JNIEnv *env,
     if (resultPid < 0) {
         switch (c->mode) {
           case MODE_VFORK:
-            throwIOException(env, errno, "vfork failed");
+            throwInternalIOException(env, errno, "vfork failed", c->mode);
             break;
           case MODE_FORK:
-            throwIOException(env, errno, "fork failed");
+            throwInternalIOException(env, errno, "fork failed", c->mode);
             break;
           case MODE_POSIX_SPAWN:
-            throwIOException(env, errno, "posix_spawn failed");
+            throwInternalIOException(env, errno, "posix_spawn failed", c->mode);
             break;
         }
         goto Catch;
@@ -729,20 +810,21 @@ Java_java_lang_ProcessImpl_forkAndExec(JNIEnv *env,
             {
                 int tmpStatus = 0;
                 int p = waitpid(resultPid, &tmpStatus, 0);
-                throwExitCause(env, p, tmpStatus);
+                throwExitCause(env, p, tmpStatus, c->mode);
                 goto Catch;
             }
         case sizeof(errnum):
             if (errnum != CHILD_IS_ALIVE) {
                 /* This can happen if the spawn helper encounters an error
                  * before or during the handshake with the parent. */
-                throwIOException(env, 0, "Bad code from spawn helper "
-                                         "(Failed to exec spawn helper)");
+                throwInternalIOException(env, 0,
+                                         "Bad code from spawn helper (Failed to exec spawn helper)",
+                                         c->mode);
                 goto Catch;
             }
             break;
         default:
-            throwIOException(env, errno, "Read failed");
+          throwInternalIOException(env, errno, "Read failed", c->mode);
             goto Catch;
         }
     }
@@ -754,7 +836,7 @@ Java_java_lang_ProcessImpl_forkAndExec(JNIEnv *env,
         throwIOException(env, errnum, "Exec failed");
         goto Catch;
     default:
-        throwIOException(env, errno, "Read failed");
+        throwInternalIOException(env, errno, "Read failed", c->mode);
         goto Catch;
     }
 

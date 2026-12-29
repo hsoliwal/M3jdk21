@@ -105,9 +105,6 @@ final class URI
    */
   private static final String MARK_CHARACTERS = "-_.!~*'() ";
 
-  /** scheme can be composed of alphanumerics and these characters */
-  private static final String SCHEME_CHARACTERS = "+-.";
-
   /**
    * userinfo can be composed of unreserved, escaped and these
    *   characters
@@ -1405,30 +1402,7 @@ final class URI
    */
   public static boolean isConformantSchemeName(String p_scheme)
   {
-
-    if (p_scheme == null || p_scheme.trim().length() == 0)
-    {
-      return false;
-    }
-
-    if (!isAlpha(p_scheme.charAt(0)))
-    {
-      return false;
-    }
-
-    char testChar;
-
-    for (int i = 1; i < p_scheme.length(); i++)
-    {
-      testChar = p_scheme.charAt(i);
-
-      if (!isAlphanum(testChar) && SCHEME_CHARACTERS.indexOf(testChar) == -1)
-      {
-        return false;
-      }
-    }
-
-    return true;
+    return com.sun.org.apache.xerces.internal.util.URI.isConformantSchemeName(p_scheme);
   }
 
   /**
@@ -1446,99 +1420,7 @@ final class URI
    */
   public static boolean isWellFormedAddress(String p_address)
   {
-
-    if (p_address == null)
-    {
-      return false;
-    }
-
-    String address = p_address.trim();
-    int addrLength = address.length();
-
-    if (addrLength == 0 || addrLength > 255)
-    {
-      return false;
-    }
-
-    if (address.startsWith(".") || address.startsWith("-"))
-    {
-      return false;
-    }
-
-    // rightmost domain label starting with digit indicates IP address
-    // since top level domain label can only start with an alpha
-    // see RFC 2396 Section 3.2.2
-    int index = address.lastIndexOf('.');
-
-    if (address.endsWith("."))
-    {
-      index = address.substring(0, index).lastIndexOf('.');
-    }
-
-    if (index + 1 < addrLength && isDigit(p_address.charAt(index + 1)))
-    {
-      char testChar;
-      int numDots = 0;
-
-      // make sure that 1) we see only digits and dot separators, 2) that
-      // any dot separator is preceded and followed by a digit and
-      // 3) that we find 3 dots
-      for (int i = 0; i < addrLength; i++)
-      {
-        testChar = address.charAt(i);
-
-        if (testChar == '.')
-        {
-          if (!isDigit(address.charAt(i - 1))
-                  || (i + 1 < addrLength &&!isDigit(address.charAt(i + 1))))
-          {
-            return false;
-          }
-
-          numDots++;
-        }
-        else if (!isDigit(testChar))
-        {
-          return false;
-        }
-      }
-
-      if (numDots != 3)
-      {
-        return false;
-      }
-    }
-    else
-    {
-
-      // domain labels can contain alphanumerics and '-"
-      // but must start and end with an alphanumeric
-      char testChar;
-
-      for (int i = 0; i < addrLength; i++)
-      {
-        testChar = address.charAt(i);
-
-        if (testChar == '.')
-        {
-          if (!isAlphanum(address.charAt(i - 1)))
-          {
-            return false;
-          }
-
-          if (i + 1 < addrLength &&!isAlphanum(address.charAt(i + 1)))
-          {
-            return false;
-          }
-        }
-        else if (!isAlphanum(testChar) && testChar != '-')
-        {
-          return false;
-        }
-      }
-    }
-
-    return true;
+    return com.sun.org.apache.xml.internal.utils.URI.isWellFormedAddress(p_address);
   }
 
   /**

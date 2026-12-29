@@ -113,6 +113,8 @@ module java.base {
     exports java.util.concurrent.atomic;
     exports java.util.concurrent.locks;
     exports java.util.function;
+    exports java.util.function.checked;
+    exports java.util.function.ext;
     exports java.util.jar;
     exports java.util.random;
     exports java.util.regex;
@@ -231,6 +233,7 @@ module java.base {
         java.instrument,
         java.management.rmi,
         jdk.jartool,
+        jdk.compiler,
         jdk.jfr,
         jdk.jlink,
         jdk.jpackage;
@@ -264,6 +267,8 @@ module java.base {
         jdk.incubator.vector,
         jdk.jfr,
         jdk.unsupported;
+    exports jdk.internal.vm.parallel to
+        m3.parallel.bulk.provider;
     exports jdk.internal.vm.vector to
         jdk.incubator.vector;
     exports jdk.internal.util.xml to
@@ -274,6 +279,7 @@ module java.base {
         jdk.random;
     exports jdk.internal.util to
         java.desktop,
+        java.net.http,
         java.prefs,
         java.security.jgss,
         java.smartcardio,
@@ -328,6 +334,7 @@ module java.base {
     exports sun.security.internal.spec to
         jdk.crypto.cryptoki;
     exports sun.security.jca to
+        java.security.sasl,
         java.smartcardio,
         jdk.crypto.ec,
         jdk.crypto.cryptoki,
@@ -422,6 +429,8 @@ module java.base {
 
     uses jdk.internal.io.JdkConsoleProvider;
     uses jdk.internal.logger.DefaultLoggerFinder;
+    uses jdk.m3.precompute.IndexPrecomputeAccelerator;
+    uses jdk.m3.precompute.IndexPrecomputeProvider;
     uses sun.text.spi.JavaTimeDateTimePatternProvider;
     uses sun.util.spi.CalendarProvider;
     uses sun.util.locale.provider.LocaleDataMetaInfo;

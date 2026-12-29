@@ -1,0 +1,191 @@
+{
+  "base_commit": "e28f41df0d18cc1e651eebcd71cc6cf951b0759b",
+  "files": {
+    "src/java.base/share/classes/java/lang/MIndexString.java": {
+      "before": "21e373dbe450c7cd7b85ede587209f88b4546b1833a75c83370b213aa66d97d0",
+      "after": "88f4d3b3b04e41c34f171a38f30a320af91561ba72fa89a35750e1da7b9854c1",
+      "superseded": [
+        "1399b110a329f39ee1c40df2d9bb9af216d0e512a343b5fcf641fb67b39a3c87"
+      ],
+      "superseded_by": {
+        "path": "src/java.base/share/classes/java/lang/M3String.java",
+        "git_blob": "a34d48c8acc452cabfe371f286225f7d3faab6e5"
+      },
+      "supersession_history": [
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "bcbe4d4da2903dc27ad65155aa5d632c0c57c759",
+          "source_commit": "4402dca8d07dc7a98eb70bc6d003a78a1f08803f",
+          "review_scope": "PREVIOUS_EXACT_SEAL"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "8a57ca4f085e4e8f1f1d9f2ec0fdb2fc5888597e",
+          "source_commit": "5eeb841168ed420085223806fefcfca8d1b6b3ca",
+          "review_scope": "PREVIOUS_MERGED_RESULT_RETAINED"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "8ddd767e9198f5716ebde4aada80b91591125d9d",
+          "source_commit": "9237d21cccc0d700555ccc4eab3b87edb2833af3",
+          "review_scope": "CURRENT_MERGED_RESULT_EXACT_SOURCE; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "8e6210786da64740068e7b2414fb7adc67ede204",
+          "source_commit": "a1d954c40142227f05e85e219bfe51373f0b8247",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "e9ec53202cf21d162c6b0f70341c2ab2563cf20d",
+          "source_commit": "c557eaac543e7e9f57d62e4b9c0d236ed20af6d4",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "0e9c5297b3f8938e3744a313966520662607d952",
+          "source_commit": "0191692eb132899e6cd492450e5ef530cd7b319b",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "5359383ecd2d5e541483b626a2eebe34b7d97d17",
+          "source_commit": "f962f6c1e702e3f6c5eb8bbb2378832111b8706a",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "9f03fef9e983f3e8048fa6b40b5b4f3048fd35a0",
+          "source_commit": "fa049a8467cf4842799b272eac68adb70e5fcdff",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "dcbb95461751324555586df2dc70b3163b3c069c",
+          "source_commit": "1eebe9719db79a811424ae66e9149d4980401343",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "ec0515c40ba40193cdd84976fec180e361bc0b40",
+          "source_commit": "3d382da0639597258445fbe81137d1d763a5e10e",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "8a48a69fb8f861fe83e400325ebd4526fa340a6c",
+          "source_commit": "59a42d8c1842ea9d3af9eea96467e78f5e28de27",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "adf6e2be41d7ea928aae8ae70447d90d394cd0d1",
+          "source_commit": "31b1943156e95ffbb79b7f19c8851b9fc4b05be4",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "f47dde4912517b4638ec690e31499e6dbe8f39dd",
+          "source_commit": "085dc06fa2519806fcb1e817357e42b5128ad189",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "d4a3553749b62f11507bd6e648fe2f09337ef17c",
+          "source_commit": "b0c9c41e16949a5dbe0c522cb0d4031774e5cc05",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "428e527043dbc093117257fc917da067364819cd",
+          "source_commit": "2bef6c5e77a83df77c70ad6f68a421ed1f12cb10",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "18755e06deeaf6854370a2ca97203bae8711751f",
+          "source_commit": "82abfa566ab954bda0154f28891b63b6adefea4c",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "9e47de7bda49ef640df42a4e2c58bff56b816bf5",
+          "source_commit": "b1d13d047ad2c4d391db1b1e492f80997006e2cf",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "fa78f49ecc4effbea4a5ac7d9a209ceac5ffdb50",
+          "source_commit": "a6d76f7e4e7b2d447d9dbb0f4015c270d65a1468",
+          "review_scope": "MERGED_PATH_HISTORY_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; RUNTIME_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "d0420ab1eac42f22351c411aa9b6f1c69bffdb52",
+          "source_commit": "5503666a743ba36d74e8513ddce1a16f7886a88f",
+          "review_scope": "CURRENT_MERGED_RESULT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "410f1b2d147b6d1986c9e9b53fc2a826945dbabd",
+          "source_commit": "26187110b17f343702e06445956356d3318ca3ed",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "d0e5450979819d46ef3ba057afc7dba4263439b6",
+          "source_commit": "f10f0af1b28b885a99c86bd3239c5616d80d8b68",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "346cfcb17b72bb8e06648004fd5e2b91183ce100",
+          "source_commit": "51fff3422124b935bd9842925adcc84562912f34",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "7c873e121509b3b6431ab522b1dab0aa1e6907e3",
+          "source_commit": "b465ddea325ad89b7a716936e6fd7055febf9ff6",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "1e387486e5a3629f95d11e1bbeb033bbda5ad13d",
+          "source_commit": "8362977e134151ead229e6161783bd05982cc2d3",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "0347dd51a69c513c0f0fd3c0c7b3650cdfe899b4",
+          "source_commit": "7250c96f96c90bc2f5336c4ac1a9d85e03054e02",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "9de5cc32ece2d76f6c9bd9a24f0aeba82834842b",
+          "source_commit": "5afe24100b067f30c870f4d73e5b7ea96586a942",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        },
+        {
+          "source_path": "src/java.base/share/classes/java/lang/M3String.java",
+          "git_blob": "a34d48c8acc452cabfe371f286225f7d3faab6e5",
+          "source_commit": "9d5ff214d4648aaf5f6ced8220b7e8d31d551c34",
+          "review_scope": "CURRENT_PRODUCT_COMMIT_EXACT_SOURCE; GET_CHARS_FORWARDER_UNCHANGED; FULL_JDK_GATE_PENDING"
+        }
+      ]
+    },
+    "m3/runtime-integration/tests/MIndexStringInvariant.java": {
+      "before": "c4623ce4627dffb0b70c9b7d8cc8e429c50300a4fa6ec90ea5c7d1f6bbc4aee1",
+      "after": "776524fc479ba0da70095e76fd0f323e9acdcd8b5aa324c1d6f1d357532064d8",
+      "superseded": [
+        "c349d991c8bf457fc20d02ae248bf084438ce6dcf36f1c9127dd65a4d1beed16"
+      ],
+      "superseded_by": {
+        "path": "m3/runtime-integration/tests/M3StringInvariant.java",
+        "git_blob": "a39f876f0d3065d0754f8381e57aa097b6051e35"
+      }
+    }
+  }
+}

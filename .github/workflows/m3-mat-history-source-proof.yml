@@ -1,0 +1,1050 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
+name: M3 original MAT history and installed-source candidate evidence
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/m3-mat-history-source-proof.yml'
+      - 'm3/collections/qualification/mat_history_source_proof.py'
+      - 'm3/collections/qualification/installed_source_drift_audit.py'
+      - 'm3/collections/verify_donation.py'
+      - 'm3/collections/m3-donation.json'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261125.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261205.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-linear-list-set-bounds.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-conditional-remove-classfile.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-linear-list-index-bounds.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261206.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-bitmap-snapshot-oracle-20261206.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-successor-20261207-native-route.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-filtered-map-projection.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-fenwick-lowbit.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-state-histogram-stride.tsv'
+      - 'test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-factory-lookup.tsv'
+      - 'test/jdk/jdk/m3/collections/providers/EclipseFactoryLookupTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-catalog-owner-packages.tsv'
+      - 'test/jdk/jdk/internal/m3/collections/CollectionSdkCatalogSelfTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-elias-fano-terminal.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/EliasFanoLongList.java'
+      - 'test/jdk/jdk/m3/collections/packed/EliasFanoTerminalValueTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-concurrent-owners.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/BatchProcessor.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/CollectionSdkNames.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ExpiringMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/FormatOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IntDoubleSparseVector.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongByteSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Ops.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/RateLimiter.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ThreadOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TransformedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Uuid128Vector.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/concurrent/ConcurrentMultiset.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/graph/LongPushRelabelMaxFlow.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/RecordArena.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/IntAvlForest.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedIntLongSparseArray.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongByteHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongBatchSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongCompactHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongMultiMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongPagedSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongQuadraticHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongRobinHoodHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongSortedMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongSwissHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPagedSortedSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPairs.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongPowerSort.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongQuadraticHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongRobinHoodHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongSwissHashSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedRuleProgram.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/CollectionViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IntRollbackDisjointSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/KeyedParallelismPlan.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LongLongLinkedHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/MapOperatorViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveHashMultiMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveMpmcRingBuffer.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/SetOperatorViews.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/bits/RoaringIntSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/bits/RoaringLongSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ArrayBlockingLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentLongLinkedDeque.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentLongMultiset.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentSkipLongLongMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ConcurrentSkipLongSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpmcLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpmcQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/MpscQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/PriorityBlockingLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/ReferenceRing.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/SpscLongQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/concurrent/SpscQueue.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/IntLongAdjacencyGraph.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/IntLongShortestPaths.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/LongMinCostFlow.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/RunLengthLongList.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongLiChaoTree.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/PersistentLongSumTree.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/text/CharTrieSet.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDequeOwnerMembershipContract.java'
+      - 'test/jdk/jdk/m3/collections/IndexedListReservedSlotMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayHashBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/M3TreeListCursorJTReg.java'
+      - 'test/jdk/jdk/m3/collections/SetAssociativeCacheGrowthFailureTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-native-kernels.tsv'
+      - 'src/jdk.m3.collections/share/native/libm3collections/collections/m3_long_address_kernel.c'
+      - 'test/jdk/jdk/internal/m3/collections/NativeArrayCopyFailure.java'
+      - 'test/jdk/jdk/internal/m3/collections/NativeSecondReadRace.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-module-repairs.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/CLIOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/CollectorOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ConsoleOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ConvertOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/DigestOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ExceptionOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ExternalLongPairSort.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LambdaOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Lazy.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongSelect.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MethodSignalImage.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ObjectSignalOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ResidencyStateMaskIndex.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StreamOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ToolArgOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/VarHandleOps.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/PoolImage.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/RoaringIntSet.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedNative.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexMaskCompactor.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexedListSnapshot.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/ObjectResidency.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/SourceSignalImage.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/SpanIndex.java'
+      - 'test/jdk/jdk/internal/m3/collections/AdvancedAlgorithmShapesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ArrayStorageNativeContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ArrayTableContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/BatchProcessorCloseTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/BatchProcessorTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/BlockCacheTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ChangeJournalTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/CollectionDiffContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/CoreOpsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/CountLanesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/CowLongListContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/CowSetContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/DenseCollectionsFactoryRecoveryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/DigestOpsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/DisjointIndexValidatedTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/EnumBiMapContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/EnumLongMapTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ExternalSortLinkTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FilteredListProviderInvalidationTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FilteredLongSnapshotsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FilteredNavigableSetTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FixedDecimal64Test.java'
+      - 'test/jdk/jdk/internal/m3/collections/FixedSizeLongListViewContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ForwardingLongQueueTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FrozenTableColumnIndexDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FuzzyAlgorithmFactoryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FuzzyAlgorithmFactoryWave2Test.java'
+      - 'test/jdk/jdk/internal/m3/collections/FuzzyIntentBoundaryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/FuzzyStructureFactoryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/GridSelectionsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/IndexedLongListContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/IntNttPlanTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/IntSuffixNegativeQueryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/KthPairDistanceTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LaneAlgorithmsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LaneCycleOverflowAndCompactTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LazyResetTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LazySegmentedStorageTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LeanCollectionFactoryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListDiffOrderProofTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListDiffSingleProbeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListDiffSortedTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListDiffTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListModelLazyTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ListMultiValueMapScalarContainsValueTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongCountSmallerRightTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongFilteredSortedSetViewTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongLazyPriorityFrontierTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongPatriciaTrieCompatibilityTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRangeSetLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankBatchIntersectionValuesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankBoundsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankClosestWindowTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankEqualRangesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankIndexLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankIntersectionTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankKDiffTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankTripletSumTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankWindowIntersectionTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongRankWindowTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongSetAlgebraLastTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongSortedSnapshotLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongTopKFrequencyTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongTreeSetLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LongUnionValuesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/LruMapContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/MapDiffContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/MemoTableTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/MergedSelectTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/MpmcPublicationContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/MultiKeyMapContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/NativeFiveLibrarySdkNoVendorTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ObjectSignalNativeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/OpsCommandLocaleTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PackedHashProbeAtomsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PackedLongBatchFilterContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PackedLongLongLruPressureTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PackedPrimitiveExactSearchTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PackedSlotLinkAtomsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PagedArrayResidencyTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PlaceholderLoggerTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PoolAndSortWriteFailureTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PrimitiveConcurrentBooleanQueueTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PrimitiveGraphKernelsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/PrimitiveSymbolKernelsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ProviderBackedPrimitiveListTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ProviderBackedPrimitiveTreeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ProviderLoadExceptionSerializationTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ReadOnlyLongQueueTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ReadOnlyLongSequenceTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/RowTreeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ScrollGeometryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SelectionCountTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SelectionEnumerationTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SelectionShiftsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ShortLabelTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SnapshotDiffTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SortedReconcilerTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SortedTwoSumBatchTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SparseItemStoreTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/SparseViewportValidationTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/StableDeduplicatorTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/StateMaskArraysPrefixCompactionTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ThreadNamesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/TransformedCollectionViewContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/TransformedMapViewContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/TreeCommitPlanIdentityTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/TreeRebasedAdmissionTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/UnpairedSurrogateTextTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/ViewportCollectionsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WeightedLRUCacheTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WideIntegerArrayTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WindowPlannerLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WindowPlannerTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WindowRuntimeLeetCodifyDifferentialTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WindowRuntimeRowWindowTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/WindowRuntimeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/concurrent/ConcurrentMultisetContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/concurrent/ConcurrentMultisetSentinelTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/BitMatrixTileJUnitTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/BlockIntVectorBoundaryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/ClosureIndexTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/IntListSearchTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/PrimitiveExportContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/mat/RoaringIntSetDecodeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/BatchMapInvariantsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/BatchSortedIndexTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/BlockPackedLongArrayTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/LaneStoreIndexTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/LeanFlatArrayPatternTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/LeanGapSortedCollectionsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/LeanSortedMapVariantsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedHeapAtomParityTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedHeapAtomsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedHeapExportContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedHeapGrowthBurstTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedHeapGrowthTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedIntLineageTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedIntNativeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedIntPrefixIndexTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedLongChunkedQueueTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedLongHeapRootBoundTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedMultiMapFilterTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedNativeTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedRingAtomsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedSemanticMachineTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedSemanticRepairRegressionTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedSemanticStorageInvariantTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedSortedMapPutAllTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedSwissAbseilPortableTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedU8Test.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PackedUnsignedLongVectorBulkTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/PrimitiveMinMaxQueuesTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/Unsigned128Test.java'
+      - 'test/jdk/jdk/internal/m3/collections/packed/UnsignedMathTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/range/LongIntervalContractTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/range/PackedRangeAtomsTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/range/SegmentedShortLane28Test.java'
+      - 'test/jdk/jdk/internal/m3/collections/range/WeightedSegmentedLRUCacheTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/select/AdaptiveCollectionFactoryTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/shape/CollectionAspectMaskTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/shape/SegmentedReferenceBulkTest.java'
+      - 'test/jdk/jdk/internal/m3/collections/sketch/SortableTopKIdsTest.java'
+      - 'test/jdk/jdk/m3/collections/AdaptiveEnumLongMapTest.java'
+      - 'test/jdk/jdk/m3/collections/AdvancedGraphStructuresTest.java'
+      - 'test/jdk/jdk/m3/collections/ArrayDequeRemoveIfTest.java'
+      - 'test/jdk/jdk/m3/collections/ArrayExpansionTest.java'
+      - 'test/jdk/jdk/m3/collections/ArrayifiedIndexContractTest.java'
+      - 'test/jdk/jdk/m3/collections/BagRankIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/BigArrayAtomicResizeTest.java'
+      - 'test/jdk/jdk/m3/collections/BitLane28FenwickTest.java'
+      - 'test/jdk/jdk/m3/collections/BitLanesTest.java'
+      - 'test/jdk/jdk/m3/collections/BoundedFilteredNavigationTest.java'
+      - 'test/jdk/jdk/m3/collections/BoundedLongSequenceTest.java'
+      - 'test/jdk/jdk/m3/collections/Census3GapsTest.java'
+      - 'test/jdk/jdk/m3/collections/ColumnarLanesTest.java'
+      - 'test/jdk/jdk/m3/collections/ConcurrentBitSetClaimTest.java'
+      - 'test/jdk/jdk/m3/collections/ConcurrentContractTest.java'
+      - 'test/jdk/jdk/m3/collections/ConcurrentLaneContractTest.java'
+      - 'test/jdk/jdk/m3/collections/CountMinSaturationTest.java'
+      - 'test/jdk/jdk/m3/collections/CountTotalsTest.java'
+      - 'test/jdk/jdk/m3/collections/CountedBagTest.java'
+      - 'test/jdk/jdk/m3/collections/CountedCatalogueTest.java'
+      - 'test/jdk/jdk/m3/collections/CowSetDifferentialTest.java'
+      - 'test/jdk/jdk/m3/collections/DeepFilterCompositionProofTest.java'
+      - 'test/jdk/jdk/m3/collections/DeepFilteredListsProofTest.java'
+      - 'test/jdk/jdk/m3/collections/DeepReadOnlyCollectionTest.java'
+      - 'test/jdk/jdk/m3/collections/DeltaEncodedLongListCheckpointTest.java'
+      - 'test/jdk/jdk/m3/collections/DequeSpanCopyTest.java'
+      - 'test/jdk/jdk/m3/collections/DisjointIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/EntryFacadeCacheTest.java'
+      - 'test/jdk/jdk/m3/collections/EntrylessSortedBulkTest.java'
+      - 'test/jdk/jdk/m3/collections/FacadeAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/FacadeDisposerReentryTest.java'
+      - 'test/jdk/jdk/m3/collections/FacadeIdleAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/FacadeLifecycleReentryTest.java'
+      - 'test/jdk/jdk/m3/collections/FacadeSharedThrowableSuppressionTest.java'
+      - 'test/jdk/jdk/m3/collections/FactoryContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FactoryReentrantDuplicateAdmissionTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredCowOwnerTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredCursorExceptionContract.java'
+      - 'test/jdk/jdk/m3/collections/FilteredCursorExceptionTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredCursorReadinessTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDequeDispatchTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDequeStreamTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDequesTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredDescendingDepthTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredEntryMembershipOracleTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredFacadeEndpointTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredIsEmptyTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListMutationTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsDeepCompositionTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsOwnerRemovalTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsOwnerSetTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsReadonlyDepthTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsSortedInteropTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredListsTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredMasterPredicatePlanLifecycleTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredMasterTreePlanTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredMergedSequencedTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredNavigableComparatorTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredNavigableSetRangeTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredNavigationReconciliationTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSetIdentityTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSetNullTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSortedDuplicateMethodRepair20261019Test.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSortedEdgesTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSortedIteratorPlanTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSortedReadOnlyForward20261019Test.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSortedRepresentativeTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredSplitsMaskSpansTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredTreeSlotScanTest.java'
+      - 'test/jdk/jdk/m3/collections/FilteredViewsTest.java'
+      - 'test/jdk/jdk/m3/collections/FirstVisibleAtomTest.java'
+      - 'test/jdk/jdk/m3/collections/Flat3MapSentinelTest.java'
+      - 'test/jdk/jdk/m3/collections/Flat3MapSlotCursorTest.java'
+      - 'test/jdk/jdk/m3/collections/Flat3MapTest.java'
+      - 'test/jdk/jdk/m3/collections/FootprintContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FourLibraryBagsTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenBagContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenBiMapContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenLongRangeSetContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenLongSetCurrentContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenLongSetTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenObjectCoreContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenPrimitiveContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenPrimitiveMapSetContractTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenPrimitiveOwnershipTest.java'
+      - 'test/jdk/jdk/m3/collections/FrozenTableContractTest.java'
+      - 'test/jdk/jdk/m3/collections/GenericArrayListTest.java'
+      - 'test/jdk/jdk/m3/collections/GenericReferenceOwnersTest.java'
+      - 'test/jdk/jdk/m3/collections/GuavaCancellationPropertyTest.java'
+      - 'test/jdk/jdk/m3/collections/HashReentrantLookupTest.java'
+      - 'test/jdk/jdk/m3/collections/HppcSeedPropertyTest.java'
+      - 'test/jdk/jdk/m3/collections/ImmutablePoolTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskCompactorM3ApiTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskCompactorTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskLaneKernelTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskLaneLazyResultTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskNativeCountTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskPositionPageTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskWindowRecoveryTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexMaskWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexOrderWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathIdentityTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathMaskBudgetTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathMasksLongTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathRankBulkTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathRankOrdinalPageTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathRankSelectionContractTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexPathRankTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexSortAdaptiveTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexSortStrictTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedFilterSortFusionTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedLiveSortedSpliteratorTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedLiveViewTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedMultiValueOccurrenceTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedOccurrenceArrayNativeTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedReadOnlyNoopTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedSetAlgebraSeekTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedSnapshotDirectoryOwnershipTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedSnapshotPositionTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedSnapshotSingleOwnerProof.java'
+      - 'test/jdk/jdk/m3/collections/IndexedTableReentrantSortTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedTableReverseOffsetTest.java'
+      - 'test/jdk/jdk/m3/collections/IndexedTableTest.java'
+      - 'test/jdk/jdk/m3/collections/IntArrayListParallelSpliteratorTest.java'
+      - 'test/jdk/jdk/m3/collections/IntDisjointSetTest.java'
+      - 'test/jdk/jdk/m3/collections/IntDisjointSetUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/IntHashSetGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/IntIndexedSnapshotFilterTest.java'
+      - 'test/jdk/jdk/m3/collections/IntIndexedSnapshotSortedLaneTest.java'
+      - 'test/jdk/jdk/m3/collections/IntIntHashMapConditionalRemoveDifferentialTest.java'
+      - 'test/jdk/jdk/m3/collections/IntKmpPatternFrozenSnapshotTest.java'
+      - 'test/jdk/jdk/m3/collections/IntLanesTest.java'
+      - 'test/jdk/jdk/m3/collections/IntLinkCutForestTest.java'
+      - 'test/jdk/jdk/m3/collections/IntLongHashMapTest.java'
+      - 'test/jdk/jdk/m3/collections/IntPriorityQueueMatApiTest.java'
+      - 'test/jdk/jdk/m3/collections/IntRollingRangeParityTest.java'
+      - 'test/jdk/jdk/m3/collections/IntSubstringOrderIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/InternalLeaseRecyclerCloseBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/InternalLeaseRecyclerLazyTest.java'
+      - 'test/jdk/jdk/m3/collections/InternalLeaseRecyclerTest.java'
+      - 'test/jdk/jdk/m3/collections/JctoolsPropertyTest.java'
+      - 'test/jdk/jdk/m3/collections/JdkCollectionDifferentialTest.java'
+      - 'test/jdk/jdk/m3/collections/JdkShapedPrimitiveCollectionsTest.java'
+      - 'test/jdk/jdk/m3/collections/KeyedGroupedReplayTest.java'
+      - 'test/jdk/jdk/m3/collections/KeyedOrderRingTest.java'
+      - 'test/jdk/jdk/m3/collections/KeyedParallelismAdmissionTest.java'
+      - 'test/jdk/jdk/m3/collections/KeyedParallelismConvergenceTest.java'
+      - 'test/jdk/jdk/m3/collections/LFUCacheRebaseProductTest.java'
+      - 'test/jdk/jdk/m3/collections/LFUCacheRebaseReceivingTest.java'
+      - 'test/jdk/jdk/m3/collections/LFUCacheSentinelTest.java'
+      - 'test/jdk/jdk/m3/collections/LabelLanesTest.java'
+      - 'test/jdk/jdk/m3/collections/LabelPoolTest.java'
+      - 'test/jdk/jdk/m3/collections/LanePartition3PreparedTest.java'
+      - 'test/jdk/jdk/m3/collections/LaneSearchCategoryProofTest.java'
+      - 'test/jdk/jdk/m3/collections/LaneSlidingMaximumTest.java'
+      - 'test/jdk/jdk/m3/collections/LazyObserverRegressionTest.java'
+      - 'test/jdk/jdk/m3/collections/LazyTopKWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/LazyTreeMapTest.java'
+      - 'test/jdk/jdk/m3/collections/LeanGapSortedPortTest.java'
+      - 'test/jdk/jdk/m3/collections/LibraryLoadDenied.java'
+      - 'test/jdk/jdk/m3/collections/LinkedClearTest.java'
+      - 'test/jdk/jdk/m3/collections/LinkedHashBackshiftTest.java'
+      - 'test/jdk/jdk/m3/collections/LinkedIndexSplitTest.java'
+      - 'test/jdk/jdk/m3/collections/ListModelTest.java'
+      - 'test/jdk/jdk/m3/collections/ListWidthTest.java'
+      - 'test/jdk/jdk/m3/collections/LongAddressBoundedTest.java'
+      - 'test/jdk/jdk/m3/collections/LongAddressKernelTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArena28BulkTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArrayDequePayloadBytesTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArrayDequeRingSpanTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArrayDequeTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArrayListSpliteratorFailFastTest.java'
+      - 'test/jdk/jdk/m3/collections/LongArrayListTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBagAlgebraTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBitSetNavigationTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBitSetQueryFactsTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBitSetTraversalBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBitSetUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongBitmapFilterPlanTrustedSelectionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongCircularFifoQueueBulkTest.java'
+      - 'test/jdk/jdk/m3/collections/LongCircularFifoQueueTest.java'
+      - 'test/jdk/jdk/m3/collections/LongCompositeLateBindTest.java'
+      - 'test/jdk/jdk/m3/collections/LongCompositeOperatorDefaultsTest.java'
+      - 'test/jdk/jdk/m3/collections/LongCompositePathTest.java'
+      - 'test/jdk/jdk/m3/collections/LongDagJUnitTest.java'
+      - 'test/jdk/jdk/m3/collections/LongDifferenceTest.java'
+      - 'test/jdk/jdk/m3/collections/LongFenwickTreeTest.java'
+      - 'test/jdk/jdk/m3/collections/LongFilteredViewContractTest.java'
+      - 'test/jdk/jdk/m3/collections/LongHashSetAddAtomTest.java'
+      - 'test/jdk/jdk/m3/collections/LongHashSetMaskClearTest.java'
+      - 'test/jdk/jdk/m3/collections/LongHashSetPayloadBytesTest.java'
+      - 'test/jdk/jdk/m3/collections/LongHashSetStagedRehashTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexMonotoneTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexNaturalRunTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexOrderFlipTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexProjectionMaskOffsetTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexProjectionPathMasksTest.java'
+      - 'test/jdk/jdk/m3/collections/LongIndexProjectionUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLfuCacheTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLiChaoTreeGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLinkedHashSetTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongAtomicCompactionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongHashMapAddToTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongHashMapEmptyValueTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongHashMapKnownSlotTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongIndexedSortedViewTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongLinkedHashMapTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongMapSharedTraceTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongRangeMapAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongRangeMapPutPreflightTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongRangeMapQueryTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongSortedMapFilterInPlaceTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongTreeMapTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLongTreeMapWindowBulkTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLowerBoundWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/LongMapRecoverySmokeTest.java'
+      - 'test/jdk/jdk/m3/collections/LongOrderStatisticArrayGrowthJUnitTest.java'
+      - 'test/jdk/jdk/m3/collections/LongPairDistanceTest.java'
+      - 'test/jdk/jdk/m3/collections/LongPatriciaTrieTest.java'
+      - 'test/jdk/jdk/m3/collections/LongPriorityQueueUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRangeSetAtomTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRangeSetInsertionContractTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRangeSetTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRankIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRankMonotoneSweepTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRankUpperCountSweepTest.java'
+      - 'test/jdk/jdk/m3/collections/LongRunStatisticsTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSequenceMetricsTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSequencePolicyFailureTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSlidingWindowExtremaTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSortedAlgebraTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSortedExcludedMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/LongSortedMaskedWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/LongStateArrayTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTimingWheelAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTimingWheelFastForwardTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTimingWheelParityTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTimingWheelSafeAdvanceTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTreeSetMaskCompactionTest.java'
+      - 'test/jdk/jdk/m3/collections/LongTreeSetTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayDequeAlignedSpanTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayDequeMaskedRunTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayDequeNativePositionSelectionTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayListFilterRunsTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayListRemoveIfTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayListShortWordMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/M3ArrayListTrimEpochTest.java'
+      - 'test/jdk/jdk/m3/collections/M3EnumSetTest.java'
+      - 'test/jdk/jdk/m3/collections/M3HashMapSetTest.java'
+      - 'test/jdk/jdk/m3/collections/M3LinkedHashMapCapacityTest.java'
+      - 'test/jdk/jdk/m3/collections/M3OriginalOwnersParityTest.java'
+      - 'test/jdk/jdk/m3/collections/M3PriorityQueueHeapifyTest.java'
+      - 'test/jdk/jdk/m3/collections/M3TreeMapEmptyLookupTest.java'
+      - 'test/jdk/jdk/m3/collections/M3TreeMapGetOrDefaultTest.java'
+      - 'test/jdk/jdk/m3/collections/M3TreeMapReentrantLookupTest.java'
+      - 'test/jdk/jdk/m3/collections/M3WeakHashMapSentinelTest.java'
+      - 'test/jdk/jdk/m3/collections/MapContractTest.java'
+      - 'test/jdk/jdk/m3/collections/MapOperatorViewsTest.java'
+      - 'test/jdk/jdk/m3/collections/MarkerTopKTest.java'
+      - 'test/jdk/jdk/m3/collections/MaskAllSelectionReceiverTest.java'
+      - 'test/jdk/jdk/m3/collections/MaskCompactorSpanTest.java'
+      - 'test/jdk/jdk/m3/collections/MaskedGatherTest.java'
+      - 'test/jdk/jdk/m3/collections/MergelossFilteredViewsReferenceTest.java'
+      - 'test/jdk/jdk/m3/collections/MethodSignalImageTest.java'
+      - 'test/jdk/jdk/m3/collections/MutableComparatorFailureTest.java'
+      - 'test/jdk/jdk/m3/collections/MutableFilteredViewsTest.java'
+      - 'test/jdk/jdk/m3/collections/NativeIndexRangeTest.java'
+      - 'test/jdk/jdk/m3/collections/NetBeansGatherSpansTest.java'
+      - 'test/jdk/jdk/m3/collections/NoRetainedStructuralEntryTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectCountsTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectIdentityTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectPhysicalMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectRangeMapTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyBorrowTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyPressureAllocationTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyPressureSamplingTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyReuseContractTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyReuseTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyRuntimePressureTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectResidencyTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectSignalTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectSlotIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectStreamContractTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectStreamHostJdk21Test.java'
+      - 'test/jdk/jdk/m3/collections/ObjectStreamLanguageContractTest.java'
+      - 'test/jdk/jdk/m3/collections/ObjectStreamTerminalContractTest.java'
+      - 'test/jdk/jdk/m3/collections/ObservableListTest.java'
+      - 'test/jdk/jdk/m3/collections/ObservedLongSequenceTest.java'
+      - 'test/jdk/jdk/m3/collections/ObserverIsolationTest.java'
+      - 'test/jdk/jdk/m3/collections/PackedLongInlineListTest.java'
+      - 'test/jdk/jdk/m3/collections/PatchApplyRunsTest.java'
+      - 'test/jdk/jdk/m3/collections/PathMaskAliasTest.java'
+      - 'test/jdk/jdk/m3/collections/PhysicalStateSnapshotTest.java'
+      - 'test/jdk/jdk/m3/collections/PlaneGeometryTest.java'
+      - 'test/jdk/jdk/m3/collections/PolicyForwardingTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveBiMapFourLibraryContractTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveBigDequeTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveCollectionDifferentialTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveCollectionFacadesTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveConnectivityKernelsTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveFilteredSequencesTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveFrozenMapNavigationTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveFrozenSetNavigationTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveHashMultiMapValuesViewTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveHashMultiMapViewLookupTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveHashSetAlgebraTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveMapGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveMatrixAllocationTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveMatrixContractTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveMethodGapsDifferentialTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitivePairListAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSortedArrayMapAtomicGrowthTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSortedGapClearTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSortedMultiMapReplaceValuesTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSortedMultiMapValuesViewTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSortedTableLiveViewTest.java'
+      - 'test/jdk/jdk/m3/collections/ProgressAdaptersPercentageTest.java'
+      - 'test/jdk/jdk/m3/collections/ProviderBackedPrimitiveLongTreeTest.java'
+      - 'test/jdk/jdk/m3/collections/ProviderBackedPrimitiveRowsTest.java'
+      - 'test/jdk/jdk/m3/collections/ProviderBackedPrimitiveTreeSupersetTest.java'
+      - 'test/jdk/jdk/m3/collections/ProviderResidencyVersionedTreeTest.java'
+      - 'test/jdk/jdk/m3/collections/QueueContractTest.java'
+      - 'test/jdk/jdk/m3/collections/RankBatchIntoTest.java'
+      - 'test/jdk/jdk/m3/collections/RankIntervalBatchTest.java'
+      - 'test/jdk/jdk/m3/collections/ReadOnlyMapDefaultsTest.java'
+      - 'test/jdk/jdk/m3/collections/ReceivingRecoveryTest.java'
+      - 'test/jdk/jdk/m3/collections/RelationForEachTest.java'
+      - 'test/jdk/jdk/m3/collections/RequiredExcludedMaskSelectorTest.java'
+      - 'test/jdk/jdk/m3/collections/RequiredExcludedWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/ResidencyReentryTest.java'
+      - 'test/jdk/jdk/m3/collections/ResidencyStateMaskTest.java'
+      - 'test/jdk/jdk/m3/collections/ResidentTrimPlannerTest.java'
+      - 'test/jdk/jdk/m3/collections/ResidentTrimPlannerTopKTest.java'
+      - 'test/jdk/jdk/m3/collections/SdkOwnerFactoryTest.java'
+      - 'test/jdk/jdk/m3/collections/SdkRecoveryTest.java'
+      - 'test/jdk/jdk/m3/collections/SegmentedLaneBulkContractTest.java'
+      - 'test/jdk/jdk/m3/collections/SegmentedPrimitiveStorageTest.java'
+      - 'test/jdk/jdk/m3/collections/SequenceContractTest.java'
+      - 'test/jdk/jdk/m3/collections/SequenceOperatorViewsTest.java'
+      - 'test/jdk/jdk/m3/collections/SetOperatorViewsTest.java'
+      - 'test/jdk/jdk/m3/collections/ShadowStreamsTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalBooleanQueryTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalColumnsTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalDependencyEpochsTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalDimensionsTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalDomainPolicyTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalEvidenceBridgeTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalExactIntegerDistanceTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalExactRangeIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalExecutionPressureTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalMask32Test.java'
+      - 'test/jdk/jdk/m3/collections/SignalNearestBooleanTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalOrderJUnitTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalQualitySchemaTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalRadixUniformTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalRankedQueryTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalTopKTest.java'
+      - 'test/jdk/jdk/m3/collections/SignalViewportWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/SlotArraysGrowTest.java'
+      - 'test/jdk/jdk/m3/collections/SortedFactoriesUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/SortedPrimitiveBinarySearchTest.java'
+      - 'test/jdk/jdk/m3/collections/SourceSignalImageTest.java'
+      - 'test/jdk/jdk/m3/collections/SourceSignalQualityFactoryTest.java'
+      - 'test/jdk/jdk/m3/collections/SpanIndexTest.java'
+      - 'test/jdk/jdk/m3/collections/SparseClearRangeTest.java'
+      - 'test/jdk/jdk/m3/collections/SparseCopyFailureTest.java'
+      - 'test/jdk/jdk/m3/collections/SparseCopyRangeTest.java'
+      - 'test/jdk/jdk/m3/collections/SparseExtentsTest.java'
+      - 'test/jdk/jdk/m3/collections/SparsePreserveEmptyCheckTest.java'
+      - 'test/jdk/jdk/m3/collections/SparseRangeLeafVisitTest.java'
+      - 'test/jdk/jdk/m3/collections/StableDescendingSnapshotTest.java'
+      - 'test/jdk/jdk/m3/collections/StableGroupReversalTest.java'
+      - 'test/jdk/jdk/m3/collections/StagedLaneBehaviorTest.java'
+      - 'test/jdk/jdk/m3/collections/StagedLaneOrderDifferential.java'
+      - 'test/jdk/jdk/m3/collections/StagedPhysicalStateSnapshotTest.java'
+      - 'test/jdk/jdk/m3/collections/StateMaskHistogramIndexedNativeTest.java'
+      - 'test/jdk/jdk/m3/collections/StateMaskHistogramTest.java'
+      - 'test/jdk/jdk/m3/collections/StoredRepresentativeTest.java'
+      - 'test/jdk/jdk/m3/collections/StrictFilteredSequencedTest.java'
+      - 'test/jdk/jdk/m3/collections/StringTreeConsumerTest.java'
+      - 'test/jdk/jdk/m3/collections/TextExtentCacheTest.java'
+      - 'test/jdk/jdk/m3/collections/TombstoneReuseTest.java'
+      - 'test/jdk/jdk/m3/collections/TransientFacadePressureTest.java'
+      - 'test/jdk/jdk/m3/collections/TransientFacadeRecycleTest.java'
+      - 'test/jdk/jdk/m3/collections/TransientFacadeStoreTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeCoverageTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeOrderStatisticTest.java'
+      - 'test/jdk/jdk/m3/collections/TreePathRowsTest.java'
+      - 'test/jdk/jdk/m3/collections/TreePathTrieTest.java'
+      - 'test/jdk/jdk/m3/collections/TreePlanBindingTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeResidencyTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeTopologyTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeWindowPlanTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeWindowScenarioTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeWindowShiftTest.java'
+      - 'test/jdk/jdk/m3/collections/TreeWindowTest.java'
+      - 'test/jdk/jdk/m3/collections/Uuid128Test.java'
+      - 'test/jdk/jdk/m3/collections/UuidBinaryTest.java'
+      - 'test/jdk/jdk/m3/collections/ValidatingLongSequenceTest.java'
+      - 'test/jdk/jdk/m3/collections/ViewportReceivingTest.java'
+      - 'test/jdk/jdk/m3/collections/WindowEdgesTest.java'
+      - 'test/jdk/jdk/m3/collections/WindowPlanChangeTest.java'
+      - 'test/jdk/jdk/m3/collections/WindowPlanTest.java'
+      - 'test/jdk/jdk/m3/collections/WrapperConvergenceTest.java'
+      - 'test/jdk/jdk/m3/collections/ZeroMaskArrayFastPathTest.java'
+      - 'test/jdk/jdk/m3/collections/ZeroMaskSuccessorIT.java'
+      - 'test/jdk/jdk/m3/collections/ZeroMaskSuccessorTest.java'
+      - 'test/jdk/jdk/m3/collections/ZeroSlotCapacityTest.java'
+      - 'test/jdk/jdk/m3/collections/bits/RoaringSetMergeTest.java'
+      - 'test/jdk/jdk/m3/collections/packed/PackedByteArrayTest.java'
+      - 'test/jdk/jdk/m3/collections/packed/PrimitiveKindHelpersTest.java'
+      - 'test/jdk/jdk/m3/collections/packed/RunLengthPrefixTest.java'
+      - 'test/jdk/jdk/m3/collections/range/LongRangeSetAddAllMergeTest.java'
+      - 'test/jdk/jdk/m3/collections/range/LongRangeSetUnionTest.java'
+      - 'test/jdk/jdk/m3/collections/sketch/HllEstimateCacheTest.java'
+      - 'test/jdk/jdk/m3/collections/text/IntKmpEmptyBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/text/IntSuffixArrayDenseRankTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-paged-array-exit.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PagedArray.java'
+      - 'test/jdk/jdk/internal/m3/collections/PagedArrayExitTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-uuid128-offset-bounds.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/Uuid128.java'
+      - 'test/jdk/jdk/internal/m3/collections/Uuid128SelfTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-stream-partition-count.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/StreamSequences.java'
+      - 'test/jdk/jdk/internal/m3/collections/StreamSequencesPartitionTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-ceiling-count.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ArrayTable.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ScatterGatherIO.java'
+      - 'test/jdk/jdk/internal/m3/collections/CeilingCountTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-array-length-wrap.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-int-size-wrap.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MapDiff.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PassMetrics.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedBooleanList.java'
+      - 'test/jdk/jdk/internal/m3/collections/PassMetricsSumTest.java'
+      - 'test/jdk/jdk/m3/collections/PackedBooleanCapacityTest.java'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m3-public-mat-source-history-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  historical-mat-source:
+    name: Verify exact public MAT rename source lineage (non-admission)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify original no-write history reader and its own refusal tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          python3 -m py_compile \
+            m3/collections/qualification/mat_history_source_proof.py \
+            m3/collections/qualification/installed_source_drift_audit.py
+          python3 m3/collections/qualification/mat_history_source_proof.py \
+            --self-test | tee "$RUNNER_TEMP/m3-mat-public-selftest.log"
+          grep -Fx 'M3_PUBLIC_MAT_HISTORY_SELF_TEST_PASS cases=17' \
+            "$RUNNER_TEMP/m3-mat-public-selftest.log"
+      - name: Verify the sealed historical proof and its frozen source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          historical_head=e48f465bd1050834e53ad699e1e45c181f867660
+          audit_head=4d3f7fecd57102880bba0086f58a142fb691c8c2
+          historical="$RUNNER_TEMP/m3-mat-public-historical"
+          printf '%s\n' "M3_PRODUCT_HEAD=$(git rev-parse HEAD)" \
+            "M3_HISTORICAL_PROOF_HEAD=$historical_head" \
+            "M3_SOURCE_AUDIT_HEAD=$audit_head" \
+            | tee "$RUNNER_TEMP/m3-mat-public-head.txt"
+          git merge-base --is-ancestor "$historical_head" HEAD
+          git diff --exit-code --no-ext-diff "$audit_head" "$historical_head" -- \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections \
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections \
+            test/jdk/jdk/m3/collections test/jdk/jdk/internal/m3/collections
+          git worktree add --detach "$historical" "$historical_head"
+          (
+            cd "$historical"
+            printf '%s\n' \
+              '7a57a4e32ef56d52e3868e746fdbde50e6f9300f349b2a59bbdb978158e42367  m3/collections/qualification/mat_history_source_proof.py' \
+              'cb913d2ab0380a03c2f4ecd102b39a35fd7752552ff82e19897b1fc0f9d06630  m3/collections/qualification/installed_source_drift_audit.py' \
+              '7672a5181f3b70ca51af5faeb82135666250754be090f74342ff7a9daa589482  m3/collections/verify_donation.py' \
+              | sha256sum --strict --check
+          )
+          cmp m3/collections/qualification/mat_history_source_proof.py \
+            "$historical/m3/collections/qualification/mat_history_source_proof.py"
+          sha256sum m3/collections/qualification/installed_source_drift_audit.py \
+            m3/collections/verify_donation.py m3/collections/m3-donation.json \
+            | tee "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
+      - name: Compare reviewed original PR history against exact installed-source inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/m3-mat-public-historical"
+          python3 m3/collections/qualification/mat_history_source_proof.py \
+            | tee "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -Fx 'M3_PUBLIC_MAT_HISTORY_PASS pairs=106 special=3 unresolvedOld=5 otherUnlisted=255 unchangedOriginalVerifier=YES installedAcceptance=HOLD allHistoricalExplained=111 plainRenames=4 providerTransfers=1 residualUnlisted=251 completeUnapproved=592 sourcePreviewJava=2201' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"uninstalledTransitions": 212' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"remainingChangedSources": 120' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"status": "UNAPPROVED_DRY_RUN"' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"providerTransferOutsideShareInventory": 1' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"otherUnlistedJavaAfterPairs": 251' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"missingHistoricalKeyStillInShareReceipt": 1' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"unapprovedTransitions": 592' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"proposedJavaSourceRows": 2201' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+          grep -F '"sourceSetMatchesCurrentCheckout": true' \
+            "$RUNNER_TEMP/m3-mat-public-lineage.json"
+      - name: Verify current source custody and its exact historical transition bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 m3/collections/qualification/installed_source_drift_audit.py --current \
+            > "$RUNNER_TEMP/m3-mat-public-current.json" \
+            2> "$RUNNER_TEMP/m3-mat-public-current.log"
+          cat "$RUNNER_TEMP/m3-mat-public-current.log"
+          grep -Fx 'M3_COLLECTION_SOURCE_INVENTORY_PASS source_digest_drift=0 source_missing_or_aliased=0 java_unlisted_in_receipts=0 java_declared_not_in_source_roots=0' \
+            "$RUNNER_TEMP/m3-mat-public-current.log"
+          python3 - "$RUNNER_TEMP" <<'PY' \
+            | tee "$RUNNER_TEMP/m3-mat-public-bridge.log"
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          reports = Path(sys.argv[1])
+          history, _ = json.JSONDecoder().raw_decode(
+              (reports / "m3-mat-public-lineage.json").read_text(encoding="utf-8"))
+          current = json.loads((reports / "m3-mat-public-current.json").read_text(encoding="utf-8"))
+          packet = json.loads(Path("m3/collections/m3-donation.json").read_text(encoding="utf-8"))
+          first = packet["current_source_custody_successor_20261125"]
+          historical_head = "e48f465bd1050834e53ad699e1e45c181f867660"
+          assert history["head"] == first["current_source_commit"] == historical_head
+          assert history["sourceAuditHead"] == "4d3f7fecd57102880bba0086f58a142fb691c8c2"
+          assert history["originalPredecessorRows"] == first["inherited_rows"] == 1957
+          assert history["originalPredecessorSha256"] == first["inherited_composed_manifest_sha256"]
+          assert history["originalPredecessorSha256"] == "10a8b59ab6bf9d48365e89f38c03c244b301ad5e9488d0a8864442b3a2697425"
+          receipt_path = "test/jdk/jdk/m3/collections/installed-source-successor-20261125.tsv"
+          assert first["successor_receipt_root"] == "repository"
+          assert first["successor_receipt"] == receipt_path
+          receipt = Path(receipt_path).read_bytes()
+          receipt_sha = hashlib.sha256(receipt).hexdigest()
+          assert receipt_sha == first["successor_receipt_sha256"]
+          assert receipt_sha == "0fb095162860b18b96a0235c86c1cead116e93759f0fb33940594ffacebcbec3"
+          rows = [line.split("\t") for line in receipt.decode("utf-8").splitlines()]
+          assert len(rows) == len({row[0] for row in rows}) == 592
+          assert all(len(row) == 3 for row in rows)
+          normalized = "".join("\t".join(row) + "\n" for row in sorted(rows))
+          transition_sha = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+          preview = history["sourceOnlyCompletePreview"]
+          assert transition_sha == preview["transitionSha256"]
+          assert transition_sha == "bb73012d7048837517389b327fb562ea16f1930b30b73bcc585c013d3620c4ed"
+          assert preview["unapprovedTransitions"] == first["successor_rows"] == 592
+          assert preview["proposedSourceRows"] == first["resulting_rows"] == 2207
+          assert preview["proposedJavaSourceRows"] == first["exact_java_source_membership"] == 2201
+          assert preview["sha256"] == first["resulting_composed_manifest_sha256"]
+          assert preview["sha256"] == "9b04f49d24c441cc34cd4fafe1540b543595529c00e569869f3dab696d8c2973"
+          assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
+          assert preview["status"] == "UNAPPROVED_DRY_RUN"
+          assert current["status"] == "PASS"
+          assert current["expected"] == current["observed"] == 2250
+          assert current["declared_java"] == 2244
+          assert len(current["source_receipt_chain"]) == 37
+          assert current["source_receipt_chain"][-25:-13] == [
+              "include_current_source_custody_successor",
+              "include_current_source_custody_successor_20261205",
+              "include_linear_list_set_bounds_successor",
+              "include_conditional_remove_classfile_successor",
+              "include_linear_list_index_bounds_successor",
+              "include_current_source_custody_successor_20261206",
+              "include_bitmap_snapshot_oracle_successor_20261206",
+              "include_current_source_custody_successor_20261207",
+              "include_native_route_source_successor_20261207",
+              "include_filtered_map_projection_successor_20261212",
+              "include_fenwick_lowbit_source_successor_20261214",
+              "include_state_histogram_stride_source_successor_20261214",
+          ]
+          previous = packet["state_histogram_stride_source_successor_20261214"]
+          successor_name = "bitmap_external_bits_source_successor_20261216"
+          successor = packet[successor_name]
+          assert current["source_receipt_chain"][-13:] == [
+              "include_" + successor_name,
+              "include_factory_lookup_source_successor_20261216",
+              "include_catalog_owner_packages_source_successor_20261216",
+              "include_elias_fano_terminal_source_successor_20261216",
+              "include_concurrent_owner_source_successor_20261217",
+              "include_native_kernel_source_successor_20261217",
+              "include_module_repair_source_successor_20261218",
+              "include_module_repair_source_successor_20261219",
+              "include_uuid128_offset_bounds_source_successor_20261219",
+              "include_stream_partition_count_source_successor_20261219",
+              "include_ceiling_count_source_successor_20261220",
+              "include_array_length_wrap_source_successor_20261220",
+              "include_int_size_wrap_source_successor_20261220",
+          ]
+          assert current["source_set_successor_current"] == packet["source_set_successor_current"]
+          assert packet["source_set_successor_current"] == (
+              "int_size_wrap_source_successor_20261220")
+          assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
+          assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
+          assert packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
+          assert previous["resulting_composed_manifest_sha256"] == "91b74c8c7b22cd13ac1ee48c28af9c111d3b448fe7ac1025b5895f4d826a397b"
+          assert previous["resulting_rows"] == 2226
+          assert previous["exact_java_source_membership"] == 2220
+          assert successor["schema"] == "M3_COLLECTION_EXACT_INLINE_ADDITION_V1"
+          assert successor["scope"] == "SOURCE_CUSTODY_MAINTENANCE_ONLY"
+          assert successor["predecessor_successor"] == "state_histogram_stride_source_successor_20261214"
+          assert successor["inherited_composed_manifest_sha256"] == previous["resulting_composed_manifest_sha256"]
+          assert successor["inherited_rows"] == previous["resulting_rows"]
+          assert successor["successor_rows"] == successor["added_rows"] == 1
+          assert successor["refined_rows"] == successor["removed_rows"] == 0
+          assert successor["resulting_rows"] == previous["resulting_rows"] + 1
+          assert successor["exact_java_source_membership"] == previous["exact_java_source_membership"] + 1
+          assert successor["qualification_status"] == "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED"
+          change, = successor["source_changes"]
+          assert change["path"] == "m3/collections/src/test/java/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
+          assert change["located"] == "test/jdk/jdk/m3/collections/LongBitmapExternalBitsReceiverTest.java"
+          assert change["before_sha256"] == "ABSENT"
+          source = Path(change["located"])
+          assert source.is_file() and not source.is_symlink()
+          source_bytes = source.read_bytes()
+          assert hashlib.sha256(source_bytes).hexdigest() == change["after_sha256"] == "b5033c4eaf5e0424c03247c75998df3d13cbec54ee2249c6f79a387406eaf621"
+          git_blob = b"blob " + str(len(source_bytes)).encode("ascii") + b"\x00" + source_bytes
+          assert hashlib.sha1(git_blob, usedforsecurity=False).hexdigest() == change["blob"] == "cefd43881d79c781fe77cbc31ed2a0c117ef4708"
+          assert successor["resulting_composed_manifest_sha256"] == "98fc4564b668cf1a7e820ec24f035dc6721e1e16bd79341cba3b4208ece76a7d"
+          lookup = packet["factory_lookup_source_successor_20261216"]
+          assert lookup["predecessor_successor"] == successor_name
+          assert lookup["inherited_composed_manifest_sha256"] == successor["resulting_composed_manifest_sha256"]
+          assert lookup["inherited_rows"] == successor["resulting_rows"]
+          assert lookup["added_rows"] == 1 and lookup["refined_rows"] == lookup["removed_rows"] == 0
+          assert lookup["resulting_composed_manifest_sha256"] == "d50ab1bb8a31e84ee417409804da87ca465f860d49b9b5f3d527e73206f55388"
+          owners = packet["catalog_owner_packages_source_successor_20261216"]
+          assert owners["predecessor_successor"] == "factory_lookup_source_successor_20261216"
+          assert owners["inherited_composed_manifest_sha256"] == lookup["resulting_composed_manifest_sha256"]
+          assert owners["inherited_rows"] == owners["resulting_rows"] == lookup["resulting_rows"]
+          assert owners["refined_rows"] == 1 and owners["added_rows"] == owners["removed_rows"] == 0
+          assert owners["exact_java_source_membership"] == lookup["exact_java_source_membership"]
+          assert owners["resulting_composed_manifest_sha256"] == "feecce399c7fbd00240cfa8f63e1be6a1a0e274a4c39340605043e9b7b59fc0e"
+          terminal = packet["elias_fano_terminal_source_successor_20261216"]
+          assert terminal["predecessor_successor"] == "catalog_owner_packages_source_successor_20261216"
+          assert terminal["inherited_composed_manifest_sha256"] == owners["resulting_composed_manifest_sha256"]
+          assert terminal["inherited_rows"] == owners["resulting_rows"]
+          assert terminal["refined_rows"] == terminal["added_rows"] == 1 and terminal["removed_rows"] == 0
+          assert terminal["resulting_composed_manifest_sha256"] == "e8e10197d63798f6ea88e52f67435aa4e219465917e131caa2c17b44c2d1c96a"
+          concurrent = packet["concurrent_owner_source_successor_20261217"]
+          assert concurrent["predecessor_successor"] == "elias_fano_terminal_source_successor_20261216"
+          assert concurrent["inherited_composed_manifest_sha256"] == terminal["resulting_composed_manifest_sha256"]
+          assert concurrent["inherited_rows"] == terminal["resulting_rows"]
+          assert concurrent["refined_rows"] == 67 and concurrent["added_rows"] == 1 and concurrent["removed_rows"] == 0
+          assert concurrent["resulting_composed_manifest_sha256"] == "d296c699a613a20b1a1511d691e9564cd370bce397c464ca5c8669749b81ff37"
+          kernels = packet["native_kernel_source_successor_20261217"]
+          assert kernels["predecessor_successor"] == "concurrent_owner_source_successor_20261217"
+          assert kernels["inherited_composed_manifest_sha256"] == concurrent["resulting_composed_manifest_sha256"]
+          assert kernels["inherited_rows"] == concurrent["resulting_rows"]
+          assert kernels["refined_rows"] == 1 and kernels["added_rows"] == 2 and kernels["removed_rows"] == 0
+          assert kernels["resulting_composed_manifest_sha256"] == "2e5fe6f96a7c081d6751f4080e2318167d23fbdb98f1f77a68fab00d15ba58d8"
+          repairs = packet["module_repair_source_successor_20261218"]
+          assert repairs["predecessor_successor"] == "native_kernel_source_successor_20261217"
+          assert repairs["inherited_composed_manifest_sha256"] == kernels["resulting_composed_manifest_sha256"]
+          assert repairs["inherited_rows"] == kernels["resulting_rows"]
+          assert repairs["refined_rows"] == 597 and repairs["added_rows"] == 13
+          assert repairs["removed_rows"] == 0
+          assert repairs["resulting_composed_manifest_sha256"] == "109f802352e83fe56a7252087d0b52736c8798c29a9afb614f0701419f31d661"
+          repairs_20261219 = packet["module_repair_source_successor_20261219"]
+          assert repairs_20261219["predecessor_successor"] == "module_repair_source_successor_20261218"
+          assert repairs_20261219["inherited_composed_manifest_sha256"] == repairs["resulting_composed_manifest_sha256"]
+          assert repairs_20261219["inherited_rows"] == repairs["resulting_rows"]
+          assert repairs_20261219["refined_rows"] == 1 and repairs_20261219["added_rows"] == 1
+          assert repairs_20261219["removed_rows"] == 0
+          assert repairs_20261219["resulting_composed_manifest_sha256"] == "05324e8240f611a3f38ab22ab0d432cf7f0f4f558b3d60c6015806feadf7d26e"
+          uuid128_bounds = packet["uuid128_offset_bounds_source_successor_20261219"]
+          assert uuid128_bounds["predecessor_successor"] == "module_repair_source_successor_20261219"
+          assert uuid128_bounds["inherited_composed_manifest_sha256"] == repairs_20261219["resulting_composed_manifest_sha256"]
+          assert uuid128_bounds["inherited_rows"] == repairs_20261219["resulting_rows"]
+          assert uuid128_bounds["refined_rows"] == 2 and uuid128_bounds["added_rows"] == 0
+          assert uuid128_bounds["removed_rows"] == 0
+          assert uuid128_bounds["resulting_composed_manifest_sha256"] == "55454bc82aaa2dc3b2e7eb8d281954d35791bf5dc53ebababc715c9d19b24414"
+          partition_count = packet["stream_partition_count_source_successor_20261219"]
+          assert partition_count["predecessor_successor"] == "uuid128_offset_bounds_source_successor_20261219"
+          assert partition_count["inherited_composed_manifest_sha256"] == uuid128_bounds["resulting_composed_manifest_sha256"]
+          assert partition_count["inherited_rows"] == uuid128_bounds["resulting_rows"]
+          assert partition_count["refined_rows"] == 1 and partition_count["added_rows"] == 1
+          assert partition_count["removed_rows"] == 0
+          assert partition_count["resulting_composed_manifest_sha256"] == "8b9da68d708629b7c65c39404287cbfd54065fe0bd50607cf0bb88916d66ea05"
+          ceiling_count = packet["ceiling_count_source_successor_20261220"]
+          assert ceiling_count["predecessor_successor"] == (
+              "stream_partition_count_source_successor_20261219")
+          assert ceiling_count["inherited_composed_manifest_sha256"] == (
+              partition_count["resulting_composed_manifest_sha256"])
+          assert ceiling_count["inherited_rows"] == partition_count["resulting_rows"]
+          assert ceiling_count["refined_rows"] == 5 and ceiling_count["added_rows"] == 1
+          assert ceiling_count["removed_rows"] == 0
+          assert ceiling_count["resulting_composed_manifest_sha256"] == (
+              "8414d0b20357af085c7e2e448caa3cd79bd48666503c01ba460e9d23bd1db1bc")
+          length_wrap = packet["array_length_wrap_source_successor_20261220"]
+          assert length_wrap["predecessor_successor"] == (
+              "ceiling_count_source_successor_20261220")
+          assert length_wrap["inherited_composed_manifest_sha256"] == (
+              ceiling_count["resulting_composed_manifest_sha256"])
+          assert length_wrap["inherited_rows"] == ceiling_count["resulting_rows"]
+          assert length_wrap["refined_rows"] == 2 and length_wrap["added_rows"] == 0
+          assert length_wrap["removed_rows"] == 0
+          assert length_wrap["resulting_composed_manifest_sha256"] == (
+              "2171434f541eda3e43e146d6f92a354f1360629869d73c7ec59686654774c7c3")
+          size_wrap = packet["int_size_wrap_source_successor_20261220"]
+          assert size_wrap["predecessor_successor"] == (
+              "array_length_wrap_source_successor_20261220")
+          assert size_wrap["inherited_composed_manifest_sha256"] == (
+              length_wrap["resulting_composed_manifest_sha256"])
+          assert size_wrap["inherited_rows"] == length_wrap["resulting_rows"]
+          assert size_wrap["refined_rows"] == 4 and size_wrap["added_rows"] == 2
+          assert size_wrap["removed_rows"] == 0
+          assert size_wrap["resulting_rows"] == current["expected"]
+          assert size_wrap["exact_java_source_membership"] == current["declared_java"]
+          assert current["composed_manifest_sha256"] == (
+              size_wrap["resulting_composed_manifest_sha256"])
+          assert size_wrap["resulting_composed_manifest_sha256"] == (
+              "fa1453619c5ad5d4f7cc3173d7444a3be872657682a2afecc8f372804026dc7b")
+          assert not any(current["counts"].values())
+          assert not current["aliased_paths"]
+          print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
+                "predecessorRows=2248 currentSourceRows=2250 currentJavaSources=2244 "
+                "installedAcceptance=HOLD")
+          PY
+          sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
+      - name: Preserve full original public history report, even on refusal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m3-mat-source-history-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/m3-mat-public-head.txt
+            ${{ runner.temp }}/m3-mat-public-selftest.log
+            ${{ runner.temp }}/m3-mat-public-lineage.json
+            ${{ runner.temp }}/m3-mat-public-current-inputs.sha256
+            ${{ runner.temp }}/m3-mat-public-current.json
+            ${{ runner.temp }}/m3-mat-public-current.log
+            ${{ runner.temp }}/m3-mat-public-bridge.log
+          if-no-files-found: warn

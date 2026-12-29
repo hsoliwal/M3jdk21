@@ -1,5 +1,10 @@
 /*
  * Copyright (c) 1999, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-12-18 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * Object no longer has the misspelled toAdpater alias.
+ * Modified 2026-12-19 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * the monitored bulk overrides of Hashtable, Properties, Vector and the copy-on-write
+ * collections are added members.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -114,6 +119,9 @@ public class Resolve {
 
     WriteableScope polymorphicSignatureScope;
 
+    /** The names in addedMembers. */
+    private final Set<Name> addedNames = new HashSet<>();
+
     @SuppressWarnings("this-escape")
     protected Resolve(Context context) {
         context.put(resolveKey, this);
@@ -125,6 +133,10 @@ public class Resolve {
         referenceNotFound = ReferenceLookupResult.error(methodNotFound);
 
         names = Names.instance(context);
+        for (Set<String> added : addedMembers.values()) {
+            for (String name : added)
+                addedNames.add(names.fromString(name));
+        }
         log = Log.instance(context);
         attr = Attr.instance(context);
         attrRecover = AttrRecover.instance(context);
@@ -1485,6 +1497,7 @@ public class Resolve {
      */
     Symbol findVar(Env<AttrContext> env, Name name) {
         Symbol bestSoFar = varNotFound;
+        Symbol added = null;
         Env<AttrContext> env1 = env;
         boolean staticOnly = false;
         while (env1.outer != null) {
@@ -1502,7 +1515,10 @@ public class Resolve {
             if (sym == null) {
                 sym = findField(env1, env1.enclClass.sym.type, name, env1.enclClass.sym);
             }
-            if (sym.exists()) {
+            if (isMemberAddedToJava21(sym)) {
+                // a field of an enclosing class or an import has the name in Java 21
+                added = sym;
+            } else if (sym.exists()) {
                 if (staticOnly &&
                         sym.kind == VAR &&
                         sym.owner.kind == TYP &&
@@ -1531,9 +1547,16 @@ public class Resolve {
                     continue;
                 // invariant: sym.kind == Symbol.Kind.VAR
                 if (!bestSoFar.kind.isResolutionError() &&
-                    currentSymbol.owner != bestSoFar.owner)
-                    return new AmbiguityError(bestSoFar, currentSymbol);
-                else if (!bestSoFar.kind.betterThan(VAR)) {
+                    currentSymbol.owner != bestSoFar.owner) {
+                    // a field that this JDK adds does not make the name ambiguous
+                    boolean onDemand = sc == env.toplevel.starImportScope;
+                    if (onDemand && isMemberAddedToJava21(currentSymbol))
+                        continue;
+                    if (!onDemand || !isMemberAddedToJava21(bestSoFar))
+                        return new AmbiguityError(bestSoFar, currentSymbol);
+                    bestSoFar = varNotFound;
+                }
+                if (!bestSoFar.kind.betterThan(VAR)) {
                     origin = sc.getOrigin(currentSymbol).owner;
                     bestSoFar = isAccessible(env, origin.type, currentSymbol)
                         ? currentSymbol : new AccessError(env, origin.type, currentSymbol);
@@ -1541,6 +1564,8 @@ public class Resolve {
             }
             if (bestSoFar.exists()) break;
         }
+        if (added != null && !bestSoFar.exists())
+            return added;
         if (bestSoFar.kind == VAR && bestSoFar.owner.type != origin.type)
             return bestSoFar.clone(origin);
         else
@@ -1572,6 +1597,9 @@ public class Resolve {
         if (sym.kind == ERR ||
                 (site.tsym != sym.owner && !sym.isInheritedIn(site.tsym, types)) ||
                 !notOverriddenIn(site, sym)) {
+            return bestSoFar;
+        } else if (currentResolutionContext.skipAdded && !sym.isStatic() &&
+                isMemberAddedToJava21(sym)) {
             return bestSoFar;
         } else if (useVarargs && (sym.flags() & VARARGS) == 0) {
             return bestSoFar.kind.isResolutionError() ?
@@ -2045,6 +2073,8 @@ public class Resolve {
         for (Symbol currentSym : env.toplevel.starImportScope.getSymbolsByName(name)) {
             Symbol origin = env.toplevel.starImportScope.getOrigin(currentSym).owner;
             if (currentSym.kind == MTH) {
+                if (currentResolutionContext.skipAdded && isMemberAddedToJava21(currentSym))
+                    continue;
                 if (currentSym.owner.type != origin.type)
                     currentSym = currentSym.clone(origin);
                 if (!isAccessible(env, origin.type, currentSym))
@@ -2315,12 +2345,159 @@ public class Resolve {
             Symbol sym = loadClass(env, s.flatName(), recoveryLoadClass);
             if (bestSoFar.kind == TYP && sym.kind == TYP &&
                 bestSoFar != sym)
-                return new AmbiguityError(bestSoFar, sym);
+                return scope == env.toplevel.starImportScope
+                        ? findTypeOfJava21(env, bestSoFar, sym)
+                        : new AmbiguityError(bestSoFar, sym);
             else
                 bestSoFar = bestOf(bestSoFar, sym);
         }
         return bestSoFar;
     }
+
+    /** Find the one of several types imported on demand that the name means in Java 21:
+     *  the types that this JDK adds do not make the name ambiguous.
+     *  @param env       The current environment.
+     *  @param sym1      The first type found.
+     *  @param sym2      Another type found.
+     */
+    private Symbol findTypeOfJava21(Env<AttrContext> env, Symbol sym1, Symbol sym2) {
+        Symbol found = null;
+        for (Symbol s : env.toplevel.starImportScope.getSymbolsByName(sym1.name)) {
+            if (s.kind != TYP || isAddedToJava21(s))
+                continue;
+            Symbol sym = loadClass(env, s.flatName(), starImportScopeRecovery);
+            if (sym.kind != TYP || sym == found)
+                continue;
+            if (found != null)
+                return new AmbiguityError(found, sym);
+            found = sym;
+        }
+        return found != null ? found : new AmbiguityError(sym1, sym2);
+    }
+
+    /** Does this JDK add the type to a package or class of Java 21?
+     *  The test tools/javac/importOnDemand/TypesAddedToJava21.java fails if a type is missing.
+     */
+    private static boolean isAddedToJava21(Symbol type) {
+        return switch (type.flatName().toString()) {
+            case "com.sun.source.util.M3AST",
+                 "java.io.IOUtils",
+                 "java.lang.String$EscapeSyntax",
+                 "java.lang.String$HtmlEscapeLevel",
+                 "java.lang.String$HtmlEscapeType",
+                 "java.lang.String$XmlEscapeLevel",
+                 "java.lang.String$XmlEscapeType",
+                 "java.lang.String$XmlVersion",
+                 "java.lang.reflect.Reflection",
+                 "java.security.SHA256Adapter",
+                 "java.util.ChangeJournal",
+                 "java.util.CollectionViews",
+                 "java.util.SortAlgorithm",
+                 "java.util.Sorts",
+                 "java.util.Strings",
+                 "java.util.concurrent.MonitoredCallable",
+                 "java.util.concurrent.MonitoredRunnable",
+                 "java.util.concurrent.ProgressJob",
+                 "java.util.concurrent.ProgressMonitor",
+                 "java.util.concurrent.ProgressMonitors",
+                 "java.util.regex.TokenMatcher",
+                 "java.util.regex.TokenPattern",
+                 "java.util.stream.Gatherer",
+                 "java.util.stream.Gatherers",
+                 "java.util.stream.Streams",
+                 "javax.swing.JBadgedLabel",
+                 "javax.swing.JProgressCircle",
+                 "javax.swing.JRangeSlider",
+                 "javax.swing.JToggleSwitch" -> true;
+            default -> false;
+        };
+    }
+
+    /** Does this JDK add the method or field to a class or interface of Java 21? */
+    boolean isMemberAddedToJava21(Symbol sym) {
+        if (sym.kind.isResolutionError())
+            return false;
+        Set<String> added = addedMembers.get(sym.baseSymbol().owner.flatName().toString());
+        return added != null && added.contains(sym.name.toString());
+    }
+
+    /** The methods and fields that this JDK adds to the classes and interfaces of Java 21, without
+     *  the instance methods of String and the overloads of a name that Java 21 has.
+     *  The test tools/javac/importOnDemand/TypesAddedToJava21.java fails if one is missing.
+     */
+    private static final Map<String, Set<String>> addedMembers = Map.ofEntries(
+            Map.entry("com.sun.source.doctree.InheritDocTree", Set.of("getSupertype")),
+            Map.entry("java.io.InputStream",
+                    Set.of("readMonitored", "readNBytesMonitored", "transferToMonitored")),
+            Map.entry("java.io.OutputStream", Set.of("writeMonitored")),
+            Map.entry("java.io.Reader", Set.of("readMonitored", "transferToMonitored")),
+            Map.entry("java.io.Writer", Set.of("writeMonitored")),
+            Map.entry("java.lang.Iterable", Set.of("forEachMonitored")),
+            Map.entry("java.lang.Object", Set.of("toAdapter")),
+            Map.entry("java.lang.Runnable", Set.of("progressMonitor", "runScoped")),
+            Map.entry("java.lang.String",
+                    Set.of("compare", "compareIgnoreCase", "defaultIfBlank", "defaultIfEmpty",
+                           "defaultString", "firstNonBlank", "firstNonEmpty", "getCommonPrefix",
+                           "getIfBlank", "getIfEmpty", "isAllBlank", "isAllEmpty", "isAnyBlank",
+                           "isAnyEmpty", "isEqual", "isNoneBlank", "isNoneEmpty", "isNullOrEmpty",
+                           "stripAll", "stripToEmpty", "stripToNull", "trimToEmpty",
+                           "trimToNull")),
+            Map.entry("java.security.KeyStore", Set.of("getCreationInstant")),
+            Map.entry("java.security.KeyStoreSpi", Set.of("engineGetCreationInstant")),
+            Map.entry("java.security.spec.NamedParameterSpec",
+                    Set.of("ML_DSA_44", "ML_DSA_65", "ML_DSA_87",
+                           "ML_KEM_512", "ML_KEM_768", "ML_KEM_1024")),
+            Map.entry("java.util.ArrayList", Set.of("copyRangeToArray")),
+            Map.entry("java.util.Collection",
+                    Set.of("addAllMonitored", "containsAllMonitored", "removeIfMonitored")),
+            Map.entry("java.util.Collections",
+                    Set.of("filteredCollection", "filteredDeque", "filteredList", "filteredMap",
+                           "filteredNavigableMap", "filteredNavigableSet", "filteredSet",
+                           "filteredSnapshot", "filteredSortedMap", "filteredSortedSet",
+                           "filteredSortedSnapshot", "sortedList", "sortedSnapshot")),
+            Map.entry("java.util.Hashtable", Set.of("containsValueMonitored", "putAllMonitored")),
+            Map.entry("java.util.Iterator", Set.of("forEachRemainingMonitored")),
+            Map.entry("java.util.List",
+                    Set.of("copyRangeToArray", "indexOfMonitored", "lastIndexOfMonitored")),
+            Map.entry("java.util.Map",
+                    Set.of("containsValueMonitored", "forEachMonitored", "putAllMonitored")),
+            Map.entry("java.util.PrimitiveIterator$OfDouble",
+                    Set.of("forEachRemainingDoubleMonitored")),
+            Map.entry("java.util.PrimitiveIterator$OfInt",
+                    Set.of("forEachRemainingIntMonitored")),
+            Map.entry("java.util.PrimitiveIterator$OfLong",
+                    Set.of("forEachRemainingLongMonitored")),
+            Map.entry("java.util.Properties", Set.of("containsValueMonitored", "putAllMonitored")),
+            Map.entry("java.util.Spliterator", Set.of("forEachRemainingSpliteratorMonitored")),
+            Map.entry("java.util.Spliterator$OfDouble",
+                    Set.of("forEachRemainingSpliteratorDoubleMonitored")),
+            Map.entry("java.util.Spliterator$OfInt",
+                    Set.of("forEachRemainingSpliteratorIntMonitored")),
+            Map.entry("java.util.Spliterator$OfLong",
+                    Set.of("forEachRemainingSpliteratorLongMonitored")),
+            Map.entry("java.util.Vector",
+                    Set.of("addAllMonitored", "containsAllMonitored", "copyRangeToArray",
+                           "forEachMonitored", "indexOfMonitored", "lastIndexOfMonitored")),
+            Map.entry("java.util.concurrent.Callable", Set.of("callScoped")),
+            Map.entry("java.util.concurrent.CopyOnWriteArrayList",
+                    Set.of("addAllMonitored", "containsAllMonitored", "copyRangeToArray",
+                           "lastIndexOfMonitored")),
+            Map.entry("java.util.concurrent.CopyOnWriteArraySet",
+                    Set.of("addAllMonitored", "containsAllMonitored")),
+            Map.entry("java.util.concurrent.Executor",
+                    Set.of("executeMonitored", "executeWithProgress")),
+            Map.entry("java.util.concurrent.ExecutorService",
+                    Set.of("invokeAllMonitored", "invokeAnyMonitored", "submitMonitored")),
+            Map.entry("java.util.concurrent.ScheduledExecutorService",
+                    Set.of("scheduleAtFixedRateMonitored", "scheduleMonitored",
+                           "scheduleWithFixedDelayMonitored")),
+            Map.entry("java.util.function.Consumer", Set.of("acceptScoped")),
+            Map.entry("java.util.function.Function", Set.of("applyScoped")),
+            Map.entry("java.util.function.Supplier", Set.of("getScoped")),
+            Map.entry("java.util.stream.Stream", Set.of("gather")),
+            Map.entry("javax.swing.plaf.synth.SynthLookAndFeel", Set.of("loadCss")),
+            Map.entry("javax.swing.table.AbstractTableModel",
+                    Set.of("fireTableRowsChanged", "fireTableRowsReplaced")));
 
     Symbol findTypeVar(Env<AttrContext> env, Name name, boolean staticOnly) {
         for (Symbol sym : env.info.scope.getSymbolsByName(name)) {
@@ -2424,7 +2601,13 @@ public class Resolve {
 
         if (kind.contains(KindSelector.VAL)) {
             sym = findVar(env, name);
-            if (sym.exists()) return sym;
+            if (sym.exists()) {
+                if (kind.contains(KindSelector.TYP) && isMemberAddedToJava21(sym)) {
+                    Symbol type = findType(env, name);
+                    if (type.exists()) return type;
+                }
+                return sym;
+            }
             else bestSoFar = bestOf(bestSoFar, sym);
         }
 
@@ -3718,8 +3901,28 @@ public class Resolve {
             MethodResolutionContext resolveContext, LookupHelper lookupHelper) {
         MethodResolutionContext prevResolutionContext = currentResolutionContext;
         try {
-            Symbol bestSoFar = methodNotFound;
             currentResolutionContext = resolveContext;
+            Symbol bestSoFar = methodNotFound;
+            if (addedNames.contains(lookupHelper.name)) {
+                // use the method that the name means in Java 21, if there is one
+                resolveContext.skipAdded = true;
+                bestSoFar = lookupMethod(env, pos, lookupHelper);
+                resolveContext.skipAdded = false;
+            }
+            if (bestSoFar.kind.isResolutionError() && bestSoFar.kind != AMBIGUOUS) {
+                resolveContext.candidates = List.nil();
+                resolveContext.step = null;
+                bestSoFar = lookupMethod(env, pos, lookupHelper);
+            }
+            return lookupHelper.access(env, pos, location, bestSoFar);
+        } finally {
+            currentResolutionContext = prevResolutionContext;
+        }
+    }
+    //where
+        private Symbol lookupMethod(Env<AttrContext> env, DiagnosticPosition pos,
+                LookupHelper lookupHelper) {
+            Symbol bestSoFar = methodNotFound;
             for (MethodResolutionPhase phase : methodResolutionSteps) {
                 if (lookupHelper.shouldStop(bestSoFar, phase))
                     break;
@@ -3731,11 +3934,8 @@ public class Resolve {
                 bestSoFar = phase.mergeResults(bestSoFar, sym);
                 env.info.pendingResolutionPhase = (prevBest == bestSoFar) ? prevPhase : phase;
             }
-            return lookupHelper.access(env, pos, location, bestSoFar);
-        } finally {
-            currentResolutionContext = prevResolutionContext;
+            return bestSoFar;
         }
-    }
 
     /**
      * Resolve `c.name' where name == this or name == super.
@@ -4999,6 +5199,9 @@ public class Resolve {
         MethodResolutionPhase step = null;
 
         MethodCheck methodCheck = resolveMethodCheck;
+
+        /** Ignore the methods that this JDK adds to Java 21? */
+        private boolean skipAdded = false;
 
         private boolean internalResolution = false;
         private DeferredAttr.AttrMode attrMode = DeferredAttr.AttrMode.SPECULATIVE;

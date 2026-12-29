@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: Apache-2.0
+# Synexia source-sealed recipe: jdk.internal.m3.Jdk21IndexPathMasks20261017
+# Current receiver successor: com.synexia.m3.ProjectDelta20261021
+name: M3 indexed 32-bit mask paths Java21 and JNI
+# Former triggers (below, as of the move) now start job(s) 'm3-index-path-masks-receiver__*' in
+# .github/workflows/checks-superset-08.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     pull_request:
+#       paths:
+#         - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/M3IndexPathMasks.java'
+#         - 'test/jdk/jdk/m3/collections/M3IndexPathMasks*'
+#         - 'src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c'
+#         - 'm3/collections/recipe/index-path-masks-20261017/**'
+#         - 'm3/collections/verify_donation.py'
+#         - 'm3/collections/test_verify_index_path_masks.py'
+#         - 'm3/collections/qualification/INDEX_PATH_MASKS_RECEIVER_20261017.md'
+#         - '.github/workflows/m3-index-path-masks-receiver.yml'
+#     push:
+#       branches:
+#         - m3/index-path-masks-receiver-20261017
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exact-java-jni:
+    name: Sealed Java21 and real JNI path-mask parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify pinned Synexia receiver files and Python admission regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'DIGESTS'
+          e6b8196db3525854e2e62a953d12804529a4c5e26b64a5cc8be286caf8cf358a  src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
+          e2ac4b5a0c6a351667795b35ac9f6eae5abd3336f7f48d67f40cadab15528a88  test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java
+          4f64dfb7414e19c6f7c818f3aeb8a8dbb425a278f480b8209544a51bb81a5047  test/jdk/jdk/m3/collections/IndexPathMasksTest.java
+          efc047fd10125090381cfe8baef0df75782716e3478d2b1475dcb7a96e3b60f8  src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c
+          c3af2d443d0c79ee375f6ac0399a874fd5662123e4ef1af52b358c2a6f8ea28f  m3/collections/recipe/index-path-masks-20261017/manifest.tsv
+          094ec75e59efa040b5d21f5f4bbf893125c1d57ee394a3c57d9ae7a902017d52  m3/collections/test_verify_index_path_masks.py
+          c7d71deadb2ed04229f9ba2e6c933ce769a844504a5a5a3f6ca9ac02101133a5  m3/collections/verify_donation.py
+          e479955a398c6e1db3b626ef87f5023fa490b4971bbcf8fee9b295c3dac06a34  m3/native/include/m3_jni_core.h
+          DIGESTS
+          python3 -m unittest discover -s m3/collections -p 'test_verify_*.py' -v
+      - name: Compile Java21 module owner and actual mask proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/m3-path-mask-classes" "$RUNNER_TEMP/m3-path-mask-native"
+          javac --release 21 -proc:none -Xlint:all -Werror -h "$RUNNER_TEMP/m3-path-mask-native" -d "$RUNNER_TEMP/m3-path-mask-classes" \
+            test/jdk/jdk/m3/collections/IndexPathMasksSelfTest.java \
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/IndexPathMasks.java
+          test -s "$RUNNER_TEMP/m3-path-mask-native/jdk_m3_collections_IndexPathMasks.h"
+          java -Xcheck:jni -cp "$RUNNER_TEMP/m3-path-mask-classes" jdk.m3.collections.IndexPathMasksSelfTest
+      - name: C17 compile and real JNI differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wshadow -pedantic -fPIC -shared \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -Im3/native/include \
+            -include "$RUNNER_TEMP/m3-path-mask-native/jdk_m3_collections_IndexPathMasks.h" \
+            src/jdk.m3.collections/share/native/libm3collections/collections/m3_index_path_masks.c \
+            -o "$RUNNER_TEMP/m3-path-mask-native/libm3_collections_pathmask.so"
+          java -Xcheck:jni -Djava.library.path="$RUNNER_TEMP/m3-path-mask-native" \
+            -cp "$RUNNER_TEMP/m3-path-mask-classes" jdk.m3.collections.IndexPathMasksSelfTest --native
+  maven-junit:
+    name: Owning M3 collections Maven / JUnit proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Full owner compilation and exact new JUnit adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -B -ntp -f m3/arrays/pom.xml -Dmaven.test.skip=true install
+          mvn -B -ntp -f m3/collections/pom.xml -Dtest=IndexPathMasksTest -DfailIfNoTests=true test
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          report = Path('m3/collections/target/surefire-reports/TEST-jdk.m3.collections.IndexPathMasksTest.xml')
+          suite = ET.parse(report).getroot()
+          cases = suite.findall('testcase')
+          if (suite.get('name') != 'jdk.m3.collections.IndexPathMasksTest'
+                  or int(suite.get('tests', '0')) <= 0
+                  or len(cases) != int(suite.get('tests', '0'))
+                  or any(int(suite.get(key, '-1')) != 0 for key in ('failures', 'errors', 'skipped'))
+                  or any(case.get('classname') != 'jdk.m3.collections.IndexPathMasksTest'
+                         or any(case.find(tag) is not None for tag in ('failure', 'error', 'skipped'))
+                         for case in cases)):
+              raise SystemExit('IndexPathMasksTest must execute nonzero tests with no failures or skips')
+          print(f'IndexPathMasksTest: {len(cases)} tests executed, no failures or skips')
+          PYTHON

@@ -1,0 +1,76 @@
+{
+  "schema": "M3_PRODUCT_COMMIT_SUCCESSOR_RECEIPT_V1",
+  "spdx_file_copyright_text": "2026 Hitesh Soliwal and Contributors to the Synexia Project",
+  "spdx_license_identifier": "Apache-2.0",
+  "status": "RETROSPECTIVE_CUSTODY_RECORD_SUBMITTED_FOR_REVIEW",
+  "observed_utc": "2026-12-05",
+  "product_repository": "hsoliwal/M3jdk21",
+  "product_pull_request": "https://github.com/hsoliwal/M3jdk21/pull/3508",
+  "product_commit": "e579ea6c0262c39b41f5c1a143803412576f6543",
+  "product_commit_date": "2026-12-02",
+  "product_preimage_revision": "dc292b6d3fec52307c2bff785fe8180b1700b3b8",
+  "canonical_recipe_repository": "hsoliwal/com.synexia",
+  "canonical_recipe_revision": "2aa978e00473689109bedd005107a0c25054e6aa",
+  "canonical_pull_request": "https://github.com/hsoliwal/com.synexia/pull/19826",
+  "canonical_merge_commit": "294a95ef18411ea718eaa65eddc5f007cacb3fa2",
+  "dataset": "m3jdk21-filtered-navigation-seals-20261202",
+  "dataset_path": "synexia-openrewrite-recipes/src/main/resources/com/synexia/rewrite/hash-pinned-text/m3jdk21-filtered-navigation-seals-20261202",
+  "manifest_sha256": "aa70b8c0030439da5ba3026a62948d124df1d0b933ad83355ea9f095d1b29c45",
+  "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe",
+  "recipe_owner_git_blob_sha1": "db7e6d8c8254b64f166f48d6f97be0f4e4521c2a",
+  "recipe_owner_revision": "4563e8be3e11f063c35e30a95a286c0b85826ab0",
+  "synexia_execution_evidence": "synexia-openrewrite-recipes/recipe-crates/m3jdk21-skia-gn-image-20261118/filtered-navigation-seals-20261202",
+  "synexia_qualification": {
+    "record": "synexia-openrewrite-recipes/recipe-crates/m3jdk21-skia-gn-image-20261118/filtered-navigation-seals-20261202/proof/QUALIFICATION.json",
+    "record_sha256": "4d952d6411c49efd501bfaa94fbbf53d106f9aa1c14c54a85cb8f29b6f05a2f1",
+    "canonical_sdk": "5/5",
+    "historical_sdk": "5/5",
+    "receiver": "PASS, 9 targets"
+  },
+  "migration_debt": {
+    "cause_commit": "fe35ea98841157594d9aeac71c734b2476d07da4",
+    "cause": "JDK_NAMING_RENAME respelled 8 templates and 4 compiled owners of the filtered-navigation mirror in place and left their ledger seals at the 2026-10-18 bytes",
+    "reconstruction": "inverting the recorded package and module-path spellings reproduces every original template and owner byte for byte (see m3/collections/qualification/m3-filtered-navigation-20261018/mirror-source-successor-20261205.tsv)",
+    "this_commit_effect": "resealed the active rows; the historical rows were overwritten in place",
+    "restored_by": "Synexia dataset m3jdk21-pr3508-seals-20261205: the historical rows return as inactive '# epoch-1' records in the same three files, and SOURCE_RECEIPT.json gains the successor record mirror_source_successor_20261205"
+  },
+  "postimages": [
+    {
+      "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/ENGINE_EFFECTIVE.tsv",
+      "before_sha256": "80bf80ee81878cc05393b3c23ef07b2261be1bcb7dcb500b0d4b12cd8e05ec23",
+      "after_sha256": "452b207801806d881250611ee7c0973ae3b0c401c0c216e8d0379db2bcd8eff1",
+      "before_git_blob_sha1": "9046fe413e41ad083f5bc1b9a73ddeecee5d694a",
+      "after_git_blob_sha1": "bb78f9bd4646d567d1cd9117fd87329592086cd0",
+      "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe"
+    },
+    {
+      "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv",
+      "before_sha256": "019a7681608c2a93de052f26e0bf310749b673d5a05fb48a3111fa43ee6841c4",
+      "after_sha256": "94f1890a4d43e1bd4aa1e44646d46339834a0c4d49cece8b6ae9b63308f50927",
+      "before_git_blob_sha1": "b1841aa61e5ede20bde21585d81544eb1cc9fa4c",
+      "after_git_blob_sha1": "19f53bcf2ec63248dc97becef04826c053c95a6c",
+      "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe"
+    },
+    {
+      "path": "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv",
+      "before_sha256": "c8ff4946c1484a4c73c283d766b924000563014855756cbacc7c28ffdb1ff3b0",
+      "after_sha256": "a8ff46f209e081fa8ad656330320938754d3c80ee94428a94d60e1a14981f990",
+      "before_git_blob_sha1": "32cb8c016dd528e1679d47f7844b5e946add7cc5",
+      "after_git_blob_sha1": "56efdd1e22785b3468c36ac390536edc4bfef8c0",
+      "recipe_owner": "com.synexia.rewrite.M3HashPinnedTextSnapshotRecipe"
+    }
+  ],
+  "successor_postimages": {
+    "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/ENGINE_EFFECTIVE.tsv": "a52f0223aff06465a8c3b1e019e358b02433bb58b34bac1d3299ec60863e9143",
+    "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-java/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv": "09ea2d7e9105ddcd3420509c2eaf0b3f3cedef6005fd7caade00d0b1dbcb35a6",
+    "m3/collections/qualification/m3-filtered-navigation-20261018/recipe/datasets/filtered-navigation-20261018/resources/jdk/internal/m3/rewrite/hash-pinned-text/m3-collections-contract-refinement-20261017-filtered-navigation-20261018/manifest.tsv": "742cb3b5b5ed05321794adc1b7643b373b7ee0d0f1179147a4f5eca8507d9346",
+    "m3/collections/qualification/m3-filtered-navigation-20261018/mirror-source-successor-20261205.tsv": "ab0baa28aa19194b8eea1ad1bb543080d946b8ebb2ada399725d79fc8b11e9be",
+    "m3/collections/qualification/m3-filtered-navigation-20261018/SOURCE_RECEIPT.json": "6a8d61fe6ce1f66eab79bc2b6a861d0b9e90d1a13facd14b0f2c51313c8e92bd"
+  },
+  "execution_authority_from_this_receipt": false,
+  "promotion_authority_from_this_receipt": false,
+  "product_gates_pending": [
+    "hosted Checks superset 08 job m3-filtered-bounded-current-20261018 on the PR head",
+    "current-epoch custody block of that job: HOLD_PRE_EXISTING_SOURCE_DRIFT (not changed by this record)"
+  ]
+}

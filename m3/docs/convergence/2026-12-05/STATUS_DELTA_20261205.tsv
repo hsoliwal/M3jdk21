@@ -1,0 +1,9 @@
+repository	pr	github_status_checked	merge_commit	evidence_boundary	checked_date
+M3jdk21	3557	MERGED_MASTER	eba3214343caef6b229ecfffa552182f945bfcee	Full archival record; 18 files; source on master	2026-12-05
+com.synexia	20095	MERGED_DEVELOP	ca9088c5602f26398abd4ba1b1c515b5b768314f	8 canonical record files; source on develop	2026-12-05
+M3jdk21	3440	MERGED_MASTER	0c7ef3a1200ca00d0405fba5ecd80478e850814d	M3ArrayDeque mask-run current source separately confirmed	2026-12-05
+com.synexia	19235	MERGED_DEVELOP	5312a560e2c9c51db1e7cb3b4139433855c6d652	Canonical recipe merged; runtime tests not re-run	2026-12-05
+M3jdk21	3372	MERGED_MASTER	d24ddb1feecda2c9f4cab825d9f9e3a0083515a0	Original deque aligned spans	2026-12-05
+M3jdk21	3374	MERGED_FEATURE_BRANCH	6abf521534e93299ff2e93c99d36d70aad7d2426	Source present on M3JDK21 master but PR merged to feature branch	2026-12-05
+M3jdk21	3355	MERGED_MASTER	8465b160c4e7ee336fb2d68a0925b61b6069671e	Monitored bulk defaults; installed jtreg remains pending	2026-12-05
+M3jdk21	3360	MERGED_MASTER	e5c50490464373b523c2b4631bd44e288b160642	Canonical GPL jtreg correction; installed runtime tests not verified	2026-12-05

@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2010, 2013, Oracle and/or its affiliates. All rights reserved.
+ * Modified 2026-10-17, 2026-10-19, 2026-10-28 and 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK 21 default method acceptScoped.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -64,4 +66,31 @@ public interface Consumer<T> {
         Objects.requireNonNull(after);
         return (T t) -> { accept(t); after.accept(t); };
     }
+
+    /**
+     * Performs this operation with a borrowed monitor scoped to the call.
+     * The previous binding is restored on exit and the monitor is not completed.
+     * This method is deliberately not an overload of {@link #accept(Object)}:
+     * a second {@code accept} method would make method references such as
+     * {@code consumer::accept} inexact (JLS 15.13.1) and change Java 21
+     * overload resolution.
+     *
+     * @param value the input argument
+     * @param monitor the borrowed monitor
+     * @throws NullPointerException if {@code monitor} is {@code null}
+     * @throws java.util.concurrent.CancellationException if cancellation is
+     *         observed before or after this operation
+     */
+    @SuppressWarnings("try")
+    default void acceptScoped(T value, java.util.concurrent.ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        final java.util.concurrent.ProgressMonitors.Scope scope =
+                java.util.concurrent.ProgressMonitors.bind(monitor);
+        try (scope) {
+            monitor.checkCancelled();
+            accept(value);
+            monitor.checkCancelled();
+        }
+    }
+
 }

@@ -1,0 +1,144 @@
+# SPDX-FileCopyrightText: 2026 Hitesh Soliwal and Contributors to the Synexia Project
+# SPDX-License-Identifier: Apache-2.0
+# Original M3JDK 21 java.base source patch-tested under host JDK21.
+# This is not a built/installed full M3JDK 21 runtime acceptance test.
+name: M3JDK21 indexed array atomic growth Java21
+# Former triggers (below, as of the move) now start job(s) 'm3-indexed-array-atomic-growth__*' in
+# .github/workflows/checks-superset-06.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     pull_request:
+#       paths:
+#         - 'src/java.base/share/classes/jdk/internal/m3/IndexedArray.java'
+#         - 'test/jdk/jdk/internal/m3/M3IndexedArrayGrowth*.java'
+#         - '.github/workflows/m3-indexed-array-atomic-growth.yml'
+#         - 'm3/qualification/indexed-array-atomic-growth/**'
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actual-java-base-owner-under-checked-faults:
+    if: github.repository == 'hsoliwal/M3jdk21'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source-only, no stored credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Use Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Confirm exact original owner and donor fixture SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          expected = {
+              "src/java.base/share/classes/jdk/internal/m3/IndexedView.java": "f84295d356954d9fee7fb197748913c35c31d0f5625fe66be496ce0cf5bc18c2",
+              "src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java": "d23057d285072975d2dfd5e8438331ceebe52ec7948ecf1e1e9909e3f32e11f0",
+              "src/java.base/share/classes/java/util/ReverseOrderListView.java": "2d60d95722a995e6ef02940cb0121d46058638d9133d2af64b34e3e8f1e671c7",
+              "test/jdk/jdk/internal/m3/IndexedArrayTest.java": "efed7db7146ac96ea973ad42f3f3b628321b0ce2a64d255f5e9d9bea7e078492",
+              "test/jdk/jdk/internal/m3/IndexedViewEpochTest.java": "06bfd5d1e8f22ae2d86836675a8590c76ddbfe29e0e70a39765d685c68921051",
+              "test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java": "f7de7c96c64644dc6b75f0d88c577c0583a96c9109e1660e3668bf1d72b07738",
+              "src/java.base/share/classes/jdk/internal/m3/IndexedArray.java": "53138421aa127bcc776e7bb139a42266b367d0efb36fa471c8535389b55bf527",
+              "test/jdk/jdk/internal/m3/IndexedArrayGrowthAgent.java": "c1e749ae03622290982d3738f97b4ef0a70b42af43bdf60fa0ca04afc0fd09b4",
+              "test/jdk/jdk/internal/m3/IndexedArrayGrowthFailureTest.java": "ffcb9e2f060150618110dcfda78487d00c04ceb7b8858017c36d784fe8bbc831",
+              "test/jdk/jdk/internal/m3/IndexedArrayGrowthFault.java": "872d14b9fa73fbfc2e88b19602be48a0166535f33ad72cf8fad59e45f3377584",
+          }
+          for filename, target in expected.items():
+              path = Path(filename)
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit(f"OWNER_OR_TEST_MISSING: {filename}")
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if digest != target:
+                  raise SystemExit(f"OWNER_OR_TEST_DRIFT: {filename}: {digest}")
+              print("SOURCE_SEAL_OK", filename)
+          PY
+      - name: Compile original JDK-owned array/view sources into java.base patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-atomic-growth"
+          mkdir -p "$out/patch" "$out/test" "$out/src/jdk/internal/m3" "$out/src/java/util"
+          # Copy only the reviewed indexed and reverse view sources into an isolated
+          # patch input. The full JDK source root would pull unrelated JDK
+          # sources into javac and fail strict lint for out-of-scope code.
+          cp src/java.base/share/classes/jdk/internal/m3/IndexedArray.java "$out/src/jdk/internal/m3/"
+          cp src/java.base/share/classes/jdk/internal/m3/ReverseIndexSpliteratorSource.java "$out/src/jdk/internal/m3/"
+          cp src/java.base/share/classes/java/util/ReverseOrderListView.java "$out/src/java/util/"
+          cp src/java.base/share/classes/jdk/internal/m3/IndexedView.java "$out/src/jdk/internal/m3/"
+          javac -source 21 -target 21 -proc:none -Xlint:all -Werror \
+            --patch-module java.base="$out/src" \
+            -d "$out/patch" \
+            "$out/src/jdk/internal/m3/IndexedArray.java" \
+            "$out/src/jdk/internal/m3/ReverseIndexSpliteratorSource.java" \
+            "$out/src/java/util/ReverseOrderListView.java" \
+            "$out/src/jdk/internal/m3/IndexedView.java"
+      - name: Compile original 21-site fault injection and existing indexed view oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-atomic-growth"
+          javac -source 21 -target 21 -proc:none -Xlint:all,-serial -Werror \
+            --patch-module java.base="$out/patch" \
+            --add-exports java.base/jdk.internal.m3=ALL-UNNAMED \
+            --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+            -d "$out/test" \
+            test/jdk/jdk/internal/m3/IndexedArrayGrowthAgent.java \
+            test/jdk/jdk/internal/m3/IndexedArrayGrowthFailureTest.java \
+            test/jdk/jdk/internal/m3/IndexedArrayGrowthFault.java \
+            test/jdk/jdk/internal/m3/IndexedViewEpochTest.java \
+            test/jdk/jdk/internal/m3/IndexedArrayTest.java \
+            test/jdk/jdk/internal/m3/StateMaskedIndexedViewTest.java
+      - name: Package original Java agent/bootstrap fault hook
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-atomic-growth"
+          ( cd "$out/test"
+            java -Dtest.classes="$out/test" \
+              -cp "$out/test" IndexedArrayGrowthFailureTest build-agent )
+      - name: Execute seven-site fault injection at three capacities under -Xint and -Xmixed
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-atomic-growth"
+          for mode in -Xint -Xmixed; do
+            java "$mode" \
+              --patch-module java.base="$out/patch" \
+              --add-exports java.base/jdk.internal.m3=ALL-UNNAMED \
+              --add-opens java.base/jdk.internal.m3=ALL-UNNAMED \
+              --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+              -javaagent:"$out/test/M3IndexedArrayGrowthAgent.jar=$out/test/M3IndexedArrayGrowthHook.jar" \
+              -Dm3.growth.evidence="$out" \
+              -cp "$out/test" IndexedArrayGrowthFailureTest
+          done
+      - name: Execute incumbent index, state mask, sorted and filtered view regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/m3-atomic-growth"
+          for mode in -Xint -Xmixed; do
+            java "$mode" --patch-module java.base="$out/patch" \
+              --add-exports java.base/jdk.internal.m3=ALL-UNNAMED \
+              -cp "$out/test" IndexedViewEpochTest
+          done
+          for test in IndexedArrayTest StateMaskedIndexedViewTest; do
+            java --patch-module java.base="$out/patch" \
+              --add-exports java.base/jdk.internal.m3=ALL-UNNAMED \
+              -cp "$out/test" "$test"
+          done
+          echo "PASS_HOST_PATCHED_JAVA_BASE; FULL_M3JDK21_IMAGE_JTREG_AND_JNI_STILL_PENDING"

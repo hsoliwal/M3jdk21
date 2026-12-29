@@ -354,6 +354,9 @@ public class DefaultHighlighter extends LayeredHighlighter {
 
     private static final Highlighter.Highlight[] noHighlights =
             new Highlighter.Highlight[0];
+    /** Whether -Dm3.swing.viewport=true is set: then a hidden component takes no damage. */
+    private static final boolean VIEWPORT_SWITCH =
+            sun.security.action.GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
     private Vector<HighlightInfo> highlights = new Vector<HighlightInfo>();
     private JTextComponent component;
     private boolean drawsLayeredHighlights;
@@ -605,7 +608,9 @@ public class DefaultHighlighter extends LayeredHighlighter {
         public synchronized void run() {
             if (component != null) {
                 TextUI mapper = component.getUI();
-                if (mapper != null && lastDoc == component.getDocument()) {
+                // nobody sees the component: no modelToView and repaint per range; showing it repaints it whole //FLLDCIM: MARK — every-widget DefaultHighlighter H
+                if (mapper != null && lastDoc == component.getDocument()
+                        && !isHidden(component)) {
                     // the Document should be the same to properly
                     // display highlights
                     int len = p0.size();
@@ -621,6 +626,23 @@ public class DefaultHighlighter extends LayeredHighlighter {
 
             // release reference
             lastDoc = null;
+        }
+
+        /**
+         * Returns true when the component is not showing or its frame is
+         * iconified (an iconified frame is still showing). Without
+         * -Dm3.swing.viewport=true it is false: JDK 21 damages the ranges.
+         */
+        private static boolean isHidden(JTextComponent c) {
+            if (!VIEWPORT_SWITCH) {
+                return false;
+            }
+            if (!c.isShowing()) {
+                return true;
+            }
+            Window window = SwingUtilities.getWindowAncestor(c);
+            return window instanceof Frame frame
+                    && (frame.getExtendedState() & Frame.ICONIFIED) != 0;
         }
 
         /**

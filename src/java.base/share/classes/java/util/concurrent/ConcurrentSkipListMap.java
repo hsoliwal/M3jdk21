@@ -912,6 +912,8 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
                     if ((n = b.next) == null) {
                         if (b.key == null) // empty
                             break outer;
+                        else if (b.val == null) // deleted concurrently; retry
+                            break;
                         else
                             return b;
                     }
@@ -1023,8 +1025,16 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
             for (;;) {
                 Node<K,V> n; K k; int c;
                 if ((n = b.next) == null) {
-                    result = ((rel & LT) != 0 && b.key != null) ? b : null;
-                    break outer;
+                    if ((rel & LT) == 0 || b.key == null) {
+                        result = null;
+                        break outer;
+                    }
+                    else if (b.val == null) // deleted concurrently; retry
+                        break;
+                    else {
+                        result = b;
+                        break outer;
+                    }
                 }
                 else if ((k = n.key) == null)
                     break;
@@ -1036,8 +1046,16 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
                     break outer;
                 }
                 else if (c <= 0 && (rel & LT) != 0) {
-                    result = (b.key != null) ? b : null;
-                    break outer;
+                    if (b.key == null) {
+                        result = null;
+                        break outer;
+                    }
+                    else if (b.val == null) // deleted concurrently; retry
+                        break;
+                    else {
+                        result = b;
+                        break outer;
+                    }
                 }
                 else
                     b = n;
@@ -1131,6 +1149,7 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
             clone.values = null;
             clone.descendingMap = null;
             clone.adder = null;
+            clone.head = null;
             clone.buildFromSorted(this);
             return clone;
         } catch (CloneNotSupportedException e) {
@@ -1773,7 +1792,7 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
     /* ------ ConcurrentMap API methods ------ */
 
     /**
-     * {@inheritDoc}
+     * {@inheritDoc ConcurrentMap}
      *
      * @return the previous value associated with the specified key,
      *         or {@code null} if there was no mapping for the key
@@ -1788,11 +1807,12 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * {@inheritDoc}
+     * {@inheritDoc ConcurrentMap}
      *
      * @throws ClassCastException if the specified key cannot be compared
      *         with the keys currently in the map
      * @throws NullPointerException if the specified key is null
+     * @return {@inheritDoc ConcurrentMap}
      */
     public boolean remove(Object key, Object value) {
         if (key == null)
@@ -1801,11 +1821,12 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * {@inheritDoc}
+     * {@inheritDoc ConcurrentMap}
      *
      * @throws ClassCastException if the specified key cannot be compared
      *         with the keys currently in the map
      * @throws NullPointerException if any of the arguments are null
+     * @return {@inheritDoc ConcurrentMap}
      */
     public boolean replace(K key, V oldValue, V newValue) {
         if (key == null || oldValue == null || newValue == null)
@@ -1824,7 +1845,7 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * {@inheritDoc}
+     * {@inheritDoc ConcurrentMap}
      *
      * @return the previous value associated with the specified key,
      *         or {@code null} if there was no mapping for the key
@@ -2628,13 +2649,8 @@ public class ConcurrentSkipListMap<K,V> extends AbstractMap<K,V>
                 }
                 return null;
             }
-            for (;;) {
-                Node<K,V> n = m.findNear(key, rel, cmp);
-                if (n == null || !inBounds(n.key, cmp))
-                    return null;
-                if (n.val != null)
-                    return n.key;
-            }
+            Node<K,V> n = m.findNear(key, rel, cmp);
+            return (n == null || !inBounds(n.key, cmp)) ? null : n.key;
         }
 
         /* ----------------  Map API methods -------------- */

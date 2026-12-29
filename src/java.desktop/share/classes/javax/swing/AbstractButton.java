@@ -2163,6 +2163,11 @@ public abstract class AbstractButton extends JComponent implements ItemSelectabl
      */
     public boolean imageUpdate(Image img, int infoflags,
                                int x, int y, int w, int h) {
+        if (VIEWPORT_SWITCH && JComponent.isImageObserverHidden(this)) {
+            // nobody can see the button: stop the frames; painting re-registers.
+            // JDK 21 lets a button take frames also then.
+            return false;
+        }
         Icon iconDisplayed = null;
 
         if (!model.isEnabled()) {

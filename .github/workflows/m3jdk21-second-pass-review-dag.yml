@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+name: M3JDK21 second-pass review DAG admission
+
+# Former triggers (below, as of the move) now start job(s) 'm3jdk21-second-pass-review-dag__*' in
+# .github/workflows/checks-superset-04.yml, gated by the same filters (.github/checks-superset/filters.json).
+# This file keeps the jobs as the source of truth and runs by hand; after editing them run
+#   python3 .github/checks-superset/generate.py build
+#   on:
+#     pull_request:
+#       paths:
+#         - 'm3/tooling/backport-dag/**'
+#         - 'm3/backports/README.md'
+#         - '.github/workflows/m3jdk21-second-pass-review-dag.yml'
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-dag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: 1 - Diff hygiene
+        run: git diff --check
+
+      - name: 2 - Compile and test canonical backport DAG
+        run: >-
+          mvn -B -ntp
+          -f m3/pom.xml
+          -pl tooling/backport-dag -am
+          -Dtest=RecipeDagTest,SecondPassReviewBindingTest
+          -Dsurefire.failIfNoSpecifiedTests=false
+          test
+
+      # -am adds tooling/migration-recipes, whose tests -Dtest does not name, so step 2 keeps
+      # failIfNoSpecifiedTests=false; this step makes a renamed or deleted class fail instead.
+      - name: 2b - Require a surefire report with tests for each focused class
+        shell: bash
+        run: |
+          reports=m3/tooling/backport-dag/target/surefire-reports
+          for class in RecipeDagTest SecondPassReviewBindingTest; do
+            report="$reports/TEST-jdk.m3.tooling.dag.$class.xml"
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9]' "$report" 2>/dev/null; then
+              echo "$class ran no tests: $report is missing or has tests=0" >&2
+              exit 1
+            fi
+          done
+
+      # No -Dtest here, so failIfNoSpecifiedTests had no effect and is not passed.
+      - name: 3 - Full M3 backport DAG proof including 99 percent semantic gate
+        run: >-
+          mvn -B -ntp
+          -f m3/pom.xml
+          -pl tooling/backport-dag -am
+          verify
+
+  # Standalone (2026-10-31): the former upstream-dag job cloned the donor repository at
+  # 5369fdc8c076 and ran that repository's own tests (M3SecondPassReviewDagPlanTest and the
+  # atom-pattern signal-chain verification pom). Those proofs belong to the donor's CI (MOVE);
+  # this workflow keeps the local DAG proof above (m3/tooling/standalone/M3_REFS.tsv).

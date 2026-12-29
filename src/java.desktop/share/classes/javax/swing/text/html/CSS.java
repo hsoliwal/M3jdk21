@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2024, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,6 +38,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.Hashtable;
+import java.util.Objects;
 
 import javax.swing.ImageIcon;
 import javax.swing.SizeRequirements;
@@ -126,6 +127,7 @@ import javax.swing.text.View;
  * unless noted, so that
  * p { margin-top: 10% } will be treated as if no margin-top was specified.</b>
  *
+ * @spec https://www.w3.org/TR/REC-CSS1 Cascading Style Sheets, level 1
  * @author  Timothy Prinzing
  * @author  Scott Violet
  * @see StyleSheet
@@ -839,6 +841,22 @@ public class CSS implements Serializable {
         CssValue conv = (CssValue) valueConvertor.get(key);
         Object r = conv.parseCssValue(value);
         return r != null ? r : conv.parseCssValue(key.getDefaultValue());
+    }
+
+    static Object mergeTextDecoration(String value) {
+        if (value.startsWith("none")) {
+            return null;
+        }
+
+        boolean underline = value.contains("underline");
+        boolean strikeThrough = value.contains("line-through");
+        if (!underline && !strikeThrough) {
+            return null;
+        }
+        String newValue = underline && strikeThrough
+                          ? "underline,line-through"
+                          : (underline ? "underline" : "line-through");
+        return new StringValue().parseCssValue(newValue);
     }
 
     /**
@@ -1880,6 +1898,9 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class StringValue extends CssValue {
+        // This and the value classes below keep the default values of JDK 21, so
+        // that documents written by one JDK can be read by the other.
+        private static final long serialVersionUID = 2072354445377763055L;
 
         /**
          * Convert a CSS value string to the internal format
@@ -2023,6 +2044,18 @@ public class CSS implements Serializable {
         boolean isSup() {
             return (svalue.contains("sup"));
         }
+
+        @Override
+        public int hashCode() {
+            return (this.svalue != null) ? this.svalue.hashCode() : 0;
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.StringValue strVal
+                   && Objects.equals(this.svalue, strVal.svalue);
+        }
+
     }
 
     /**
@@ -2037,6 +2070,7 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     class FontSize extends CssValue {
+        private static final long serialVersionUID = -2683850789564552706L;
 
         /**
          * Returns the size in points.  This is ultimately
@@ -2200,6 +2234,21 @@ public class CSS implements Serializable {
             return Integer.valueOf(getValue(null, null));
         }
 
+        @Override
+        public int hashCode() {
+            return Float.hashCode(value)
+                   | Boolean.hashCode(index)
+                   | Objects.hashCode(lu);
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.FontSize size
+                   && value == size.value
+                   && index == size.index
+                   && Objects.equals(lu, size.lu);
+        }
+
         float value;
         boolean index;
         LengthUnit lu;
@@ -2207,6 +2256,7 @@ public class CSS implements Serializable {
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class FontFamily extends CssValue {
+        private static final long serialVersionUID = -1116482308471530210L;
 
         /**
          * Returns the font family to use.
@@ -2300,11 +2350,23 @@ public class CSS implements Serializable {
             return family;
         }
 
+        @Override
+        public int hashCode() {
+            return (family != null) ? family.hashCode() : 0;
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.FontFamily font
+                   && Objects.equals(family, font.family);
+        }
+
         String family;
     }
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class FontWeight extends CssValue {
+        private static final long serialVersionUID = -4444108258275689107L;
 
         int getValue() {
             return weight;
@@ -2363,11 +2425,23 @@ public class CSS implements Serializable {
             return (weight > 500);
         }
 
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(weight);
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.FontWeight fontWeight
+                   && weight == fontWeight.weight;
+        }
+
         int weight;
     }
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class ColorValue extends CssValue {
+        private static final long serialVersionUID = 899267750496224222L;
 
         /**
          * Returns the color to use.
@@ -2423,11 +2497,22 @@ public class CSS implements Serializable {
             return c;
         }
 
+        @Override
+        public int hashCode() {
+            return (c != null) ? c.hashCode() : 0;
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.ColorValue color && c.equals(color.c);
+        }
+
         Color c;
     }
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class BorderStyle extends CssValue {
+        private static final long serialVersionUID = -1683767148692224917L;
 
         CSS.Value getValue() {
             return style;
@@ -2477,12 +2562,23 @@ public class CSS implements Serializable {
             }
         }
 
+        @Override
+        public int hashCode() {
+            return (style != null) ? style.hashCode() : 0;
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.BorderStyle border && style.equals(border.style);
+        }
+
         // CSS.Values are static, don't archive it.
         private transient CSS.Value style;
     }
 
     @SuppressWarnings("serial") // Same-version serialization only
     static class LengthValue extends CssValue {
+        private static final long serialVersionUID = -639515692499824695L;
 
         /**
          * if this length value may be negative.
@@ -2604,9 +2700,25 @@ public class CSS implements Serializable {
             return Float.valueOf(getValue(false));
         }
 
+        @Override
+        public int hashCode() {
+            return Float.hashCode(span)
+                   | Boolean.hashCode(percentage)
+                   | Objects.hashCode(units);
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.LengthValue lu
+                   && percentage == lu.percentage
+                   && span == lu.span
+                   && Objects.equals(units, lu.units);
+        }
+
         /** If true, span is a percentage value, and that to determine
          * the length another value needs to be passed in. */
         boolean percentage;
+
         /** Either the absolute value (percentage == false) or
          * a percentage value. */
         float span;
@@ -2685,6 +2797,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class BackgroundPosition extends CssValue {
+        private static final long serialVersionUID = 8424167753978913978L;
+
         float horizontalPosition;
         float verticalPosition;
         // bitmask: bit 0, horizontal relative, bit 1 horizontal relative to
@@ -2823,6 +2937,21 @@ public class CSS implements Serializable {
         float getVerticalPosition() {
             return verticalPosition;
         }
+
+        @Override
+        public int hashCode() {
+            return Float.hashCode(horizontalPosition)
+                   | Float.hashCode(verticalPosition)
+                   | Short.hashCode(relative);
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.BackgroundPosition bp
+                    && horizontalPosition == bp.horizontalPosition
+                    && verticalPosition == bp.verticalPosition
+                    && relative == bp.relative;
+        }
     }
 
 
@@ -2831,6 +2960,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class BackgroundImage extends CssValue {
+        private static final long serialVersionUID = -4149553373251535825L;
+
         private boolean    loadedImage;
         private ImageIcon  image;
 
@@ -2863,6 +2994,17 @@ public class CSS implements Serializable {
             }
             return image;
         }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(svalue);
+        }
+
+        @Override
+        public boolean equals(Object val) {
+            return val instanceof CSS.BackgroundImage img
+                   && Objects.equals(svalue, img.svalue);
+        }
     }
 
     /**
@@ -2871,6 +3013,8 @@ public class CSS implements Serializable {
      */
     @SuppressWarnings("serial") // Same-version serialization only
     static class LengthUnit implements Serializable {
+        private static final long serialVersionUID = -1231324745024917039L;
+
         static Hashtable<String, Float> lengthMapping = new Hashtable<String, Float>(6);
         static Hashtable<String, Float> w3cLengthMapping = new Hashtable<String, Float>(6);
         static {
@@ -2980,6 +3124,21 @@ public class CSS implements Serializable {
 
         public String toString() {
             return type + " " + value;
+        }
+
+        @Override
+        public int hashCode() {
+            return Float.hashCode(value)
+                   | Short.hashCode(type)
+                   | Objects.hashCode(units);
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof LengthUnit lu
+                   && type == lu.type
+                   && value == lu.value
+                   && Objects.equals(units, lu.units);
         }
 
         // 0 - value indicates real value

@@ -30,6 +30,7 @@
 
 import java.io.*;
 import sun.security.util.*;
+import sun.security.util.IOUtils; // java.io also declares an IOUtils
 
 public class BadValue {
 

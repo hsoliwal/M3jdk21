@@ -751,14 +751,22 @@ public class Frame extends Window implements MenuContainer {
         if ( !isFrameStateSupported( state ) ) {
             return;
         }
+        boolean restored;
         synchronized (getObjectLock()) {
+            restored = (this.state & ~state & ICONIFIED) != 0;
             this.state = state;
         }
         // peer.setState must be called outside of object lock
         // synchronization block to avoid possible deadlock
         FramePeer peer = (FramePeer)this.peer;
         if (peer != null) {
+            // If no window manager has iconified the frame, no event follows.
+            // Swing has painted nothing in the meantime, so paint it now.
+            boolean unreported = restored && (peer.getState() & ICONIFIED) == 0;
             peer.setState(state);
+            if (unreported) {
+                repaint();
+            }
         }
     }
     private boolean isFrameStateSupported(int state) {

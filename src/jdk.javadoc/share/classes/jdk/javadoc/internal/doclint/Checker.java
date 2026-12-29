@@ -971,8 +971,10 @@ public class Checker extends DocTreePathScanner<Void, Void> {
 
     @Override @DefinedBy(Api.COMPILER_TREE)
     public Void visitReference(ReferenceTree tree, Void ignore) {
-        Element e = env.trees.getElement(getCurrentPath());
-        if (e == null) {
+        // Primitive types and arrays of them have a TypeMirror
+        // but no corresponding language-model Element.
+        if (env.trees.getElement(getCurrentPath()) == null
+                && env.trees.getType(getCurrentPath()) == null) {
             reportBadReference(tree);
         }
         return super.visitReference(tree, ignore);

@@ -1,0 +1,336 @@
+/*
+ * Copyright (c) 2026, Hitesh Soliwal and Contributors to the Synexia Project.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * @test
+ * @summary an owner keeps its contents and stays usable when an allocation fails while it grows
+ * @modules jdk.m3.collections/jdk.m3.collections
+ *          jdk.m3.collections/jdk.m3.collections.bits
+ *          jdk.m3.collections/jdk.m3.collections.graph
+ *          jdk.m3.collections/jdk.m3.collections.packed
+ *          jdk.m3.collections/jdk.m3.collections.text
+ *          jdk.m3.collections/jdk.internal.m3.collections
+ *          jdk.m3.collections/jdk.internal.m3.collections.concurrent
+ *          jdk.m3.collections/jdk.internal.m3.collections.mat
+ *          jdk.m3.collections/jdk.internal.m3.collections.packed
+ *          jdk.m3.paradigm/jdk.internal.m3.paradigm.context
+ * @run main/othervm -Xmx48m -XX:+UseSerialGC GrowthFailureTest
+ */
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+import jdk.internal.m3.collections.IntDoubleSparseVector;
+import jdk.internal.m3.collections.LongByteSortedMap;
+import jdk.internal.m3.collections.TransformedMapView;
+import jdk.internal.m3.collections.concurrent.ConcurrentMultiset;
+import jdk.internal.m3.collections.mat.RecordArena;
+import jdk.internal.m3.collections.packed.PackedIntLongSparseArray;
+import jdk.internal.m3.collections.packed.PackedLongByteHashMap;
+import jdk.internal.m3.collections.packed.PackedLongHashSet;
+import jdk.internal.m3.collections.packed.PackedLongLongCompactHashMap;
+import jdk.internal.m3.collections.packed.PackedLongLongMap;
+import jdk.internal.m3.collections.packed.PackedLongLongMultiMap;
+import jdk.internal.m3.collections.packed.PackedLongLongPagedSortedMap;
+import jdk.internal.m3.collections.packed.PackedLongLongQuadraticHashMap;
+import jdk.internal.m3.collections.packed.PackedLongLongRobinHoodHashMap;
+import jdk.internal.m3.collections.packed.PackedLongLongSortedMap;
+import jdk.internal.m3.collections.packed.PackedLongLongSwissHashMap;
+import jdk.internal.m3.collections.packed.PackedLongPagedSortedSet;
+import jdk.internal.m3.collections.packed.PackedLongPairs;
+import jdk.internal.m3.collections.packed.PackedLongQuadraticHashSet;
+import jdk.internal.m3.collections.packed.PackedLongRobinHoodHashSet;
+import jdk.internal.m3.collections.packed.PackedLongSwissHashSet;
+import jdk.internal.m3.collections.packed.PackedMutableLongSet;
+import jdk.internal.m3.paradigm.context.IndexArena;
+import jdk.internal.m3.paradigm.context.UidIndex;
+import jdk.internal.m3.paradigm.context.UidRefMap;
+import jdk.internal.m3.paradigm.context.UidTable;
+import jdk.m3.collections.LongLongLinkedHashMap;
+import jdk.m3.collections.LongLongSortedMap;
+import jdk.m3.collections.PrimitiveHashMultiMap;
+import jdk.m3.collections.PrimitiveKind;
+import jdk.m3.collections.bits.RoaringLongSet;
+import jdk.m3.collections.graph.IntLongAdjacencyGraph;
+import jdk.m3.collections.packed.RunLengthLongList;
+import jdk.m3.collections.text.CharTrieSet;
+
+public final class GrowthFailureTest {
+    private static final int CHUNK = 1 << 16;
+    private static final int STEPS = 20;
+    private static final int LIMIT = 1 << 20;
+    private static final int MORE = 5_000;
+
+    /** An owner under test: element {@code i} has a fixed key and value. */
+    private interface Owner {
+        void add(int i);
+
+        boolean has(int i);
+    }
+
+    private record Case(String name, Supplier<Owner> make) { }
+
+    private static long key(int i) {
+        return (i + 1) * 0x9E3779B97F4A7C15L;
+    }
+
+    private static Owner owner(java.util.function.IntConsumer add,
+            java.util.function.IntPredicate has) {
+        return new Owner() {
+            @Override public void add(int i) {
+                add.accept(i);
+            }
+
+            @Override public boolean has(int i) {
+                return has.test(i);
+            }
+        };
+    }
+
+    private static Owner set(PackedMutableLongSet s) {
+        return owner(i -> s.add(key(i)), i -> s.contains(key(i)));
+    }
+
+    private static Owner map(PackedLongLongMap m) {
+        return owner(i -> m.put(key(i), ~i), i -> m.getOrDefault(key(i), i) == ~i);
+    }
+
+    private static Owner sorted(LongLongSortedMap m) {
+        return owner(i -> m.put(i, ~i), i -> m.getOrDefault(i, i) == ~i);
+    }
+
+    private static List<Case> cases() {
+        List<Case> all = new ArrayList<>();
+        all.add(new Case("PackedLongHashSet", () -> set(new PackedLongHashSet())));
+        all.add(new Case("PackedLongQuadraticHashSet",
+                () -> set(new PackedLongQuadraticHashSet())));
+        all.add(new Case("PackedLongRobinHoodHashSet",
+                () -> set(new PackedLongRobinHoodHashSet())));
+        all.add(new Case("PackedLongSwissHashSet", () -> set(new PackedLongSwissHashSet())));
+        all.add(new Case("PackedLongLongCompactHashMap",
+                () -> map(new PackedLongLongCompactHashMap())));
+        all.add(new Case("PackedLongLongQuadraticHashMap",
+                () -> map(new PackedLongLongQuadraticHashMap())));
+        all.add(new Case("PackedLongLongRobinHoodHashMap",
+                () -> map(new PackedLongLongRobinHoodHashMap())));
+        all.add(new Case("PackedLongLongSwissHashMap",
+                () -> map(new PackedLongLongSwissHashMap())));
+        all.add(new Case("PackedLongLongSortedMap", () -> sorted(new PackedLongLongSortedMap())));
+        all.add(new Case("PackedLongLongPagedSortedMap",
+                () -> sorted(new PackedLongLongPagedSortedMap())));
+        all.add(new Case("PackedLongPagedSortedSet", () -> {
+            var s = new PackedLongPagedSortedSet();
+            return owner(s::add, s::contains);
+        }));
+        all.add(new Case("PackedLongByteHashMap", () -> {
+            var m = new PackedLongByteHashMap();
+            return owner(i -> m.putUnsigned(key(i), i & 255),
+                    i -> m.containsKey(key(i))
+                            && m.getUnsignedOrDefault(key(i), 0) == (i & 255));
+        }));
+        all.add(new Case("LongByteSortedMap", () -> {
+            var m = new LongByteSortedMap();
+            return owner(i -> m.put(i, (byte) i),
+                    i -> m.containsKey(i) && m.get(i) == (byte) i);
+        }));
+        all.add(new Case("PackedIntLongSparseArray", () -> {
+            var m = new PackedIntLongSparseArray();
+            return owner(i -> m.put(i, ~i), i -> m.getOrDefault(i, i) == ~i);
+        }));
+        all.add(new Case("IntDoubleSparseVector", () -> {
+            var v = new IntDoubleSparseVector();
+            return owner(i -> v.set(i, i + 0.5), i -> v.get(i) == i + 0.5);
+        }));
+        all.add(new Case("PackedLongLongMultiMap", () -> {
+            var m = new PackedLongLongMultiMap();
+            return owner(i -> m.add(key(i >> 1), i), i -> m.containsEntry(key(i >> 1), i));
+        }));
+        all.add(new Case("PackedLongPairs", () -> {
+            var p = new PackedLongPairs();
+            return owner(i -> p.add(i, ~i), i -> p.first(i) == i && p.second(i) == ~i);
+        }));
+        all.add(new Case("LongLongLinkedHashMap", () -> {
+            var m = new LongLongLinkedHashMap();
+            return owner(i -> m.put(key(i), ~i),
+                    i -> m.getOrDefault(key(i), i) == ~i && m.firstKey() == key(0));
+        }));
+        all.add(new Case("TransformedMapView", () -> {
+            var m = new TransformedMapView<Integer, Integer>();
+            return owner(i -> m.put(i, ~i), i -> Integer.valueOf(~i).equals(m.get(i)));
+        }));
+        all.add(new Case("ConcurrentMultiset", () -> {
+            var m = new ConcurrentMultiset<Integer>();
+            return owner(i -> m.add(i, 2), i -> m.count(i) == 2);
+        }));
+        all.add(new Case("RecordArena", () -> {
+            var a = new RecordArena(2);
+            long[] handles = new long[LIMIT + MORE];
+            return owner(i -> {
+                handles[i] = a.allocate();
+                a.set(handles[i], 0, i);
+                a.set(handles[i], 1, ~i);
+            }, i -> a.get(handles[i], 0) == i && a.get(handles[i], 1) == ~i);
+        }));
+        all.add(new Case("PrimitiveHashMultiMap", () -> {
+            var m = new PrimitiveHashMultiMap(PrimitiveKind.LONG, PrimitiveKind.LONG);
+            return owner(i -> m.addBits(key(i >> 1), i),
+                    i -> m.containsEntryBits(key(i >> 1), i));
+        }));
+        all.add(new Case("IntLongAdjacencyGraph", () -> {
+            var g = new IntLongAdjacencyGraph(4);
+            return owner(i -> g.addDirected(i & 3, i >> 2 & 3, i),
+                    i -> g.edgeWeight(i) == i && g.edgeTarget(i) == (i >> 2 & 3));
+        }));
+        all.add(new Case("RoaringLongSet", () -> {
+            var s = new RoaringLongSet();
+            return owner(i -> s.add((long) i << 33), i -> s.contains((long) i << 33));
+        }));
+        all.add(new Case("RunLengthLongList", () -> {
+            var l = new RunLengthLongList();
+            return owner(l::add, i -> l.get(i) == i);
+        }));
+        all.add(new Case("CharTrieSet", () -> {
+            var s = new CharTrieSet();
+            return owner(i -> s.add(Integer.toString(i, 36)),
+                    i -> s.contains(Integer.toString(i, 36)));
+        }));
+        all.add(new Case("IndexArena", () -> {
+            var a = new IndexArena<Object>();
+            long[] handles = new long[LIMIT + MORE];
+            return owner(i -> handles[i] = a.allocate(i, ~i),
+                    i -> a.uidHigh(handles[i]) == i && a.uidLow(handles[i]) == ~i);
+        }));
+        all.add(new Case("UidIndex", () -> {
+            var m = new UidIndex();
+            return owner(i -> m.put(key(i), i, i),
+                    i -> m.contains(key(i), i) && m.get(key(i), i) == i);
+        }));
+        all.add(new Case("UidTable", () -> {
+            var m = new UidTable<Integer>();
+            return owner(i -> m.put(key(i), i, i),
+                    i -> Integer.valueOf(i).equals(m.get(key(i), i)));
+        }));
+        all.add(new Case("UidRefMap", () -> {
+            var m = new UidRefMap<Integer>();
+            return owner(i -> m.put(key(i), i, i),
+                    i -> Integer.valueOf(i).equals(m.get(key(i), i)));
+        }));
+        return all;
+    }
+
+    /** Takes the whole heap, then gives {@code free} chunks back. */
+    private static byte[][] fill(int free) {
+        byte[][] chunks = new byte[1024][];
+        int taken = 0;
+        try {
+            while (taken < chunks.length) {
+                chunks[taken] = new byte[CHUNK];
+                taken++;
+            }
+            throw new AssertionError("the heap is larger than this test expects");
+        } catch (OutOfMemoryError full) {
+            for (int i = 0; i < free && i < taken; i++) {
+                chunks[i] = null;
+            }
+        }
+        return chunks;
+    }
+
+    /** Returns the first fault, or null; {@code failures[0]} counts the failed insertions. */
+    private static String probe(Case c, int free, int[] failures) {
+        Owner owner = c.make().get();
+        byte[][] ballast = fill(free);
+        int n = 0;
+        try {
+            while (n < LIMIT) {
+                owner.add(n);
+                n++;
+            }
+        } catch (OutOfMemoryError expected) {
+            failures[0]++;
+        } catch (RuntimeException | AssertionError fault) {
+            ballast = null;
+            return "insertion " + n + ": " + fault;
+        }
+        if (ballast.length == 0) {
+            throw new AssertionError();
+        }
+        ballast = null;
+        int i = 0;
+        try {
+            for (; i < n; i++) {
+                if (!owner.has(i)) {
+                    return "element " + i + " of " + n + " is lost";
+                }
+            }
+            for (i = n; i < n + MORE; i++) {
+                owner.add(i);
+                if (!owner.has(i)) {
+                    return "element " + i + " was not added after the failure at " + n;
+                }
+            }
+            for (i = 0; i < n + MORE; i++) {
+                if (!owner.has(i)) {
+                    return "element " + i + " is lost after the failure at " + n;
+                }
+            }
+            return null;
+        } catch (RuntimeException | AssertionError fault) {
+            return "element " + i + " after the failure at " + n + ": " + fault;
+        }
+    }
+
+    /** Deleted slots count as used: a probe ends only at an empty slot. */
+    private static void deletedSlotsAreReclaimed() {
+        UidRefMap<Integer> map = new UidRefMap<>();
+        for (int i = 0; i < 10_000; i++) {
+            map.put(key(i), i, i);
+            if (map.remove(key(i), i) != i || map.get(key(i), i) != null || map.size() != 0) {
+                throw new AssertionError("UidRefMap round " + i);
+            }
+        }
+        for (int i = 0; i < 1_000; i++) {
+            map.put(key(i), i, i);
+        }
+        for (int i = 0; i < 1_000; i++) {
+            if (map.get(key(i), i) != i) {
+                throw new AssertionError("UidRefMap element " + i);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        List<String> faults = new ArrayList<>();
+        for (Case c : cases()) {
+            long start = System.nanoTime();
+            int[] failures = new int[1];
+            String first = null;
+            int bad = 0;
+            for (int step = 0; step < STEPS; step++) {
+                // From 1 MiB to 8 MiB, so that each allocation of a growth step gets to fail.
+                String fault = probe(c, (int) (16 * Math.pow(2, 3.0 * step / STEPS)), failures);
+                if (fault != null) {
+                    bad++;
+                    first = first == null ? fault : first;
+                }
+            }
+            System.out.println(c.name() + ": " + failures[0] + " failed allocations, "
+                    + bad + " faults, " + (System.nanoTime() - start) / 1_000_000 + " ms"
+                    + (first == null ? "" : ", first: " + first));
+            if (failures[0] == 0) {
+                faults.add(c.name() + ": no allocation failed");
+            }
+            if (bad != 0) {
+                faults.add(c.name() + ": " + first);
+            }
+        }
+        deletedSlotsAreReclaimed();
+        if (!faults.isEmpty()) {
+            throw new AssertionError(faults.size() + " owners: " + String.join("; ", faults));
+        }
+        System.out.println("PASS");
+    }
+}

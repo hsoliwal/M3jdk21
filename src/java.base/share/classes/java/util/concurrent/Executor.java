@@ -1,5 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ * Modified 2026-10-17, 2026-10-19, 2026-11-16 and 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK 21 default methods executeMonitored and executeWithProgress.
  *
  * This code is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License version 2 only, as
@@ -134,4 +136,37 @@ public interface Executor {
      * @throws NullPointerException if command is null
      */
     void execute(Runnable command);
+
+    /**
+     * Monitored dispatch. Captures the caller-selected monitor
+     * before switching threads. Existing execute(Runnable) is unchanged.
+     * This method is deliberately not an overload of
+     * {@link #execute(Runnable)}: a second {@code execute} method would make
+     * method references such as {@code executor::execute} inexact
+     * (JLS 15.13.1) and change Java 21 overload resolution.
+     * The monitor is borrowed and is not completed by the dispatched task.
+     *
+     * @param command the runnable task
+     * @param monitor the monitor to bind while the task runs
+     * @throws NullPointerException if {@code command} or {@code monitor} is null
+     * @throws RejectedExecutionException if this task cannot be accepted
+     */
+    default void executeMonitored(Runnable command, ProgressMonitor monitor) {
+        java.util.Objects.requireNonNull(command, "command");
+        java.util.Objects.requireNonNull(monitor, "monitor");
+        execute(() -> ProgressMonitors.run(command, monitor));
+    }
+
+    /**
+     * Captures the current lexical or process-wide monitor at submission.
+     *
+     * @param command the runnable task
+     * @throws NullPointerException if {@code command} is {@code null}
+     * @throws RejectedExecutionException if this task cannot be accepted
+     */
+    default void executeWithProgress(Runnable command) {
+        java.util.Objects.requireNonNull(command, "command");
+        executeMonitored(command, ProgressMonitors.current());
+    }
+
 }

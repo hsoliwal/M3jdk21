@@ -26,7 +26,9 @@ package jdk.jfr.internal.periodic;
 
 import jdk.jfr.internal.JVM;
 import jdk.jfr.internal.MetadataRepository;
-import jdk.jfr.internal.Utils;
+import jdk.jfr.internal.PlatformRecorder;
+import jdk.jfr.internal.PrivateAccess;
+import jdk.jfr.internal.util.Utils;
 
 /**
  * Periodic task that flushes event data to disk.
@@ -44,7 +46,10 @@ final class FlushTask extends PeriodicTask {
 
     @Override
     public void execute(long timestamp, PeriodicType periodicType) {
-        MetadataRepository.getInstance().flush();
+        PlatformRecorder recorder = PrivateAccess.getInstance().getPlatformRecorder();
+        synchronized (recorder) { // not while a chunk is rotated
+            MetadataRepository.getInstance().flush();
+        }
         Utils.notifyFlush();
     }
 

@@ -1,0 +1,10 @@
+item	repository_or_location	immutable_id	evidence	checked_date
+product_master	hsoliwal/M3jdk21	6bf94c8f50e17185e01e5709f9739855b8ac78a7	branch head	2026-12-05
+recipe_develop	hsoliwal/com.synexia	d7ba4e7ddb161a648e62798eb8a5c2ade0cc55df	branch head	2026-12-05
+eclipse_aggregator	hsoliwal/eclipse.platform.releng.aggregator	1a94ba0d0d5084c842416c416338bb89ac7e456c	branch head	2026-12-05
+product_archive_readme	hsoliwal/M3jdk21	49f6b561b83e659e51192feb208597c75683b521	blob at master	2026-12-05
+product_archive_20_pr_ledger	hsoliwal/M3jdk21	19bc347d1784f309efd440c686c110a5d15fbaba	blob at master	2026-12-05
+collection_owner	hsoliwal/M3jdk21	aa8b45d96c3b7ed3e3f5ceed258b33f0613edbf9	blob at master	2026-12-05
+synexia_archive_readme	hsoliwal/com.synexia	9705d754545547a5c1f64d9e0ab4b34c680359c1	blob at develop	2026-12-05
+matrix_source	hsoliwal/com.synexia	670920ca2e875cb4fad0f53775438c350466e3d1	blob at develop; 109 rows	2026-12-05
+original_full_zip_sha256	Google Drive and local	2ce711553c5936b341e1203fc8041fd661e53c7c0b99f44f036dc677e9ea6bdf	SHA256 of full package; 16/16 manifest entries verified	2026-12-05

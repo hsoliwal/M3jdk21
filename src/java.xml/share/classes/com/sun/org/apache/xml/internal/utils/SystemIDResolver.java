@@ -185,27 +185,30 @@ public class SystemIDResolver
    */
   private static String replaceChars(String str)
   {
-    StringBuffer buf = new StringBuffer(str);
-    int length = buf.length();
-    for (int i = 0; i < length; i++)
-    {
-      char currentChar = buf.charAt(i);
-      // Replace space with "%20"
-      if (currentChar == ' ')
-      {
-        buf.setCharAt(i, '%');
-        buf.insert(i+1, "20");
-        length = length + 2;
-        i = i + 2;
+    int firstSpace = str.indexOf(' ');
+    if (firstSpace < 0) {
+      String normalized = str.replace('\\', '/');
+      // StringBuffer.toString() historically returned a fresh nonempty string.
+      if (normalized != str) {
+        return normalized;
       }
-      // Replace backslash with forward slash
-      else if (currentChar == '\\')
-      {
-        buf.setCharAt(i, '/');
+      return str.isEmpty() ? "" : new String(str);
+    }
+    int spaces = 0;
+    for (int i = firstSpace; i >= 0; i = str.indexOf(' ', i + 1)) {
+      spaces++;
+    }
+    long length = (long) str.length() + 2L * spaces;
+    StringBuilder result = new StringBuilder((int) Math.min(length, Integer.MAX_VALUE));
+    for (int i = 0; i < str.length(); i++) {
+      char c = str.charAt(i);
+      if (c == ' ') {
+        result.append("%20");
+      } else {
+        result.append(c == '\\' ? '/' : c);
       }
     }
-
-    return buf.toString();
+    return result.toString();
   }
 
   /**

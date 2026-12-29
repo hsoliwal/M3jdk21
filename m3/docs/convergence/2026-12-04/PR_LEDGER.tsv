@@ -1,0 +1,21 @@
+repository	pr	title	github_status_2026_12_04	delivery_disposition	related_recipe_or_receiver	evidence_boundary	url
+M3jdk21	3440	word-scanned generic deque survivor runs	MERGED	SOURCE_PRESENT	Synexia #19235	Local physical-ring JIT 191422 scenarios; product full JUnit pending	https://github.com/hsoliwal/M3jdk21/pull/3440
+com.synexia	19235	canonical word-scanned deque recipe	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21 #3440	Recipe test defined; Maven/OpenRewrite execution not newly verified	https://github.com/hsoliwal/com.synexia/pull/19235
+M3jdk21	3372	generic deque aligned Object/byte spans	MERGED	SOURCE_PRESENT	Synexia #18800	Java JIT/interpreter oracle prior; full module pending	https://github.com/hsoliwal/M3jdk21/pull/3372
+M3jdk21	3374	native selected ordinal projection	MERGED_TO_FEATURE_BRANCH	SOURCE_PRESENT_ON_MASTER_CONFIRMED	Synexia #18810	PR base was feature branch, current master source confirms feature	https://github.com/hsoliwal/M3jdk21/pull/3374
+com.synexia	18800	deque span-copy canonical recipe	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21 #3372	Recipe follow-up gates pending	https://github.com/hsoliwal/com.synexia/pull/18800
+com.synexia	18810	native ordinal selection canonical recipe	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21 #3374	Actual JNI parity pending	https://github.com/hsoliwal/com.synexia/pull/18810
+M3jdk21	3355	monitored ExecutorService bulk defaults	MERGED	SOURCE_PRESENT	Synexia #18756	52 counted Java21 delegate checks; installed jtreg pending	https://github.com/hsoliwal/M3jdk21/pull/3355
+M3jdk21	3360	corrected canonical GPL jtreg test header	MERGED	SOURCE_PRESENT	Synexia #18756	Receipts corrected after earlier PR merged	https://github.com/hsoliwal/M3jdk21/pull/3360
+com.synexia	18756	monitored ExecutorService bulk recipe	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21 #3355/#3360	Source-sealed template; recipe JUnit pending	https://github.com/hsoliwal/com.synexia/pull/18756
+M3jdk21	1781	Eclipse EFS paginated cancellation/copy progress	MERGED	SOURCE_PRESENT	Synexia #12875	Native EFS full platform test pending	https://github.com/hsoliwal/M3jdk21/pull/1781
+com.synexia	12875	Eclipse EFS paginated cancellation recipe	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21 #1781	Source snapshots, contract tests; full JNI gate pending	https://github.com/hsoliwal/com.synexia/pull/12875
+com.synexia	12853	entire Eclipse source inventory (12 Gitlinks/17 reactor)	MERGED	CANONICAL_SOURCE_PRESENT	M3JDK21/Eclipse aggregator	25 synthetic Java21 inventory checks; full aggregator census pending	https://github.com/hsoliwal/com.synexia/pull/12853
+M3jdk21	1744	109 Eclipse gaps plus M3WindowPlan viewport deltas	MERGED	SOURCE_PRESENT_AT_LEGACY_REVISION	Synexia #12838	109 rows are catalogue; relocation and current source verification required	https://github.com/hsoliwal/M3jdk21/pull/1744
+com.synexia	12838	109-family Eclipse source-gap catalogue	MERGED	CANONICAL_MATRIX_PRESENT	M3JDK21 #1744	Current matrix 109 rows; not 109 implementations	https://github.com/hsoliwal/com.synexia/pull/12838
+M3jdk21	1754	java.base Object[] prefix-eliding mask compaction	MERGED	SOURCE_PRESENT_HISTORIC	Synexia #12851	JDK jtreg native build still separately gated	https://github.com/hsoliwal/M3jdk21/pull/1754
+M3jdk21	1762	java.util.ChangeJournal bounded resumable batches	MERGED	SOURCE_PRESENT_HISTORIC	Synexia #12858	Source snapshot and cursor regression; full jtreg pending	https://github.com/hsoliwal/M3jdk21/pull/1762
+M3jdk21	1734	parent-owned filtered/sorted invalidation	MERGED	SOURCE_PRESENT_HISTORIC	Synexia recipe	Reentrancy and epoch checks; current module receiver proof pending	https://github.com/hsoliwal/M3jdk21/pull/1734
+M3jdk21	1740	M3FS stat native bulk columns/mask selection	MERGED	SOURCE_PRESENT_HISTORIC	Synexia recipe	Actual JNI multi-platform + provider parity pending	https://github.com/hsoliwal/M3jdk21/pull/1740
+M3jdk21	1710	monitored scheduled Runnable/Callable	MERGED	SOURCE_PRESENT_HISTORIC	Synexia recipe	Eclipse JobManager semantics pending	https://github.com/hsoliwal/M3jdk21/pull/1710
+M3jdk21	1764	composite bitmap rank/JNI/live views	CLOSED_UNMERGED	NOT_DELIVERED_BY_THIS_PR	Synexia #12859	Potential atoms must be rediscovered in current source; do not claim PR merged	https://github.com/hsoliwal/M3jdk21/pull/1764

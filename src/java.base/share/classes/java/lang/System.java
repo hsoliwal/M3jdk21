@@ -68,6 +68,7 @@ import java.util.function.Supplier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
+import jdk.internal.logger.LoggerFinderLoader.TemporaryLoggerFinder;
 import jdk.internal.misc.CarrierThreadLocal;
 import jdk.internal.misc.Unsafe;
 import jdk.internal.util.StaticProperty;
@@ -286,10 +287,11 @@ public final class System {
     private static volatile Console cons;
 
     /**
-     * Returns the unique {@link java.io.Console Console} object associated
+     * Returns the unique {@link Console Console} object associated
      * with the current Java virtual machine, if any.
      *
      * @return  The system console, if any, otherwise {@code null}.
+     * @see Console
      *
      * @since   1.6
      */
@@ -1766,13 +1768,16 @@ public final class System {
             // We do not need to synchronize: LoggerFinderLoader will
             // always return the same instance, so if we don't have it,
             // just fetch it again.
-            if (service == null) {
+            LoggerFinder finder = service;
+            if (finder == null) {
                 PrivilegedAction<LoggerFinder> pa =
                         () -> LoggerFinderLoader.getLoggerFinder();
-                service = AccessController.doPrivileged(pa, null,
+                finder = AccessController.doPrivileged(pa, null,
                         LOGGERFINDER_PERMISSION);
+                if (finder instanceof TemporaryLoggerFinder) return finder;
+                service = finder;
             }
-            return service;
+            return finder;
         }
 
     }
@@ -2234,6 +2239,13 @@ public final class System {
         // module system initialized
         VM.initLevel(2);
 
+        // M3String storage is activated only after java.base/module bootstrap has completed.
+        // Until this point String keeps the stock flat representation, avoiding recursive class
+        // initialization through the local interner or optional mapped lexicon loader.
+        if (String.m3StorageRequested()) {
+            M3String.activate(props.getProperty("jdk.mindex.lexicon"));
+        }
+
         return 0; // JNI_OK
     }
 
@@ -2256,6 +2268,22 @@ public final class System {
         // bootstrap circularity issues that could be caused by a custom
         // SecurityManager
         Unsafe.getUnsafe().ensureClassInitialized(StringConcatFactory.class);
+
+        // Initialize the classes behind String.indexOf and String.toCharArray eagerly.
+        // If the first use were in a thread with too little stack left, the method
+        // would fail with a NoClassDefFoundError from then on.
+        Unsafe.getUnsafe().ensureClassInitialized(M3StringSearchPrecompute.class);
+        // A new String, not a literal: an archived literal may already hold its chars, and
+        // then its toCharArray() would not initialize String$ConstChars.
+        new String(new char[] {'0'}).toCharArray();
+        // The same for the regex memo of String.split, matches, replaceFirst and replaceAll.
+        // It is private to String, and compiling a regex here would load java.util.regex.
+        try {
+            Unsafe.getUnsafe().ensureClassInitialized(
+                    Class.forName("java.lang.String$RegexMemo", false, null));
+        } catch (ClassNotFoundException missing) {
+            throw new InternalError(missing);
+        }
 
         // Emit a warning if java.io.tmpdir is set via the command line
         // to a directory that doesn't exist
@@ -2395,9 +2423,6 @@ public final class System {
             public Package definePackage(ClassLoader cl, String name, Module module) {
                 return cl.definePackage(name, module);
             }
-            public String fastUUID(long lsb, long msb) {
-                return Long.fastUUID(lsb, msb);
-            }
             @SuppressWarnings("removal")
             public void addNonExportedPackages(ModuleLayer layer) {
                 SecurityManager.addNonExportedPackages(layer);
@@ -2524,6 +2549,85 @@ public final class System {
 
             public long stringConcatMix(long lengthCoder, String constant) {
                 return StringConcatHelper.mix(lengthCoder, constant);
+            }
+
+            public boolean stringConcatUsesM3Storage() {
+                return String.m3JoinedStringsEnabled();
+            }
+
+            public java.util.function.IntUnaryOperator stringCodeUnitCursor(String text) {
+                M3String source = text.m3();
+                return source == null ? null : new M3String.CodeUnitCursor(source);
+            }
+
+            public java.util.function.LongPredicate stringM3TrigramFacts(String text) {
+                if (text == null) return null;
+                M3String source = text.m3();
+                return source == null
+                        ? null : M3StringPrecomputeBridge.trigramFactsIfPrepared(source);
+            }
+
+            public jdk.internal.mindex.M3TQ.Facts m3TrigramFacts(String text) {
+                return text == null ? null : M3StringSearchPrecompute.trigramFacts(text);
+            }
+
+            public JavaLangAccess.M3StringFactsSnapshot stringM3Facts(String text) {
+                M3String storage = Objects.requireNonNull(text, "text").m3();
+                return storage == null ? null : m3FactsSnapshot(storage);
+            }
+
+            public JavaLangAccess.M3StringFactsSnapshot stringM3Facts(
+                    String text, int beginIndex, int endIndex) {
+                Objects.checkFromToIndex(beginIndex, endIndex,
+                        Objects.requireNonNull(text, "text").length());
+                M3String storage = text.m3();
+                return storage == null
+                        ? null : m3FactsSnapshot(storage.slice(beginIndex, endIndex));
+            }
+
+            private JavaLangAccess.M3StringFactsSnapshot m3FactsSnapshot(M3String storage) {
+                M3StringFacts facts = storage.facts();
+                return new JavaLangAccess.M3StringFactsSnapshot(
+                        facts.utf16Length,
+                        facts.utf8Length,
+                        facts.modifiedUtf8Length,
+                        facts.codePointCount,
+                        facts.unpairedSurrogateCount,
+                        facts.javaHash,
+                        facts.hash31Power,
+                        facts.bitSignal64,
+                        facts.ascii,
+                        facts.latin1,
+                        facts.asciiUpperHash,
+                        facts.asciiLowerHash,
+                        facts.asciiTitleHash,
+                        facts.prefix4,
+                        facts.suffix4,
+                        facts.bigramSignal64,
+                        facts.trigramSignal64,
+                        facts.trimStart,
+                        facts.trimEnd,
+                        facts.stripStart,
+                        facts.stripEnd,
+                        storage.structuralHash64(),
+                        storage.coordinate());
+            }
+
+            public JavaLangAccess.M3StringTokenSnapshot m3StringAsciiTokens(
+                    String value, int maxSequence, int maxVocabulary,
+                    int maxTokenLength, int maxPackedBytes) {
+                String checked = Objects.requireNonNull(value, "value");
+                M3String storage = checked.m3();
+                if (storage == null) return null;
+                M3String.TokenSnapshot snapshot = storage.asciiTokenSnapshot(
+                        maxSequence, maxVocabulary, maxTokenLength, maxPackedBytes);
+                return snapshot == null ? null : new JavaLangAccess.M3StringTokenSnapshot(
+                        snapshot.packedAscii, snapshot.offsets, snapshot.lengths, snapshot.sequence);
+            }
+
+            public int stringM3LeafRanges(String text, long[] lanes) {
+                String checked = Objects.requireNonNull(text, "text");
+                return M3StringLeafRanges.fill(checked.m3(), lanes);
             }
 
             @PreviewFeature(feature=PreviewFeature.Feature.STRING_TEMPLATES)
@@ -2666,7 +2770,12 @@ public final class System {
             }
 
             public String getLoaderNameID(ClassLoader loader) {
-                return loader.nameAndId();
+                return loader != null ? loader.nameAndId() : "null";
+            }
+
+            @Override
+            public boolean allowSecurityManager() {
+                return System.allowSecurityManager();
             }
         });
     }

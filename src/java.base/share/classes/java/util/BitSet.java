@@ -33,6 +33,8 @@ import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 
+import jdk.internal.util.ByteArrayLittleEndian;
+
 /**
  * This class implements a vector of bits that grows as needed. Each
  * component of the bit set has a {@code boolean} value. The
@@ -269,18 +271,45 @@ public class BitSet implements Cloneable, java.io.Serializable {
      * @since 1.7
      */
     public static BitSet valueOf(ByteBuffer bb) {
-        bb = bb.slice().order(ByteOrder.LITTLE_ENDIAN);
-        int n;
-        for (n = bb.remaining(); n > 0 && bb.get(n - 1) == 0; n--)
-            ;
-        long[] words = new long[(n + 7) / 8];
-        bb.limit(n);
-        int i = 0;
-        while (bb.remaining() >= 8)
-            words[i++] = bb.getLong();
-        for (int remaining = bb.remaining(), j = 0; j < remaining; j++)
-            words[i] |= (bb.get() & 0xffL) << (8 * j);
+        int start = bb.position();
+        int end = bb.limit();
+        if (end - start <= Long.BYTES) {
+            long word = end - start == Long.BYTES
+                    ? littleEndianWord(bb, start) : partialWord(bb, start, end);
+            return new BitSet(word == 0 ? new long[0] : new long[] { word });
+        }
+        if (bb.get(end - 1) == 0) {
+            while (end - start >= Long.BYTES && bb.getLong(end - Long.BYTES) == 0) {
+                end -= Long.BYTES;
+            }
+            while (end > start && bb.get(end - 1) == 0) {
+                end--;
+            }
+        }
+        int length = end - start;
+        long[] words = new long[(length + 7) / 8];
+        int fullWords = length / Long.BYTES;
+        for (int i = 0; i < fullWords; i++) {
+            words[i] = littleEndianWord(bb, start + i * Long.BYTES);
+        }
+        if (fullWords < words.length) {
+            words[fullWords] = partialWord(bb, start + fullWords * Long.BYTES, end);
+        }
         return new BitSet(words);
+    }
+
+    private static long littleEndianWord(ByteBuffer buffer, int offset) {
+        long word = buffer.getLong(offset);
+        return buffer.order() == ByteOrder.LITTLE_ENDIAN ? word : Long.reverseBytes(word);
+    }
+
+    /** Reads the remaining zero to seven bytes without touching the buffer's position. */
+    private static long partialWord(ByteBuffer buffer, int start, int end) {
+        long word = 0;
+        while (end > start) {
+            word = (word << Byte.SIZE) | (buffer.get(--end) & 0xffL);
+        }
+        return word;
     }
 
     /**
@@ -300,15 +329,17 @@ public class BitSet implements Cloneable, java.io.Serializable {
         int n = wordsInUse;
         if (n == 0)
             return new byte[0];
-        int len = 8 * (n-1);
-        for (long x = words[n - 1]; x != 0; x >>>= 8)
-            len++;
-        byte[] bytes = new byte[len];
-        ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-        for (int i = 0; i < n - 1; i++)
-            bb.putLong(words[i]);
-        for (long x = words[n - 1]; x != 0; x >>>= 8)
-            bb.put((byte) (x & 0xff));
+        long last = words[n - 1];
+        int tailBytes = Long.BYTES - Long.numberOfLeadingZeros(last) / Byte.SIZE;
+        byte[] bytes = new byte[(n - 1) * Long.BYTES + tailBytes];
+        int fullWords = bytes.length / Long.BYTES;
+        for (int i = 0; i < fullWords; i++) {
+            ByteArrayLittleEndian.setLong(bytes, i * Long.BYTES, words[i]);
+        }
+        for (int i = fullWords * Long.BYTES; i < bytes.length; i++) {
+            bytes[i] = (byte) last;
+            last >>>= Byte.SIZE;
+        }
         return bytes;
     }
 

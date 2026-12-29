@@ -128,7 +128,7 @@ void
 hb_ot_map_builder_t::add_lookups (hb_ot_map_t  &m,
                                   unsigned int  table_index,
                                   unsigned int  feature_index,
-                                  unsigned int  variations_index,
+                                  const hb_ot_shape_plan_key_t &key,
                                   hb_mask_t     mask,
                                   bool          auto_zwnj,
                                   bool          auto_zwj,
@@ -142,13 +142,37 @@ hb_ot_map_builder_t::add_lookups (hb_ot_map_t  &m,
 
   table_lookup_count = hb_ot_layout_table_get_lookup_count (face, table_tags[table_index]);
 
+  hb_set_t varied_lookups;
+  if (key.get_lookup_variations (face, table_index, feature_index, &varied_lookups))
+  {
+    if (unlikely (varied_lookups.in_error ()))
+    {
+      m.lookups[table_index].ensure_error ();
+      return;
+    }
+    for (unsigned int lookup_index : varied_lookups)
+    {
+      if (lookup_index >= table_lookup_count)
+        continue;
+      hb_ot_map_t::lookup_map_t *lookup = m.lookups[table_index].push ();
+      lookup->mask = mask;
+      lookup->index = lookup_index;
+      lookup->auto_zwnj = auto_zwnj;
+      lookup->auto_zwj = auto_zwj;
+      lookup->random = random;
+      lookup->per_syllable = per_syllable;
+      lookup->feature_tag = feature_tag;
+    }
+    return;
+  }
+
   offset = 0;
   do {
     len = ARRAY_LENGTH (lookup_indices);
     hb_ot_layout_feature_with_variations_get_lookups (face,
-                                                      table_tags[table_index],
-                                                      feature_index,
-                                                      variations_index,
+                                              table_tags[table_index],
+                                              feature_index,
+                                              key.variations_index[table_index],
                                                       offset, &len,
                                                       lookup_indices);
 
@@ -213,7 +237,8 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
   /* Sort features and merge duplicates */
   if (feature_infos.length)
   {
-    feature_infos.qsort ();
+    if (!is_simple)
+      feature_infos.qsort ();
     auto *f = feature_infos.arrayZ;
     unsigned int j = 0;
     unsigned count = feature_infos.length;
@@ -238,6 +263,13 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
     feature_infos.shrink (j + 1);
   }
 
+  hb_map_t feature_indices[2];
+  for (unsigned int table_index = 0; table_index < 2; table_index++)
+    hb_ot_layout_collect_features_map (face,
+                                       table_tags[table_index],
+                                       script_index[table_index],
+                                       language_index[table_index],
+                                       &feature_indices[table_index]);
 
   /* Allocate bits now */
   static_assert ((!(HB_GLYPH_FLAG_DEFINED & (HB_GLYPH_FLAG_DEFINED + 1))), "");
@@ -260,7 +292,6 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
     if (!info->max_value || next_bit + bits_needed >= global_bit_shift)
       continue; /* Feature disabled, or not enough bits. */
 
-
     bool found = false;
     unsigned int feature_index[2];
     for (unsigned int table_index = 0; table_index < 2; table_index++)
@@ -268,12 +299,14 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
       if (required_feature_tag[table_index] == info->tag)
         required_feature_stage[table_index] = info->stage[table_index];
 
-      found |= (bool) hb_ot_layout_language_find_feature (face,
-                                                          table_tags[table_index],
-                                                          script_index[table_index],
-                                                          language_index[table_index],
-                                                          info->tag,
-                                                          &feature_index[table_index]);
+      hb_codepoint_t *index;
+      if (feature_indices[table_index].has (info->tag, &index))
+      {
+        feature_index[table_index] = *index;
+        found = true;
+      }
+      else
+        feature_index[table_index] = HB_OT_LAYOUT_NO_FEATURE_INDEX;
     }
     if (!found && (info->flags & F_GLOBAL_SEARCH))
     {
@@ -314,7 +347,8 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
     map->needs_fallback = !found;
   }
   //feature_infos.shrink (0); /* Done with these */
-
+  if (is_simple)
+    m.features.qsort ();
 
   add_gsub_pause (nullptr);
   add_gpos_pause (nullptr);
@@ -332,7 +366,7 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
           required_feature_stage[table_index] == stage)
         add_lookups (m, table_index,
                      required_feature_index[table_index],
-                     key.variations_index[table_index],
+                     key,
                      global_bit_mask);
 
       for (auto &feature : m.features)
@@ -340,7 +374,7 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
         if (feature.stage[table_index] == stage)
           add_lookups (m, table_index,
                        feature.index[table_index],
-                       key.variations_index[table_index],
+                       key,
                        feature.mask,
                        feature.auto_zwnj,
                        feature.auto_zwj,
@@ -350,7 +384,7 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
       }
 
       /* Sort lookups and merge duplicates */
-      if (last_num_lookups < lookups.length)
+      if (last_num_lookups + 1 < lookups.length)
       {
         lookups.as_array ().sub_array (last_num_lookups, lookups.length - last_num_lookups).qsort ();
 
@@ -380,5 +414,19 @@ hb_ot_map_builder_t::compile (hb_ot_map_t                  &m,
   }
 }
 
+unsigned int hb_ot_map_t::get_feature_tags (unsigned int start_offset, unsigned int *tag_count, hb_tag_t *tags) const
+{
+  if (tag_count)
+  {
+    auto sub_features = features.as_array ().sub_array (start_offset, tag_count);
+    if (tags)
+    {
+      for (unsigned int i = 0; i < sub_features.length; i++)
+        tags[i] = sub_features[i].tag;
+    }
+  }
+
+  return features.length;
+}
 
 #endif

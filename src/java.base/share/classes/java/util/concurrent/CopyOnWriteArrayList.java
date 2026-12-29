@@ -271,6 +271,32 @@ public class CopyOnWriteArrayList<E>
         return lastIndexOfRange(o, es, 0, es.length);
     }
 
+    // Use one snapshot: the inherited methods read the size and the elements separately.
+    @Override
+    public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+        return Arrays.asList(getArray()).lastIndexOfMonitored(target, monitor);
+    }
+
+    @Override
+    public void copyRangeToArray(int fromIndex, int length,
+            Object[] destination, int destinationOffset) {
+        Arrays.asList(getArray())
+                .copyRangeToArray(fromIndex, length, destination, destinationOffset);
+    }
+
+    // One snapshot for the search and the lock for the adds, as in containsAll and addAll.
+    @Override
+    public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+        return Arrays.asList(getArray()).containsAllMonitored(elements, monitor);
+    }
+
+    @Override
+    public boolean addAllMonitored(Collection<? extends E> elements, ProgressMonitor monitor) {
+        synchronized (lock) {
+            return List.super.addAllMonitored(elements, monitor);
+        }
+    }
+
     /**
      * Returns the index of the last occurrence of the specified element in
      * this list, searching backwards from {@code index}, or returns -1 if
@@ -925,6 +951,8 @@ public class CopyOnWriteArrayList<E>
         for (; i < end && !filter.test(elementAt(es, i)); i++)
             ;
         if (i < end) {
+            if (end - i <= Long.SIZE)
+                return bulkRemoveSingleWord(filter, es, i, end);
             final int beg = i;
             final long[] deathRow = nBits(end - beg);
             int deleted = 1;
@@ -950,6 +978,31 @@ public class CopyOnWriteArrayList<E>
                 throw new ConcurrentModificationException();
             return false;
         }
+    }
+
+    /** Plan a short removal window without allocating a temporary bitmap. */
+    private boolean bulkRemoveSingleWord(Predicate<? super E> filter,
+                                         Object[] es, int beg, int end) {
+        // The caller holds lock and has already selected the first deletion.
+        long deathRow = 1L;
+        int deleted = 1;
+        for (int i = beg + 1; i < end; i++) {
+            if (filter.test(elementAt(es, i))) {
+                deathRow |= 1L << (i - beg);
+                deleted++;
+            }
+        }
+        if (es != getArray())
+            throw new ConcurrentModificationException();
+        final Object[] newElts = Arrays.copyOf(es, es.length - deleted);
+        int w = beg;
+        for (int i = beg; i < end; i++) {
+            if ((deathRow & (1L << (i - beg))) == 0)
+                newElts[w++] = es[i];
+        }
+        System.arraycopy(es, end, newElts, w, es.length - end);
+        setArray(newElts);
+        return true;
     }
 
     public void replaceAll(UnaryOperator<E> operator) {
@@ -1361,6 +1414,33 @@ public class CopyOnWriteArrayList<E>
             }
             int i = lastIndexOfRange(o, es, offset, offset + size);
             return (i == -1) ? -1 : i - offset;
+        }
+
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
+            }
         }
 
         public boolean contains(Object o) {
@@ -2013,6 +2093,33 @@ public class CopyOnWriteArrayList<E>
             synchronized (lock) {
                 int i = base.indexOf(o);
                 return i == -1 ? -1 : base.size() - i - 1;
+            }
+        }
+
+        // One snapshot or the lock, as the inherited methods read size and elements separately.
+        @Override
+        public int lastIndexOfMonitored(Object target, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).lastIndexOfMonitored(target, monitor);
+        }
+
+        @Override
+        public void copyRangeToArray(int fromIndex, int length,
+                Object[] destination, int destinationOffset) {
+            synchronized (lock) {
+                List.super.copyRangeToArray(fromIndex, length, destination, destinationOffset);
+            }
+        }
+
+        @Override
+        public boolean containsAllMonitored(Collection<?> elements, ProgressMonitor monitor) {
+            return Arrays.asList(toArray()).containsAllMonitored(elements, monitor);
+        }
+
+        @Override
+        public boolean addAllMonitored(Collection<? extends E> elements,
+                ProgressMonitor monitor) {
+            synchronized (lock) {
+                return List.super.addAllMonitored(elements, monitor);
             }
         }
 

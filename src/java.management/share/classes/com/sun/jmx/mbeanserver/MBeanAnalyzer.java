@@ -34,6 +34,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ProgressMonitor;
 import javax.management.NotCompliantMBeanException;
 
 /**
@@ -124,7 +125,8 @@ class MBeanAnalyzer<M> {
     //
     private void initMaps(Class<?> mbeanType,
             MBeanIntrospector<M> introspector) throws Exception {
-        final List<Method> methods1 = introspector.getMethods(mbeanType);
+        final List<Method> methods1 = newList(introspector.getMethods(mbeanType));
+        methods1.removeIf(MBeanAnalyzer::isAddedToJava21);
         final List<Method> methods = eliminateCovariantMethods(methods1);
 
         /* Run through the methods to detect inconsistencies and to enable
@@ -191,6 +193,24 @@ class MBeanAnalyzer<M> {
                 throw new NotCompliantMBeanException(msg);
             }
         }
+    }
+
+    /**
+     * Returns true for the default methods that this JDK adds to interfaces of
+     * Java 21, such as {@code Runnable.progressMonitor()}. They are not
+     * operations, and {@code ProgressMonitor} has no open type, so an MXBean
+     * interface that extends {@code Runnable} would not be compliant.
+     */
+    private static boolean isAddedToJava21(Method m) {
+        if (!m.isDefault()
+                || m.getDeclaringClass().getModule() != Object.class.getModule())
+            return false;
+        final int nParams = m.getParameterCount();
+        return m.getReturnType() == ProgressMonitor.class
+                || nParams > 0
+                && m.getParameterTypes()[nParams - 1] == ProgressMonitor.class
+                || m.getName().equals("executeWithProgress")
+                || m.getName().equals("copyRangeToArray");
     }
 
     /**

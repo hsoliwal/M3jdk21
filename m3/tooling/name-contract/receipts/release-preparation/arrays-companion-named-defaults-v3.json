@@ -1,0 +1,38 @@
+{
+  "schema": "M3_ARRAYS_RELEASE_COMPANION_SUCCESSOR_V3",
+  "predecessor": {
+    "path": "m3/tooling/name-contract/receipts/release-preparation/arrays-live-successor-v2.json",
+    "blob": "b28cf5fd243ca9883c22a4d3291dc9779f9437da",
+    "sha256": "8eb4cb45cda28664fc8caecc5ce67f56eed8377c7474338570b4dd6f55fed6c7"
+  },
+  "source": {
+    "commit": "b9cc756f726de31af10652b5583d9bba58ba27b2",
+    "blob": "23fcda31d0678a09caee8d458a7caeff12abec24"
+  },
+  "previous_target": {
+    "path": "src/jdk.m3.collections/share/classes/jdk/m3/arrays/M3Arrays.java",
+    "module": "jdk.m3.collections",
+    "symbol": "jdk.m3.arrays.M3Arrays",
+    "commit": "e8e1e837a640f6b5a92226271a60cc9821d44cc0",
+    "blob": "d38722c3091aaedc62d491b780d6c146a35200cd",
+    "sha256": "d1e9bbf89d41c5008b83cfcbdb47a74d0ce03f7433d7cccdba9b0c5ccdd3c033"
+  },
+  "current_target": {
+    "path": "src/jdk.m3.collections/share/classes/jdk/m3/arrays/M3Arrays.java",
+    "module": "jdk.m3.collections",
+    "symbol": "jdk.m3.arrays.M3Arrays",
+    "commit": "b5a60fb4e92168ac2d10d56f7f889379e9d44db2",
+    "blob": "d0754d9b99f340e4bec4b9ccaaa4d6a9ae250416",
+    "sha256": "b45205d469b0d0e09a1efeaa911901d722b4a11e5094bd210848cb9d0f8a94a6"
+  },
+  "patch": {
+    "path": "m3/tooling/name-contract/receipts/release-preparation/arrays-companion-named-defaults.patch.txt",
+    "blob": "be0db1ec9e5fb0454c41e562c1a212bfaffeb43d",
+    "sha256": "946199ef6fd7812b3626f612d5b13b95f481bacea67a49981b706656c2be2204"
+  },
+  "provenance": {
+    "product_pr": 3320,
+    "recipe_pr": 18479
+  },
+  "scope": "Source lineage only; four named default operators and four factories are prior landed code; no runtime parity claim."
+}

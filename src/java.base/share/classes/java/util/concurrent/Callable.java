@@ -1,5 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ * Modified 2026-10-17, 2026-10-19 and 2026-12-05 by Hitesh Soliwal and Contributors to the Synexia Project:
+ * adds the M3JDK 21 default method callScoped.
  *
  * This code is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License version 2 only, as
@@ -63,4 +65,24 @@ public interface Callable<V> {
      * @throws Exception if unable to compute a result
      */
     V call() throws Exception;
+
+    /**
+     * Computes this task's result with a borrowed monitor scoped to this call.
+     * The no-argument {@link #call()} remains the sole abstract method.
+     * This method is deliberately not an overload of {@link #call()}: a
+     * second {@code call} method would make method references such as
+     * {@code task::call} inexact (JLS 15.13.1) and change Java 21 overload
+     * resolution.
+     *
+     * @param monitor the borrowed monitor to bind during this call
+     * @return the computed result
+     * @throws NullPointerException if {@code monitor} is {@code null}
+     * @throws CancellationException if cancellation is observed before or
+     *         after this call
+     * @throws Exception if this task cannot compute a result
+     */
+    default V callScoped(ProgressMonitor monitor) throws Exception {
+        return ProgressMonitors.call(this, monitor);
+    }
+
 }

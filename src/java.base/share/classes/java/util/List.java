@@ -739,6 +739,44 @@ public interface List<E> extends SequencedCollection<E> {
     List<E> subList(int fromIndex, int toIndex);
 
     /**
+     * Copies one contiguous window of this list into a caller-owned array.
+     * Only the requested {@code length} elements are transferred; this method
+     * does not copy the whole list, allocate an intermediate array, or write a
+     * trailing null marker. The destination outside the requested window is
+     * left unchanged. Null list elements are copied as null values.
+     *
+     * <p>Both source and destination ranges are validated before the first
+     * element is stored. If an element cannot be stored in the runtime type
+     * of the destination array, a prefix may already have been copied.
+     * Concurrent structural changes to a list are not supported.
+     *
+     * @implSpec
+     * The default implementation validates both ranges and uses
+     * {@link #listIterator(int)} to copy the requested elements in order.
+     * It works with sequential lists without accessing every element by its
+     * index. Implementations with contiguous storage may override it with
+     * a bulk copy.
+     *
+     * @param fromIndex the first source index (inclusive)
+     * @param length the number of elements to copy
+     * @param destination the caller-owned destination array
+     * @param destinationOffset the first destination index (inclusive)
+     * @throws NullPointerException if destination is null
+     * @throws IndexOutOfBoundsException if either requested range is invalid
+     * @throws ArrayStoreException if an element cannot be stored in the array
+     */
+    default void copyRangeToArray(int fromIndex, int length,
+            Object[] destination, int destinationOffset) {
+        Objects.requireNonNull(destination);
+        Objects.checkFromIndexSize(fromIndex, length, size());
+        Objects.checkFromIndexSize(destinationOffset, length, destination.length);
+        ListIterator<E> elements = listIterator(fromIndex);
+        for (int i = 0; i < length; i++) {
+            destination[destinationOffset + i] = elements.next();
+        }
+    }
+
+    /**
      * Creates a {@link Spliterator} over the elements in this list.
      *
      * <p>The {@code Spliterator} reports {@link Spliterator#SIZED} and
@@ -1191,5 +1229,60 @@ public interface List<E> extends SequencedCollection<E> {
      */
     static <E> List<E> copyOf(Collection<? extends E> coll) {
         return ImmutableCollections.listCopy(coll);
+    }
+
+    /**
+     * Cooperative, caller-monitored operation. The monitor is borrowed and
+     * never begun, finished or cancelled by this method. One unit is credited
+     * after each successfully completed element/callback operation.
+     * Cancellation is checked at delegate boundaries only.
+     *
+     * @param target the element to find
+     * @param monitor the borrowed progress and cancellation monitor
+     * @return the first matching index, or -1 if no matching element exists
+     */
+    default int indexOfMonitored(Object target, java.util.concurrent.ProgressMonitor monitor) {
+        Objects.requireNonNull(monitor);
+        ListIterator<E> each = listIterator();
+        while (true) {
+            monitor.checkCancelled();
+            if (!each.hasNext()) break;
+            E value = each.next();
+            int index = each.previousIndex();
+            boolean match = Objects.equals(target, value);
+            monitor.worked(1);
+            if (match) {
+                monitor.checkCancelled();
+                return index;
+            }
+        }
+        monitor.checkCancelled();
+        return -1;
+    }
+
+    /**
+     * Reverse-searches list indices without copying element storage.
+     *
+     * @param target the element to find
+     * @param monitor the borrowed progress and cancellation monitor
+     * @return the last matching index, or -1 if no matching element exists
+     */
+    default int lastIndexOfMonitored(Object target, java.util.concurrent.ProgressMonitor monitor) {
+        Objects.requireNonNull(monitor);
+        ListIterator<E> each = listIterator(size());
+        while (true) {
+            monitor.checkCancelled();
+            if (!each.hasPrevious()) break;
+            E value = each.previous();
+            int index = each.nextIndex();
+            boolean match = Objects.equals(target, value);
+            monitor.worked(1);
+            if (match) {
+                monitor.checkCancelled();
+                return index;
+            }
+        }
+        monitor.checkCancelled();
+        return -1;
     }
 }

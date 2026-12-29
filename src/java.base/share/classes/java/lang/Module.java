@@ -1072,7 +1072,9 @@ public final class Module implements AnnotatedElement {
         for (String pn : pkgs) {
             Set<Module> prev = openPackages.putIfAbsent(pn, ALL_UNNAMED_MODULE_SET);
             if (prev != null) {
-                prev.add(ALL_UNNAMED_MODULE);
+                Set<Module> targets = new HashSet<>(prev);
+                targets.add(ALL_UNNAMED_MODULE);
+                openPackages.put(pn, immutableCopy(targets));
             }
 
             // update VM to export the package
@@ -1392,7 +1394,7 @@ public final class Module implements AnnotatedElement {
                     }
                 }
                 if (!targets.isEmpty()) {
-                    exportedPackages.put(source, targets);
+                    exportedPackages.put(source, immutableCopy(targets));
                 }
             } else {
                 // unqualified exports
@@ -1402,7 +1404,7 @@ public final class Module implements AnnotatedElement {
         }
 
         if (!exportedPackages.isEmpty())
-            m.exportedPackages = exportedPackages;
+            m.exportedPackages = Map.copyOf(exportedPackages);
     }
 
     /**
@@ -1437,7 +1439,7 @@ public final class Module implements AnnotatedElement {
                     }
                 }
                 if (!targets.isEmpty()) {
-                    openPackages.put(source, targets);
+                    openPackages.put(source, immutableCopy(targets));
                 }
             } else {
                 // unqualified opens
@@ -1469,7 +1471,7 @@ public final class Module implements AnnotatedElement {
                     }
                 }
                 if (!targets.isEmpty()) {
-                    exportedPackages.put(source, targets);
+                    exportedPackages.put(source, immutableCopy(targets));
                 }
             } else {
                 // unqualified exports
@@ -1479,9 +1481,20 @@ public final class Module implements AnnotatedElement {
         }
 
         if (!openPackages.isEmpty())
-            m.openPackages = openPackages;
+            m.openPackages = Map.copyOf(openPackages);
         if (!exportedPackages.isEmpty())
-            m.exportedPackages = exportedPackages;
+            m.exportedPackages = Map.copyOf(exportedPackages);
+    }
+
+    /**
+     * Returns the modules that a package is exported or opened to as an
+     * immutable set. The exports and opens of a module do not change once the
+     * module is defined, and every module of the boot layer keeps them for the
+     * lifetime of the VM, so they are not held in hash tables with a node for
+     * each element.
+     */
+    private static Set<Module> immutableCopy(Set<Module> targets) {
+        return Set.of(targets.toArray(new Module[0]));
     }
 
     /**

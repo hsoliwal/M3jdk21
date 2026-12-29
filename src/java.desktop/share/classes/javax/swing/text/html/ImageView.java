@@ -32,6 +32,8 @@ import java.awt.Color;
 import java.awt.Shape;
 import java.awt.Graphics;
 import java.awt.Toolkit;
+import java.awt.Frame;
+import java.awt.Window;
 
 import java.awt.image.ImageObserver;
 import java.net.URL;
@@ -60,6 +62,8 @@ import javax.swing.text.Document;
 import javax.swing.text.BadLocationException;
 
 import javax.swing.event.DocumentEvent;
+
+import sun.security.action.GetBooleanAction;
 
 /**
  * View of an Image, intended to support the HTML &lt;IMG&gt; tag.
@@ -112,6 +116,13 @@ public class ImageView extends View {
      * Default border to use if one is not specified.
      */
     private static final int DEFAULT_BORDER = 2;
+
+    /**
+     * Whether -Dm3.swing.viewport=true is set: then an animated image that
+     * nobody can see takes no frames.
+     */
+    private static final boolean VIEWPORT_SWITCH =
+            GetBooleanAction.privilegedGetProperty("m3.swing.viewport");
 
     // Bitmask values
     private static final int LOADING_FLAG = 1;
@@ -352,6 +363,25 @@ public class ImageView extends View {
                 state = (state | LINK_FLAG) ^ LINK_FLAG;
             }
         }
+    }
+
+    /**
+     * Returns true when the host component is not showing or its frame is
+     * iconified (an iconified frame is still showing), so animation frames
+     * would only be repainted for nobody. Without -Dm3.swing.viewport=true it
+     * is false, and the frames go on as in JDK 21.
+     */
+    private boolean isHostHidden() {
+        Container host = container;
+        if (!VIEWPORT_SWITCH || host == null) {
+            return false;
+        }
+        if (!host.isShowing()) {
+            return true;
+        }
+        Window window = SwingUtilities.getWindowAncestor(host);
+        return window instanceof Frame frame
+                && (frame.getExtendedState() & Frame.ICONIFIED) != 0;
     }
 
     /**
@@ -1038,6 +1068,11 @@ public class ImageView extends View {
                     safePreferenceChanged();
                     return true;
                 }
+            }
+
+            // An animation frame nobody can see: stop the frames; painting the view again restarts them //FLLDCIM: MARK — every-widget HTML ImageView H
+            if ((flags & FRAMEBITS) != 0 && isHostHidden()) {
+                return false;
             }
 
             // Repaint when done or when new pixels arrive:

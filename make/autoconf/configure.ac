@@ -187,6 +187,8 @@ FLAGS_PRE_TOOLCHAIN
 # Then detect the actual binaries needed
 TOOLCHAIN_PRE_DETECTION
 TOOLCHAIN_DETECT_TOOLCHAIN_CORE
+# Mobile compiler prerequisites must follow discovery outside the core macro.
+TOOLCHAIN_CHECK_MOBILE_TARGET
 TOOLCHAIN_DETECT_TOOLCHAIN_EXTRA
 TOOLCHAIN_POST_DETECTION
 
@@ -222,6 +224,9 @@ JDKOPT_SETUP_UNDEFINED_BEHAVIOR_SANITIZER
 
 # LeakSanitizer
 JDKOPT_SETUP_LEAK_SANITIZER
+
+# Setup static analyzer
+JDKOPT_SETUP_STATIC_ANALYZER
 
 # Fallback linker
 # This needs to go before 'LIB_DETERMINE_DEPENDENCIES'
@@ -262,6 +267,7 @@ JDKOPT_ENABLE_DISABLE_MANPAGES
 JDKOPT_ENABLE_DISABLE_CDS_ARCHIVE
 JDKOPT_ENABLE_DISABLE_COMPATIBLE_CDS_ALIGNMENT
 JDKOPT_SETUP_MACOSX_SIGNING
+JDKOPT_SETUP_SIGNING_HOOK
 
 ###############################################################################
 #
@@ -313,9 +319,11 @@ AC_OUTPUT
 
 # After AC_OUTPUT, we need to do final work
 CUSTOM_CONFIG_OUTPUT_GENERATED_HOOK
-BASIC_POST_CONFIG_OUTPUT
 
 # Finally output some useful information to the user
 HELP_PRINT_SUMMARY_AND_WARNINGS
 CUSTOM_SUMMARY_AND_WARNINGS_HOOK
 HELP_REPEAT_WARNINGS
+
+# All output is done. Do the post-config output management.
+BASIC_POST_CONFIG_OUTPUT

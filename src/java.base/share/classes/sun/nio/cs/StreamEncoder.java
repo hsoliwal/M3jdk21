@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2001, 2023, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2026, Hitesh Soliwal and contributors. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,6 +32,7 @@ import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
+import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
@@ -39,6 +41,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.UnsupportedCharsetException;
 import jdk.internal.misc.InternalLock;
+import jdk.internal.util.Preconditions;
 
 public final class StreamEncoder extends Writer {
 
@@ -159,12 +162,59 @@ public final class StreamEncoder extends Writer {
     }
 
     public void write(String str, int off, int len) throws IOException {
-        /* Check the len before creating a char buffer */
+        // Keep String range/null validation before the closed-stream check.
         if (len < 0)
             throw new IndexOutOfBoundsException();
-        char[] cbuf = new char[len];
-        str.getChars(off, off + len, cbuf, 0);
-        write(cbuf, 0, len);
+        int end = off + len;
+        Preconditions.checkFromToIndex(off, end, str.length(), Preconditions.SIOOBE_FORMATTER);
+
+        Object lock = this.lock;
+        if (lock instanceof InternalLock locker) {
+            locker.lock();
+            try {
+                lockedWriteString(str, off, end);
+            } finally {
+                locker.unlock();
+            }
+        } else {
+            synchronized (lock) {
+                lockedWriteString(str, off, end);
+            }
+        }
+    }
+
+    /** Longest run of a String that is copied out at once for the array encode loops. */
+    private static final int STRING_WINDOW_CHARS = 8192;
+
+    /**
+     * Writes {@code str[off, end)} through bounded char windows. The String is never copied
+     * out whole (an M3-backed String keeps its owner), and the encoders run their array
+     * loops, not one buffer read per char. The byte buffer is sized once for the whole range,
+     * and a surrogate pair cut by a window edge goes through the leftover char, so the bytes
+     * are those of a single contiguous encode.
+     */
+    private void lockedWriteString(String str, int off, int end) throws IOException {
+        ensureOpen();
+        // A zero-length String write must not advance a stateful encoder or
+        // consume a leftover surrogate. The public CharBuffer overload is unchanged.
+        if (off == end) return;
+        char[] window = new char[Math.min(end - off, STRING_WINDOW_CHARS)];
+        boolean sized = false;
+        for (int base = off; base < end; ) {
+            int count = Math.min(window.length, end - base);
+            str.getChars(base, base + count, window, 0);
+            CharBuffer cb = CharBuffer.wrap(window, 0, count);
+            if (haveLeftoverChar) {
+                flushLeftoverChar(cb, false);
+            }
+            if (!sized) {
+                growByteBufferIfNeeded(cb.remaining() + (end - base - count));
+                sized = true;
+            }
+            encodeRemaining(cb);
+            // A full stride past a partial tail can wrap when end is near Integer.MAX_VALUE.
+            base += count;
+        }
     }
 
     public void write(CharBuffer cb) throws IOException {
@@ -252,9 +302,7 @@ public final class StreamEncoder extends Writer {
     private ByteBuffer bb;
     private final int maxBufferCapacity;
 
-    // Exactly one of these is non-null
     private final OutputStream out;
-    private final WritableByteChannel ch;
 
     // Leftover first char in a surrogate pair
     private boolean haveLeftoverChar = false;
@@ -271,7 +319,6 @@ public final class StreamEncoder extends Writer {
     private StreamEncoder(OutputStream out, Object lock, CharsetEncoder enc) {
         super(lock);
         this.out = out;
-        this.ch = null;
         this.cs = enc.charset();
         this.encoder = enc;
 
@@ -280,8 +327,8 @@ public final class StreamEncoder extends Writer {
     }
 
     private StreamEncoder(WritableByteChannel ch, CharsetEncoder enc, int mbc) {
-        this.out = null;
-        this.ch = ch;
+        // a channel may write less than asked for, its stream writes all bytes
+        this.out = Channels.newOutputStream(ch);
         this.cs = enc.charset();
         this.encoder = enc;
 
@@ -302,12 +349,7 @@ public final class StreamEncoder extends Writer {
         int rem = (pos <= lim ? lim - pos : 0);
 
         if (rem > 0) {
-            if (ch != null) {
-                int wc = ch.write(bb);
-                assert wc == rem : rem;
-            } else {
-                out.write(bb.array(), bb.arrayOffset() + pos, rem);
-            }
+            out.write(bb.array(), bb.arrayOffset() + pos, rem);
         }
         bb.clear();
     }
@@ -365,7 +407,11 @@ public final class StreamEncoder extends Writer {
         }
 
         growByteBufferIfNeeded(cb.remaining());
+        encodeRemaining(cb);
+    }
 
+    /** Encodes what is left of {@code cb}; one char that needs more input is kept as leftover. */
+    private void encodeRemaining(CharBuffer cb) throws IOException {
         while (cb.hasRemaining()) {
             CoderResult cr = encoder.encode(cb, bb, false);
             if (cr.isUnderflow()) {
@@ -408,14 +454,12 @@ public final class StreamEncoder extends Writer {
 
     void implFlush() throws IOException {
         implFlushBuffer();
-        if (out != null) {
-            out.flush();
-        }
+        out.flush();
     }
 
     void implClose() throws IOException {
-        flushLeftoverChar(null, true);
-        try {
+        try (out) {
+            flushLeftoverChar(null, true);
             for (;;) {
                 CoderResult cr = encoder.flush(bb);
                 if (cr.isUnderflow())
@@ -430,15 +474,7 @@ public final class StreamEncoder extends Writer {
 
             if (bb.position() > 0)
                 writeBytes();
-            if (ch != null)
-                ch.close();
-            else {
-                try {
-                    out.flush();
-                } finally {
-                    out.close();
-                }
-            }
+            out.flush();
         } catch (IOException x) {
             encoder.reset();
             throw x;
