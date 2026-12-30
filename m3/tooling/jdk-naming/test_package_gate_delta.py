@@ -48,11 +48,12 @@ with tempfile.TemporaryDirectory() as scratch:
     def git(*args):
         return subprocess.check_output(['git','-C',str(r),*args],text=True).strip()
     git('init','-q')
+    git('config', 'core.autocrlf', 'false')
     git('config','user.email','ci@example.org')
     git('config','user.name','CI')
     bpath=r/'m3/tooling/jdk-naming/PACKAGE_BASELINE.tsv'
     bpath.parent.mkdir(parents=True)
-    bpath.write_text(BASELINE+'\n')
+    bpath.write_bytes((BASELINE + '\n').encode('utf-8'))
     for name in BASE:
         f=r/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text('// baseline\n')
     git('add','.')
@@ -79,4 +80,35 @@ with tempfile.TemporaryDirectory() as scratch:
     badpolicy=subprocess.run(cmd,cwd=r,capture_output=True,text=True)
     assert badpolicy.returncode==2 and 'baseline changed' in badpolicy.stdout,badpolicy
     checks+=1
+
+    # A restored working copy must not conceal a change to the selected head.
+    original = (BASELINE + '\n').encode('utf-8')
+
+    def policy(expected, label):
+        global checks
+        run = subprocess.run(cmd, cwd=bpath.parent, capture_output=True, text=True)
+        if (run.returncode != expected or
+                (expected == 2 and 'PACKAGE_LAYOUT_DELTA refused' not in run.stdout + run.stderr)):
+            raise AssertionError((label, expected, run))
+        checks += 1
+
+    bpath.write_bytes(original)
+    policy(2, 'changed committed baseline with clean working copy')
+    bpath.write_bytes(original.replace(b'\n', b'\r\n'))
+    git('add', '.')
+    git('commit', '-qm', 'change committed line endings')
+    bpath.write_bytes(original)
+    policy(2, 'changed committed line endings')
+    bpath.unlink()
+    git('add', '.')
+    git('commit', '-qm', 'remove committed baseline')
+    bpath.write_bytes(original)
+    policy(2, 'missing committed baseline')
+    git('add', '.')
+    git('commit', '-qm', 'restore baseline')
+    policy(0, 'restored baseline')
+    bpath.write_bytes(original.replace(b'\n', b'\r\n'))
+    policy(2, 'changed local line endings')
+    bpath.unlink()
+    policy(2, 'missing local baseline')
 print(f'PACKAGE_LAYOUT_DELTA_INTEGRATION checks={checks} PASS')
