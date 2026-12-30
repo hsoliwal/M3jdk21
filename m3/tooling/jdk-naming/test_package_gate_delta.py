@@ -65,6 +65,11 @@ with tempfile.TemporaryDirectory() as scratch:
     bad=subprocess.run(cmd,cwd=r,capture_output=True,text=True)
     assert bad.returncode==1 and 'introduced=1' in bad.stdout,bad
     checks+=1
+    # The candidate changed outside the caller's working directory.
+    nested = subprocess.run(cmd, cwd=bpath.parent, capture_output=True, text=True)
+    if (nested.returncode, nested.stdout) != (bad.returncode, bad.stdout):
+        raise AssertionError(f'working directory changed PR admission: {nested!r}')
+    checks += 1
     p.unlink();git('add','.');git('commit','-qm','undo')
     good=subprocess.run(cmd,cwd=r,capture_output=True,text=True)
     assert good.returncode==0 and 'introduced=0' in good.stdout,good
