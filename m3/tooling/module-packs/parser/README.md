@@ -137,14 +137,13 @@ The output contains:
 | `jdk.m3.parser.jar` | Named modular JAR. |
 | `pack/jmods/jdk.m3.parser.jmod` | Module classes and Apache license/notice files. |
 | `pack/image/` | Linked development image used by the runtime consumers. |
-| `compiler-patch/` | Source-compiled patch of four unchanged M3 javac owners. |
+| `compiler-patch/` | Source-compiled patch of the explicit M3 javac owner closure. |
 | `RUNTIME_PROOF.json` | Exact artifact hashes, replay evidence and qualification scope. |
 
 ### Compiler qualification scope
 
 The module requires the existing public `com.sun.source.util.M3AST` API in
-`jdk.compiler`. The build compiles the four unchanged M3JDK compiler source
-owners as an explicit external patch against Java 21. Every host/image consumer
+`jdk.compiler`. The build compiles the explicit M3JDK compiler owner closure as an explicit external patch against Java 21. Every host/image consumer
 uses `--patch-module jdk.compiler=<proof>/compiler-patch`.
 That patch is not embedded in the linked image. This workflow does not claim
 that stock Java supplies M3AST, that plugin discovery is qualified, or that a full

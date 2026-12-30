@@ -46,7 +46,8 @@ import javax.tools.JavaFileObject;
  */
 final class M3InterpretPreview implements M3AST.Consumer {
     private static final String NAME = "[A-Za-z_$][A-Za-z0-9_$]*";
-    private static final Pattern SELECTOR = Pattern.compile("(?:" + NAME + "\\.)*" + NAME + "#" + NAME);
+    private static final Pattern SELECTOR = Pattern.compile("(?:" + NAME + "\\.)*" + NAME + "#"
+        + NAME);
     private static final int MAX_EXPRESSION_NODES = 256;
     private static final int MAX_ORIGINAL_SOURCES = 65536;
 
@@ -65,7 +66,8 @@ final class M3InterpretPreview implements M3AST.Consumer {
 
     M3InterpretPreview(String selector, Iterable<JavaFileObject> originalSources) {
         if (selector.length() > 512 || !SELECTOR.matcher(selector).matches())
-            throw new IllegalArgumentException("M3AST interpret requires Class#method (ASCII identifier form)");
+            throw new IllegalArgumentException(
+                "M3AST interpret requires Class#method (ASCII identifier form)");
         this.selector = selector;
         int split = selector.indexOf('#');
         className = selector.substring(0, split);
@@ -73,7 +75,8 @@ final class M3InterpretPreview implements M3AST.Consumer {
         Set<URI> admitted = new HashSet<>();
         for (JavaFileObject source : originalSources) {
             if (admitted.size() >= MAX_ORIGINAL_SOURCES)
-                throw new IllegalArgumentException("M3AST interpret original-source budget exceeded");
+                throw new
+                    IllegalArgumentException("M3AST interpret original-source budget exceeded");
             admitted.add(source.toUri());
         }
         sources = Set.copyOf(admitted);
@@ -231,14 +234,16 @@ final class M3InterpretPreview implements M3AST.Consumer {
             ExpressionTree tree = todo.pop();
             if (++nodes > MAX_EXPRESSION_NODES) return false;
             switch (tree.getKind()) {
-                case BOOLEAN_LITERAL, CHAR_LITERAL, INT_LITERAL, LONG_LITERAL, FLOAT_LITERAL, DOUBLE_LITERAL -> {
+                case BOOLEAN_LITERAL, CHAR_LITERAL, INT_LITERAL, LONG_LITERAL, FLOAT_LITERAL,
+                    DOUBLE_LITERAL -> {
                     if (!(tree instanceof LiteralTree)) return false;
                 }
                 case PARENTHESIZED -> todo.push(((ParenthesizedTree) tree).getExpression());
                 case UNARY_PLUS, UNARY_MINUS, BITWISE_COMPLEMENT, LOGICAL_COMPLEMENT ->
                     todo.push(((UnaryTree) tree).getExpression());
                 case MULTIPLY, DIVIDE, REMAINDER, PLUS, MINUS, LEFT_SHIFT, RIGHT_SHIFT,
-                     UNSIGNED_RIGHT_SHIFT, LESS_THAN, GREATER_THAN, LESS_THAN_EQUAL, GREATER_THAN_EQUAL,
+                     UNSIGNED_RIGHT_SHIFT, LESS_THAN, GREATER_THAN, LESS_THAN_EQUAL,
+                         GREATER_THAN_EQUAL,
                      EQUAL_TO, NOT_EQUAL_TO, AND, XOR, OR, CONDITIONAL_AND, CONDITIONAL_OR -> {
                     BinaryTree binary = (BinaryTree) tree;
                     todo.push(binary.getLeftOperand());
