@@ -284,6 +284,7 @@ tier1_part3 = \
     jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
     jdk/m3/collections/LongLfuCacheClearTest.java \
     jdk/m3/collections/LongLongIndexedSortedMaskWindow.java \
+    jdk/m3/collections/LongMinCostFlowConvergenceTest.java \
     jdk/m3/collections/LruLongLongMapArrayTest.java \
     jdk/m3/collections/LruMapPackedStateTest.java \
     jdk/m3/collections/M3ArrayHashBoundaryTest.java \
