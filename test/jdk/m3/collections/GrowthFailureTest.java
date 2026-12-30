@@ -73,6 +73,7 @@ import jdk.m3.collections.bits.RoaringIntSet;
 import jdk.m3.collections.bits.RoaringLongSet;
 import jdk.m3.collections.graph.IntLongAdjacencyGraph;
 import jdk.m3.collections.packed.RunLengthLongList;
+import jdk.m3.collections.range.PersistentLongSumTree;
 import jdk.m3.collections.text.CharTrieSet;
 
 public final class GrowthFailureTest {
@@ -293,7 +294,19 @@ public final class GrowthFailureTest {
         }));
         all.add(new Case("RoaringLongSet front", () -> {
             var s = new RoaringLongSet();
-            return owner(i -> s.add(-(long) i << 33), i -> s.contains(-(long) i << 33));
+            int[] added = new int[1];
+            return owner(i -> {
+                s.add(-(long) i << 33);
+                added[0] = i + 1;
+            }, i -> s.contains(-(long) i << 33)
+                    && (i != 0 || s.containerCount() == added[0]));
+        }));
+        all.add(new Case("PersistentLongSumTree.set", () -> {
+            var t = new PersistentLongSumTree(4);
+            int first = t.nodeCount();
+            // Each version of four elements adds the three nodes of one path.
+            return owner(i -> t.set(i, i & 3, i + 1), i -> t.get(i + 1, i & 3) == i + 1
+                    && (i != 0 || t.nodeCount() == first + 3 * (t.versionCount() - 1)));
         }));
         all.add(new Case("RoaringIntSet", () -> {
             var s = new RoaringIntSet();
@@ -436,6 +449,82 @@ public final class GrowthFailureTest {
         }
     }
 
+    /** The element whose removal turns a bitmap into an array leaves after the array exists. */
+    private static void arrayAfterFailedSwitch() {
+        var set = new RoaringIntSet();
+        for (int i = 0; i <= 4096; i++) {
+            set.add(i);
+        }
+        for (int i = 4096; i > 2048; i--) {
+            set.remove(i);
+        }
+        byte[][] rest = new byte[4096][];
+        byte[][] ballast = fill(0);
+        try {
+            for (int i = 0; i < rest.length; i++) {
+                rest[i] = new byte[1000];
+            }
+            throw new AssertionError("the heap is not full");
+        } catch (OutOfMemoryError full) {
+            // Less than one array of 2048 elements is left.
+        }
+        try {
+            set.remove(5);
+            throw new AssertionError("no array allocation failed");
+        } catch (OutOfMemoryError expected) {
+            // The set must be as it was.
+        }
+        if (ballast.length == 0 || rest.length == 0) {
+            throw new AssertionError();
+        }
+        ballast = null;
+        rest = null;
+        int[] seen = new int[1];
+        set.forEach(value -> seen[0]++);
+        if (!set.contains(5) || set.cardinality() != 2049 || seen[0] != 2049
+                || !set.remove(5) || set.contains(5) || set.cardinality() != 2048) {
+            throw new AssertionError("RoaringIntSet after a failed switch to an array");
+        }
+    }
+
+    /** The element whose removal turns a bitmap into an array leaves after the array exists. */
+    private static void longArrayAfterFailedSwitch() {
+        var set = new RoaringLongSet();
+        for (int i = 0; i <= 4096; i++) {
+            set.add(i);
+        }
+        for (int i = 4096; i > 2048; i--) {
+            set.remove(i);
+        }
+        byte[][] rest = new byte[4096][];
+        byte[][] ballast = fill(0);
+        try {
+            for (int i = 0; i < rest.length; i++) {
+                rest[i] = new byte[1000];
+            }
+            throw new AssertionError("the heap is not full");
+        } catch (OutOfMemoryError full) {
+            // Less than one array of 2048 elements is left.
+        }
+        try {
+            set.remove(5);
+            throw new AssertionError("no array allocation failed");
+        } catch (OutOfMemoryError expected) {
+            // The set must be as it was.
+        }
+        if (ballast.length == 0 || rest.length == 0) {
+            throw new AssertionError();
+        }
+        ballast = null;
+        rest = null;
+        int[] seen = new int[1];
+        set.forEach(value -> seen[0]++);
+        if (!set.contains(5) || set.cardinality() != 2049 || seen[0] != 2049
+                || !set.remove(5) || set.contains(5) || set.cardinality() != 2048) {
+            throw new AssertionError("RoaringLongSet after a failed switch to an array");
+        }
+    }
+
     /** The element that turns an array into a bitmap is added after the bitmap exists. */
     private static void bitmapAfterFailedSwitch() {
         var set = new RoaringIntSet();
@@ -559,6 +648,8 @@ public final class GrowthFailureTest {
         treeWorksAfterFailedGrowth();
         flowRunsAfterFailedStart();
         bitmapAfterFailedSwitch();
+        arrayAfterFailedSwitch();
+        longArrayAfterFailedSwitch();
         if (!faults.isEmpty()) {
             throw new AssertionError(faults.size() + " owners: " + String.join("; ", faults));
         }
