@@ -315,6 +315,7 @@ tier1_part3 = \
     jdk/m3/collections/mat/MapValuesExportTest.java \
     jdk/m3/collections/packed/EliasFanoTerminalValueTest.java \
     jdk/m3/collections/packed/PackedLongMaskPageDenseWordTest.java \
+    jdk/m3/collections/range/LongSegmentTreeFailureAtomicTest.java \
     jdk/m3/collections/range/LongSegmentTreeOrderTest.java \
     jdk/m3/db/ChunkShaLaneLengthTest.java \
     jdk/m3/db/roundtrip/SemanticDepthTest.java \
