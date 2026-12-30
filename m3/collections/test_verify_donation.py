@@ -28,10 +28,31 @@ VERIFIER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFIER)
 
 
+ADDITIVE_20261229_RECEIPTS = (
+    VERIFIER._INT_SIZE_RECEIVER_20261229_RECEIPT,
+    VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
+)
+
+
+def new_successor_changes():
+    """Exact new transition rows; prior receipt files remain immutable."""
+    return [tuple(line.split("\t")) for receipt in ADDITIVE_20261229_RECEIPTS
+            for line in receipt.read_text(encoding="utf-8").splitlines()]
+
+
+def before_additive_20261229(path):
+    """Unwind only an exact later postimage; unrecognized drift remains visible."""
+    actual = VERIFIER.digest(VERIFIER.located(path))
+    for recorded, inherited, received in reversed(new_successor_changes()):
+        if recorded == path and received == actual and inherited != "ABSENT":
+            actual = inherited
+    return actual
+
+
 def before_module_repairs(path):
     """The installed digest of path; for a row the module repair step refined, the digest that
     step started from (its own test checks the installed bytes against its receipt)."""
-    actual = VERIFIER.digest(VERIFIER.located(path))
+    actual = before_additive_20261229(path)
     for line in VERIFIER._MODULE_REPAIRS_20261218_RECEIPT.read_text(encoding="utf-8").splitlines():
         recorded, inherited, received = line.split("\t")
         if recorded == path and received == actual and inherited != "ABSENT":
@@ -42,7 +63,7 @@ def before_module_repairs(path):
 def before_int_size_wrap(path):
     """The installed digest of path; for a row the int size wrap step refined, the digest that
     step started from (its own test checks the installed bytes against its receipt)."""
-    actual = VERIFIER.digest(VERIFIER.located(path))
+    actual = before_additive_20261229(path)
     receipt = VERIFIER._INT_SIZE_WRAP_20261220_RECEIPT
     for line in receipt.read_text(encoding="utf-8").splitlines():
         recorded, inherited, received = line.split("\t")
@@ -148,7 +169,7 @@ class DonationPacketTest(unittest.TestCase):
         packet = VERIFIER.read_donation_packet()
         record = packet[packet["source_set_successor_current"]]
         bitmap = packet[VERIFIER._BITMAP_EXTERNAL_BITS_KEY]
-        if packet["source_set_successor_current"] == "int_size_wrap_source_successor_20261220":
+        if "int_size_wrap_source_successor_20261220" in packet:
             _, previous = self.chain_through_bitmap_oracle()
             previous = VERIFIER.include_current_source_custody_successor_20261207(previous)
             previous = VERIFIER.include_native_route_source_successor_20261207(previous)
@@ -440,7 +461,8 @@ class DonationPacketTest(unittest.TestCase):
                           VERIFIER._STREAM_PARTITION_COUNT_20261219_RECEIPT,
                           VERIFIER._CEILING_COUNT_20261220_RECEIPT,
                           VERIFIER._ARRAY_LENGTH_WRAP_20261220_RECEIPT,
-                          VERIFIER._INT_SIZE_WRAP_20261220_RECEIPT)
+                          VERIFIER._INT_SIZE_WRAP_20261220_RECEIPT,
+                          *ADDITIVE_20261229_RECEIPTS)
         later = [line.split(chr(9)) for receipt in later_receipts
                  for line in receipt.read_text(encoding="utf-8").splitlines()]
         for path, inherited, after in later:
@@ -806,8 +828,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2250, len(rows))
-        self.assertEqual(2244, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2259, len(rows))
+        self.assertEqual(2253, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -824,7 +846,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(37, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(39, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -856,7 +878,7 @@ class SourceAuditTest(unittest.TestCase):
             + self.stream_partition_count_changes()
             + self.ceiling_count_changes()
             + self.array_length_wrap_changes()
-            + self.int_size_wrap_changes() if inherited != "ABSENT"}
+            + self.int_size_wrap_changes() + new_successor_changes() if inherited != "ABSENT"}
         later_added = DonationPacketTest.DECEMBER_7_ADDED | {
             tests + "LongLongIndexedSortedNativeRouteTest.java",
             tests + "LongBitmapExternalBitsReceiverTest.java",
@@ -864,6 +886,7 @@ class SourceAuditTest(unittest.TestCase):
             *self.NATIVE_KERNEL_TESTS, *self.MODULE_REPAIR_TESTS,
             *self.MODULE_REPAIR_20261219_TESTS, *self.STREAM_PARTITION_COUNT_TESTS,
             *self.CEILING_COUNT_TESTS, *self.INT_SIZE_WRAP_TESTS}
+        later_added |= {path for path, inherited, _ in new_successor_changes() if inherited == "ABSENT"}
         # The module repair step also refines tests that the December 6 step or a later one
         # added; every epoch drifts only on the rows it holds.
         repaired_added = later_refined & (added | later_added)
@@ -1091,14 +1114,14 @@ class SourceAuditTest(unittest.TestCase):
     def rows_before_int_size_wrap(self):
         """The current rows before four classes stopped their int sizes and lengths wrapping."""
         inherited = {path: before for path, before, _ in self.int_size_wrap_changes()}
-        rows = self.audit.current_rows()
+        rows = self.audit.current_rows(through="int_size_wrap_source_successor_20261220")
         count = len(self.INT_SIZE_WRAP_TESTS)
         self.assertEqual(self.INT_SIZE_WRAP_TESTS, [path for path, _ in rows[-count:]])
         return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
 
     def test_int_size_wrap_successor_admits_its_rows_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows()
+        current = audit.current_rows(through="int_size_wrap_source_successor_20261220")
         previous = self.rows_before_int_size_wrap()
         received = {path: digest for path, _, digest in self.int_size_wrap_changes()}
         apply = audit.verifier.include_int_size_wrap_source_successor_20261220
@@ -1117,6 +1140,37 @@ class SourceAuditTest(unittest.TestCase):
             refusal = "successor receipt missing, aliased or drifted"
             with self.assertRaisesRegex(SystemExit, refusal):
                 apply(previous, altered)
+
+    def test_two_additive_20261229_successors_admit_only_the_exact_current_rows(self):
+        audit = self.audit
+        rows = audit.current_rows(through="int_size_wrap_source_successor_20261220")
+        self.assertEqual(2250, len(rows))
+        expected_counts = (2257, 2259)
+        expected_hashes = (
+            "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60",
+            "1b0e4f18b0ead2a24396da790c8df73e2a19f2a4e51a91836d88c0d8f6acd116",
+        )
+        steps = (
+            audit.verifier.include_int_size_source_successor_20261229,
+            audit.verifier.include_refused_growth_source_successor_20261229,
+        )
+        for step, receipt, count, expected_hash in zip(steps, ADDITIVE_20261229_RECEIPTS, expected_counts, expected_hashes):
+            before = rows
+            rows = step(before)
+            self.assertEqual(count, len(rows))
+            self.assertEqual(expected_hash, hashlib.sha256("".join(p + "\t" + h + "\n" for p, h in rows).encode()).hexdigest())
+            for path, inherited, after in (line.split("\t") for line in receipt.read_text(encoding="utf-8").splitlines()):
+                self.assertEqual(dict(before).get(path, "ABSENT"), inherited)
+                self.assertEqual(dict(rows)[path], after)
+                self.assertEqual(("FILE", after), audit.guarded_source(path))
+            with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+                step(rows)
+            with tempfile.TemporaryDirectory() as directory:
+                drifted = Path(directory) / "tampered.tsv"
+                drifted.write_bytes(receipt.read_bytes() + b"\n")
+                with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                    step(before, drifted)
+        self.assertEqual(rows, audit.current_rows())
 
     def guarded_before_array_length_wrap(self, path):
         """guarded_source, a digest the array length wrap step refined unwound to its start."""
@@ -1342,7 +1396,10 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual(received, dict(row for row in current if row not in previous))
         self.assertEqual(current, apply(previous))
         for path, digest in received.items():
-            self.assertEqual(("FILE", digest), audit.guarded_source(path))
+            kind, observed = audit.guarded_source(path)
+            if kind == "FILE":
+                observed = before_additive_20261229(path)
+            self.assertEqual(("FILE", digest), (kind, observed), path)
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)
         with tempfile.TemporaryDirectory() as directory:
