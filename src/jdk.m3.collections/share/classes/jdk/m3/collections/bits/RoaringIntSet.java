@@ -523,9 +523,12 @@ public final class RoaringIntSet {
         int word = ordinal >>> 6;
         long mask = 1L << (ordinal & 63);
         if ((words[word] & mask) == 0L) return false;
+        int count = cardinalities[index] - 1;
+        // Allocate before the bit is cleared, so that a failed allocation removes nothing.
+        char[] values = count <= BITMAP_TO_ARRAY ? new char[Math.max(4, count)] : null;
         words[word] &= ~mask;
-        int count = --cardinalities[index];
-        if (count <= BITMAP_TO_ARRAY) demoteToArray(index);
+        cardinalities[index] = count;
+        if (values != null) demoteToArray(index, values);
         return true;
     }
 
@@ -541,10 +544,8 @@ public final class RoaringIntSet {
         types[index] = BITMAP;
     }
 
-    private void demoteToArray(int index) {
+    private void demoteToArray(int index, char[] values) {
         long[] words = (long[]) containers[index];
-        int count = cardinalities[index];
-        char[] values = new char[Math.max(4, count)];
         int out = 0;
         for (int wordIndex = 0; wordIndex < BITMAP_WORDS; wordIndex++) {
             long word = words[wordIndex];

@@ -55,7 +55,9 @@ public final class RoaringLongSet {
         int index = findHigh(high);
         if (index < 0) {
             index = -index - 1;
-            insertContainer(index, high);
+            insertContainer(index, high, (int) value);
+            cardinality++;
+            return true;
         }
         boolean added = container(index).add((int) value);
         if (added) cardinality++;
@@ -171,9 +173,11 @@ public final class RoaringLongSet {
         return -(low + 1);
     }
 
-    private void insertContainer(int index, int high) {
+    /** Fills the new container before it is published, so that a failure leaves no empty one. */
+    private void insertContainer(int index, int high, int low) {
         ensureCapacity(containerCount + 1);
         RoaringIntSet values = new RoaringIntSet();
+        values.add(low);
         int moved = containerCount - index;
         if (moved > 0) {
             System.arraycopy(highKeys, index, highKeys, index + 1, moved);
