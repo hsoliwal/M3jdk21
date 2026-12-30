@@ -26,26 +26,51 @@ def delta(base_paths, candidate_paths, pinned_baseline):
             sorted(prior_set - current_set))
 
 
+def tree_id(ref):
+    """Resolve each commit or tree once for policy and path reads."""
+    return subprocess.check_output(
+        ['git', 'rev-parse', '--verify', '--end-of-options', ref + '^{tree}'],
+        stderr=subprocess.PIPE, text=True).strip()
+
+
+def baseline_blob(tree):
+    """Read the frozen policy from the requested tree, independent of checkout."""
+    return subprocess.check_output(
+        ['git', 'cat-file', 'blob', tree + ':m3/tooling/jdk-naming/PACKAGE_BASELINE.tsv'],
+        stderr=subprocess.PIPE)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--base-tree', required=True, help='Git commit/tree of target branch')
     parser.add_argument('--head-tree', required=True, help='Git commit/tree of PR merge result')
-    parser.add_argument('--baseline', default=str(gate.HERE / 'PACKAGE_BASELINE.tsv'))
+    parser.add_argument('--baseline', default=str(gate.HERE / 'PACKAGE_BASELINE.tsv'),
+                        help='local baseline file, required to match both tree blobs byte for byte')
     args = parser.parse_args()
     if args.base_tree == args.head_tree:
         parser.error('base and candidate refs must be distinct')
     # The admission baseline is a protected, reviewed contract. Candidate edits to
     # that file cannot silently forgive newly introduced packages or prefixes.
-    pinned_path = 'm3/tooling/jdk-naming/PACKAGE_BASELINE.tsv'
-    old_baseline = subprocess.check_output(
-        ['git', 'show', f'{args.base_tree}:{pinned_path}']).decode('utf-8')
-    current_baseline = Path(args.baseline).read_text(encoding='utf-8')
-    if old_baseline != current_baseline:
+    try:
+        base_tree = tree_id(args.base_tree)
+        head_tree = tree_id(args.head_tree)
+        frozen = baseline_blob(base_tree)
+        candidate = baseline_blob(head_tree)
+        local = Path(args.baseline).read_bytes()
+    except (OSError, subprocess.CalledProcessError):
+        print('PACKAGE_LAYOUT_DELTA refused: cannot read both trees and local baseline')
+        return 2
+    if frozen != candidate or frozen != local:
         print('PACKAGE_LAYOUT_DELTA refused: frozen baseline changed; separate approval required')
         return 2
-    base = gate.read_paths(argparse.Namespace(paths=None, tree=args.base_tree))
-    head = gate.read_paths(argparse.Namespace(paths=None, tree=args.head_tree))
-    new, existing, resolved = delta(base, head, old_baseline)
+    try:
+        policy = frozen.decode('utf-8')
+    except UnicodeDecodeError:
+        print('PACKAGE_LAYOUT_DELTA refused: baseline must be UTF-8')
+        return 2
+    base = gate.read_paths(argparse.Namespace(paths=None, tree=base_tree))
+    head = gate.read_paths(argparse.Namespace(paths=None, tree=head_tree))
+    new, existing, resolved = delta(base, head, policy)
     for row in new:
         print('INTRODUCED\t' + row)
     for row in existing:
