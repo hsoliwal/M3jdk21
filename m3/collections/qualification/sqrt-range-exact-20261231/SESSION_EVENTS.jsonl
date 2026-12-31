@@ -1,0 +1,14 @@
+{"log_path":"docs/CONTRACT.md","log_sha256":"54802e3953745cf4f18eee115087502ca3492e3ec39ba750bf490cc4cbdb7023","result":"PASS","seq":1,"stage":"CONTRACT_SEALED"}
+{"log_path":"logs/01_pre_compile.log","log_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","result":"PASS","seq":2,"stage":"ORIGINAL_COMPILE"}
+{"log_path":"logs/02_pre_red.log","log_sha256":"5d4d6d6031082d5a8cc18175f3013d05030ad9dcf1ad2269395cdf00388d324a","result":"REPRODUCED","seq":3,"stage":"INDEPENDENT_RED"}
+{"log_path":"receipts/LongSqrtDecomposition.rangeSum.patch","log_sha256":"676fc1dea3ab917832e7b0bf64626a11bb379f657bdebb58c88ca4078e497ef2","result":"PASS","seq":4,"stage":"PATCH_AND_DIFF"}
+{"log_path":"logs/03_whitespace.log","log_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","result":"PASS","seq":5,"stage":"WHITESPACE_LINT"}
+{"log_path":"logs/04_compile.log","log_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","result":"PASS","seq":6,"stage":"CANDIDATE_JAVAC21_LINT"}
+{"log_path":"logs/05_normal.log","log_sha256":"349e16611b62a1aaf870e7d72242b76819207df303d397400176d380c3b493ad","result":"PASS","seq":7,"stage":"NEW_TEST_NORMAL"}
+{"log_path":"logs/06_interpreted.log","log_sha256":"349e16611b62a1aaf870e7d72242b76819207df303d397400176d380c3b493ad","result":"PASS","seq":8,"stage":"NEW_TEST_INTERPRETED"}
+{"log_path":"logs/11_existing_pre.log","log_sha256":"707088bc027ee76d7552c59c96d8c3d3880279085c561e27eeb7963cc75f7406","result":"PASS","seq":9,"stage":"EXISTING_TEST_ORIGINAL"}
+{"log_path":"logs/12_existing_post.log","log_sha256":"707088bc027ee76d7552c59c96d8c3d3880279085c561e27eeb7963cc75f7406","result":"PASS","seq":10,"stage":"EXISTING_TEST_CANDIDATE"}
+{"log_path":"logs/09_public_pre.javap","log_sha256":"c4f2558505e9b6f9c185bc90b159dc09229f9efe597027d22c6ddbbdd3e882e6","result":"IDENTICAL","seq":11,"stage":"PUBLIC_DESCRIPTORS"}
+{"log_path":"logs/14_existing_post_interpreted.log","log_sha256":"707088bc027ee76d7552c59c96d8c3d3880279085c561e27eeb7963cc75f7406","result":"PASS","seq":12,"stage":"EXISTING_TEST_INTERPRETED"}
+{"log_path":"logs/20_standalone_replay.log","log_sha256":"13abbe8137776d3762a78bb9012cf0c028e1e19552c688fe691bcde16f3d8327","result":"PASS","seq":13,"stage":"FIXED_POINT_REPLAY"}
+{"log_path":"logs/19_reversible.log","log_sha256":"c0eaac59b3fc2113734205db18ce554e4c2c144f2f5026c5ed92942ed7715e58","result":"PASS","seq":14,"stage":"REVERSIBLE_PATCH"}
