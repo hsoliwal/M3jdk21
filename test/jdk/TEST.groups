@@ -284,6 +284,7 @@ tier1_part3 = \
     jdk/m3/collections/LongArena28BulkTest.java \
     jdk/m3/collections/LongExactReplacementTest.java \
     jdk/m3/collections/LongFenwickRangeExactTest.java \
+    jdk/m3/collections/LongSqrtRangeExactTest.java \
     jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
     jdk/m3/collections/LongLfuCacheClearTest.java \
     jdk/m3/collections/LongLongIndexedSortedMaskWindow.java \
