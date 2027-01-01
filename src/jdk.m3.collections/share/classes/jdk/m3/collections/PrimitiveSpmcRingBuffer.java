@@ -163,6 +163,8 @@ public final class PrimitiveSpmcRingBuffer {
                 Thread.onSpinWait();
                 continue;
             }
+            // Preserve empty and zero-limit no-ops; refuse before claiming a published slot.
+            if (drained == 0) kind.checkArray(target);
             if (!CONSUMER_INDEX.compareAndSet(this, consumer, consumer + 1L)) {
                 Thread.onSpinWait();
                 continue;

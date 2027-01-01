@@ -69,12 +69,19 @@ public final class LongSqrtDecomposition {
             return previous;
         }
         int block = index / blockSize;
-        long nextBlock = Math.addExact(
-                Math.subtractExact(blockSums[block], previous),
-                value);
+        long nextBlock = replaceExact(blockSums[block], previous, value);
         values[index] = value;
         blockSums[block] = nextBlock;
         return previous;
+    }
+
+    /** The exact {@code sum - previous + value}; it overflows only when that result has no long. */
+    public static long replaceExact(long sum, long previous, long value) {
+        long rest = sum - previous;
+        // When the rest alone overflows, only a value of the opposite sign brings the result back.
+        return ((sum ^ previous) & (sum ^ rest)) < 0L
+                ? Math.subtractExact(Math.addExact(sum, value), previous)
+                : Math.addExact(rest, value);
     }
 
     public long add(int index, long delta) {
@@ -84,21 +91,55 @@ public final class LongSqrtDecomposition {
         return nextValue;
     }
 
+    /**
+     * Returns the exact half-open interval sum if it fits in a signed long.
+     * An overflowing intermediate block reduction need not imply that the
+     * requested interval is unrepresentable.
+     */
     public long rangeSum(int fromInclusive, int toExclusive) {
         Objects.checkFromToIndex(fromInclusive, toExclusive, values.length);
-        long result = 0L;
-        int at = fromInclusive;
-        while (at < toExclusive && at % blockSize != 0) {
-            result = Math.addExact(result, values[at++]);
+        try {
+            // Preserve the original checked, allocation-free common path.
+            long result = 0L;
+            int at = fromInclusive;
+            while (at < toExclusive && at % blockSize != 0) {
+                result = Math.addExact(result, values[at++]);
+            }
+            while (at + blockSize <= toExclusive) {
+                result = Math.addExact(result, blockSums[at / blockSize]);
+                at += blockSize;
+            }
+            while (at < toExclusive) {
+                result = Math.addExact(result, values[at++]);
+            }
+            return result;
+        } catch (ArithmeticException originalOverflow) {
+            // Rare second pass over the same decomposition. The mathematical
+            // sum of <= Integer.MAX_VALUE long cells fits into signed 128 bits.
+            // No BigInteger, point scan of whole blocks or heap allocation.
+            long low = 0L;
+            long high = 0L;
+            int at = fromInclusive;
+            while (at < toExclusive) {
+                long value;
+                if (at % blockSize == 0 && at <= toExclusive - blockSize) {
+                    value = blockSums[at / blockSize];
+                    at += blockSize;
+                } else {
+                    value = values[at++];
+                }
+                long next = low + value;
+                high += value < 0L ? -1L : 0L;
+                if (Long.compareUnsigned(next, low) < 0) {
+                    high++;
+                }
+                low = next;
+            }
+            if (high != (low >> 63)) {
+                throw originalOverflow;
+            }
+            return low;
         }
-        while (at + blockSize <= toExclusive) {
-            result = Math.addExact(result, blockSums[at / blockSize]);
-            at += blockSize;
-        }
-        while (at < toExclusive) {
-            result = Math.addExact(result, values[at++]);
-        }
-        return result;
     }
 
     public long prefixSum(int toExclusive) {

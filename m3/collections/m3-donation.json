@@ -9753,12 +9753,12 @@
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "Exact Git parent/postimage and immutable receipt replay; inspect source-bound runtime evidence before installed admission."
   },
-  "refused_growth_source_successor_20261229": {
+  "int_size_view_completion_source_successor_20270101": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
     "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
     "successor_receipt_root": "repository",
-    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv",
-    "successor_receipt_sha256": "e379d3c59166f7d95a5d1ed4f68cf0dc00ea0d0f11a26071b60c599c8510600a",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-int-size-view-completion-20270101.tsv",
+    "successor_receipt_sha256": "4371cd256361e6fe4a9719bea0af8d1dca3cd064a35da4810fcc8edaa0f9fd73",
     "receipt_columns": [
       "path",
       "inherited_sha256",
@@ -9766,14 +9766,146 @@
     ],
     "inherited_composed_manifest_sha256": "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60",
     "inherited_rows": 2257,
+    "successor_rows": 3,
+    "refined_rows": 3,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2257,
+    "exact_java_source_membership": 2251,
+    "resulting_composed_manifest_sha256": "463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef",
+    "predecessor_successor": "int_size_source_successor_20261229",
+    "current_source_identity": {
+      "receiver_preimage_commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
+      "origin_commit": "f06a06c4f562a0d0ab6834028bc57748776462e9"
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/DefaultedMapView.java",
+        "before_sha256": "f362601ecacf3e9591fa2a35a867ebe96338d5d8a865997c6074ce717806c0c7",
+        "after_sha256": "6c40bc68fa963b95e8bdd270b78b877bdaee59ccc217df888918302d8fd71320",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/IndexedCollectionView.java",
+        "before_sha256": "d810a744b2682c20d38d061334e53d1e629a97a3f81e2314de3999e38fc59f9b",
+        "after_sha256": "031ac885b940612c6fb8fcc457431025008139ae98aa3069f18ec68376c6ddf3",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
+        "before_sha256": "c6cbc6cdc030fb3b6428428581fd1afe1af62006ac96117d1cdbbd8b98ec2719",
+        "after_sha256": "34d79a9c189ac65745485025ed06b406948baa9247a39ff18d0d4c7692341915",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Admit the three landed #3678 views at their exact master blobs, before refused-growth overlays."
+  },
+  "exact_update_source_successor_20270101": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-exact-update.tsv",
+    "successor_receipt_sha256": "3f23ecb1764108280baf5312e83fdaa19c14a6ade4b0990895f7f0048e82b6bc",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef",
+    "inherited_rows": 2257,
+    "successor_rows": 6,
+    "refined_rows": 3,
+    "added_rows": 3,
+    "removed_rows": 0,
+    "resulting_rows": 2260,
+    "exact_java_source_membership": 2254,
+    "resulting_composed_manifest_sha256": "a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f",
+    "predecessor_successor": "int_size_view_completion_source_successor_20270101",
+    "current_source_identity": {
+      "receiver_preimage_commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
+      "origin_commit": "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/graph/LongMinCostFlow.java",
+        "before_sha256": "f5f14b1f45a92274d03bd2a9b8cdedc6a119c7fc2319e27b9b9acd37fdba7c28",
+        "after_sha256": "cc6a3fe33600fa9909e577490eba71cae0715754acdf4d1dd36633b1c23b707e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
+        "before_sha256": "fac7dfd026a969e45b44da3869edbd204cebc29a77409c26619a946961afd6d9",
+        "after_sha256": "4491ae30fb1597b9171cef46d23acaaf41e2304ea080f1c7016f53c6ff887f63",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongExactReplacementTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "9728d0a3a924263722ee022eb4aac3e103f6c5d8fdca54bc2077622e07668cd5",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongFenwickRangeExactTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "c584295b8161128f98da77339c1588a4890b8c195309859b3ae23cafa9334c1e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongSqrtRangeExactTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "c5b37d3f42380eb476978e54e8efca95debfd2498b8672a482ee3a3f7162ea1e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/range/LongSqrtDecomposition.java",
+        "before_sha256": "026ccf9439bfb0f2920cdede204708bd19a9bf74a0a7d0f8a3d1002ee563987e",
+        "after_sha256": "a5c1ae3acb5e0f7d30aba71e563e92417cd86c3590b31e1ae2dea54c49994d3f",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Record three exact receiving class changes and three exact owner tests from #3708."
+  },
+  "refused_growth_source_successor_20261229": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv",
+    "successor_receipt_sha256": "5f47032ed1580b6b5d5c7bccd8b228f45cf6b6c164aa4bad7cf274c5e53c84dc",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f",
+    "inherited_rows": 2260,
     "successor_rows": 23,
     "refined_rows": 21,
     "added_rows": 2,
     "removed_rows": 0,
-    "resulting_rows": 2259,
-    "exact_java_source_membership": 2253,
-    "resulting_composed_manifest_sha256": "1b0e4f18b0ead2a24396da790c8df73e2a19f2a4e51a91836d88c0d8f6acd116",
-    "predecessor_successor": "int_size_source_successor_20261229",
+    "resulting_rows": 2262,
+    "exact_java_source_membership": 2256,
+    "resulting_composed_manifest_sha256": "24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545",
+    "predecessor_successor": "exact_update_source_successor_20270101",
     "current_source_identity": {
       "receiver_preimage_commit": "5825cc6ac670138befc2e99cf9535b0d8bb519d3",
       "scope": "Exact historical/source SDK postimage; source inventory only."
@@ -9782,7 +9914,7 @@
       {
         "path": "m3/collections/src/main/java/jdk/internal/m3/collections/DefaultedMapView.java",
         "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/DefaultedMapView.java",
-        "before_sha256": "f362601ecacf3e9591fa2a35a867ebe96338d5d8a865997c6074ce717806c0c7",
+        "before_sha256": "6c40bc68fa963b95e8bdd270b78b877bdaee59ccc217df888918302d8fd71320",
         "after_sha256": "fd1aefc0b8488f2815111f9df463bc2131d27cbb8a8f068f34367b64b1286175",
         "commits": [
           "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
@@ -9809,7 +9941,7 @@
       {
         "path": "m3/collections/src/main/java/jdk/internal/m3/collections/IndexedCollectionView.java",
         "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IndexedCollectionView.java",
-        "before_sha256": "d810a744b2682c20d38d061334e53d1e629a97a3f81e2314de3999e38fc59f9b",
+        "before_sha256": "031ac885b940612c6fb8fcc457431025008139ae98aa3069f18ec68376c6ddf3",
         "after_sha256": "82110177536708b8367b3d1c4fa749bbc24594f101d124d7262feb8cbe89c539",
         "commits": [
           "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
@@ -9836,7 +9968,7 @@
       {
         "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
         "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
-        "before_sha256": "c6cbc6cdc030fb3b6428428581fd1afe1af62006ac96117d1cdbbd8b98ec2719",
+        "before_sha256": "34d79a9c189ac65745485025ed06b406948baa9247a39ff18d0d4c7692341915",
         "after_sha256": "aefdfc876ba7aec031298e500d2ef757d2c0bc1713ee779b71b21258e5cabf8f",
         "commits": [
           "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
@@ -9908,8 +10040,8 @@
       {
         "path": "m3/collections/src/main/java/jdk/m3/collections/graph/LongMinCostFlow.java",
         "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/graph/LongMinCostFlow.java",
-        "before_sha256": "f5f14b1f45a92274d03bd2a9b8cdedc6a119c7fc2319e27b9b9acd37fdba7c28",
-        "after_sha256": "54250f8458eee3c9a114313211c809eba62e04d058f177e41079445322a3edc7",
+        "before_sha256": "cc6a3fe33600fa9909e577490eba71cae0715754acdf4d1dd36633b1c23b707e",
+        "after_sha256": "9747105aa68030f384ebd36df53aac6d039ca31e8f2dbc5a4d9310104e05ff30",
         "commits": [
           "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
         ]
