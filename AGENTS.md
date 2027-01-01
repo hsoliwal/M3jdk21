@@ -1546,3 +1546,9 @@ behavior with the existing recipe and gates. This also applies when reviewing
 existing code: inventory first without writing, keep justified shapes, and use
 a source-pinned recipe only for an evidenced gap.
 <!-- /MOP-M3-ROLES-AS-NEEDED-20261227 -->
+
+<!-- M3-IAC-1:2026-12-27 -->
+## Owner invariant — Interface–Abstract–Concrete (M3-IAC-1)
+
+For every cohesive software capability in new or existing code, identify the interface/contract (WHAT), abstract/shared behavior (common HOW), and concrete specialization (residual HOW); materialize meaningful interfaces, abstract classes and concrete classes whenever necessary and compatible. Apply across all source kinds, modules and projects. Record the role and disposition of each capability in M3/MOP/LDD/FLLDCIM packets. Preserve existing API/ABI, dispatch, single-superclass constraints, final/record/enum/native rules, reflection, serialization, and observable behavior. Use composition or language-idiomatic equivalents and justify non-applicability; do not manufacture empty abstractions. CPU-first inventory and existing canonical recipes first; one bounded file per pass, independent contract tests, fixed-point and required gates. Retain existing stricter local and upstream constraints. Canonical policy proposal: https://github.com/hsoliwal/com.synexia/pull/21624. Policy presence is not source or execution verification.
+<!-- /M3-IAC-1:2026-12-27 -->
