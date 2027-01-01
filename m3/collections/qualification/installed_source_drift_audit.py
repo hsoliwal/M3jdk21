@@ -62,6 +62,9 @@ CURRENT_TRANSITIONS = (
      "include_array_length_wrap_source_successor_20261220"),
     ("int_size_wrap_source_successor_20261220",
      "include_int_size_wrap_source_successor_20261220"),
+    ("int_size_source_successor_20261229", "include_int_size_source_successor_20261229"),
+    ("int_size_view_completion_source_successor_20270101", "include_int_size_view_completion_source_successor_20270101"),
+    ("exact_update_source_successor_20270101", "include_exact_update_source_successor_20270101"),
 )
 
 
