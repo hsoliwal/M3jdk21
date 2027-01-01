@@ -1,0 +1,66 @@
+{
+  "artifacts": {
+    "candidate_source_sha256": "4491ae30fb1597b9171cef46d23acaaf41e2304ea080f1c7016f53c6ff887f63",
+    "existing_test_sha256": "9728d0a3a924263722ee022eb4aac3e103f6c5d8fdca54bc2077622e07668cd5",
+    "interpreted_green_output_sha256": "bfd178d845508a4524b8acc712d29f9088ac42b71ddaeae219a1209b11ad4f5b",
+    "new_test_sha256": "c584295b8161128f98da77339c1588a4890b8c195309859b3ae23cafa9334c1e",
+    "normal_green_output_sha256": "bfd178d845508a4524b8acc712d29f9088ac42b71ddaeae219a1209b11ad4f5b",
+    "original_source_sha256": "0091297df1e9688768a7d456da149aaafc529fc42e75e788f3573ed59a13856a",
+    "replay_script_sha256": "2c3843a81b8ca692911765104c28328d18e00f96a9b650d24b9c43130b1b4b14"
+  },
+  "bug": {
+    "counterexample": "[MAX,0,1,-1] rangeSum(1,3) => mathematical 1; original ArithmeticException from prefixSum(3)",
+    "source_atom": "rangeSum computes possibly unrepresentable prefix before representable difference",
+    "status": "RED_REPRODUCED"
+  },
+  "candidate": {
+    "algorithm": "preserve Math.subtractExact prefix fast path; on ArithmeticException signed 128-bit two-lane exact prefix-difference fallback (O(log n), no allocation)",
+    "point_mutation": "UNCHANGED",
+    "public_api": "UNMODIFIED",
+    "single_file": "LongFenwickTree.java"
+  },
+  "custody": {
+    "default_branch_changed": false,
+    "drive": "SEALED_BEFORE_RAW_UPLOAD; INDEPENDENT_SHA256_READBACK_REQUIRED",
+    "github": "SEALED_BEFORE_REF_ADMISSION; REMOTE_READBACK_IN_PR_RECEIPT",
+    "release": "HOLD"
+  },
+  "date": "2026-12-30",
+  "gates": {
+    "documentation": "PASS",
+    "existing_original_test_baseline": "PASS accepted=318747 refused=41253",
+    "existing_original_test_candidate": "PASS accepted=318747 refused=41253",
+    "existing_original_test_candidate_xint": "PASS same output",
+    "full_replay_2_epochs": "PASS byte-identical 69205bc600652bcc1567a6220f2eb71fa364abf564976c6b1f1ad92fe4833a91",
+    "java21_oracle": "PASS 11265 checks; 8041 representable; 1212 expected refusal",
+    "java21_oracle_xint": "PASS same output",
+    "javac_release_21_lint_all_werror": "PASS",
+    "public_javap": "BYTE_IDENTICAL",
+    "replay": "PASS second run byte-identical",
+    "reversible_patch": "PASS apply, repeated refusal, reverse back to original SHA",
+    "source_git_blobs": "PASS",
+    "whitespace_lint": "PASS"
+  },
+  "owner": {
+    "branch": "claude/m3jdk21-exact-updates-20261226",
+    "pr": 3708,
+    "prior_head": "0377567c4cbf2c58963480cfdd35a073895f4685",
+    "repository": "hsoliwal/M3jdk21"
+  },
+  "schema": "M3_FENWICK_RANGE_EXACT/1",
+  "sources": {
+    "dependency_git_blob": "88885dee31d90d4fc89af201a65e475e3f922117",
+    "existing_test_git_blob": "ac214d615a1491f023c7223eb784010a7a3eb60b",
+    "new_test_git_blob": "2601d96eb873f05a3cae57db17920d3282326f8f",
+    "original_git_blob": "b8bec74ad4c7244ec93c51eea8fcfa04b0143089",
+    "proposed_git_blob": "0e6f6a0cd14eba4cd82128cd1263c6b578859525"
+  },
+  "unexecuted": {
+    "cpullm_model_inference": "NOT_RUN",
+    "full_jdk_native_jtreg": "NOT_RUN",
+    "hosted_pr_head_ci": "NOT_RUN",
+    "installed_source_custody": "HOLD existing unrelated drift",
+    "jni": "NOT_RUN",
+    "maven_reactor": "NOT_RUN"
+  }
+}

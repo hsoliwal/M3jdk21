@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "int_size_wrap_source_successor_20261220",
+  "source_set_successor_current": "exact_update_source_successor_20270101",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -9470,5 +9470,419 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "M3JDK repair: int counts and lengths in four classes of the module no longer wrap past Integer.MAX_VALUE. PassMetrics.eventCount adds its three counts in long and clamps the sum to the int range, and energy() adds them as doubles; PackedBooleanList.capacity and PackedLongLongBatchSortedMap.size stop at Integer.MAX_VALUE, as Collection.size() does, and backingArrayPayloadBytes adds the two lane lengths in long; MapDiff.between sizes its kind lane with Math.addExact, which throws ArithmeticException before an entry is read. Every value that fits an int is unchanged. With two tests. RangeQueryStructures and StreamingStructures of jdk.m3.algorithm, which the same commit changed, have no row in the receipts."
+  },
+  "int_size_source_successor_20261229": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-int-size-recovery-20261229.tsv",
+    "successor_receipt_sha256": "9394d7f762efca73a06957a2716292391c695153cc95eed06a437433409bf740",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "fa1453619c5ad5d4f7cc3173d7444a3be872657682a2afecc8f372804026dc7b",
+    "inherited_rows": 2250,
+    "successor_rows": 28,
+    "refined_rows": 21,
+    "added_rows": 7,
+    "removed_rows": 0,
+    "resulting_rows": 2257,
+    "exact_java_source_membership": 2251,
+    "resulting_composed_manifest_sha256": "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60",
+    "predecessor_successor": "int_size_wrap_source_successor_20261220",
+    "current_source_identity": {
+      "receiver_preimage_commit": "5825cc6ac670138befc2e99cf9535b0d8bb519d3",
+      "scope": "Exact historical/source SDK postimage; source inventory only."
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/IndexedList.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IndexedList.java",
+        "before_sha256": "f38152b6ca2001ba161146d642a6524a852f864461b81fcae9c75cdec9fbe5b0",
+        "after_sha256": "c4a55329102ad5b97855af16ffa296e3e9b06d7e47f16412ac5a0668f9f92651",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java",
+        "before_sha256": "63684f9538f9610427d9ff3bb9326f829f4dba0b817f487fdde1422aa7969ede",
+        "after_sha256": "662e0d29f9f05974562783e624a684883eb3811cad5bed681d2b3af1a7b71e31",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/IdToIdMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/IdToIdMap.java",
+        "before_sha256": "e83bf590a08c9041c8e08b91c77267297e2f0779acf5c794142e765218b9a5e5",
+        "after_sha256": "c5328f35c3ab5a580cf102b12b28231ae023bfea6fc53dc34a59a9652cc860cc",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/IntMultiMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/IntMultiMap.java",
+        "before_sha256": "2be7236f732199c6837ad9ef46367d7748a650694b7ac1cdca236a926316613e",
+        "after_sha256": "df05ffa80d1fb56ef0f0d8e82b7e1dcc325bb049bcdaa2ead6cfdf8a42a8cead",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/HashLaneCapacityTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/HashLaneCapacityTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "65c7e469dcd5cafa7df7f14c3b906683968477ff8da6e592ae2feeb6e64e306e",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/IndexedListGrowthTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/IndexedListGrowthTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "274c0b25dab94385d801aed1704264ad8a629cdc111ce90c258e0a29bbd8c708",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/mat/AdaptiveMapKeyLimitTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/mat/AdaptiveMapKeyLimitTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "89fbd8ab2d0ed1c97757dabed164346a10a5b2cac90aed6a97849d3e4dd65bb6",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/SlotIndex.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SlotIndex.java",
+        "before_sha256": "07363d38a50e20bbfb6dd3b6cc234bb43176e257576f0c1340da9871fd23fed1",
+        "after_sha256": "62ae15d56e862f45b276fd93a9853ff2538315d88fd99a7f4988a372d240323d",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/bits/PackedLongBitSet.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/bits/PackedLongBitSet.java",
+        "before_sha256": "e7df2a450ab47ec78d07f639f2248eafcca2d98667c82f08440c58a81807b4f6",
+        "after_sha256": "3b1fa37b0f8321d2fef836dc215b1191db3efec7ccd0a4140a13193619000bf7",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/SlotIndexLengthTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/SlotIndexLengthTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "ca6cf804e9a9214a5e3d24941f2de124e882d3f37229b7665391dfcedb0d04bc",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/CellSelectionCounts.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/CellSelectionCounts.java",
+        "before_sha256": "7afec82558f128c638189e132766a1c800b34f0bc2a501aa3624f49d20e99759",
+        "after_sha256": "703948d6d97587e041d96eb9788f7b38341bb566abc219e10619af19e56711d3",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/PackedByteLongMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PackedByteLongMap.java",
+        "before_sha256": "1e5b3c14fb1249337e1cca63a42abb89609126edb7e7ad48b4d529ed085f4e53",
+        "after_sha256": "d5f728809569efa3ce3d516dcb02001e3687d1bbdd412f6ef38dfd9fdc840f32",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/PackedLongRowIndex.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PackedLongRowIndex.java",
+        "before_sha256": "65d0efa3e2b1ea1a6577d4cca2bd0cc80a3aab15e6fa33a748b6136a577a4bb3",
+        "after_sha256": "ffc3c1864ede67d4fc8928cd7d52f92ff9403f83efc087a14deb29623760263a",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/SortSignalLane.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SortSignalLane.java",
+        "before_sha256": "b01562bc552dc979f525e855cb2c136632aadfa5e1b3b4c822f3a14d9e79d0bb",
+        "after_sha256": "4d3cfd241d771b2aa65a8c730b33be7bf7fa9c547e014528642d90d7af0db6cd",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/SortableWindowOrder.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/SortableWindowOrder.java",
+        "before_sha256": "a7fe51fb3341311f0830641e4c644a6b10d88ffed3abd0e5c08f03b116329508",
+        "after_sha256": "7216205f7f5a59afd1918e5c0ff56ddcb5970ab886cfc4d4efe43b525f4465a1",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/WindowRuntime.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/WindowRuntime.java",
+        "before_sha256": "be7a4de193c2670e928227575cecac74676eed3ccd87e6f89c9441e0345c568a",
+        "after_sha256": "55a64b63f7978cf03e67dfe70574991b8e856c8146ca484150da6061faa84ce3",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/InternedRows.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/InternedRows.java",
+        "before_sha256": "8a944829baee98685304d0494802e3c689b56ec92ba604731d8bce1956356ced",
+        "after_sha256": "6bfd06f958fe8012c43543ab7bae15e0e44249bee7d337a73a88caba1aff78dc",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/OffsetIntArena.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/OffsetIntArena.java",
+        "before_sha256": "e5b1434911ea3e13c1953f48407207d7ebb9799938f1d790c736420b0f33fdc8",
+        "after_sha256": "de75a7af584a518510ffefada66fd4da7c0cded10fa1634cc928454f14291ebb",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/OffsetLongArena.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/OffsetLongArena.java",
+        "before_sha256": "d663cccb1f2ef8b848f598b27662b9a45da68d63fcdd85d6bd22e090941bb57a",
+        "after_sha256": "e29d4a8a55d30b6bebea724672c9ba66bf6ca804b9d2c31c3381fb68c1dfec9f",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/RecordSnapshot.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/RecordSnapshot.java",
+        "before_sha256": "eaddea9f5a1a4647564dcbbfceb4d82223052a9f37ee866494ce92ac1c999a6d",
+        "after_sha256": "1094cc2052baa2e7bf35c8110767fd9872a5e0935eee47e5b6a630bc4654cc84",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLaneHeapIndex.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLaneHeapIndex.java",
+        "before_sha256": "c04edbdd54888bb2c6bb0015401be54a6e64f2d38b788f98ece366622dd2c0a2",
+        "after_sha256": "4c2e95ab70010d69fcfe03924720fa522376e6aed2e0dd9931776e7ded96df4d",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLaneSortedIndex.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLaneSortedIndex.java",
+        "before_sha256": "b1791ba3e77a1e87771fe099162970743b4d34fae6a5af172631a3c1a3bda0ca",
+        "after_sha256": "4d3bd3716d4f0dc31b8f1e9b879cb22a84b7535cabad859ae22ee4a6d5a7aa96",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/packed/PackedLongLongSortedMap.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongSortedMap.java",
+        "before_sha256": "fae30c20ae1f4918a89213e01a41d085097ef86416073b8ee92622d248f827c2",
+        "after_sha256": "b1828ec0395e581d2e1ff09c0e527d37d25b597d4d75b705e136c7b454ad30eb",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/range/LongSqrtDecomposition.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/range/LongSqrtDecomposition.java",
+        "before_sha256": "366c69992bef48104290ea9cf075d08dcea57390cc694893719eab41240d7d08",
+        "after_sha256": "026ccf9439bfb0f2920cdede204708bd19a9bf74a0a7d0f8a3d1002ee563987e",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/TextExtentCache.java",
+        "located": "src/jdk.m3.collections/share/classes/jdk/m3/collections/TextExtentCache.java",
+        "before_sha256": "75c2eb566c58b143bf57f9675a24d5d14df32a4d93a31dc3c94687c89cc52a95",
+        "after_sha256": "bb0d6bce604a75389a8453993bf688fb4ce8971ca2043cd0666f4674a191a493",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/CellSelectionCountSaturationTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/CellSelectionCountSaturationTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "7ab470b3441bce5a068f4b95473102ca7d3a4e6775a34ef58f13903f1c8f216a",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/RowIndexGrownLengthTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/RowIndexGrownLengthTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "cedb49541068431175db24e56859cb2e4ca3576e2a6becb54dec857a76c3642c",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/internal/m3/collections/mat/ArenaGrowthLengthTest.java",
+        "located": "test/jdk/jdk/internal/m3/collections/mat/ArenaGrowthLengthTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "692d72ca2a4d489b08316a0cb9d6f4be381fc4604981295e4859cbca90a69196",
+        "commits": [
+          "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Exact Git parent/postimage and immutable receipt replay; inspect source-bound runtime evidence before installed admission."
+  },
+  "int_size_view_completion_source_successor_20270101": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-int-size-view-completion-20270101.tsv",
+    "successor_receipt_sha256": "4371cd256361e6fe4a9719bea0af8d1dca3cd064a35da4810fcc8edaa0f9fd73",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60",
+    "inherited_rows": 2257,
+    "successor_rows": 3,
+    "refined_rows": 3,
+    "added_rows": 0,
+    "removed_rows": 0,
+    "resulting_rows": 2257,
+    "exact_java_source_membership": 2251,
+    "resulting_composed_manifest_sha256": "463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef",
+    "predecessor_successor": "int_size_source_successor_20261229",
+    "current_source_identity": {
+      "receiver_preimage_commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
+      "origin_commit": "f06a06c4f562a0d0ab6834028bc57748776462e9"
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/DefaultedMapView.java",
+        "before_sha256": "f362601ecacf3e9591fa2a35a867ebe96338d5d8a865997c6074ce717806c0c7",
+        "after_sha256": "6c40bc68fa963b95e8bdd270b78b877bdaee59ccc217df888918302d8fd71320",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/IndexedCollectionView.java",
+        "before_sha256": "d810a744b2682c20d38d061334e53d1e629a97a3f81e2314de3999e38fc59f9b",
+        "after_sha256": "031ac885b940612c6fb8fcc457431025008139ae98aa3069f18ec68376c6ddf3",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
+        "before_sha256": "c6cbc6cdc030fb3b6428428581fd1afe1af62006ac96117d1cdbbd8b98ec2719",
+        "after_sha256": "34d79a9c189ac65745485025ed06b406948baa9247a39ff18d0d4c7692341915",
+        "commits": [
+          "b38a0980b24f535bc253d5062be036f5a9864e13"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Admit the three landed #3678 views at their exact master blobs, before refused-growth overlays."
+  },
+  "exact_update_source_successor_20270101": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-exact-update.tsv",
+    "successor_receipt_sha256": "3f23ecb1764108280baf5312e83fdaa19c14a6ade4b0990895f7f0048e82b6bc",
+    "receipt_columns": [
+      "path",
+      "inherited_sha256",
+      "final_received_sha256_or_REMOVED"
+    ],
+    "inherited_composed_manifest_sha256": "463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef",
+    "inherited_rows": 2257,
+    "successor_rows": 6,
+    "refined_rows": 3,
+    "added_rows": 3,
+    "removed_rows": 0,
+    "resulting_rows": 2260,
+    "exact_java_source_membership": 2254,
+    "resulting_composed_manifest_sha256": "a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f",
+    "predecessor_successor": "int_size_view_completion_source_successor_20270101",
+    "current_source_identity": {
+      "receiver_preimage_commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
+      "origin_commit": "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+    },
+    "source_changes": [
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/graph/LongMinCostFlow.java",
+        "before_sha256": "f5f14b1f45a92274d03bd2a9b8cdedc6a119c7fc2319e27b9b9acd37fdba7c28",
+        "after_sha256": "cc6a3fe33600fa9909e577490eba71cae0715754acdf4d1dd36633b1c23b707e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/m3/collections/range/LongFenwickTree.java",
+        "before_sha256": "fac7dfd026a969e45b44da3869edbd204cebc29a77409c26619a946961afd6d9",
+        "after_sha256": "4491ae30fb1597b9171cef46d23acaaf41e2304ea080f1c7016f53c6ff887f63",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongExactReplacementTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "9728d0a3a924263722ee022eb4aac3e103f6c5d8fdca54bc2077622e07668cd5",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongFenwickRangeExactTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "c584295b8161128f98da77339c1588a4890b8c195309859b3ae23cafa9334c1e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongSqrtRangeExactTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "c5b37d3f42380eb476978e54e8efca95debfd2498b8672a482ee3a3f7162ea1e",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      },
+      {
+        "path": "m3/collections/src/main/java/jdk/internal/m3/collections/range/LongSqrtDecomposition.java",
+        "before_sha256": "026ccf9439bfb0f2920cdede204708bd19a9bf74a0a7d0f8a3d1002ee563987e",
+        "after_sha256": "a5c1ae3acb5e0f7d30aba71e563e92417cd86c3590b31e1ae2dea54c49994d3f",
+        "commits": [
+          "3b1283c0da26444fcdaba5dc9e6658c27118558f"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Record three exact receiving class changes and three exact owner tests from #3708."
   }
 }

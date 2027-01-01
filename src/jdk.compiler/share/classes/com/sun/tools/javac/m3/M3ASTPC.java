@@ -116,6 +116,8 @@ public final class M3ASTPC implements Plugin {
         String relationContext = null;
         boolean fold = false;
         String sourceScope = null;
+        String interpret = null;
+        String interpretArgs = null;
         for (String arg : args) {
             if (arg.equals("lossless") && !retainSyntax) retainSyntax = true;
             else if (arg.equals("fold-expressions") && !fold) fold = true;
@@ -156,8 +158,14 @@ public final class M3ASTPC implements Plugin {
             }
             else if (arg.startsWith("scope=") && sourceScope == null)
                 sourceScope = arg.substring("scope=".length());
+            else if (arg.startsWith("interpret=") && interpret == null)
+                interpret = arg.substring("interpret=".length());
+            else if (arg.startsWith("interpretArgs=") && interpretArgs == null)
+                interpretArgs = arg.substring("interpretArgs=".length());
             else throw new IllegalArgumentException("unknown or duplicate M3AST option: " + arg);
         }
+        if (interpretArgs != null && interpret == null)
+            throw new IllegalArgumentException("M3AST interpretArgs requires interpret");
         if (image == null && (slots != null || fold))
             throw new IllegalArgumentException("M3AST slots/fold-expressions require image");
         if (trace != null && (sameOutput(trace, image) || sameOutput(trace, slots)))
@@ -181,6 +189,20 @@ public final class M3ASTPC implements Plugin {
         Session session = (Session) (sourceScope == null ? open(task, retainSyntax || relations != null)
                 : open(task, retainSyntax || relations != null, sourceScope(task, sourceScope)));
         try {
+            if (interpret != null) {
+                if (!Options.instance(session.context).isSet(com.sun.tools.javac.main.Option.
+                    PROC, "none"))
+                    throw new
+                        IllegalArgumentException("M3AST interpret requires explicit -proc:none");
+                if (session.interpretPreview != null)
+                    throw new
+                        IllegalArgumentException("M3AST interpret already selected for this task");
+                var inputSources = Arguments.instance(session.context).getFileObjects();
+                session.interpretPreview = interpretArgs == null
+                        ? new M3InterpretPreview(interpret, inputSources)
+                        : new M3InterpretInputs(interpret, interpretArgs, inputSources);
+                session.addConsumer(session.interpretPreview);
+            }
             if (relations != null) {
                 if (session.relationshipReceipt != null)
                     throw new IllegalArgumentException("M3AST relationship output already selected for this task");
@@ -1183,6 +1205,7 @@ public final class M3ASTPC implements Plugin {
         private Trees trees;
         private final Object identity = new Object();
         private final ArrayList<M3AST.Consumer> consumers = new ArrayList<>();
+        private M3AST.Consumer interpretPreview;
         private long parsed, analyzed, captures, reads, computations, hits;
         private final HashMap<URI, Seal> seals = new HashMap<>();
         private M3AST.Source activeSource;
@@ -1332,7 +1355,8 @@ public final class M3ASTPC implements Plugin {
             Throwable first = null;
             try {
                 for (M3AST.Consumer consumer : consumers) {
-                    if (consumer instanceof M3PrimitiveImageCompiler.ImageConsumer) continue;
+                    if (consumer instanceof M3PrimitiveImageCompiler.ImageConsumer
+                            || consumer == interpretPreview) continue;
                     try { consumer.finished(summary()); }
                     catch (Throwable failure) {
                         failed = true;
@@ -1369,6 +1393,15 @@ public final class M3ASTPC implements Plugin {
                         else if (failure != first) first.addSuppressed(failure);
                     }
                 }
+                // Advisory preview emits only after all existing owners complete.
+                if (interpretPreview != null) {
+                    try { interpretPreview.finished(summary()); }
+                    catch (Throwable failure) {
+                        failed = true;
+                        if (first == null) first = failure;
+                        else if (failure != first) first.addSuppressed(failure);
+                    }
+                }
                 // Keep legacy facts last, and roll back only this invocation's
                 // new relationship export if a later owned publisher failed.
                 if (failed && relationshipReceipt != null) {
@@ -1384,6 +1417,7 @@ public final class M3ASTPC implements Plugin {
                 if (factsReceipt != null) factsReceipt.clear();
                 factsReceipt = null;
                 consumers.clear();
+                interpretPreview = null;
             }
             if (first != null) throw propagate(first);
         }
