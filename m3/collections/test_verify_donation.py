@@ -28,26 +28,25 @@ VERIFIER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFIER)
 
 
+# The successor receipts after int size wrap, in chain order.
 ADDITIVE_20261229_RECEIPTS = (
     VERIFIER._INT_SIZE_RECEIVER_20261229_RECEIPT,
+    VERIFIER._INT_SIZE_VIEW_COMPLETION_SEAL[0],
+    VERIFIER._EXACT_UPDATE_SOURCE_SEAL[0],
     VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
 )
+# Their m3-donation.json records, in the same order, then each later step's record.
+LATER_SUCCESSORS = ("int_size_source_successor_20261229",
+                    "int_size_view_completion_source_successor_20270101",
+                    "exact_update_source_successor_20270101",
+                    "refused_growth_source_successor_20261229",
+                    "min_cost_flow_source_successor_20261230")
 
 
 def new_successor_changes():
     """Exact new transition rows; prior receipt files remain immutable."""
     return [tuple(line.split("\t")) for receipt in (*ADDITIVE_20261229_RECEIPTS, VERIFIER._MIN_COST_FLOW_20261230_RECEIPT)
             for line in receipt.read_text(encoding="utf-8").splitlines()]
-
-
-def before_flow_20261230(path):
-    """Unwind only the known Flow successor postimage for historical checks."""
-    actual = VERIFIER.digest(VERIFIER.located(path))
-    for line in VERIFIER._MIN_COST_FLOW_20261230_RECEIPT.read_text(encoding="utf-8").splitlines():
-        recorded, inherited, received = line.split("\t")
-        if recorded == path and received == actual and inherited != "ABSENT":
-            return inherited
-    return actual
 
 
 def before_additive_20261229(path):
@@ -73,12 +72,15 @@ def before_module_repairs(path):
 def before_int_size_wrap(path):
     """The installed digest of path; for a row the int size wrap step refined, the digest that
     step started from (its own test checks the installed bytes against its receipt)."""
-    actual = before_additive_20261229(path)
-    receipt = VERIFIER._INT_SIZE_WRAP_20261220_RECEIPT
-    for line in receipt.read_text(encoding="utf-8").splitlines():
-        recorded, inherited, received = line.split("\t")
-        if recorded == path and received == actual and inherited != "ABSENT":
-            return inherited
+    actual = VERIFIER.digest(VERIFIER.located(path))
+    for seal in (VERIFIER._MIN_COST_FLOW_20261230_SEAL, VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
+                 VERIFIER._EXACT_UPDATE_SOURCE_SEAL, VERIFIER._INT_SIZE_VIEW_COMPLETION_SEAL,
+                 VERIFIER._INT_SIZE_RECEIVER_20261229_SEAL, VERIFIER._INT_SIZE_WRAP_20261220_SEAL):
+        for line in seal[0].read_text(encoding="utf-8").splitlines():
+            recorded, inherited, received = line.split("\t")
+            if recorded == path and received == actual and inherited != "ABSENT":
+                actual = inherited
+                break
     return actual
 
 
@@ -838,8 +840,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2260, len(rows))
-        self.assertEqual(2254, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2263, len(rows))
+        self.assertEqual(2257, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -856,7 +858,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(40, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(42, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -899,6 +901,13 @@ class SourceAuditTest(unittest.TestCase):
         later_added |= {path for path, inherited, _ in new_successor_changes() if inherited == "ABSENT"}
         # The module repair step also refines tests that the December 6 step or a later one
         # added; every epoch drifts only on the rows it holds.
+        packet = audit.verifier.read_donation_packet()
+        later_refined = set(later_refined)
+        later_added = set(later_added)
+        for name in LATER_SUCCESSORS:
+            for change in packet[name]["source_changes"]:
+                where = later_added if change["before_sha256"] == "ABSENT" else later_refined
+                where.add(change["path"])
         repaired_added = later_refined & (added | later_added)
         later_refined -= repaired_added
         held = later_refined | (repaired_added & added)
@@ -1011,7 +1020,11 @@ class SourceAuditTest(unittest.TestCase):
         new = "fac7dfd026a969e45b44da3869edbd204cebc29a77409c26619a946961afd6d9"
         changes = {item: (a, b) for (item, a), (_, b) in zip(previous, current) if a != b}
         self.assertEqual({path: (old, new)}, changes)
-        self.assertEqual(("FILE", new), audit.guarded_source(path))
+        later = audit.verifier.read_donation_packet()["exact_update_source_successor_20270101"]["source_changes"]
+        (final,) = [change for change in later if change["path"] == path]
+        self.assertEqual(new, final["before_sha256"])
+        self.assertEqual(final["after_sha256"], dict(audit.current_rows())[path])
+        self.assertEqual(("FILE", final["after_sha256"]), audit.guarded_source(path))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)
         with tempfile.TemporaryDirectory() as directory:
@@ -1019,6 +1032,39 @@ class SourceAuditTest(unittest.TestCase):
             altered.write_bytes(audit.verifier._FENWICK_20261214_RECEIPT.read_bytes() + b"\n")
             with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                 apply(previous, altered)
+
+    def test_exact_update_successor_matches_terminal_product_sources(self):
+        audit = self.audit
+        packet = audit.verifier.read_donation_packet()
+        old = packet["int_size_source_successor_20261229"]
+        branch = packet["exact_update_source_successor_20270101"]
+        terminal = dict(audit.current_rows(through="exact_update_source_successor_20270101"))
+        # A later step that refines one of these files starts from exactly this step's digest.
+        later = {}
+        for name in LATER_SUCCESSORS[LATER_SUCCESSORS.index("exact_update_source_successor_20270101") + 1:]:
+            for change in packet[name]["source_changes"]:
+                later.setdefault(change["path"], change["before_sha256"])
+        self.assertEqual(28, old["successor_rows"])
+        self.assertEqual(3, packet["int_size_view_completion_source_successor_20270101"]["successor_rows"])
+        self.assertEqual(6, branch["successor_rows"])
+        (historical,) = [entry for entry in old["source_changes"]
+                         if entry["path"].endswith("/LongSqrtDecomposition.java")]
+        (updated,) = [entry for entry in branch["source_changes"] if entry["path"] == historical["path"]]
+        self.assertEqual(historical["after_sha256"], updated["before_sha256"])
+        for change in branch["source_changes"]:
+            path, final = change["path"], change["after_sha256"]
+            self.assertEqual(final, terminal[path])
+            if path in later:
+                self.assertEqual(final, later[path], path)
+            else:
+                self.assertEqual(("FILE", final), audit.guarded_source(path))
+        for name in LATER_SUCCESSORS:
+            with self.subTest(name=name):
+                damaged = copy.deepcopy(packet)
+                damaged[name]["resulting_composed_manifest_sha256"] = "0" * 64
+                with mock.patch.object(audit.verifier, "read_donation_packet", return_value=damaged):
+                    with self.assertRaisesRegex(ValueError, "current source result metadata drift"):
+                        audit.current_rows()
 
     def test_histogram_successor_preserves_membership_and_refuses_drift(self):
         audit = self.audit
@@ -1121,17 +1167,33 @@ class SourceAuditTest(unittest.TestCase):
         text = self.audit.verifier._INT_SIZE_WRAP_20261220_RECEIPT.read_text(encoding="utf-8")
         return [tuple(line.split("\t")) for line in text.splitlines()]
 
+    def rows_at_int_size_wrap(self):
+        """Keep the historical test readback distinct from the live receipt chain."""
+        verifier = self.audit.verifier
+        rows = dict(self.audit.current_rows())
+        for seal in (verifier._MIN_COST_FLOW_20261230_SEAL, verifier._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
+                     verifier._EXACT_UPDATE_SOURCE_SEAL, verifier._INT_SIZE_VIEW_COMPLETION_SEAL,
+                     verifier._INT_SIZE_RECEIVER_20261229_SEAL):
+            for line in seal[0].read_text(encoding="utf-8").splitlines():
+                path, inherited, received = line.split("	")
+                self.assertEqual(received, rows[path], path)
+                if inherited == "ABSENT":
+                    del rows[path]
+                else:
+                    rows[path] = inherited
+        return list(rows.items())
+
     def rows_before_int_size_wrap(self):
         """The current rows before four classes stopped their int sizes and lengths wrapping."""
         inherited = {path: before for path, before, _ in self.int_size_wrap_changes()}
-        rows = self.audit.current_rows(through="int_size_wrap_source_successor_20261220")
+        rows = self.rows_at_int_size_wrap()
         count = len(self.INT_SIZE_WRAP_TESTS)
         self.assertEqual(self.INT_SIZE_WRAP_TESTS, [path for path, _ in rows[-count:]])
         return [(path, inherited.get(path, digest)) for path, digest in rows[:-count]]
 
     def test_int_size_wrap_successor_admits_its_rows_and_refuses_drift(self):
         audit = self.audit
-        current = audit.current_rows(through="int_size_wrap_source_successor_20261220")
+        current = self.rows_at_int_size_wrap()
         previous = self.rows_before_int_size_wrap()
         received = {path: digest for path, _, digest in self.int_size_wrap_changes()}
         apply = audit.verifier.include_int_size_wrap_source_successor_20261220
@@ -1155,15 +1217,21 @@ class SourceAuditTest(unittest.TestCase):
         audit = self.audit
         rows = audit.current_rows(through="int_size_wrap_source_successor_20261220")
         self.assertEqual(2250, len(rows))
-        expected_counts = (2257, 2259)
+        # Refused growth was rebased after exact update on 2027-01-01 (it was sealed over int size).
+        expected_counts = (2257, 2257, 2260, 2262)
         expected_hashes = (
             "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60",
-            "1b0e4f18b0ead2a24396da790c8df73e2a19f2a4e51a91836d88c0d8f6acd116",
+            "463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef",
+            "a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f",
+            "24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545",
         )
         steps = (
             audit.verifier.include_int_size_source_successor_20261229,
+            audit.verifier.include_int_size_view_completion_source_successor_20270101,
+            audit.verifier.include_exact_update_source_successor_20270101,
             audit.verifier.include_refused_growth_source_successor_20261229,
         )
+        touched = set()
         for step, receipt, count, expected_hash in zip(steps, ADDITIVE_20261229_RECEIPTS, expected_counts, expected_hashes):
             before = rows
             rows = step(before)
@@ -1172,7 +1240,7 @@ class SourceAuditTest(unittest.TestCase):
             for path, inherited, after in (line.split("\t") for line in receipt.read_text(encoding="utf-8").splitlines()):
                 self.assertEqual(dict(before).get(path, "ABSENT"), inherited)
                 self.assertEqual(dict(rows)[path], after)
-                self.assertEqual(("FILE", after), (audit.guarded_source(path)[0], before_flow_20261230(path)))
+                touched.add(path)
             with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
                 step(rows)
             with tempfile.TemporaryDirectory() as directory:
@@ -1181,24 +1249,32 @@ class SourceAuditTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                     step(before, drifted)
         self.assertEqual(rows, audit.current_rows(through="refused_growth_source_successor_20261229"))
+        # A file two steps refined is on disk at the later step's digest only.
+        final = dict(rows)
+        for path in sorted(touched):
+            self.assertEqual(("FILE", final[path]), audit.guarded_source(path), path)
 
-    def test_min_cost_flow_successor_admits_only_two_exact_transitions(self):
+    def test_min_cost_flow_successor_admits_only_its_exact_transition(self):
         audit = self.audit
         prior = audit.current_rows(through="refused_growth_source_successor_20261229")
         current = audit.current_rows()
-        self.assertEqual(2259, len(prior))
-        self.assertEqual(2260, len(current))
+        self.assertEqual(2262, len(prior))
+        self.assertEqual(2263, len(current))
+        # The Flow receiver postimage reached master with refused growth (rebased 2027-01-01),
+        # so this step only adds the convergence test.
+        flow = "m3/collections/src/main/java/jdk/m3/collections/graph/LongMinCostFlow.java"
+        self.assertEqual("9747105aa68030f384ebd36df53aac6d039ca31e8f2dbc5a4d9310104e05ff30", dict(prior)[flow])
+        self.assertEqual(("FILE", dict(current)[flow]), audit.guarded_source(flow))
         receipt = audit.verifier._MIN_COST_FLOW_20261230_RECEIPT
         changes = [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(2, len(changes))
-        self.assertEqual({"m3/collections/src/main/java/jdk/m3/collections/graph/LongMinCostFlow.java",
-                          "m3/collections/src/test/java/jdk/m3/collections/LongMinCostFlowConvergenceTest.java"},
+        self.assertEqual(1, len(changes))
+        self.assertEqual({"m3/collections/src/test/java/jdk/m3/collections/LongMinCostFlowConvergenceTest.java"},
                          {path for path, _, _ in changes})
         for path, inherited, after in changes:
             self.assertEqual(dict(prior).get(path, "ABSENT"), inherited)
             self.assertEqual((path, after), (path, dict(current)[path]))
             self.assertEqual(("FILE", after), audit.guarded_source(path))
-        self.assertEqual("1ae0d113a35ae7bc8c8129c39ab18704f2d2706c34de8e54bc327284a4f28db0",
+        self.assertEqual("9516e1e2a6b9fbfbf81ef4d1b89839c0f7ddc84390e45bf1cfb625d491d7164e",
                          hashlib.sha256("".join(p+"\t"+h+"\n" for p,h in current).encode()).hexdigest())
         apply = audit.verifier.include_min_cost_flow_source_successor_20261230
         self.assertEqual(current, apply(prior))

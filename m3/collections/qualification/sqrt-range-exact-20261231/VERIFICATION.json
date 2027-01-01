@@ -1,0 +1,94 @@
+{
+  "bug": {
+    "expected": "MAX for rangeSum(0,9), also rangeSum(0,7)",
+    "first_owning_divergence": "checked intermediate block reduction, not mathematical final overflow",
+    "input": "[MAX,0,0,1,0,0,-1,0,0]",
+    "observed": "ArithmeticException before cancelling negative block",
+    "status": "RED_REPRODUCED"
+  },
+  "changes": {
+    "api": "LOCKED",
+    "behavior": "EXACT_MATHEMATICAL_RANGE; preserves all ordinary successful results",
+    "source_owner_only": "LongSqrtDecomposition.rangeSum",
+    "space": "O(1) primitive temporary; no heap allocation",
+    "time": "original O(sqrt n) normal path retained; fallback second O(sqrt n)"
+  },
+  "date": "2026-12-31",
+  "event_count": 14,
+  "invariant": "SERIAL CONSTRUCTION \u2192 PARALLEL ORCHESTRATION (independent immutable tests) \u2192 SERIAL JOIN",
+  "owner": {
+    "base_branch_candidate": "claude/m3jdk21-exact-updates-20261226",
+    "pr": 3708,
+    "repository": "hsoliwal/M3jdk21",
+    "source_branch_head_at_investigation": "6966b748dc1a4885a2e0becbc21ad7370dd24bd8"
+  },
+  "schema": "M3_SQRT_RANGE_EXACT/1",
+  "source": {
+    "contract": {
+      "git_blob": "46ff94e478f53b4803eb0711218003428b067ce5",
+      "sha256": "54802e3953745cf4f18eee115087502ca3492e3ec39ba750bf490cc4cbdb7023"
+    },
+    "corrected": {
+      "git_blob": "255a1075bc0d907fb0c4fad36ab8464203d8d39e",
+      "sha256": "a5c1ae3acb5e0f7d30aba71e563e92417cd86c3590b31e1ae2dea54c49994d3f"
+    },
+    "existing_regression": {
+      "git_blob": "ac214d615a1491f023c7223eb784010a7a3eb60b",
+      "sha256": "9728d0a3a924263722ee022eb4aac3e103f6c5d8fdca54bc2077622e07668cd5"
+    },
+    "fenwick_dependency": {
+      "git_blob": "0e6f6a0cd14eba4cd82128cd1263c6b578859525",
+      "sha256": "4491ae30fb1597b9171cef46d23acaaf41e2304ea080f1c7016f53c6ff887f63"
+    },
+    "new_regression": {
+      "git_blob": "82a3c4a31de35fcb7bb667bb3d729f7579a2a808",
+      "sha256": "c5b37d3f42380eb476978e54e8efca95debfd2498b8672a482ee3a3f7162ea1e"
+    },
+    "original": {
+      "git_blob": "88885dee31d90d4fc89af201a65e475e3f922117",
+      "sha256": "dc4a31d6e5d05e29ce1141daf44f9f25fb920cbb1b1bc9aa7828a85e89e7a165"
+    },
+    "patch": {
+      "git_blob": "6f10f8c83b663aa2afbebdc8ade51d44543fe71a",
+      "sha256": "676fc1dea3ab917832e7b0bf64626a11bb379f657bdebb58c88ca4078e497ef2"
+    },
+    "replay": {
+      "git_blob": "2c72d3d29d6ab10b7bec8ac349ae2c837e7380d7",
+      "sha256": "8aa39ed4f0fedc200c46f7448adb810e71d78a70d91ceca374dc2bdc7849241d"
+    }
+  },
+  "unexecuted": {
+    "JNI": "NOT_RUN",
+    "cpullm_model_inference": "NOT_RUN",
+    "full_jdk_build": "NOT_RUN",
+    "full_native_jtreg": "NOT_RUN",
+    "hosted_pr_ci": "NOT_RUN at new head",
+    "installed_source_census": "HOLD",
+    "maven_openrewrite": "NOT_RUN"
+  },
+  "verified": {
+    "deterministic_replay": "PASS",
+    "existing_interpreted_regression": "BYTE_IDENTICAL",
+    "existing_original_regression_pre": "accepted=318747 refused=41253",
+    "existing_regression_post": "BYTE_IDENTICAL to original",
+    "interpreted_java_new": {
+      "accepted": 11930,
+      "checks": 18943,
+      "invalid_constructed": 2782,
+      "refused": 1876
+    },
+    "new_stdout_sha256": "349e16611b62a1aaf870e7d72242b76819207df303d397400176d380c3b493ad",
+    "normal_java_new": {
+      "accepted": 11930,
+      "checks": 18943,
+      "invalid_constructed": 2782,
+      "refused": 1876
+    },
+    "original_javac21_strict": "PASS",
+    "original_red": "PASS_REPRODUCED",
+    "patch": "GIT_APPLY_PASS_REPEAT_REFUSAL_REVERSE_PASS",
+    "post_javac21_strict": "PASS",
+    "public_javap": "BYTE_IDENTICAL",
+    "whitespace_lint": "PASS"
+  }
+}

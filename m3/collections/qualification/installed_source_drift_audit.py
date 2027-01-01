@@ -63,6 +63,8 @@ CURRENT_TRANSITIONS = (
     ("int_size_wrap_source_successor_20261220",
      "include_int_size_wrap_source_successor_20261220"),
     ("int_size_source_successor_20261229", "include_int_size_source_successor_20261229"),
+    ("int_size_view_completion_source_successor_20270101", "include_int_size_view_completion_source_successor_20270101"),
+    ("exact_update_source_successor_20270101", "include_exact_update_source_successor_20270101"),
     ("refused_growth_source_successor_20261229", "include_refused_growth_source_successor_20261229"),
     ("min_cost_flow_source_successor_20261230", "include_min_cost_flow_source_successor_20261230"),
 )

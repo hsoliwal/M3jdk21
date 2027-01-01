@@ -217,6 +217,8 @@ public final class PrimitiveMpmcRingBuffer {
                 Thread.onSpinWait();
                 continue;
             }
+            // Validate before the first claim. Preserve empty and zero-limit no-ops.
+            if (drained == 0) kind.checkArray(target);
             if (!CONSUMER_INDEX.compareAndSet(this, consumer, consumer + 1L)) {
                 Thread.onSpinWait();
                 continue;

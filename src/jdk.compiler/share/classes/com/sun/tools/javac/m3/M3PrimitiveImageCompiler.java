@@ -161,21 +161,8 @@ public final class M3PrimitiveImageCompiler {
                                 boolean foldExpressions) {
         new TreePathScanner<Void, Void>() {
             @Override public Void scan(Tree tree, Void unused) {
-                if (foldExpressions && tree instanceof JCTree.JCExpression expression
-                        && expression.type != null) {
-                    Object constant = expression.type.constValue();
-                    if (constant != null) {
-                        TypeKind kind = expression.type.getKind();
-                        // javac stores boolean/char constants as Integer, unlike
-                        // VariableElement.getConstantValue's public representation.
-                        Object value = switch (kind) {
-                            case BOOLEAN -> ((Number) constant).intValue() != 0;
-                            case CHAR -> (char) ((Number) constant).intValue();
-                            default -> constant;
-                        };
-                        admitConstant(values, kind, value);
-                    }
-                }
+                if (foldExpressions && tree instanceof JCTree.JCExpression expression)
+                    collectAttributedConstant(values, expression);
                 return super.scan(tree, unused);
             }
 
@@ -308,6 +295,38 @@ public final class M3PrimitiveImageCompiler {
         if (slots != null) write(slots, rows.toString().getBytes(StandardCharsets.UTF_8));
         System.out.println("M3_PRIMITIVE_IMAGE rows=" + count + " sha256="
                 + HexFormat.of().formatHex(namespace));
+    }
+
+    /** Same attributed primitive value semantics for image and advisory preview. */
+    private static void collectAttributedConstant(TreeSet<Entry> values,
+        JCTree.JCExpression expression) {
+        collectConstantType(values, expression.type);
+    }
+
+    private static void collectConstantType(TreeSet<Entry> values, com.sun.tools.javac.code.Type
+        type) {
+        if (type == null) return;
+        Object constant = type.constValue();
+        if (constant == null) return;
+        TypeKind kind = type.getKind();
+        // javac stores boolean/char constants as Integer, unlike VariableElement.
+        Object value = switch (kind) {
+            case BOOLEAN -> ((Number) constant).intValue() != 0;
+            case CHAR -> (char) ((Number) constant).intValue();
+            default -> constant;
+        };
+        admitConstant(values, kind, value);
+    }
+
+    static String describeAttributedConstant(JCTree.JCExpression expression) {
+        return describeConstantType(expression.type);
+    }
+
+    static String describeConstantType(com.sun.tools.javac.code.Type type) {
+        TreeSet<Entry> admitted = new TreeSet<>(ORDER);
+        collectConstantType(admitted, type);
+        if (admitted.isEmpty()) return null;
+        return type.getKind().name() + ":" + HexFormat.of().toHexDigits(admitted.first().bits());
     }
 
     private static void admitConstant(TreeSet<Entry> values, TypeKind kind, Object value) {

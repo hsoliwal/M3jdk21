@@ -7,6 +7,7 @@ package jdk.m3.collections.range;
 
 import java.util.Arrays;
 import java.util.Objects;
+import jdk.internal.m3.collections.range.LongSqrtDecomposition;
 
 /**
  * Primitive Fenwick tree with exact arithmetic and failure-atomic point mutation.
@@ -85,10 +86,37 @@ public final class LongFenwickTree {
         return sum;
     }
 
-    /** Sum of the half-open range [fromInclusive,toExclusive). */
+    /**
+     * Sum of the half-open range [fromInclusive,toExclusive), when representable
+     * as a long. An endpoint prefix need not itself be representable.
+     */
     public long rangeSum(int fromInclusive, int toExclusive) {
         Objects.checkFromToIndex(fromInclusive, toExclusive, points.length);
-        return Math.subtractExact(prefixSum(toExclusive), prefixSum(fromInclusive));
+        try {
+            return Math.subtractExact(prefixSum(toExclusive), prefixSum(fromInclusive));
+        } catch (ArithmeticException originalOverflow) {
+            // Rare slow path: calculate the exact difference of O(log n) Fenwick
+            // cells in signed 128-bit two's complement. The ordinary exact-long
+            // fast path above remains unchanged and allocation-free.
+            long low = 0L;
+            long high = 0L;
+            for (int i = toExclusive; i > 0; i -= Integer.lowestOneBit(i)) {
+                long value = tree[i];
+                long next = low + value;
+                high += value < 0L ? -1L : 0L;
+                if (Long.compareUnsigned(next, low) < 0) high++;
+                low = next;
+            }
+            for (int i = fromInclusive; i > 0; i -= Integer.lowestOneBit(i)) {
+                long value = tree[i];
+                long next = low - value;
+                high -= value < 0L ? -1L : 0L;
+                if (Long.compareUnsigned(low, value) < 0) high--;
+                low = next;
+            }
+            if (high != (low >> 63)) throw originalOverflow;
+            return low;
+        }
     }
 
     /**
@@ -98,15 +126,14 @@ public final class LongFenwickTree {
     public void add(int index, long delta) {
         Objects.checkIndex(index, points.length);
         long nextPoint = Math.addExact(points[index], delta);
-        int count = stagePath(index, delta);
+        int count = stagePath(index, 0L, delta);
         publish(index, nextPoint, count);
     }
 
     /** Failure-atomic exact point replacement. */
     public void set(int index, long value) {
         Objects.checkIndex(index, points.length);
-        long delta = Math.subtractExact(value, points[index]);
-        int count = stagePath(index, delta);
+        int count = stagePath(index, points[index], value);
         publish(index, value, count);
     }
 
@@ -148,11 +175,11 @@ public final class LongFenwickTree {
         negativePoints = 0;
     }
 
-    private int stagePath(int index, long delta) {
+    private int stagePath(int index, long previous, long value) {
         int count = 0;
         for (int i = index + 1; i <= points.length; i += Integer.lowestOneBit(i)) {
             stagedIndexes[count] = i;
-            stagedValues[count] = Math.addExact(tree[i], delta);
+            stagedValues[count] = LongSqrtDecomposition.replaceExact(tree[i], previous, value);
             count++;
         }
         return count;
