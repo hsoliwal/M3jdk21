@@ -111,4 +111,36 @@ with tempfile.TemporaryDirectory() as scratch:
     policy(2, 'changed local line endings')
     bpath.unlink()
     policy(2, 'missing local baseline')
+
+    # Compare a PR tree from a separate checkout (from #3726). A clean local baseline must
+    # not hide an edited or missing policy in either tree, and a refusal prints no delta.
+    bpath.write_bytes(original)
+    clean_sha = git('rev-parse', 'HEAD')
+    changed_sha = git('rev-parse', ':/tamper baseline')
+    missing_sha = git('rev-parse', ':/remove committed baseline')
+    git('checkout', '-q', '--detach', clean_sha)
+
+    def check_policy(base, head, status, marker):
+        global checks
+        call = [sys.executable, '-I', '-B', str(Path(__file__).with_name('package_gate_delta.py')),
+                '--base-tree', base, '--head-tree', head, '--baseline', str(bpath)]
+        result = subprocess.run(call, cwd=bpath.parent, capture_output=True, text=True)
+        if result.returncode != status or marker not in result.stdout + result.stderr:
+            raise AssertionError(f'policy comparison expected {status}, got {result!r}')
+        if status == 2 and ('INTRODUCED' in result.stdout or 'introduced=' in result.stdout):
+            raise AssertionError('computed a delta after policy refusal')
+        checks += 1
+
+    refused = 'PACKAGE_LAYOUT_DELTA refused'
+    check_policy(base_sha, changed_sha, 2, 'baseline changed')
+    check_policy(base_sha, missing_sha, 2, refused)
+    check_policy(missing_sha, clean_sha, 2, refused)
+    check_policy(base_sha + '^{tree}', 'HEAD', 0, 'introduced=0')
+    bpath.write_bytes(original.replace(b'\n', b'\r\n'))
+    check_policy(base_sha, clean_sha, 2, 'baseline changed')
+    check_policy(base_sha, changed_sha, 2, 'baseline changed')
+    bpath.unlink()
+    check_policy(base_sha, clean_sha, 2, refused)
+    bpath.write_bytes(original)
+    check_policy(base_sha, clean_sha, 0, 'full_release_gate_required=1')
 print(f'PACKAGE_LAYOUT_DELTA_INTEGRATION checks={checks} PASS')
