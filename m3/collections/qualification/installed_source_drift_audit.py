@@ -67,6 +67,7 @@ CURRENT_TRANSITIONS = (
     ("exact_update_source_successor_20270101", "include_exact_update_source_successor_20270101"),
     ("refused_growth_source_successor_20261229", "include_refused_growth_source_successor_20261229"),
     ("min_cost_flow_source_successor_20261230", "include_min_cost_flow_source_successor_20261230"),
+    ("master_fix_custody_source_successor_20270101", "include_master_fix_custody_source_successor_20270101"),
 )
 
 
