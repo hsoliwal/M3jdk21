@@ -359,25 +359,41 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Run unchanged original upstream-reuse and intake policy checks
         run: |
           set -euo pipefail
           python3 m3/compatibility/check_m3_full_family.py
           python3 m3/compatibility/check_m3_full_borrow_receiver.py
           python3 m3/runtime-integration/verify-m3-intake.py
-      - name: Require all 29 independent rights reviews to remain pending
+      - name: Require all 29 parser-era reviews and every current review to remain pending
         run: |
           python3 - <<'PY'
           import csv
           with open('m3/docs/m3-direct-copy-review.tsv', encoding='utf-8') as stream:
               rows = list(csv.DictReader(stream, delimiter='\t'))
-          assert len(rows) == len({r['mapping_id'] for r in rows}) == 29
+          import io
+          import subprocess
+          if not __debug__:
+              raise RuntimeError("review assertions disabled")
+          # Exact 29-row ledger at 23af63c93ea6a1c19145fd4f3d9b07c51e891963.
+          original = subprocess.check_output([
+              'git', 'cat-file', 'blob', '5f1d588cb6dbda731e40e28c8d2dcf43c08581c5'])
+          historical = list(csv.DictReader(io.StringIO(original.decode('utf-8')), delimiter='\t'))
+          prior = {r['mapping_id'] for r in historical}
+          assert len(historical) == len(prior) == 29
+          assert all(r['review_status'] == 'REVIEW_REQUIRED' for r in historical)
+          current = {r['mapping_id'] for r in rows}
+          assert len(current) == len(rows), "duplicate review"
+          assert prior <= current, "missing historical review"
+          # The unchanged intake verifier above requires the exact current map and terms.
           assert all(r['review_status'] == 'REVIEW_REQUIRED' for r in rows)
-          for ident in ('m3.build.change-journal-doclint', 'm3.regex.prepared-utf16-effects.receiver'):
+          for ident in ('m3.build.change-journal-doclint', 'synexia.regex.prepared-utf16-effects.receiver'):
               row = next(r for r in rows if r['mapping_id'] == ident)
               assert 'relicense' in row['required_resolution'].lower()
               assert 'reimplementation' in row['required_resolution'].lower()
-          print('M3_PARSER_INTAKE_LEDGER_PENDING_PASS reviews=29 append=2')
+          print(f'M3_PARSER_INTAKE_LEDGER_PENDING_PASS historical=29 reviews={len(rows)} append=2')
           PY
 
   m3-recipe-ownership__classify:
