@@ -18,7 +18,6 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import jdk.internal.ref.CleanerFactory;
 import jdk.m3.swing.viewport.engine.PackedHeapGrowth;
 
 /**
@@ -323,6 +322,9 @@ public final class FileSwapStore implements SwapStore {
             }
         }
 
+        // One public-API cleaner, initialized only for stores that keep their file name.
+        private static final Cleaner CLEANER = Cleaner.create ();
+
         private final RandomAccessFile data;
         private final Path name;
         private final Cleaner.Cleanable cleanable;
@@ -332,7 +334,7 @@ public final class FileSwapStore implements SwapStore {
             this.data = data;
             this.name = name;
             // The action refers to this weak reference, not to the store.
-            cleanable = CleanerFactory.cleaner ().register (store, this::collected);
+            cleanable = CLEANER.register (store, this::collected);
             try {
                 OPEN.add (this); // last: a file in OPEN has its cleaner
             } catch (Throwable e) {

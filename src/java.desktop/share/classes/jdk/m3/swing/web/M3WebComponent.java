@@ -41,7 +41,6 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
-import jdk.internal.util.ArraysSupport;
 import jdk.m3.swing.web.model.M3WebModel;
 import jdk.m3.swing.web.model.M3WebPaint;
 import jdk.m3.swing.web.model.M3WebStates;
@@ -500,9 +499,17 @@ public class M3WebComponent<M extends M3WebModel> extends JComponent {
 		return colors[nc++];
 	}
 
-    /** Twice {@code length} as a Vector grows; near the array limit what still fits. */
+    /**
+     * Twice the nonnegative array length, or what still fits near the array limit.
+     * Long arithmetic preserves the minimum growth without overflow, using public APIs.
+     * Successful choices take constant time and allocate nothing; impossible lengths are refused.
+     */
     private static int grown(int length) {
-        return ArraysSupport.newLength(length, 1, length);
+        long grown = Math.max(length + 1L, Math.min(2L * length, Integer.MAX_VALUE - 8));
+        if (grown > Integer.MAX_VALUE) {
+            throw new OutOfMemoryError("Required array length " + length + " + 1 is too large");
+        }
+        return (int) grown;
     }
 
 	private Font font(int style) {

@@ -159,6 +159,28 @@ An agent's working context is an **ephemeral projection** of existing evidence, 
 
 A short projection can refer back to full source, commits and receipts. That is **reopenable context**, *not* mathematically lossless compression or unlimited generation of new truths. Do not claim that an omitted branch has been inspected. An unbounded philosophical "infinite climb" is **not** an instruction to execute infinitely: all engine passes are bounded, checkpoints explicit and replay source-fresh.
 
+### Reconcile contextual signals before promoting a result
+
+For each M3JDK21 module, apply the same MOP and FLLDCIM rule when the original reference
+is missing. Reduce a large corpus to source-linked observations on the CPU. Group copies
+by underlying observation, even when they have different paths, names or summary levels.
+Retain independent support, contradiction and missing evidence separately. Reopen the leaf
+when its source, version, dependency or governing contract changes.
+
+SALM keeps signal strength, context weight and verification status separate. CPULLM may
+rank the next check from these summaries. A new summary of existing observations adds
+no independent witness. At each parent, retain the child identities, unresolved questions
+and the next independent check. Agreement, a high score or a complete distance calculation
+alone cannot promote a result. Missing required checks remain NOT_RUN and block promotion.
+
+For example, one source metric projected into 65 weighted dimensions can amplify distance.
+The caller owns provenance grouping. The comparator sees all declared dimensions. In
+[the progressive signal contract](../test/jdk/jdk/m3/collections/ProgressiveSignalEvidenceContract.java),
+reversing the ranking preference changes the candidate order. Independent verification
+preserves the same canonical order across both preferences. A failing verifier leaves the
+candidate uncertified. Retain both snapshots when they disagree. Even a certified order
+answers only the comparator question for the specified pair and source version.
+
 ### M3JDK21 build-failure example: CPU first, model last
 
 For a log that says `Installed source drift: .../ExpiringMapView.java`, BLLSE first recognizes the source-drift diagnostic (not the later generic exit code). PSE/CCPS compare the **actual** implicated Git blobs, changes, PRs and merge parents and establish whether the failure is stale receipt binding, legitimate source evolution, or a product regression. LSEM then identifies the owning source and dependency closure. A prior hash must **not** simply be replaced to produce a green check.
