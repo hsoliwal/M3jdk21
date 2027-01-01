@@ -1001,7 +1001,7 @@ _MIN_COST_FLOW_20261230_SEAL = (
 
 
 def include_min_cost_flow_source_successor_20261230(previous_rows, receipt=_MIN_COST_FLOW_20261230_RECEIPT):
-    """Admit the exact Flow receiver and regression test over the repaired root."""
+    """Admit the exact Flow regression test; refused_growth_source_successor_20261229 admits the Flow receiver."""
     return admit_source_transitions(previous_rows, 'min_cost_flow_source_successor_20261230',
                                     receipt, *_MIN_COST_FLOW_20261230_SEAL[1:])
 

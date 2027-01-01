@@ -35,11 +35,12 @@ ADDITIVE_20261229_RECEIPTS = (
     VERIFIER._EXACT_UPDATE_SOURCE_SEAL[0],
     VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
 )
-# Their m3-donation.json records, in the same order.
+# Their m3-donation.json records, in the same order, then each later step's record.
 LATER_SUCCESSORS = ("int_size_source_successor_20261229",
                     "int_size_view_completion_source_successor_20270101",
                     "exact_update_source_successor_20270101",
-                    "refused_growth_source_successor_20261229")
+                    "refused_growth_source_successor_20261229",
+                    "min_cost_flow_source_successor_20261230")
 
 
 def new_successor_changes():

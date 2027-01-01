@@ -10145,7 +10145,7 @@
     "predecessor_successor": "refused_growth_source_successor_20261229",
     "current_source_identity": {
       "receiver_preimage_commit": "818b1a0c7a9509cb6c623b999dcddb62b6620b43",
-      "scope": "Exact root and Flow branch source postimages; source inventory only.",
+      "scope": "Exact Flow branch regression-test postimage; refused_growth_source_successor_20261229 admits the Flow receiver postimage; source inventory only.",
       "rebased_from_receiver_preimage_commit": "932a84ac0db650f010a3f145ca807085da379114"
     },
     "receipt_columns": [
@@ -10160,11 +10160,11 @@
         "before_sha256": "ABSENT",
         "after_sha256": "7d5c5a46475978c179e7552960ccf1a495e3c1082031590b7e1356b44d0818a3",
         "commits": [
-          "48a3996257735732babb76e0ba6a06d3d9c808c6"
+          "4a23bc4c9babfe475255abb9356adb90de4eb85a"
         ]
       }
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
-    "origin": "Exact Git parent and already-reviewed Flow PR postimage; installed acceptance requires exact joined runtime proof."
+    "origin": "Exact Git postimage of the test added by the Flow PR (4a23bc4c), rebased onto master 818b1a0c; installed acceptance requires exact joined runtime proof."
   }
 }
