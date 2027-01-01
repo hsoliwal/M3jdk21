@@ -68,12 +68,40 @@ public final class LongSegmentTree {
         return tree[size + index];
     }
 
+    /**
+     * Updates a leaf and its ancestors. If the combining operation throws,
+     * restores the original path before propagating that exception.
+     * The caller-supplied operation must not mutate this tree reentrantly.
+     */
     public void set(int index, long value) {
         checkIndex(index);
-        int node = size + index;
-        tree[node] = value;
-        while ((node >>= 1) != 0) {
-            tree[node] = operation.applyAsLong(tree[node << 1], tree[(node << 1) | 1]);
+        int leaf = size + index;
+        if (leaf == 1) {
+            tree[leaf] = value; // Singleton: no combining callback or scratch.
+            return;
+        }
+        // Save the old leaf and every ancestor before the first write. Unlike
+        // precomputing a new path, this retains the original in-place state
+        // visible to a read-only callback during each combine operation.
+        long[] previous = new long[32 - Integer.numberOfLeadingZeros(leaf)];
+        int node = leaf;
+        for (int i = 0; i < previous.length; i++) {
+            previous[i] = tree[node];
+            node >>= 1;
+        }
+        try {
+            node = leaf;
+            tree[node] = value;
+            while ((node >>= 1) != 0) {
+                tree[node] = operation.applyAsLong(tree[node << 1], tree[(node << 1) | 1]);
+            }
+        } catch (RuntimeException | Error failed) {
+            node = leaf;
+            for (long oldValue : previous) {
+                tree[node] = oldValue;
+                node >>= 1;
+            }
+            throw failed;
         }
     }
 
@@ -99,8 +127,14 @@ public final class LongSegmentTree {
         return operation.applyAsLong(leftResult, rightResult);
     }
 
+    /**
+     * Aggregates the entire logical range in encounter order.
+     * The compact root is ordered only when the nonempty leaf count is a power of two.
+     * For other sizes, reuse the ordered two-accumulator query; no additional storage.
+     */
     public long all() {
-        return size == 0 ? identity : tree[1];
+        if (size == 0) return identity;
+        return (size & (size - 1)) == 0 ? tree[1] : query(0, size);
     }
 
     private void checkIndex(int index) {

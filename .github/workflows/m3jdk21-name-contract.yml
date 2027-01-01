@@ -123,6 +123,21 @@ jobs:
             src/java.base/share/classes/jdk/m3/precompute/NcmCodebook.java
             src/java.base/share/classes/jdk/m3/precompute/NativePrecomputeOps.java
             m3/llm/src/main/native/**
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java
+            src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/ArrayStack.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/NodeCachingLinkedList.java
+            src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/TreeList.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmHierarchy.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmNativeOps.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmOps.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmSidecar.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SemanticIdentity.java
+            src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SystemOneBatch.java
+            src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.c
+            src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.h
+            src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook_jni.c
+            src/jdk.m3.llm/share/native/libm3_ncm/ncm_projection_jni.cpp
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
