@@ -2298,7 +2298,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo 'b880b53d0441178988bb46c4f79a359f0f8af317056b38ee0cf2830ff167e2d3  m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh' | sha256sum -c -
+          echo 'dc304552f514098e85e34a2d11e55b8f9994eaf95af8934be0fad9d904303fc2  m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh' | sha256sum -c -
           bash -n m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh
           python3 m3/ports/regex-cursor/proofs/check-verify-order-20261102.py m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh
       - name: Compile and execute real JUnit with JaCoCo
@@ -2354,7 +2354,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo 'b880b53d0441178988bb46c4f79a359f0f8af317056b38ee0cf2830ff167e2d3  m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh' | sha256sum -c -
+          echo 'dc304552f514098e85e34a2d11e55b8f9994eaf95af8934be0fad9d904303fc2  m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh' | sha256sum -c -
           python3 m3/ports/regex-cursor/proofs/check-verify-order-20261102.py m3/ports/regex-cursor/proofs/verify-token-cursor-seek-locality-20261102.sh
       - name: Ordered Java21/C17 compile, tests and checked native runtime
         shell: bash
