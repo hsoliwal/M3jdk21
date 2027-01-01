@@ -748,6 +748,8 @@ on:
       - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreeTopology.java'
       - 'test/jdk/jdk/m3/collections/RefusedCallTest.java'
       - 'test/jdk/jdk/m3/collections/PersistentLongSumTreeSetTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv'
+      - 'test/jdk/jdk/m3/collections/LongMinCostFlowConvergenceTest.java'
   workflow_dispatch:
 
 permissions:

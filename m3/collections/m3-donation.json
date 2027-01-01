@@ -1128,7 +1128,7 @@
     "linux_acceptance": "PENDING_LINUX",
     "phase_advance": false
   },
-  "source_set_successor_current": "refused_growth_source_successor_20261229",
+  "source_set_successor_current": "min_cost_flow_source_successor_20261230",
   "tools4j_unix_refinement_20261019": {
     "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V1",
     "receiver_baseline": "677437be295b23f7ccf7409be287008944d0e8b0",
@@ -10126,5 +10126,45 @@
     ],
     "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
     "origin": "Exact Git parent/postimage and immutable receipt replay; inspect source-bound runtime evidence before installed admission."
+  },
+  "min_cost_flow_source_successor_20261230": {
+    "schema": "M3_COLLECTION_EXACT_SOURCE_REFINEMENT_V2",
+    "scope": "SOURCE_CUSTODY_MAINTENANCE_ONLY",
+    "successor_receipt_root": "repository",
+    "successor_receipt": "test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv",
+    "successor_receipt_sha256": "9886a6d2c5be78686218d7ae2161a0223d3a8b3d16709d46a40288101aaf839c",
+    "inherited_composed_manifest_sha256": "24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545",
+    "inherited_rows": 2262,
+    "successor_rows": 1,
+    "refined_rows": 0,
+    "added_rows": 1,
+    "removed_rows": 0,
+    "resulting_rows": 2263,
+    "exact_java_source_membership": 2257,
+    "resulting_composed_manifest_sha256": "9516e1e2a6b9fbfbf81ef4d1b89839c0f7ddc84390e45bf1cfb625d491d7164e",
+    "predecessor_successor": "refused_growth_source_successor_20261229",
+    "current_source_identity": {
+      "receiver_preimage_commit": "818b1a0c7a9509cb6c623b999dcddb62b6620b43",
+      "scope": "Exact Flow branch regression-test postimage; refused_growth_source_successor_20261229 admits the Flow receiver postimage; source inventory only.",
+      "rebased_from_receiver_preimage_commit": "932a84ac0db650f010a3f145ca807085da379114"
+    },
+    "receipt_columns": [
+      "path",
+      "before_sha256",
+      "after_sha256"
+    ],
+    "source_changes": [
+      {
+        "path": "m3/collections/src/test/java/jdk/m3/collections/LongMinCostFlowConvergenceTest.java",
+        "located": "test/jdk/jdk/m3/collections/LongMinCostFlowConvergenceTest.java",
+        "before_sha256": "ABSENT",
+        "after_sha256": "7d5c5a46475978c179e7552960ccf1a495e3c1082031590b7e1356b44d0818a3",
+        "commits": [
+          "4a23bc4c9babfe475255abb9356adb90de4eb85a"
+        ]
+      }
+    ],
+    "qualification_status": "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED",
+    "origin": "Exact Git postimage of the test added by the Flow PR (4a23bc4c), rebased onto master 818b1a0c; installed acceptance requires exact joined runtime proof."
   }
 }
