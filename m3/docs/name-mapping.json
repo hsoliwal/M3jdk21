@@ -12775,13 +12775,13 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.collections",
-            "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/MatAdaptiveIntIntMap.java",
-            "symbol": "jdk.internal.m3.collections.mat.MatAdaptiveIntIntMap",
+            "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java",
+            "symbol": "jdk.internal.m3.collections.mat.AdaptiveIntToIntMap",
             "signatures": [
-              "jdk.internal.m3.collections.mat.MatAdaptiveIntIntMap.valuesBySortedKey()[I"
+              "jdk.internal.m3.collections.mat.AdaptiveIntToIntMap.valuesBySortedKey()[I"
             ],
-            "sha256": "dba716518706d701519714c4ba569b419b76a4fec15d3d70be659b2f99331413",
-            "git_blob_sha1": "7020aeb88f8061dca0344da11186d9c59b6eaeb5",
+            "sha256": "662e0d29f9f05974562783e624a684883eb3811cad5bed681d2b3af1a7b71e31",
+            "git_blob_sha1": "c85a087d60d87998b665d85e04b838708c2d7455",
             "fingerprint": null,
             "revision_role": "candidate"
           },
@@ -12789,18 +12789,18 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.collections",
-            "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/MatAdaptiveLongLongMap.java",
-            "symbol": "jdk.internal.m3.collections.mat.MatAdaptiveLongLongMap",
+            "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
+            "symbol": "jdk.internal.m3.collections.mat.AdaptiveLongToLongMap",
             "signatures": [
-              "jdk.internal.m3.collections.mat.MatAdaptiveLongLongMap.valuesBySortedKey()[J"
+              "jdk.internal.m3.collections.mat.AdaptiveLongToLongMap.valuesBySortedKey()[J"
             ],
-            "sha256": "98288edfd1155c18ed3e4d725f954885bc2f5096a10690b5b00590928c369b27",
-            "git_blob_sha1": "b83f90947f2a37f5484225b14966c3ca0f9c7224",
+            "sha256": "34d79a9c189ac65745485025ed06b406948baa9247a39ff18d0d4c7692341915",
+            "git_blob_sha1": "37ddc00bd89bc19dd4e9f991a91e77b4827c0970",
             "fingerprint": null,
             "revision_role": "candidate"
           }
         ],
-        "owner": "jdk.internal.m3.collections.mat.MatAdaptiveIntIntMap and MatAdaptiveLongLongMap",
+        "owner": "jdk.internal.m3.collections.mat.AdaptiveIntToIntMap and AdaptiveLongToLongMap",
         "identity": {
           "namespace": "Existing immutable map instance and primitive lanes.",
           "generation": "Builder snapshots and detached mutable exports retain existing ownership."
@@ -12906,6 +12906,34 @@
               "git_blob_sha1": "4e2d75b8608c098683166aaa7c48464b21e6f26d",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/MatAdaptiveIntIntMap.java",
+              "symbol": "jdk.internal.m3.collections.mat.MatAdaptiveIntIntMap",
+              "signatures": [
+                "jdk.internal.m3.collections.mat.MatAdaptiveIntIntMap.valuesBySortedKey()[I"
+              ],
+              "sha256": "dba716518706d701519714c4ba569b419b76a4fec15d3d70be659b2f99331413",
+              "git_blob_sha1": "7020aeb88f8061dca0344da11186d9c59b6eaeb5",
+              "fingerprint": null,
+              "revision_role": "candidate"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/MatAdaptiveLongLongMap.java",
+              "symbol": "jdk.internal.m3.collections.mat.MatAdaptiveLongLongMap",
+              "signatures": [
+                "jdk.internal.m3.collections.mat.MatAdaptiveLongLongMap.valuesBySortedKey()[J"
+              ],
+              "sha256": "98288edfd1155c18ed3e4d725f954885bc2f5096a10690b5b00590928c369b27",
+              "git_blob_sha1": "b83f90947f2a37f5484225b14966c3ca0f9c7224",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -14957,21 +14985,21 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.collections",
-            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3NodeCachingLinkedList.java",
-            "symbol": "jdk.m3.collections.apache.M3NodeCachingLinkedList",
+            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/NodeCachingLinkedList.java",
+            "symbol": "jdk.m3.collections.apache.NodeCachingLinkedList",
             "signatures": [
-              "M3NodeCachingLinkedList()",
-              "M3NodeCachingLinkedList(int)",
-              "M3NodeCachingLinkedList(Collection<? extends E>)",
+              "NodeCachingLinkedList()",
+              "NodeCachingLinkedList(int)",
+              "NodeCachingLinkedList(Collection<? extends E>)",
               "List<E> reversed()"
             ],
-            "sha256": "65e2963f8d44e109a7a1c687714e0326084f8cfb870ed4a2cc880d58ccd22498",
-            "git_blob_sha1": "0639e6a9a0f4ef6c8d697ae1fa90f7a9542d15b9",
+            "sha256": "9e3d1ebd5c5be2eb46e097488fcd6127d5f785d23a185b246107cd8c3e39328b",
+            "git_blob_sha1": "0cc74b9d6e10ba2aad6bd695bf13bd1ad5cb80e2",
             "fingerprint": null,
             "revision_role": "candidate"
           }
         ],
-        "owner": "jdk.m3.collections.apache.M3NodeCachingLinkedList",
+        "owner": "jdk.m3.collections.apache.NodeCachingLinkedList",
         "identity": {
           "namespace": "Keep the target-owned additive Apache-compatible type and its public/protected Java contracts; no rename to java.util.* and no external wrapper.",
           "generation": "Object[] elements, int[] previous/next, long[] live mask, primitive free-slot chain; no retained Node or Entry per element."
@@ -14986,9 +15014,9 @@
             "Do not change existing Java SE names, constructors or JNI symbols; run independent original-provider and installed-image tests."
           ],
           "public_surface": [
-            "M3NodeCachingLinkedList()",
-            "M3NodeCachingLinkedList(int)",
-            "M3NodeCachingLinkedList(Collection<? extends E>)",
+            "NodeCachingLinkedList()",
+            "NodeCachingLinkedList(int)",
+            "NodeCachingLinkedList(Collection<? extends E>)",
             "List<E> reversed()"
           ]
         },
@@ -15066,6 +15094,23 @@
               "git_blob_sha1": "7cccf877127ca6d3b52165cac3b32b16806310a8",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3NodeCachingLinkedList.java",
+              "symbol": "jdk.m3.collections.apache.M3NodeCachingLinkedList",
+              "signatures": [
+                "M3NodeCachingLinkedList()",
+                "M3NodeCachingLinkedList(int)",
+                "M3NodeCachingLinkedList(Collection<? extends E>)",
+                "List<E> reversed()"
+              ],
+              "sha256": "65e2963f8d44e109a7a1c687714e0326084f8cfb870ed4a2cc880d58ccd22498",
+              "git_blob_sha1": "0639e6a9a0f4ef6c8d697ae1fa90f7a9542d15b9",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -15238,22 +15283,22 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.collections",
-            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3TreeList.java",
-            "symbol": "jdk.m3.collections.apache.M3TreeList",
+            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/TreeList.java",
+            "symbol": "jdk.m3.collections.apache.TreeList",
             "signatures": [
-              "M3TreeList()",
-              "M3TreeList(Collection<? extends E>)",
+              "TreeList()",
+              "TreeList(Collection<? extends E>)",
               "E get(int)",
               "void add(int,E)",
               "E remove(int)"
             ],
-            "sha256": "ad155c871d40d03dca1412443814e8670e8819c1ccd690f60f09f18e2ce9ca86",
-            "git_blob_sha1": "9da0a6ad147c423a0cfa718a8159890cc2c25977",
+            "sha256": "a41baffa6bafd82eaeedee95bda5f851d714eacebed0a0f4e919ae1ad6006c85",
+            "git_blob_sha1": "305e3fee2c7566ffea6e87a971a33aeb2aa6a2b5",
             "fingerprint": null,
             "revision_role": "candidate"
           }
         ],
-        "owner": "jdk.m3.collections.apache.M3TreeList",
+        "owner": "jdk.m3.collections.apache.TreeList",
         "identity": {
           "namespace": "Keep the target-owned additive Apache-compatible type and its public/protected Java contracts; no rename to java.util.* and no external wrapper.",
           "generation": "Object[] elements, int[] left/right/weight/priority, long[] occupied bits, physical free-slot chain."
@@ -15268,8 +15313,8 @@
             "Do not change existing Java SE names, constructors or JNI symbols; run independent original-provider and installed-image tests."
           ],
           "public_surface": [
-            "M3TreeList()",
-            "M3TreeList(Collection<? extends E>)",
+            "TreeList()",
+            "TreeList(Collection<? extends E>)",
             "E get(int)",
             "void add(int,E)",
             "E remove(int)"
@@ -15350,6 +15395,24 @@
               "git_blob_sha1": "7202d6ed806037e353516ec13e4a5d30527acac2",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3TreeList.java",
+              "symbol": "jdk.m3.collections.apache.M3TreeList",
+              "signatures": [
+                "M3TreeList()",
+                "M3TreeList(Collection<? extends E>)",
+                "E get(int)",
+                "void add(int,E)",
+                "E remove(int)"
+              ],
+              "sha256": "ad155c871d40d03dca1412443814e8670e8819c1ccd690f60f09f18e2ce9ca86",
+              "git_blob_sha1": "9da0a6ad147c423a0cfa718a8159890cc2c25977",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -15524,24 +15587,24 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.collections",
-            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3ArrayStack.java",
-            "symbol": "jdk.m3.collections.apache.M3ArrayStack",
+            "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/ArrayStack.java",
+            "symbol": "jdk.m3.collections.apache.ArrayStack",
             "signatures": [
-              "M3ArrayStack()",
-              "M3ArrayStack(int)",
+              "ArrayStack()",
+              "ArrayStack(int)",
               "E push(E)",
               "E pop()",
               "E peek()",
               "E peek(int)",
               "int search(Object)"
             ],
-            "sha256": "e8e3de6031e99bfa20583bdbccf29aa98b18523ecc3cdc08d3b263125c77f3d9",
-            "git_blob_sha1": "fc253468efae015e37bfd68ad0195e106e8222f5",
+            "sha256": "54a360750253be7fb0cb9761f238f2a7d340fad2816fcbf05d8e4788cfa7ed71",
+            "git_blob_sha1": "85d4c3a709d38bf37eb6edcc6dfd6c98ca9b9eba",
             "fingerprint": null,
             "revision_role": "candidate"
           }
         ],
-        "owner": "jdk.m3.collections.apache.M3ArrayStack",
+        "owner": "jdk.m3.collections.apache.ArrayStack",
         "identity": {
           "namespace": "Keep the target-owned additive Apache-compatible type and its public/protected Java contracts; no rename to java.util.* and no external wrapper.",
           "generation": "One dynamic Object[] and int length; temporary long[] rejection mask only on bulk filtering; no per-element Node."
@@ -15556,8 +15619,8 @@
             "Do not change existing Java SE names, constructors or JNI symbols; run independent original-provider and installed-image tests."
           ],
           "public_surface": [
-            "M3ArrayStack()",
-            "M3ArrayStack(int)",
+            "ArrayStack()",
+            "ArrayStack(int)",
             "E push(E)",
             "E pop()",
             "E peek()",
@@ -15642,6 +15705,26 @@
               "git_blob_sha1": "3f6989ec756543f675d667c14ac1367d971276f2",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.collections",
+              "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/M3ArrayStack.java",
+              "symbol": "jdk.m3.collections.apache.M3ArrayStack",
+              "signatures": [
+                "M3ArrayStack()",
+                "M3ArrayStack(int)",
+                "E push(E)",
+                "E pop()",
+                "E peek()",
+                "E peek(int)",
+                "int search(Object)"
+              ],
+              "sha256": "e8e3de6031e99bfa20583bdbccf29aa98b18523ecc3cdc08d3b263125c77f3d9",
+              "git_blob_sha1": "fc253468efae015e37bfd68ad0195e106e8222f5",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -16193,7 +16276,7 @@
         "id": "synexia.precompute.ncm-codebook",
         "kind": "specialization",
         "status": "implemented-unverified",
-        "reason": "Bounded numeric codebook selection for the precompute owner; its native batches are served by the single jdk.m3.llm NCM native owner (m3/llm/src/main/native, library m3_ncm, symbols m3_ncm_codebook_*), loaded from -Dm3.ncm.library, -Dm3.ncm.library.pathFile or System.loadLibrary(\"m3_ncm\"). Component qualification does not admit trained NCM inference, a text representation, or installed SDK integration.",
+        "reason": "Bounded numeric codebook selection for the precompute owner; its native batches are served by the single jdk.m3.llm NCM native owner (src/jdk.m3.llm/share/native/libm3_ncm, library m3_ncm, symbols m3_ncm_codebook_*), loaded from -Dm3.ncm.library, -Dm3.ncm.library.pathFile or System.loadLibrary(\"m3_ncm\"). Component qualification does not admit trained NCM inference, a text representation, or installed SDK integration.",
         "sources": [
           {
             "repo": "hsoliwal/com.synexia",
@@ -16285,7 +16368,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/native/include/m3_ncm_codebook.h",
+            "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.h",
             "symbol": "m3_ncm_status",
             "signatures": [],
             "sha256": "8f45f11ebf761ae7c442d63c1feca302384c4831eee35c391338902053d4db69",
@@ -16297,7 +16380,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/native/src/m3_ncm_codebook.c",
+            "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.c",
             "symbol": "m3_ncm_codebook_nearest",
             "signatures": [],
             "sha256": "a5ed02d79ef6a10868339402269eb836b20fef0710459ec756c9c867af7d628f",
@@ -16309,11 +16392,11 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/native/src/m3_ncm_codebook_jni.c",
+            "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook_jni.c",
             "symbol": "Java_jdk_m3_precompute_NativePrecomputeOps_nearestNcmCodesNative",
             "signatures": [],
-            "sha256": "49e81a2cd3e41fe95115ee2b7f06960e31ea66d6f81679d08cb03cfdca8cc431",
-            "git_blob_sha1": "81a2cd899c4a877e1c86c14e11a8dd22620c0933",
+            "sha256": "4808e139d4dfe38e6f5c79efe77e7c23f5562d2d10ab82b003967e866f7c5116",
+            "git_blob_sha1": "d5639bc59afb3005aec2a504b78637f24a374f6c",
             "fingerprint": null,
             "revision_role": "candidate"
           }
@@ -16539,6 +16622,42 @@
               "git_blob_sha1": "66b3889ddb6e29431556b69cf801ef42a89b5f90",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/native/include/m3_ncm_codebook.h",
+              "symbol": "m3_ncm_status",
+              "signatures": [],
+              "sha256": "8f45f11ebf761ae7c442d63c1feca302384c4831eee35c391338902053d4db69",
+              "git_blob_sha1": "cf94ab675a6bdb3d26598682784cdc109e02d341",
+              "fingerprint": null,
+              "revision_role": "candidate"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/native/src/m3_ncm_codebook.c",
+              "symbol": "m3_ncm_codebook_nearest",
+              "signatures": [],
+              "sha256": "a5ed02d79ef6a10868339402269eb836b20fef0710459ec756c9c867af7d628f",
+              "git_blob_sha1": "931f2fd4e6ab5f1db0408addc8f910adde3b25ca",
+              "fingerprint": null,
+              "revision_role": "candidate"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/native/src/m3_ncm_codebook_jni.c",
+              "symbol": "Java_jdk_m3_precompute_NativePrecomputeOps_nearestNcmCodesNative",
+              "signatures": [],
+              "sha256": "49e81a2cd3e41fe95115ee2b7f06960e31ea66d6f81679d08cb03cfdca8cc431",
+              "git_blob_sha1": "81a2cd899c4a877e1c86c14e11a8dd22620c0933",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -16626,7 +16745,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3SemanticIdentity.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SemanticIdentity.java",
             "symbol": "jdk.m3.llm.projection.M3SemanticIdentity",
             "signatures": [
               "jdk.m3.llm.projection.M3SemanticIdentity :: public static final int FORMAT_VERSION;",
@@ -16761,7 +16880,67 @@
         },
         "lineage": {
           "previous_sources": [],
-          "previous_targets": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3SemanticIdentity.java",
+              "symbol": "jdk.m3.llm.projection.M3SemanticIdentity",
+              "signatures": [
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public static final int FORMAT_VERSION;",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public java.lang.String rootHash();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public java.lang.String stateRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public java.lang.String schemaRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public jdk.m3.llm.projection.M3SemanticIdentity$Model model();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public jdk.m3.llm.projection.M3SemanticIdentity$Scope scope();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public int segmentCount();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public long utf16Length();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public boolean equals(java.lang.Object);",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public int hashCode();",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public static jdk.m3.llm.projection.M3SemanticIdentity$Builder builder(java.lang.CharSequence, jdk.m3.llm.projection.M3SemanticIdentity$Model, java.lang.CharSequence, java.lang.String, int);",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public static jdk.m3.llm.projection.M3SemanticIdentity$Builder builder(java.lang.CharSequence, jdk.m3.llm.projection.M3SemanticIdentity$Model, java.lang.CharSequence, java.lang.String, int, jdk.m3.llm.projection.M3SemanticIdentity$Scope);",
+                "jdk.m3.llm.projection.M3SemanticIdentity :: public static jdk.m3.llm.projection.M3SemanticIdentity$Hasher hasher(java.lang.String);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public jdk.m3.llm.projection.M3SemanticIdentity$Model(java.lang.String, java.lang.String, java.lang.String, java.lang.String);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public final java.lang.String toString();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public final int hashCode();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public final boolean equals(java.lang.Object);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public java.lang.String weightsRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public java.lang.String tokenizerRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public java.lang.String configurationRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Model :: public java.lang.String backendVersionRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public jdk.m3.llm.projection.M3SemanticIdentity$Scope(java.lang.String, java.lang.String, java.lang.String, long, long, long, long);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public static jdk.m3.llm.projection.M3SemanticIdentity$Scope whole(java.lang.String, long);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public void requireContextLength(long);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public final java.lang.String toString();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public final int hashCode();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public final boolean equals(java.lang.Object);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public java.lang.String ownerRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public java.lang.String snapshotRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public java.lang.String contextRoot();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public long sourceStart();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public long sourceEnd();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public long contextStart();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Scope :: public long contextEnd();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Builder :: public jdk.m3.llm.projection.M3SemanticIdentity$Builder segment(java.lang.CharSequence);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Builder :: public jdk.m3.llm.projection.M3SemanticIdentity$Builder segment(java.lang.CharSequence, int, int);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Builder :: public jdk.m3.llm.projection.M3SemanticIdentity$Builder segment(java.lang.CharSequence, int, int, java.lang.String);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Builder :: public jdk.m3.llm.projection.M3SemanticIdentity build();",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher integer(int);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher longValue(long);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher text(java.lang.CharSequence);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher text(java.lang.CharSequence, int, int);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher nullableText(java.lang.CharSequence);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public jdk.m3.llm.projection.M3SemanticIdentity$Hasher root(java.lang.String);",
+                "jdk.m3.llm.projection.M3SemanticIdentity$Hasher :: public java.lang.String finish();"
+              ],
+              "sha256": "b01397327426d3e69935e647fb614d86fb2aff062ad8683c8b4ae0f9f3d6dc26",
+              "git_blob_sha1": "782b47a6e695631e9cc63939ce597753cec0ed59",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            }
+          ],
           "supersedes": []
         },
         "source_state": "experimental"
@@ -16840,7 +17019,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3SystemOneBatch.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SystemOneBatch.java",
             "symbol": "jdk.m3.llm.projection.M3SystemOneBatch",
             "signatures": [
               "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SemanticIdentity identity();",
@@ -16892,8 +17071,8 @@
               "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public double expectedScore();",
               "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public double confidence();"
             ],
-            "sha256": "7846cfdba4ccf6c3113f0f9377d755384158b3818551716db8c544126c5ea816",
-            "git_blob_sha1": "94e626a7403738e6760ed1729b56c65ba6925bb9",
+            "sha256": "fe5669c6eeb738f81664f9ecda29b8bcdaf4dd84eb9fa2df00e5d3be35950e91",
+            "git_blob_sha1": "531ff57b197ea837280dffddd789f9c822f5b6f7",
             "fingerprint": null,
             "revision_role": "candidate",
             "visibility": "public"
@@ -16987,7 +17166,70 @@
         },
         "lineage": {
           "previous_sources": [],
-          "previous_targets": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3SystemOneBatch.java",
+              "symbol": "jdk.m3.llm.projection.M3SystemOneBatch",
+              "signatures": [
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SemanticIdentity identity();",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public int size();",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SystemOneBatch$Kind kind(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public double[] probabilities(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SystemOneBatch$Noul noul(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SystemOneBatch$Choice choice(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public jdk.m3.llm.projection.M3SystemOneBatch$Score score(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public boolean decisionAuthority();",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public boolean substitutionAuthority();",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public static jdk.m3.llm.projection.M3SystemOneBatch evaluate(java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Schema, java.lang.String, jdk.m3.llm.projection.M3SemanticIdentity$Model, java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Backend, int) throws java.lang.InterruptedException;",
+                "jdk.m3.llm.projection.M3SystemOneBatch :: public static jdk.m3.llm.projection.M3SystemOneBatch evaluate(java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Schema, java.lang.String, jdk.m3.llm.projection.M3SemanticIdentity$Model, java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Backend, int, jdk.m3.llm.projection.M3SemanticIdentity$Scope) throws java.lang.InterruptedException;",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Kind :: public static final jdk.m3.llm.projection.M3SystemOneBatch$Kind NOUL;",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Kind :: public static final jdk.m3.llm.projection.M3SystemOneBatch$Kind CHOICE;",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Kind :: public static final jdk.m3.llm.projection.M3SystemOneBatch$Kind SCORE;",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Kind :: public static jdk.m3.llm.projection.M3SystemOneBatch$Kind[] values();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Kind :: public static jdk.m3.llm.projection.M3SystemOneBatch$Kind valueOf(java.lang.String);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public jdk.m3.llm.projection.M3SystemOneBatch$Question(java.lang.String, java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Kind, java.util.List<java.lang.String>, int, int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public static jdk.m3.llm.projection.M3SystemOneBatch$Question noul(java.lang.String, java.lang.String);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public static jdk.m3.llm.projection.M3SystemOneBatch$Question choice(java.lang.String, java.lang.String, java.util.List<java.lang.String>);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public static jdk.m3.llm.projection.M3SystemOneBatch$Question score(java.lang.String, java.lang.String, int, int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public int outcomeCount();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public final java.lang.String toString();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public final int hashCode();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public final boolean equals(java.lang.Object);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public java.lang.String id();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public java.lang.String instructions();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public jdk.m3.llm.projection.M3SystemOneBatch$Kind kind();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public java.util.List<java.lang.String> choices();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public int minimumScore();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Question :: public int maximumScore();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Schema :: public jdk.m3.llm.projection.M3SystemOneBatch$Schema(java.util.List<jdk.m3.llm.projection.M3SystemOneBatch$Question>);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Schema :: public int size();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Schema :: public jdk.m3.llm.projection.M3SystemOneBatch$Question question(int);",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Schema :: public java.util.List<jdk.m3.llm.projection.M3SystemOneBatch$Question> questions();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Schema :: public java.lang.String rootHash();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Backend :: public abstract double[] logits(java.lang.String, jdk.m3.llm.projection.M3SystemOneBatch$Question, jdk.m3.llm.projection.M3SemanticIdentity) throws java.lang.Exception;",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Noul :: public double probability();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Noul :: public double falseProbability();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Noul :: public boolean value();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Choice :: public double[] probabilities();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Choice :: public int value();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Choice :: public double confidence();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public int minimum();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public int maximum();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public double[] probabilities();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public int value();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public double expectedScore();",
+                "jdk.m3.llm.projection.M3SystemOneBatch$Score :: public double confidence();"
+              ],
+              "sha256": "7846cfdba4ccf6c3113f0f9377d755384158b3818551716db8c544126c5ea816",
+              "git_blob_sha1": "94e626a7403738e6760ed1729b56c65ba6925bb9",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            }
+          ],
           "supersedes": []
         },
         "source_state": "experimental"
@@ -17040,7 +17282,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmOps.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmOps.java",
             "symbol": "jdk.m3.llm.projection.M3NcmOps",
             "signatures": [
               "jdk.m3.llm.projection.M3NcmOps :: public static final java.lang.String PROFILE;",
@@ -17066,8 +17308,8 @@
               "jdk.m3.llm.projection.M3NcmOps$Cancellation :: public static final jdk.m3.llm.projection.M3NcmOps$Cancellation NONE;",
               "jdk.m3.llm.projection.M3NcmOps$Cancellation :: public abstract void checkpoint();"
             ],
-            "sha256": "ae5eb28cb0468ed40d3aede5d351322d1bb308cdd62904b277acd6b6192fafa0",
-            "git_blob_sha1": "87d918e3dfb2e31239d0646b098ea69ce27f5a41",
+            "sha256": "34ce52e856f768b382f6b96a504738bdeee6bd31fc5f17d5902cc9f55d1abb28",
+            "git_blob_sha1": "6a138d1eeecaa8218b720f027b8db94936c7cab5",
             "fingerprint": null,
             "revision_role": "candidate",
             "visibility": "public"
@@ -17150,7 +17392,44 @@
         },
         "lineage": {
           "previous_sources": [],
-          "previous_targets": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmOps.java",
+              "symbol": "jdk.m3.llm.projection.M3NcmOps",
+              "signatures": [
+                "jdk.m3.llm.projection.M3NcmOps :: public static final java.lang.String PROFILE;",
+                "jdk.m3.llm.projection.M3NcmOps :: public static final java.lang.String DONOR_REVISION;",
+                "jdk.m3.llm.projection.M3NcmOps :: public static final jdk.m3.llm.projection.M3NcmOps$Budget DEFAULT_BUDGET;",
+                "jdk.m3.llm.projection.M3NcmOps :: public static int[] nearest(float[], int, float[]);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static int[] nearest(float[], int, float[], jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] areaResize(float[], int, int, int, int);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] areaResize(float[], int, int, int, int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] linearResize(float[], int, int, int, int);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] linearResize(float[], int, int, int, int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] phi(float[], int, int, int, float[], float[], float);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] phi(float[], int, int, int, float[], float[], float, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] tiedLogits(float[], int, float[], float, float[]);",
+                "jdk.m3.llm.projection.M3NcmOps :: public static float[] tiedLogits(float[], int, float[], float, float[], jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public jdk.m3.llm.projection.M3NcmOps$Budget(long, long);",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public void check(long, long);",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public final java.lang.String toString();",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public final int hashCode();",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public final boolean equals(java.lang.Object);",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public long maxElements();",
+                "jdk.m3.llm.projection.M3NcmOps$Budget :: public long maxWork();",
+                "jdk.m3.llm.projection.M3NcmOps$Cancellation :: public static final jdk.m3.llm.projection.M3NcmOps$Cancellation NONE;",
+                "jdk.m3.llm.projection.M3NcmOps$Cancellation :: public abstract void checkpoint();"
+              ],
+              "sha256": "ae5eb28cb0468ed40d3aede5d351322d1bb308cdd62904b277acd6b6192fafa0",
+              "git_blob_sha1": "87d918e3dfb2e31239d0646b098ea69ce27f5a41",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            }
+          ],
           "supersedes": []
         },
         "source_state": "experimental"
@@ -17202,7 +17481,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmHierarchy.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmHierarchy.java",
             "symbol": "jdk.m3.llm.projection.M3NcmHierarchy",
             "signatures": [
               "jdk.m3.llm.projection.M3NcmHierarchy :: public jdk.m3.llm.projection.M3NcmHierarchy(java.lang.String, int, int[], float[][]);",
@@ -17227,8 +17506,8 @@
               "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] nextCondition(int[], int, int);",
               "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] nextCondition(int[], int, int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);"
             ],
-            "sha256": "41fac02eb3b46c7136e3c520436471609995d9b86dafa5d7dc4c2befbcde3708",
-            "git_blob_sha1": "c2fd6e371bb2e692ac36860e9beb93d3d1c06452",
+            "sha256": "3926fdbac711d28a0c65df95a870d128d3fd64e64d7a8832b2a31e468f88b07c",
+            "git_blob_sha1": "907e17d2ba32668791bb44686e3b89be15dd2d32",
             "fingerprint": null,
             "revision_role": "candidate",
             "visibility": "public"
@@ -17315,7 +17594,43 @@
         },
         "lineage": {
           "previous_sources": [],
-          "previous_targets": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmHierarchy.java",
+              "symbol": "jdk.m3.llm.projection.M3NcmHierarchy",
+              "signatures": [
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public jdk.m3.llm.projection.M3NcmHierarchy(java.lang.String, int, int[], float[][]);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public jdk.m3.llm.projection.M3NcmHierarchy(java.lang.String, int, int[], float[][], float[][], float[][], float[], jdk.m3.llm.projection.M3NcmOps$Budget);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public java.lang.String profile();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public java.lang.String modelVersion();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int channels();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int levelCount();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int fullLength();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int totalCodes();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int vocabularySize(int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int[] levelLengths();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int[] prefixOffsets();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public java.lang.String fingerprint();",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] codebook(int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int[] encode(float[], int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public int[] encode(float[], int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] decode(int[], int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] decode(int[], int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] decodePrefix(int[], int, int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] decodePrefix(int[], int, int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] nextCondition(int[], int, int);",
+                "jdk.m3.llm.projection.M3NcmHierarchy :: public float[] nextCondition(int[], int, int, jdk.m3.llm.projection.M3NcmOps$Budget, jdk.m3.llm.projection.M3NcmOps$Cancellation);"
+              ],
+              "sha256": "41fac02eb3b46c7136e3c520436471609995d9b86dafa5d7dc4c2befbcde3708",
+              "git_blob_sha1": "c2fd6e371bb2e692ac36860e9beb93d3d1c06452",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            }
+          ],
           "supersedes": []
         },
         "source_state": "experimental"
@@ -17324,7 +17639,7 @@
         "id": "m3.llm.ncm-native-ops",
         "kind": "adapter",
         "status": "implemented-tested",
-        "reason": "Canonical SDK emitted and hash-verified this additive component candidate; Java 21 and C17/C++20 JNI component suites passed. Installed source-built M3JDK and new-source promotion remain HOLD. Optional coarse CPU JNI operations mirror the Java numerical owner. JAVA, AUTO and NATIVE_REQUIRED are observable; required mode refuses an absent ABI. The JNI is part of the single jdk.m3.llm NCM native owner (m3/llm/src/main/native, library m3_ncm, loaded from -Dm3.ncm.library or System.loadLibrary(\"m3_ncm\")); nearest uses the kernel's FP32 expanded-norm entry m3_ncm_nearest_expanded_f32, identical to Mode.JAVA and pinned to the received kernel on general and near-tie parity corpora. No Synexia loader or runtime artifact.",
+        "reason": "Canonical SDK emitted and hash-verified this additive component candidate; Java 21 and C17/C++20 JNI component suites passed. Installed source-built M3JDK and new-source promotion remain HOLD. Optional coarse CPU JNI operations mirror the Java numerical owner. JAVA, AUTO and NATIVE_REQUIRED are observable; required mode refuses an absent ABI. The JNI is part of the single jdk.m3.llm NCM native owner (src/jdk.m3.llm/share/native/libm3_ncm, library m3_ncm, loaded from -Dm3.ncm.library or System.loadLibrary(\"m3_ncm\")); nearest uses the kernel's FP32 expanded-norm entry m3_ncm_nearest_expanded_f32, identical to Mode.JAVA and pinned to the received kernel on general and near-tie parity corpora. No Synexia loader or runtime artifact.",
         "sources": [
           {
             "repo": "hsoliwal/com.synexia",
@@ -17369,7 +17684,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmNativeOps.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmNativeOps.java",
             "symbol": "jdk.m3.llm.projection.M3NcmNativeOps",
             "signatures": [
               "jdk.m3.llm.projection.M3NcmNativeOps :: public static boolean available();",
@@ -17384,8 +17699,8 @@
               "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static jdk.m3.llm.projection.M3NcmNativeOps$Mode[] values();",
               "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static jdk.m3.llm.projection.M3NcmNativeOps$Mode valueOf(java.lang.String);"
             ],
-            "sha256": "e29ac16d16578ada65edecf7bd324979c21b56619b78774c16668ea65d00061d",
-            "git_blob_sha1": "16c1b7d270d1436af5e6438eaed8a8b277dd7bc8",
+            "sha256": "b449f331a886ba1db8e42baa8531b1d942703b8aaabafc0d6dcb57ee912fd904",
+            "git_blob_sha1": "2f64172a65b844cc8afa18962de88a9b9ff63457",
             "fingerprint": null,
             "revision_role": "candidate",
             "visibility": "public"
@@ -17394,11 +17709,11 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/native/src/ncm_projection_jni.cpp",
+            "path": "src/jdk.m3.llm/share/native/libm3_ncm/ncm_projection_jni.cpp",
             "symbol": null,
             "signatures": [],
-            "sha256": "4d22625ca7820eb027ba5a0a7c0c1a7f623b9e565f99acb22ac3df4067ebf341",
-            "git_blob_sha1": "d977c54b06ff8b846f72b71e407dd11500755db9",
+            "sha256": "42c3dd2d6597eb5f9fcb7764d780c0f2b75184226335f035547a1daedd13e305",
+            "git_blob_sha1": "6c43085043eb997dd68338fc6ea68b3f8e2bad57",
             "fingerprint": null,
             "revision_role": "candidate"
           }
@@ -17498,6 +17813,43 @@
               "git_blob_sha1": "c3468b7377fe192603edfd41a8ec8b9b6fca44cf",
               "fingerprint": null,
               "revision_role": "pinned"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmNativeOps.java",
+              "symbol": "jdk.m3.llm.projection.M3NcmNativeOps",
+              "signatures": [
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static boolean available();",
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static int[] nearest(float[], int, float[], jdk.m3.llm.projection.M3NcmNativeOps$Mode);",
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static float[] areaResize(float[], int, int, int, int, jdk.m3.llm.projection.M3NcmNativeOps$Mode);",
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static float[] linearResize(float[], int, int, int, int, jdk.m3.llm.projection.M3NcmNativeOps$Mode);",
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static float[] phi(float[], int, int, int, float[], float[], float, jdk.m3.llm.projection.M3NcmNativeOps$Mode);",
+                "jdk.m3.llm.projection.M3NcmNativeOps :: public static float[] tiedLogits(float[], int, float[], float, float[], jdk.m3.llm.projection.M3NcmNativeOps$Mode);",
+                "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static final jdk.m3.llm.projection.M3NcmNativeOps$Mode JAVA;",
+                "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static final jdk.m3.llm.projection.M3NcmNativeOps$Mode AUTO;",
+                "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static final jdk.m3.llm.projection.M3NcmNativeOps$Mode NATIVE_REQUIRED;",
+                "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static jdk.m3.llm.projection.M3NcmNativeOps$Mode[] values();",
+                "jdk.m3.llm.projection.M3NcmNativeOps$Mode :: public static jdk.m3.llm.projection.M3NcmNativeOps$Mode valueOf(java.lang.String);"
+              ],
+              "sha256": "e29ac16d16578ada65edecf7bd324979c21b56619b78774c16668ea65d00061d",
+              "git_blob_sha1": "16c1b7d270d1436af5e6438eaed8a8b277dd7bc8",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            },
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/native/src/ncm_projection_jni.cpp",
+              "symbol": null,
+              "signatures": [],
+              "sha256": "4d22625ca7820eb027ba5a0a7c0c1a7f623b9e565f99acb22ac3df4067ebf341",
+              "git_blob_sha1": "d977c54b06ff8b846f72b71e407dd11500755db9",
+              "fingerprint": null,
+              "revision_role": "candidate"
             }
           ],
           "supersedes": []
@@ -17545,7 +17897,7 @@
             "repo": "hsoliwal/M3jdk21",
             "commit": null,
             "module": "jdk.m3.llm",
-            "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmSidecar.java",
+            "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmSidecar.java",
             "symbol": "jdk.m3.llm.projection.M3NcmSidecar",
             "signatures": [
               "jdk.m3.llm.projection.M3NcmSidecar :: public static jdk.m3.llm.projection.M3NcmSidecar of(jdk.m3.llm.projection.M3SemanticIdentity, jdk.m3.llm.projection.M3NcmHierarchy, int[], int);",
@@ -17657,7 +18009,37 @@
         },
         "lineage": {
           "previous_sources": [],
-          "previous_targets": [],
+          "previous_targets": [
+            {
+              "repo": "hsoliwal/M3jdk21",
+              "commit": null,
+              "module": "jdk.m3.llm",
+              "path": "m3/llm/src/main/java/jdk/m3/llm/projection/M3NcmSidecar.java",
+              "symbol": "jdk.m3.llm.projection.M3NcmSidecar",
+              "signatures": [
+                "jdk.m3.llm.projection.M3NcmSidecar :: public static jdk.m3.llm.projection.M3NcmSidecar of(jdk.m3.llm.projection.M3SemanticIdentity, jdk.m3.llm.projection.M3NcmHierarchy, int[], int);",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public jdk.m3.llm.projection.M3SemanticIdentity identity();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public java.lang.String hierarchyRoot();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public java.lang.String rootHash();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public java.lang.String storageKey();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public int batch();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public int[] codes();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public int[] prefixOffsets();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public long retainedBytes();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public int codeAt(int, int, int);",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public boolean matches(jdk.m3.llm.projection.M3SemanticIdentity, jdk.m3.llm.projection.M3NcmHierarchy);",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public float[] decode(jdk.m3.llm.projection.M3NcmHierarchy);",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public byte[] toBytes();",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public byte[] toBytes(int);",
+                "jdk.m3.llm.projection.M3NcmSidecar :: public static jdk.m3.llm.projection.M3NcmSidecar fromBytes(jdk.m3.llm.projection.M3SemanticIdentity, jdk.m3.llm.projection.M3NcmHierarchy, byte[]);"
+              ],
+              "sha256": "cbfaa05ecdde6501472eba8eb9a5405a362b29f0db8c7a040336339014485f4f",
+              "git_blob_sha1": "7a403b4f4bc1e43e0e9defd8044dbe966808bde3",
+              "fingerprint": null,
+              "revision_role": "candidate",
+              "visibility": "public"
+            }
+          ],
           "supersedes": []
         },
         "source_state": "experimental"

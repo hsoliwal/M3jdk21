@@ -938,6 +938,74 @@ def include_int_size_wrap_source_successor_20261220(previous_rows,
                                     receipt, *_INT_SIZE_WRAP_20261220_SEAL[1:])
 
 
+
+_INT_SIZE_RECEIVER_20261229_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-recovery-20261229.tsv'
+_INT_SIZE_RECEIVER_20261229_SEAL = (
+    _INT_SIZE_RECEIVER_20261229_RECEIPT,
+    '9394d7f762efca73a06957a2716292391c695153cc95eed06a437433409bf740',
+    'fa1453619c5ad5d4f7cc3173d7444a3be872657682a2afecc8f372804026dc7b',
+    28, 2257, 2251,
+)
+
+
+def include_int_size_source_successor_20261229(previous_rows, receipt=_INT_SIZE_RECEIVER_20261229_RECEIPT):
+    """Admit only the exact source-bound additive transition; original receipts remain immutable."""
+    return admit_source_transitions(previous_rows, 'int_size_source_successor_20261229', receipt, *_INT_SIZE_RECEIVER_20261229_SEAL[1:])
+
+_INT_SIZE_VIEW_COMPLETION_SEAL = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-view-completion-20270101.tsv',
+    '4371cd256361e6fe4a9719bea0af8d1dca3cd064a35da4810fcc8edaa0f9fd73',
+    '6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60',
+    3, 2257, 2251,
+)
+
+
+def include_int_size_view_completion_source_successor_20270101(previous_rows, receipt=_INT_SIZE_VIEW_COMPLETION_SEAL[0]):
+    """Admit the three landed #3678 views at their exact master blobs, before refused-growth overlays."""
+    return admit_source_transitions(previous_rows, 'Merged int-size view custody 20270101',
+                                    receipt, *_INT_SIZE_VIEW_COMPLETION_SEAL[1:])
+
+_EXACT_UPDATE_SOURCE_SEAL = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-exact-update.tsv',
+    '3f23ecb1764108280baf5312e83fdaa19c14a6ade4b0990895f7f0048e82b6bc',
+    '463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef',
+    6, 2260, 2254,
+)
+
+
+def include_exact_update_source_successor_20270101(previous_rows, receipt=_EXACT_UPDATE_SOURCE_SEAL[0]):
+    """Record three exact receiving class changes and three exact owner tests from #3708."""
+    return admit_source_transitions(previous_rows, 'Exact accepted collection update custody 20270101',
+                                    receipt, *_EXACT_UPDATE_SOURCE_SEAL[1:])
+
+_REFUSED_GROWTH_RECEIVER_20261229_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv'
+_REFUSED_GROWTH_RECEIVER_20261229_SEAL = (
+    _REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
+    '5f47032ed1580b6b5d5c7bccd8b228f45cf6b6c164aa4bad7cf274c5e53c84dc',
+    'a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f',
+    23, 2262, 2256,
+)
+
+
+def include_refused_growth_source_successor_20261229(previous_rows, receipt=_REFUSED_GROWTH_RECEIVER_20261229_RECEIPT):
+    """Admit only the exact source-bound additive transition; original receipts remain immutable."""
+    return admit_source_transitions(previous_rows, 'refused_growth_source_successor_20261229', receipt, *_REFUSED_GROWTH_RECEIVER_20261229_SEAL[1:])
+
+_MIN_COST_FLOW_20261230_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv'
+_MIN_COST_FLOW_20261230_SEAL = (
+    _MIN_COST_FLOW_20261230_RECEIPT,
+    '9886a6d2c5be78686218d7ae2161a0223d3a8b3d16709d46a40288101aaf839c',
+    '24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545',
+    1, 2263, 2257,
+)
+
+
+def include_min_cost_flow_source_successor_20261230(previous_rows, receipt=_MIN_COST_FLOW_20261230_RECEIPT):
+    """Admit the exact Flow regression test; refused_growth_source_successor_20261229 admits the Flow receiver."""
+    return admit_source_transitions(previous_rows, 'min_cost_flow_source_successor_20261230',
+                                    receipt, *_MIN_COST_FLOW_20261230_SEAL[1:])
+
+
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
 SOURCE_TRANSITION_SEALS = {
@@ -963,6 +1031,11 @@ SOURCE_TRANSITION_SEALS = {
     'ceiling_count_source_successor_20261220': _CEILING_COUNT_20261220_SEAL,
     'array_length_wrap_source_successor_20261220': _ARRAY_LENGTH_WRAP_20261220_SEAL,
     'int_size_wrap_source_successor_20261220': _INT_SIZE_WRAP_20261220_SEAL,
+    'int_size_source_successor_20261229': _INT_SIZE_RECEIVER_20261229_SEAL,
+    'int_size_view_completion_source_successor_20270101': _INT_SIZE_VIEW_COMPLETION_SEAL,
+    'exact_update_source_successor_20270101': _EXACT_UPDATE_SOURCE_SEAL,
+    'refused_growth_source_successor_20261229': _REFUSED_GROWTH_RECEIVER_20261229_SEAL,
+    'min_cost_flow_source_successor_20261230': _MIN_COST_FLOW_20261230_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1214,7 +1287,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'int_size_wrap_source_successor_20261220':
+    if packet.get('source_set_successor_current') != 'min_cost_flow_source_successor_20261230':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1230,6 +1303,11 @@ def main():
     rows = include_ceiling_count_source_successor_20261220(rows)
     rows = include_array_length_wrap_source_successor_20261220(rows)
     rows = include_int_size_wrap_source_successor_20261220(rows)
+    rows = include_int_size_source_successor_20261229(rows)
+    rows = include_int_size_view_completion_source_successor_20270101(rows)
+    rows = include_exact_update_source_successor_20270101(rows)
+    rows = include_refused_growth_source_successor_20261229(rows)
+    rows = include_min_cost_flow_source_successor_20261230(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:

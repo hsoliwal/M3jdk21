@@ -1,0 +1,77 @@
+{
+  "schema": "m3-ldd-source-qualification/1",
+  "date": "2026-12-30",
+  "scope": {
+    "owner": "hsoliwal/M3jdk21",
+    "pr": 3718,
+    "branch": "review/long-segment-tree-order-20261228",
+    "pre_commit": "445056622198b081c3777cbb29903c7d82189da2",
+    "target": "src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongSegmentTree.java",
+    "product_pre_blob": "07309747e3f1492857ee524305a7839275f7db42",
+    "product_proposed_blob": "5362341a946b16750b9f70648c8c0269474d0ebb",
+    "existing_order_test_blob": "340c3c30a131c28026c7993035bc7bc87f31094c",
+    "new_atomic_test_blob": "b42f717da0cf7b79e00fbcf09beed1cd22a8c485",
+    "group_pre_blob": "760694e65fbb9f110e41dd7bdfb3f1aaa20b3b9e",
+    "group_proposed_blob": "939c1fcdd71b3db4d34f7af9f1f560f63b1c920d"
+  },
+  "invariant": "SERIAL CONSTRUCTION → PARALLEL source-sealed immutable tests → SERIAL JOIN under original one-writer PR",
+  "red": {
+    "status": "PASS_REPRODUCED",
+    "baseline_command": "java -cp classes-pre LongSegmentTreeFailureAtomicTest",
+    "exit_code": 1,
+    "counterexample": "size=2 index=0 failedLevel=1; original get(0) expected 2 actual 123",
+    "operator": "bounded deterministic fault injection",
+    "cross_check": "Math.addExact overflow preserves old leaf/root only in corrected candidate"
+  },
+  "rejected_candidate": {
+    "type": "precomputed-staged-aggregates",
+    "status": "REJECTED",
+    "counterexample": "read-only callback sees old leaf 7 instead of original observed newly written 99",
+    "evidence": "local baseline PASS, staged candidate FAIL, rollback candidate PASS"
+  },
+  "post": {
+    "lint": "PASS (unified diff trailing whitespace check)",
+    "compile": "PASS (Java 21 --release 21 -Xlint:all -Werror, same exact source bytes)",
+    "normal": {
+      "failure_atomic_checks": 631572,
+      "injected_refusals": 715,
+      "original_order_checks": 19663,
+      "callback_visibility_checks": 3
+    },
+    "interpreted": {
+      "failure_atomic_checks": 631572,
+      "injected_refusals": 715,
+      "original_order_checks": 19663,
+      "callback_visibility_checks": 3
+    },
+    "callback_effect_trace": {
+      "updates": 2080,
+      "callbacks": 22626,
+      "baseline_sha256": "2c23b08eb534545b3981af9549634c61775f459afca6c576efbe23309c717fc5",
+      "candidate_equal": true
+    },
+    "public_javap_descriptors": "BYTE_IDENTICAL",
+    "retained_payload_bytes": true,
+    "extra_temporary_memory": "O(log n) local path rollback buffer; zero scratch for singleton",
+    "new_external_file_modifications": 0
+  },
+  "unrun": {
+    "installed_jtreg": "NOT_RUN",
+    "full_jdk_build": "NOT_RUN",
+    "JNI": "NOT_RUN",
+    "maven_openrewrite": "NOT_RUN",
+    "hosted_ci_new_head": "NOT_RUN",
+    "installed_source_ledger": "HOLD: existing 720 changed hashes, 111 missing or aliased paths, 412 unlisted Java sources",
+    "historical_recipe": "HOLD: historical M3FilteredViews.java path absent",
+    "cpullm": "NOT_RUN: connected local CodexPro unavailable"
+  },
+  "custody": {
+    "public_api": "LOCKED",
+    "source_licenses": "PRESERVED",
+    "source_owner_pr": 3718,
+    "default_branch_write": false,
+    "merge": false,
+    "remote_readback": "PENDING",
+    "generated_by": "test-only local javac/java and source-bound Git blob comparisons"
+  }
+}

@@ -101,7 +101,8 @@ def read_paths(args):
             paths.append(line)
         return paths
     # -z disables Git's C-style path quoting and preserves literal path boundaries.
-    out = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", args.tree],
+    # The contract covers the whole selected tree, even when called from a subdirectory.
+    out = subprocess.run(["git", "ls-tree", "--full-tree", "-r", "-z", "--name-only", args.tree],
                          capture_output=True, check=True)
     return [p for p in out.stdout.decode("utf-8").split("\0") if p]
 
