@@ -235,6 +235,7 @@ tier1_part3 = \
     jdk/m3/arrays/AddressedBitsTest.java \
     jdk/m3/algorithm/RangeUpdateAtomicityTest.java \
     jdk/m3/algorithm/RefusedAppendTest.java \
+    jdk/m3/algorithm/PrimitiveTrieSuffixAdmissionTest.java \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
