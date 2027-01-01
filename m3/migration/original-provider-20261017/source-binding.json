@@ -5,8 +5,8 @@
   "sourcePullRequest": 12264,
   "sourcePath": "m3-openrewrite-recipes/recipes/m3-original-mapping-provider-20261017/sdk",
   "receiverCorePath": "m3/migration/original-provider-20261017/sdk",
-  "moduleGitTree": "9a3b5321f9d5ca3b61b284785d598c057d609128",
-  "pinsSha256": "d37febfbdfd2f655fb36b535d918bb7eb63909c6fc8e2f2c9e22d98ce16df1d4",
+  "moduleGitTree": "6629db5296012493104f6f1867ee0331018cd0c7",
+  "pinsSha256": "ddee9882ade7eda07b0cf7dabd195a63d5c3cff4279ab87f5f3705cf7ed9211c",
   "workflowSha256": "9ccb940b77390072f8266ed86ca1bde8d38f2c78f4ce3f1d1d7663faf7f162c0",
   "workflowGitBlob": "84c8f56462d97b55ef0708faa7f9a4adecb02fee",
   "receiverBase": "2f2beb2eff7a88f1f7c0012fd17a78a6f0a00b49",
@@ -27,7 +27,7 @@
     "files": 55,
     "bytes": 795367
   },
-  "candidateExecution": "QUALIFIED_RECIPE_OUTPUTS_RECEIVED; POST_CHECKOUT_HEAD_NOT_RUN",
+  "candidateExecution": "CANDIDATE_PROVIDER_FIXTURE_MODE_NORMALIZED; ORIGINAL_COHORT_SELECTED_ATOMS_PASS; SDK_AND_TARGET_NOT_RUN",
   "canonicalProductionMapApplied": true,
   "dataOutputScope": "DRAFT_BRANCH_ONLY; DEFAULT_UNPROMOTED; JDK_RUNTIME_NOT_APPLIED",
   "dataOutputs": [
@@ -401,5 +401,113 @@
     "synexiaDataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-origprov-reseal-20261204",
     "runtimeApplied": false,
     "phaseAdvanced": false
+  },
+  "fixtureIsolationSuccessor": {
+    "supersedes": {
+      "moduleGitTree": "9a3b5321f9d5ca3b61b284785d598c057d609128",
+      "pinsSha256": "d37febfbdfd2f655fb36b535d918bb7eb63909c6fc8e2f2c9e22d98ce16df1d4",
+      "candidateExecution": "QUALIFIED_RECIPE_OUTPUTS_RECEIVED; POST_CHECKOUT_HEAD_NOT_RUN"
+    },
+    "sourceRevision": "f7a3c633ddb98d373e652c180f249004becaf23e",
+    "candidateRepository": "hsoliwal/com.synexia",
+    "candidateRevision": "787969246b7613b26757569aa50e7a8ccb6175fe",
+    "candidatePullRequest": 20433,
+    "candidateBlob": "ece482479a9e64f5158795425908565de99452a4",
+    "dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-provider-fix-20261206",
+    "bootstrap": {
+      "before": {
+        "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+        "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+        "bytes": 42501
+      },
+      "after": {
+        "gitBlob": "ece482479a9e64f5158795425908565de99452a4",
+        "sha256": "7842c81afef863ff35e668bce42529f4268a51c4f6229482dd8eaa23aa042055",
+        "bytes": 45381
+      }
+    },
+    "manifest": {
+      "before": {
+        "gitBlob": "313a676dce16a6d593dab4d61da71d170bfbec55",
+        "sha256": "780fec9a8dc467fadcc6811d21ea0bdb63b54c00b2a66c9b679ed4b9502382c0",
+        "bytes": 11989
+      },
+      "after": {
+        "gitBlob": "f0e31faf4438306ecd17ba487334135808fbf5de",
+        "sha256": "bbd25914352f274256ef5b6f8195ca2c3e5631d5e8f66ba3ec13521898040c27",
+        "bytes": 11989
+      }
+    },
+    "sdkFileCount": 74,
+    "sdkFileBytes": 1959834,
+    "execution": "NOT_RUN",
+    "runtimeApplied": false,
+    "phaseAdvanced": false,
+    "candidatePreimageRevision": "1837aa9895d646814717d19e3eb225dab911af44"
+  },
+  "fixtureIsolationModeSuccessor": {
+    "previousCandidate": {
+      "moduleGitTree": "c8e5f7f1b995638a2f249756b387e5c30ce13676",
+      "pinsSha256": "f31cd99f603eb3f3b560beaadcc4324432b05edd0527534f6f8584d2d088b7ad",
+      "candidateExecution": "CANDIDATE_FIXTURE_ISOLATION; SDK_AND_TARGET_NOT_RUN",
+      "fixtureIsolationSuccessor": {
+        "supersedes": {
+          "moduleGitTree": "9a3b5321f9d5ca3b61b284785d598c057d609128",
+          "pinsSha256": "d37febfbdfd2f655fb36b535d918bb7eb63909c6fc8e2f2c9e22d98ce16df1d4",
+          "candidateExecution": "QUALIFIED_RECIPE_OUTPUTS_RECEIVED; POST_CHECKOUT_HEAD_NOT_RUN"
+        },
+        "sourceRevision": "f7a3c633ddb98d373e652c180f249004becaf23e",
+        "candidateRepository": "hsoliwal/com.synexia",
+        "candidateRevision": "787969246b7613b26757569aa50e7a8ccb6175fe",
+        "candidatePullRequest": 20433,
+        "candidateBlob": "ed28aa671a5152fc7b648b9fd3081bc852dd5a13",
+        "dataset": "synexia-openrewrite-recipes/recipe-crates/m3-project-delta-20261021/datasets/m3jdk21-provider-fixture-isolation-20261206",
+        "bootstrap": {
+          "before": {
+            "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
+            "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+            "bytes": 42501
+          },
+          "after": {
+            "gitBlob": "ed28aa671a5152fc7b648b9fd3081bc852dd5a13",
+            "sha256": "ba9d4e457cceb39253c0150953cd9b9a193d4e3e578510e2efcffcca7d25b3f2",
+            "bytes": 45272
+          }
+        },
+        "manifest": {
+          "before": {
+            "gitBlob": "313a676dce16a6d593dab4d61da71d170bfbec55",
+            "sha256": "780fec9a8dc467fadcc6811d21ea0bdb63b54c00b2a66c9b679ed4b9502382c0",
+            "bytes": 11989
+          },
+          "after": {
+            "gitBlob": "b5477202cc3a490376b9ea75524e64b4b301e1a9",
+            "sha256": "4d764d8c26c2219b0b5eb991b57d503c3fd1b8ad620235a3e4381bcbbc556ae9",
+            "bytes": 11989
+          }
+        },
+        "sdkFileCount": 74,
+        "sdkFileBytes": 1959725,
+        "execution": "NOT_RUN",
+        "runtimeApplied": false,
+        "phaseAdvanced": false
+      }
+    },
+    "sourceRevision": "f7a3c633ddb98d373e652c180f249004becaf23e",
+    "correction": "Normalize only the newly created private fixture root to mode 0700 before the existing audit; inherited 02000 rejected in five actual attempts",
+    "candidateSourceBlob": "ece482479a9e64f5158795425908565de99452a4",
+    "actualOriginalCohort": {
+      "testsPerRun": 26,
+      "originalLocalPasses": 3,
+      "previousCandidateRefusals": 5,
+      "correctedPasses": 5,
+      "correctedSgidRuns": 3,
+      "correctedOrdinaryRuns": 2,
+      "assertionExecutions": 130,
+      "sourceUnchanged": true,
+      "scope": "exact selected provider supervisor and driver atoms with actual original migration.py, schema and test_migration.py; Python 3.13.5; not full provider or SDK"
+    },
+    "sdkExecution": "NOT_RUN",
+    "targetExecution": "NOT_RUN"
   }
 }
