@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Qualify the optional parser module in explicit lint/compile/test/runtime order.
 
-The four existing M3 javac owners are compiled as an external jdk.compiler
+The existing M3 javac owners and their explicit interpreter dependencies are compiled as an external jdk.compiler
 patch. The linked image retains its supplied compiler module descriptor; this
 proof does not qualify plugin discovery or embed the patch in a product JDK.
 Every build javac invocation, including consumer compilation, precedes tests.
@@ -36,6 +36,9 @@ COMPILER_SOURCES = (
     "com/sun/source/util/M3AST.java",
     "com/sun/tools/javac/m3/M3ASTPC.java",
     "com/sun/tools/javac/m3/M3CompilerPatternHints.java",
+    "com/sun/tools/javac/m3/M3InterpretInputs.java",
+    "com/sun/tools/javac/m3/M3InterpretPreview.java",
+    "com/sun/tools/javac/comp/M3PrimitiveFoldAccess.java",
     "com/sun/tools/javac/m3/M3PrimitiveImageCompiler.java",
     "com/sun/tools/javac/main/JavaCompiler.java",
 )

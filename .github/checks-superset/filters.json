@@ -9318,7 +9318,22 @@
      "test/jdk/java/lang/Object/libSHA256ObjectAdapterTest.c",
      "m3/docs/M3JDK21_NAME_AND_PACKAGE_CONTRACT.md",
      "m3/tooling/name-contract/**",
-     ".github/workflows/m3jdk21-name-contract.yml"
+     ".github/workflows/m3jdk21-name-contract.yml",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java",
+     "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/ArrayStack.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/NodeCachingLinkedList.java",
+     "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/TreeList.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmHierarchy.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmNativeOps.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmOps.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmSidecar.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SemanticIdentity.java",
+     "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SystemOneBatch.java",
+     "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.c",
+     "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.h",
+     "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook_jni.c",
+     "src/jdk.m3.llm/share/native/libm3_ncm/ncm_projection_jni.cpp"
     ]
    },
    "workflow_dispatch": {

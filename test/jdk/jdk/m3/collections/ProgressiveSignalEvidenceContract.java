@@ -16,6 +16,7 @@ public final class ProgressiveSignalEvidenceContract {
     public static void main(String[] args) {
         catalogAndGuards();
         firstDecisionAndFallback();
+        contextualEvidence();
         reuseAndBitMasks();
         certifiedMetricBounds();
         invalidMetricCases();
@@ -123,6 +124,65 @@ public final class ProgressiveSignalEvidenceContract {
                 "verifier result reused for same pair");
         check(candidate.snapshot().order() == -1 && candidate.snapshot().canonicalVerifierUsed(),
                 "snapshot records verified order instead of tentative rank");
+    }
+
+    /**
+     * One observation can feed many named projections. Changing their context may
+     * change rank or distance, but only a successful verifier can certify this plan.
+     */
+    private static void contextualEvidence() {
+        for (int copies : new int[] {1, 65}) {
+            for (boolean descending : new boolean[] {false, true}) {
+                checkProjection(copies, descending, 1.0);
+                checkProjection(copies, descending, 1024.0);
+            }
+        }
+    }
+
+    private static void checkProjection(int copies, boolean descending, double weight) {
+        var lanes = new ProgressiveSignalEvidence.Dimension[copies];
+        for (int i = 0; i < copies; i++) {
+            lanes[i] = new ProgressiveSignalEvidence.Dimension("view" + i,
+                    ProgressiveSignalEvidence.Family.STATISTICAL,
+                    ProgressiveSignalEvidence.Provenance.MEASURED, "row#frequency",
+                    true, false, descending, weight, 1.0);
+        }
+        var plan = ProgressiveSignalEvidence.Plan.of(2, 41, lanes, (d, row) -> row, false);
+        var work = plan.workspace().begin(0, 1);
+        work.refineUntilRankKnown();
+        var partial = work.snapshot();
+        check(partial.rankKnown() && partial.order() == (descending ? 1 : -1),
+                "context determines candidate direction");
+        check(partial.evaluated(copies - 1) == (copies == 1),
+                "unevaluated duplicate projections remain distinguishable");
+        work.refineAll();
+        var candidate = work.snapshot();
+        var bounds = candidate.metricBounds();
+        double expected = copies * weight;
+        check(bounds.complete() && bounds.lower() <= expected && expected <= bounds.upper(),
+                "every declared projection contributes to distance");
+        check(candidate.evaluated(copies - 1) && !candidate.exactOrderCertified(),
+                "even all weighted projections of one observation cannot certify order");
+
+        stateError(() -> work.exactOrderOrVerify((left, right) -> {
+            throw new IllegalStateException("reference unavailable");
+        }), "missing reference must propagate");
+        var failed = work.snapshot();
+        check(!failed.exactOrderCertified() && !failed.canonicalVerifierUsed(),
+                "failed verification cannot enter the success cache");
+        int[] canonical = {9, 2};
+        int exact = work.exactOrderOrVerify((l, r) -> Integer.compare(canonical[l], canonical[r]));
+        var verified = work.snapshot();
+        check(exact == 1 && verified.order() == exact && verified.exactOrderCertified()
+                        && verified.canonicalVerifierUsed(),
+                "independent order survives context reversal");
+        check(work.rankOrder() == candidate.order() && !candidate.exactOrderCertified(),
+                "verification preserves the earlier rank and its original status");
+        var next = ProgressiveSignalEvidence.Plan.of(2, 42, lanes, (d, row) -> row, false)
+                .workspace().begin(0, 1).snapshot();
+        check(next.sourceVersion() != verified.sourceVersion() && !next.rankKnown()
+                        && !next.exactOrderCertified() && !next.evaluated(0),
+                "identical coordinates at a new source version start unverified");
     }
 
     private static void reuseAndBitMasks() {
