@@ -389,8 +389,7 @@ jobs:
           assert prior <= current, "missing historical review"
           # The unchanged intake verifier above requires the exact current map and terms.
           assert all(r['review_status'] == 'REVIEW_REQUIRED' for r in rows)
-          for ident in ('m3.build.change-journal-doclint', 'synexia.regex.prepared-utf16-effects.receiver'):
-              row = next(r for r in rows if r['mapping_id'] == ident)
+          for row in rows:
               assert 'relicense' in row['required_resolution'].lower()
               assert 'reimplementation' in row['required_resolution'].lower()
           print(f'M3_PARSER_INTAKE_LEDGER_PENDING_PASS historical=29 reviews={len(rows)} append=2')
