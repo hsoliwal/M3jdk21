@@ -15,6 +15,7 @@
     (package jdk.m3.regexcursor, not exported).</description>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
+    <regex.cursor.java-base-source>${project.basedir}/../../../src/java.base/share/classes</regex.cursor.java-base-source>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- CI without the vendored universe may pass -Djunit.artifact.version=5.10.2 -->
     <junit.artifact.version>5.10.2-m3-source-1</junit.artifact.version>
@@ -31,9 +32,38 @@
   <build>
     <!-- The sources are part of java.base (src/java.base/share/classes/jdk/m3/regexcursor) and the
          tests are in test/jdk/jdk/m3/regexcursor. This pom builds the same artifact from there. -->
-    <sourceDirectory>${project.basedir}/../../../src/java.base/share/classes/jdk/m3/regexcursor</sourceDirectory>
+    <sourceDirectory>${project.build.directory}/java-base-source</sourceDirectory>
     <testSourceDirectory>${project.basedir}/../../../test/jdk/jdk/m3/regexcursor</testSourceDirectory>
     <plugins>
+      <!-- Stage only the owned package and its fork-only declared source dependency.
+           The stage is rebuilt every invocation to avoid stale deleted Java sources. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>stage-cursor-java-base-slice</id>
+            <phase>generate-sources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <delete dir="${project.build.sourceDirectory}"/>
+                <copy todir="${project.build.sourceDirectory}">
+                  <fileset dir="${regex.cursor.java-base-source}">
+                    <include name="jdk/m3/regexcursor/**/*.java"/>
+                    <include name="jdk/internal/mindex/M3TokenIndex.java"/>
+                  </fileset>
+                </copy>
+                <available file="${project.build.sourceDirectory}/jdk/internal/mindex/M3TokenIndex.java"
+                           property="regex.cursor.token-index-present"/>
+                <fail unless="regex.cursor.token-index-present"
+                      message="Missing fork source jdk/internal/mindex/M3TokenIndex.java"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -46,6 +76,17 @@
             <arg>-Werror</arg>
           </compilerArgs>
         </configuration>
+        <executions>
+          <execution>
+            <id>default-compile</id>
+            <configuration>
+              <compilerArgs combine.children="append">
+                <arg>--patch-module</arg>
+                <arg>java.base=${project.build.sourceDirectory}</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -53,10 +94,20 @@
         <version>3.2.5</version>
         <configuration>
           <useModulePath>false</useModulePath>
-          <argLine>-Xmx1g @{argLine}</argLine>
+          <!-- Keep JUnit in the normal classloader; do not export from the built JDK.
+               The stock-test JVM needs just this internal Java base access. -->
+          <argLine>-Xmx1g @{argLine} --add-exports=java.base/jdk.internal.util=ALL-UNNAMED</argLine>
           <systemPropertyVariables>
             <m3.regexcursor.examples>${project.basedir}/../../../test/jdk/jdk/m3/regexcursor/examples</m3.regexcursor.examples>
           </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <includes><include>jdk/m3/regexcursor/**</include></includes>
         </configuration>
       </plugin>
       <plugin>

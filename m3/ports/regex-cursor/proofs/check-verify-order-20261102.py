@@ -8,7 +8,7 @@ import argparse
 import hashlib
 from pathlib import Path
 
-EXPECTED_SHA256 = "b880b53d0441178988bb46c4f79a359f0f8af317056b38ee0cf2830ff167e2d3"
+EXPECTED_SHA256 = "dc304552f514098e85e34a2d11e55b8f9994eaf95af8934be0fad9d904303fc2"
 
 
 def require_sequence(source: str) -> None:
@@ -23,7 +23,12 @@ def require_sequence(source: str) -> None:
 
     if not source.startswith("#!/usr/bin/env bash\n") or "set -euo pipefail" not in lines:
         raise ValueError("missing strict Bash execution contract")
-    javac = location("javac --release 21 ")
+    compiles = [i for i, line in enumerate(commands) if line.startswith("javac --release 21 ")]
+    if len(compiles) != 2:
+        raise ValueError("expected separate Java 21 owner and proof compiles")
+    javac, javac_tests = compiles
+    if "--patch-module java.base=" not in commands[javac + 1] or '-cp "$OUT/classes"' not in commands[javac_tests]:
+        raise ValueError("missing isolated java.base owner compilation or normal proof classpath")
     native = location("gcc -std=c17 ")
     checks = location("java -ea -Xcheck:jni ")
     interpreted = location("java -ea -Xint -Xcheck:jni ")
@@ -31,9 +36,9 @@ def require_sequence(source: str) -> None:
                   and not x.startswith("java -ea -Xint ") and not x.startswith("java -ea -Xcheck:jni ")]
     if len(java_tests) < 5:
         raise ValueError("missing independent Java regression invocations")
-    if not javac < native < min(java_tests) < checks < interpreted:
+    if not javac < javac_tests < native < min(java_tests) <= max(java_tests) < checks < interpreted:
         raise ValueError("verification order violation: compile Java and C before ALL tests and JNI runtime")
-    for marker in ('01-javac21.log', '08-gcc-c17.log', '09-jni-checked.log', '10-jni-interpreted.log'):
+    for marker in ('01-javac21.log', '01-javac21-tests.log', '08-gcc-c17.log', '09-jni-checked.log', '10-jni-interpreted.log'):
         if marker not in source:
             raise ValueError("missing evidence label: " + marker)
 
