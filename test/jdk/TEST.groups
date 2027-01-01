@@ -918,6 +918,7 @@ jdk_jdi_sanity = \
     com/sun/jdi/ArrayRangeTest.java \
     com/sun/jdi/ConstantPoolInfo.java \
     com/sun/jdi/CountFilterTest.java \
+    com/sun/jdi/CursorCutSnapshotTest.java \
     com/sun/jdi/EarlyReturnNegativeTest.java \
     com/sun/jdi/EarlyReturnTest.java \
     com/sun/jdi/FieldWatchpoints.java \
