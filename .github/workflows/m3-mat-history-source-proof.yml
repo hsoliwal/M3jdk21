@@ -732,6 +732,22 @@ on:
       - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedBooleanList.java'
       - 'test/jdk/jdk/internal/m3/collections/PassMetricsSumTest.java'
       - 'test/jdk/jdk/m3/collections/PackedBooleanCapacityTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/DefaultedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/graph/OrderStatisticForest.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IndexedCollectionView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ListOrderedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongLfuCache.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MultiKeyMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TransformedCollectionView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TreeWindowPlan.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LabelPool.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreePathTrie.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreeProjection.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreeTopology.java'
+      - 'test/jdk/jdk/m3/collections/RefusedCallTest.java'
+      - 'test/jdk/jdk/m3/collections/PersistentLongSumTreeSetTest.java'
   workflow_dispatch:
 
 permissions:
@@ -1037,6 +1053,21 @@ jobs:
               name = operation.removeprefix("include_")
               next_receipt = packet[name]
               assert next_receipt["scope"] == "SOURCE_CUSTODY_MAINTENANCE_ONLY"
+              # Each record agrees with its own receipt file (the per-step checks of #3709, for every step).
+              assert next_receipt["qualification_status"] == "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED"
+              assert next_receipt["successor_receipt_root"] == "repository"
+              receipt_bytes = Path(next_receipt["successor_receipt"]).read_bytes()
+              assert hashlib.sha256(receipt_bytes).hexdigest() == next_receipt["successor_receipt_sha256"]
+              receipt_rows = [tuple(line.split("\t")) for line in receipt_bytes.decode("utf-8").splitlines()]
+              assert sorted(receipt_rows) == sorted(
+                  (change["path"], change["before_sha256"], change["after_sha256"])
+                  for change in next_receipt["source_changes"])
+              receipt_added = sum(before == "ABSENT" for _, before, _ in receipt_rows)
+              receipt_removed = sum(after == "REMOVED" for _, _, after in receipt_rows)
+              assert (next_receipt["successor_rows"], next_receipt["added_rows"], next_receipt["removed_rows"],
+                      next_receipt["refined_rows"]) == (
+                  len(receipt_rows), receipt_added, receipt_removed,
+                  len(receipt_rows) - receipt_added - receipt_removed)
               assert next_receipt["predecessor_successor"] == predecessor_name
               assert next_receipt["inherited_rows"] == terminal["resulting_rows"]
               assert next_receipt["inherited_composed_manifest_sha256"] == (

@@ -9907,8 +9907,9 @@
     "resulting_composed_manifest_sha256": "24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545",
     "predecessor_successor": "exact_update_source_successor_20270101",
     "current_source_identity": {
-      "receiver_preimage_commit": "5825cc6ac670138befc2e99cf9535b0d8bb519d3",
-      "scope": "Exact historical/source SDK postimage; source inventory only."
+      "receiver_preimage_commit": "b866b21614d23e569320505f3c5042ff198f76c6",
+      "scope": "Exact historical/source SDK postimage; source inventory only.",
+      "rebased_from_receiver_preimage_commit": "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
     },
     "source_changes": [
       {
@@ -10044,6 +10045,10 @@
         "after_sha256": "9747105aa68030f384ebd36df53aac6d039ca31e8f2dbc5a4d9310104e05ff30",
         "commits": [
           "5825cc6ac670138befc2e99cf9535b0d8bb519d3"
+        ],
+        "merge_parents": [
+          "b866b21614d23e569320505f3c5042ff198f76c6",
+          "932a84ac0db650f010a3f145ca807085da379114"
         ]
       },
       {
