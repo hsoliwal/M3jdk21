@@ -5,7 +5,21 @@
  */
 package com.sun.tools.javac.m3;
 
-import com.sun.source.tree.*;
+import com.sun.source.tree.BinaryTree;
+import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.ConditionalExpressionTree;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.ParenthesizedTree;
+import com.sun.source.tree.PrimitiveTypeTree;
+import com.sun.source.tree.ReturnTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.tree.UnaryTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.M3AST;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Symbol.MethodSymbol;
@@ -13,17 +27,53 @@ import com.sun.tools.javac.code.Symbol.VarSymbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.TypeTag;
 import com.sun.tools.javac.comp.M3PrimitiveFoldAccess;
-import com.sun.tools.javac.tree.JCTree.*;
+import com.sun.tools.javac.tree.JCTree.JCBinary;
+import com.sun.tools.javac.tree.JCTree.JCClassDecl;
+import com.sun.tools.javac.tree.JCTree.JCConditional;
+import com.sun.tools.javac.tree.JCTree.JCExpression;
+import com.sun.tools.javac.tree.JCTree.JCIdent;
+import com.sun.tools.javac.tree.JCTree.JCLiteral;
+import com.sun.tools.javac.tree.JCTree.JCMethodDecl;
+import com.sun.tools.javac.tree.JCTree.JCMethodInvocation;
+import com.sun.tools.javac.tree.JCTree.JCParens;
+import com.sun.tools.javac.tree.JCTree.JCUnary;
 import com.sun.tools.javac.tree.TreeInfo;
 import java.net.URI;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.type.TypeKind;
 import javax.tools.JavaFileObject;
-import static com.sun.source.util.M3AST.MethodFacts.*;
+import static com.sun.source.util.M3AST.MethodFacts.CALL;
+import static com.sun.source.util.M3AST.MethodFacts.DECLARATION_FLAGS;
+import static com.sun.source.util.M3AST.MethodFacts.FIELD_READ_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.FIELD_WRITE_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.FLAG_STATIC;
+import static com.sun.source.util.M3AST.MethodFacts.INVOCATION_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.LAMBDA_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.LOOP_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.MEMBER_REFERENCE_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.METHOD_ID;
+import static com.sun.source.util.M3AST.MethodFacts.NEW_ARRAY_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.NEW_CLASS_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.OWNER_ID;
+import static com.sun.source.util.M3AST.MethodFacts.PARAMETER_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.SOURCE_END;
+import static com.sun.source.util.M3AST.MethodFacts.SOURCE_START;
+import static com.sun.source.util.M3AST.MethodFacts.SYNCHRONIZED_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.THROW_COUNT;
+import static com.sun.source.util.M3AST.MethodFacts.UNRESOLVED;
 
 /**
  * Advisory batch interpretation of an explicitly bounded int-input, same-class
@@ -32,7 +82,8 @@ import static com.sun.source.util.M3AST.MethodFacts.*;
  */
 final class M3InterpretInputs implements M3AST.Consumer {
     private static final String NAME = "[A-Za-z_$][A-Za-z0-9_$]*";
-    private static final Pattern TARGET = Pattern.compile("(?:" + NAME + "\\.)*" + NAME + "#" + NAME);
+    private static final Pattern TARGET = Pattern.compile("(?:" + NAME + "\\.)*" + NAME + "#" +
+        NAME);
     private static final Pattern INTEGER = Pattern.compile("0|-?[1-9][0-9]{0,9}");
     private static final int MAX_BATCH = 64, MAX_ARGS = 8, MAX_DECLARATIONS = 128,
             MAX_METHODS = 32, MAX_NODES = 256, MAX_DEPTH = 128, MAX_STEPS = 32768,
@@ -49,7 +100,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
     private record Parsed(String name, List<String> params, TypeKind kind, long start, long end,
                           long exprStart, long exprEnd, List<String> calls) {}
     private record Live(Parsed parsed, JCMethodDecl declaration, JCExpression expression) {}
-    private record Row(String input, String disposition, String value, int evaluated, int reused, int steps) {}
+    private record Row(String input, String disposition, String value, int evaluated,
+        int reused, int steps) {}
     private final String selector, className, rootName;
     private final Set<URI> originalSources;
     private final List<List<Integer>> inputs;
@@ -69,26 +121,32 @@ final class M3InterpretInputs implements M3AST.Consumer {
             throw new IllegalArgumentException("M3AST interpretArgs requires bounded integer rows");
         List<List<Integer>> batch = new ArrayList<>();
         for (String row : arguments.split(";", -1)) {
-            if (batch.size() == MAX_BATCH) throw new IllegalArgumentException("M3AST interpretArgs row budget");
+            if (batch.size() == MAX_BATCH) throw new IllegalArgumentException(
+                "M3AST interpretArgs row budget");
             List<Integer> values = new ArrayList<>();
             for (String value : row.split(",", -1)) {
                 if (values.size() == MAX_ARGS || !INTEGER.matcher(value).matches())
-                    throw new IllegalArgumentException("M3AST interpretArgs requires canonical signed ints");
+                    throw new
+                        IllegalArgumentException(
+                        "M3AST interpretArgs requires canonical signed ints");
                 try { values.add(Integer.parseInt(value)); }
-                catch (NumberFormatException bad) { throw new IllegalArgumentException("M3AST interpretArgs integer range"); }
+                catch (NumberFormatException bad) { throw new IllegalArgumentException(
+                    "M3AST interpretArgs integer range"); }
             }
             batch.add(List.copyOf(values));
         }
         inputs = List.copyOf(batch);
         Set<URI> admitted = new HashSet<>();
         for (JavaFileObject source : sources) {
-            if (admitted.size() >= MAX_SOURCES) throw new IllegalArgumentException("M3AST original source budget");
+            if (admitted.size() >= MAX_SOURCES) throw new IllegalArgumentException(
+                "M3AST original source budget");
             admitted.add(source.toUri());
         }
         originalSources = Set.copyOf(admitted);
     }
 
-    private static boolean okKind(TypeKind kind) { return kind == TypeKind.INT || kind == TypeKind.BOOLEAN; }
+    private static boolean okKind(TypeKind kind) { return kind == TypeKind.INT || kind ==
+        TypeKind.BOOLEAN; }
     private static boolean okType(Type type) {
         return type != null && (type.hasTag(TypeTag.INT) || type.hasTag(TypeTag.BOOLEAN));
     }
@@ -98,7 +156,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
         require(cls.getMembers().size() <= MAX_DECLARATIONS, "DECLARATION_BUDGET");
         for (Tree member : cls.getMembers())
             require(!(member instanceof BlockTree b && b.isStatic())
-                    && !(member instanceof VariableTree f && f.getModifiers().getFlags().contains(Modifier.STATIC)),
+                    && !(member instanceof VariableTree f && f.getModifiers().getFlags().
+                        contains(Modifier.STATIC)),
                     "UNSUPPORTED_STATIC_STATE");
     }
 
@@ -109,7 +168,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
                 && method.getModifiers().getAnnotations().isEmpty()
                 && method.getReceiverParameter() == null && method.getTypeParameters().isEmpty()
                 && method.getThrows().isEmpty() && method.getParameters().size() <= MAX_ARGS
-                && method.getReturnType() instanceof PrimitiveTypeTree ret && okKind(ret.getPrimitiveTypeKind())
+                && method.getReturnType() instanceof PrimitiveTypeTree ret &&
+                    okKind(ret.getPrimitiveTypeKind())
                 && method.getBody() != null && method.getBody().getStatements().size() == 1
                 && method.getBody().getStatements().getFirst() instanceof ReturnTree,
                 "UNSUPPORTED_SIGNATURE_OR_BODY");
@@ -132,17 +192,21 @@ final class M3InterpretInputs implements M3AST.Consumer {
             case PARENTHESIZED -> List.of(((ParenthesizedTree)tree).getExpression());
             case UNARY_PLUS, UNARY_MINUS, BITWISE_COMPLEMENT, LOGICAL_COMPLEMENT ->
                     List.of(((UnaryTree)tree).getExpression());
-            case MULTIPLY, DIVIDE, REMAINDER, PLUS, MINUS, LEFT_SHIFT, RIGHT_SHIFT, UNSIGNED_RIGHT_SHIFT,
-                 LESS_THAN, GREATER_THAN, LESS_THAN_EQUAL, GREATER_THAN_EQUAL, EQUAL_TO, NOT_EQUAL_TO,
+            case MULTIPLY, DIVIDE, REMAINDER, PLUS, MINUS, LEFT_SHIFT, RIGHT_SHIFT,
+                UNSIGNED_RIGHT_SHIFT,
+                 LESS_THAN, GREATER_THAN, LESS_THAN_EQUAL, GREATER_THAN_EQUAL, EQUAL_TO,
+                     NOT_EQUAL_TO,
                  AND, XOR, OR, CONDITIONAL_AND, CONDITIONAL_OR ->
-                    List.of(((BinaryTree)tree).getLeftOperand(), ((BinaryTree)tree).getRightOperand());
+                    List.of(((BinaryTree)tree).getLeftOperand(), ((BinaryTree)tree).
+                        getRightOperand());
             case CONDITIONAL_EXPRESSION -> {
                 var c = (ConditionalExpressionTree)tree;
                 yield List.of(c.getCondition(), c.getTrueExpression(), c.getFalseExpression());
             }
             case METHOD_INVOCATION -> {
                 var call = (MethodInvocationTree)tree;
-                require(call.getMethodSelect() instanceof IdentifierTree && call.getTypeArguments().isEmpty()
+                require(call.getMethodSelect() instanceof IdentifierTree &&
+                    call.getTypeArguments().isEmpty()
                         && call.getArguments().size() <= MAX_ARGS, "UNSUPPORTED_CALL");
                 yield call.getArguments();
             }
@@ -164,7 +228,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
     }
     private Parsed parseMethod(M3AST.Unit unit, MethodTree method) {
         var expression = expression(method);
-        List<String> params = method.getParameters().stream().map(p -> p.getName().toString()).toList();
+        List<String> params = method.getParameters().stream().map(p ->
+            p.getName().toString()).toList();
         List<String> calls = new ArrayList<>();
         for (var node : walk(expression)) {
             if (node instanceof IdentifierTree id)
@@ -173,11 +238,15 @@ final class M3InterpretInputs implements M3AST.Consumer {
                 calls.add(((IdentifierTree)call.getMethodSelect()).getName().toString());
         }
         var positions = unit.trees().getSourcePositions(); var tree = unit.tree();
-        long start = positions.getStartPosition(tree, method), end = positions.getEndPosition(tree, method),
-                es = positions.getStartPosition(tree, expression), ee = positions.getEndPosition(tree, expression);
-        require(start >= 0 && end > start && es >= start && ee > es && ee <= end, "UNVERIFIED_SOURCE_POSITION");
+        long start = positions.getStartPosition(tree, method), end =
+            positions.getEndPosition(tree, method),
+                es = positions.getStartPosition(tree, expression), ee =
+                    positions.getEndPosition(tree, expression);
+        require(start >= 0 && end > start && es >= start && ee > es && ee <= end,
+            "UNVERIFIED_SOURCE_POSITION");
         return new Parsed(method.getName().toString(), params,
-                ((PrimitiveTypeTree)method.getReturnType()).getPrimitiveTypeKind(), start,end,es,ee,List.copyOf(calls));
+                ((PrimitiveTypeTree)method.getReturnType()).getPrimitiveTypeKind(), start,end,
+                    es,ee,List.copyOf(calls));
     }
     private void collect(M3AST.Unit unit, String name, Map<String,List<MethodTree>> declarations,
                          Map<String,Parsed> accepted, Set<String> active) {
@@ -197,7 +266,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
         if (!originalSources.contains(tree.getSourceFile().toUri())) return;
         String prefix = tree.getPackageName() == null ? "" : tree.getPackageName() + ".";
         for (Tree declaration : tree.getTypeDecls()) {
-            if (!(declaration instanceof ClassTree cls) || !(prefix+cls.getSimpleName()).equals(className)) continue;
+            if (!(declaration instanceof ClassTree cls) || !(prefix+cls.getSimpleName()).equals(
+                className)) continue;
             if (parsedSeen) { graph=Map.of(); disposition="AMBIGUOUS_TARGET"; return; }
             parsedSeen=true;
             try {
@@ -206,13 +276,15 @@ final class M3InterpretInputs implements M3AST.Consumer {
                 Map<String,List<MethodTree>> declarations = new HashMap<>();
                 for (Tree member : cls.getMembers())
                     if (member instanceof MethodTree m)
-                        declarations.computeIfAbsent(m.getName().toString(), ignored->new ArrayList<>()).add(m);
+                        declarations.computeIfAbsent(m.getName().toString(),
+                            ignored->new ArrayList<>()).add(m);
                 require(declarations.containsKey(rootName), "NOT_FOUND");
                 Map<String,Parsed> accepted = new LinkedHashMap<>();
                 collect(unit,rootName,declarations,accepted,new HashSet<>());
                 graph=Map.copyOf(accepted); disposition="NO_ANALYZED_TARGET";
             } catch (Refusal r) { graph=Map.of(); disposition=r.reason; }
-            catch (Exception failure) { graph=Map.of(); disposition="SOURCE_OR_PREVIEW_UNAVAILABLE"; }
+            catch (Exception failure) { graph=Map.of(); disposition=
+                "SOURCE_OR_PREVIEW_UNAVAILABLE"; }
         }
     }
 
@@ -226,7 +298,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
             require(originalSources.contains(unit.tree().getSourceFile().toUri())
                     && sourceSeal.equals(unit.source().utf16Sha256()), "UNVERIFIED_SOURCE");
             var path=unit.trees().getPath(type);
-            require(type.getNestingKind()==NestingKind.TOP_LEVEL && type.getKind()==ElementKind.CLASS
+            require(type.getNestingKind()==NestingKind.TOP_LEVEL && type.getKind()==ElementKind.
+                CLASS
                     && path!=null && path.getLeaf() instanceof JCClassDecl, "UNSUPPORTED_CLASS");
             var cls=(JCClassDecl)path.getLeaf();
             basicClass(cls);
@@ -239,8 +312,10 @@ final class M3InterpretInputs implements M3AST.Consumer {
                 require(parsed.equals(parseMethod(unit,m)) && m.sym!=null && m.sym.owner==cls.sym,
                         "UNVERIFIED_ATTRIBUTED_METHOD");
                 var expr=expression(m);
-                require(okType(expr.type) && expr.type.getKind()==parsed.kind(), "UNSUPPORTED_RETURN_CONVERSION");
-                for (var p:m.params) require(p.sym!=null && p.sym.type.hasTag(TypeTag.INT), "UNVERIFIED_PARAMETER");
+                require(okType(expr.type) && expr.type.getKind()==parsed.kind(),
+                    "UNSUPPORTED_RETURN_CONVERSION");
+                for (var p:m.params) require(p.sym!=null && p.sym.type.hasTag(TypeTag.INT),
+                    "UNVERIFIED_PARAMETER");
                 Live live=new Live(parsed,m,expr);
                 require(methods.put(m.sym,live)==null,"AMBIGUOUS_METHOD");
                 if (parsed.name().equals(rootName)) {
@@ -249,7 +324,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
             }
             require(root!=null && methods.size()==graph.size(),"INCOMPLETE_ATTRIBUTED_GRAPH");
             Map<MethodSymbol,List<MethodSymbol>> edges=new IdentityHashMap<>();
-            for (Live live:methods.values()) edges.put(live.declaration().sym, bindings(live,methods));
+            for (Live live:methods.values()) edges.put(live.declaration().sym, bindings(live,
+                methods));
             corroborateOwner(unit,methods,edges);
             atomCount=methods.size();
             var machine=new Machine(new M3PrimitiveFoldAccess(M3ASTPC.contextOf(unit)),methods);
@@ -266,7 +342,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
             }
             disposition="BATCH";
         } catch (Refusal r) { rows.clear(); disposition=r.reason; }
-        catch (Exception failure) { rows.clear(); disposition="OWNER_FACTS_OR_PREVIEW_UNAVAILABLE"; }
+        catch (Exception failure) { rows.clear();
+            disposition="OWNER_FACTS_OR_PREVIEW_UNAVAILABLE"; }
     }
 
     private static List<MethodSymbol> bindings(Live live, Map<MethodSymbol,Live> methods) {
@@ -285,8 +362,10 @@ final class M3InterpretInputs implements M3AST.Consumer {
                 require(sym instanceof MethodSymbol && methods.containsKey(sym),"UNBOUND_CALL");
                 Live callee=methods.get(sym);
                 require(call.args.size()==callee.parsed().params().size()
-                        && expr.type.getKind()==callee.parsed().kind(),"UNSUPPORTED_CALL_CONVERSION");
-                for (var arg:call.args) require(arg.type!=null && arg.type.hasTag(TypeTag.INT),"UNSUPPORTED_CALL_CONVERSION");
+                        && expr.type.getKind()==callee.parsed().kind(),
+                            "UNSUPPORTED_CALL_CONVERSION");
+                for (var arg:call.args) require(arg.type!=null && arg.type.hasTag(TypeTag.INT),
+                    "UNSUPPORTED_CALL_CONVERSION");
                 calls.add((MethodSymbol)sym);
             }
         }
@@ -306,30 +385,37 @@ final class M3InterpretInputs implements M3AST.Consumer {
             int selected=-1;
             for(int i=0;i<facts.rowCount();i++) {
                 if (facts.hasValue(i,SOURCE_START) && facts.hasValue(i,SOURCE_END)
-                        && facts.intValue(i,SOURCE_START)==p.start() && facts.intValue(i,SOURCE_END)==p.end()) {
+                        && facts.intValue(i,SOURCE_START)==p.start() && facts.intValue(i,
+                            SOURCE_END)==p.end()) {
                     require(selected==-1,"OWNER_FACT_MISMATCH"); selected=i;
                 }
             }
             require(selected>=0,"OWNER_FACT_MISMATCH");
-            require(facts.hasValue(selected,PARAMETER_COUNT) && facts.intValue(selected,PARAMETER_COUNT)==p.params().size()
+            require(facts.hasValue(selected,PARAMETER_COUNT) && facts.intValue(selected,
+                PARAMETER_COUNT)==p.params().size()
                     && facts.hasValue(selected,METHOD_ID) && facts.hasValue(selected,OWNER_ID)
                     && facts.identity(facts.intValue(selected,OWNER_ID)).equals(className)
                     && facts.hasValue(selected,DECLARATION_FLAGS)
                     && (facts.longValue(selected,DECLARATION_FLAGS)&FLAG_STATIC)!=0
                     && facts.intValue(selected,UNRESOLVED)==0,"OWNER_FACT_MISMATCH");
-            for (int col:new int[]{FIELD_READ_COUNT,FIELD_WRITE_COUNT,NEW_CLASS_COUNT,NEW_ARRAY_COUNT,
+            for (int col:new int[]{FIELD_READ_COUNT,FIELD_WRITE_COUNT,NEW_CLASS_COUNT,
+                NEW_ARRAY_COUNT,
                     THROW_COUNT,SYNCHRONIZED_COUNT,LAMBDA_COUNT,MEMBER_REFERENCE_COUNT,LOOP_COUNT})
-                require(facts.hasValue(selected,col) && facts.intValue(selected,col)==0,"OWNER_EFFECT_FACT");
+                require(facts.hasValue(selected,col) && facts.intValue(selected,col)==0,
+                    "OWNER_EFFECT_FACT");
             rowByMethod.put(entry.getKey(),selected);
         }
-        int[] offsets=facts.relationOffsets(CALL), ids=facts.relationIds(CALL), owners=facts.relationOwnerIds(CALL);
+        int[] offsets=facts.relationOffsets(CALL), ids=facts.relationIds(CALL),
+            owners=facts.relationOwnerIds(CALL);
         for (var entry:edges.entrySet()) {
             int row=rowByMethod.get(entry.getKey());
             List<Integer> wanted=new ArrayList<>(), actual=new ArrayList<>();
-            for(MethodSymbol target:entry.getValue()) wanted.add(facts.intValue(rowByMethod.get(target),METHOD_ID));
+            for(MethodSymbol target:entry.getValue()) wanted.add(facts.intValue(rowByMethod.get(
+                target),METHOD_ID));
             require(facts.intValue(row,INVOCATION_COUNT)==wanted.size(),"OWNER_CALL_MISMATCH");
             for(int i=offsets[row];i<offsets[row+1];i++) {
-                require(facts.identity(owners[i]).equals(className),"OWNER_CALL_MISMATCH"); actual.add(ids[i]);
+                require(facts.identity(owners[i]).equals(className),"OWNER_CALL_MISMATCH");
+                    actual.add(ids[i]);
             }
             wanted.sort(Integer::compare); actual.sort(Integer::compare);
             require(wanted.equals(actual),"OWNER_CALL_MISMATCH");
@@ -341,7 +427,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
         private final M3PrimitiveFoldAccess fold;
         private final Map<MethodSymbol,Live> methods;
         private final Map<MethodSymbol,Map<List<Integer>,Type>> memo=new IdentityHashMap<>();
-        Machine(M3PrimitiveFoldAccess fold, Map<MethodSymbol,Live> methods) { this.fold=fold;this.methods=methods; }
+        Machine(M3PrimitiveFoldAccess fold, Map<MethodSymbol,Live> methods) { this.fold=fold;
+            this.methods=methods; }
         Type invoke(Live live,List<Integer> args,int depth) {
             require(depth<=MAX_DEPTH,"EVALUATION_DEPTH");
             var cache=memo.computeIfAbsent(live.declaration().sym,ignored->new HashMap<>());
@@ -349,7 +436,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
             if(known!=null) { reused++;return known; }
             require(evaluated<MAX_MEMO,"MEMO_BUDGET");evaluated++;
             Map<VarSymbol,Type> bound=new IdentityHashMap<>();
-            for(int i=0;i<args.size();i++) bound.put(live.declaration().params.get(i).sym,fold.integer(args.get(i)));
+            for(int i=0;i<args.size();i++) bound.put(live.declaration().params.get(i).sym,
+                fold.integer(args.get(i)));
             Type result=eval(live.expression(),bound,depth+1);
             require(result.getKind()==live.parsed().kind(),"UNSUPPORTED_RETURN_CONVERSION");
             cache.put(List.copyOf(args),result);return result;
@@ -361,7 +449,8 @@ final class M3InterpretInputs implements M3AST.Consumer {
             if(expr instanceof JCLiteral literal) result=literal.type;
             else if(expr instanceof JCIdent id) result=bound.get(id.sym);
             else if(expr instanceof JCParens p) result=eval(p.expr,bound,depth+1);
-            else if(expr instanceof JCUnary unary) result=fold.unary(unary.operator,eval(unary.arg,bound,depth+1));
+            else if(expr instanceof JCUnary unary) result=fold.unary(unary.operator,
+                eval(unary.arg,bound,depth+1));
             else if(expr instanceof JCBinary binary) {
                 Type left=eval(binary.lhs,bound,depth+1);
                 // Runtime short-circuit control: never evaluate an untaken operand.
@@ -394,12 +483,19 @@ final class M3InterpretInputs implements M3AST.Consumer {
     }
     @Override public void finished(M3AST.Summary summary) {
         if(summary.completed() && summary.compilerErrors()==0 && !summary.consumerFailed()) {
-            List<Row> output=rows.isEmpty()?inputs.stream().map(i->new Row(inputText(i),disposition,"-",0,0,0)).toList():rows;
-            for(Row row:output) System.out.println("M3_INTERPRET_INPUT_V1 mode=advisory-pure-int-dag target="+selector
-                    +" input="+row.input()+" disposition="+row.disposition()+" sourceUtf16Sha256="+sourceSeal
-                    +" kindBits="+row.value()+" evaluated="+row.evaluated()+" reused="+row.reused()+" steps="+row.steps());
-            System.out.println("M3_INTERPRET_INPUT_SUMMARY_V1 target="+selector+" compilerContextId="+contextId
-                    +" methods="+atomCount+" evaluated="+evaluated+" reused="+reused+" steps="+steps);
+            List<Row> output=rows.isEmpty()?inputs.stream().map(i->new Row(inputText(i),
+                disposition,"-",0,0,0)).toList():rows;
+            for(Row row:output)
+                System.out.println("M3_INTERPRET_INPUT_V1 mode=advisory-pure-int-dag target="+
+                selector
+                    +" input="+row.input()+" disposition="+row.disposition()+
+                        " sourceUtf16Sha256="+sourceSeal
+                    +" kindBits="+row.value()+" evaluated="+row.evaluated()+" reused="+row.
+                        reused()+" steps="+row.steps());
+            System.out.println("M3_INTERPRET_INPUT_SUMMARY_V1 target="+selector+
+                " compilerContextId="+contextId
+                    +" methods="+atomCount+" evaluated="+evaluated+" reused="+reused+" steps="+
+                        steps);
         }
         graph=Map.of();rows.clear();sourceSeal=contextId="-";
     }

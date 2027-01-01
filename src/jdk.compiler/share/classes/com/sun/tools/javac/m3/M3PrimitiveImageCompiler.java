@@ -298,11 +298,13 @@ public final class M3PrimitiveImageCompiler {
     }
 
     /** Same attributed primitive value semantics for image and advisory preview. */
-    private static void collectAttributedConstant(TreeSet<Entry> values, JCTree.JCExpression expression) {
+    private static void collectAttributedConstant(TreeSet<Entry> values,
+        JCTree.JCExpression expression) {
         collectConstantType(values, expression.type);
     }
 
-    private static void collectConstantType(TreeSet<Entry> values, com.sun.tools.javac.code.Type type) {
+    private static void collectConstantType(TreeSet<Entry> values, com.sun.tools.javac.code.Type
+        type) {
         if (type == null) return;
         Object constant = type.constValue();
         if (constant == null) return;

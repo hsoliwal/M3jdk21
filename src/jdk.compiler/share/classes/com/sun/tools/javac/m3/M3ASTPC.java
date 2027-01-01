@@ -190,10 +190,13 @@ public final class M3ASTPC implements Plugin {
                 : open(task, retainSyntax || relations != null, sourceScope(task, sourceScope)));
         try {
             if (interpret != null) {
-                if (!Options.instance(session.context).isSet(com.sun.tools.javac.main.Option.PROC, "none"))
-                    throw new IllegalArgumentException("M3AST interpret requires explicit -proc:none");
+                if (!Options.instance(session.context).isSet(com.sun.tools.javac.main.Option.
+                    PROC, "none"))
+                    throw new
+                        IllegalArgumentException("M3AST interpret requires explicit -proc:none");
                 if (session.interpretPreview != null)
-                    throw new IllegalArgumentException("M3AST interpret already selected for this task");
+                    throw new
+                        IllegalArgumentException("M3AST interpret already selected for this task");
                 var inputSources = Arguments.instance(session.context).getFileObjects();
                 session.interpretPreview = interpretArgs == null
                         ? new M3InterpretPreview(interpret, inputSources)
