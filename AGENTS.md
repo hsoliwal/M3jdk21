@@ -1499,3 +1499,21 @@ Only current, executed, source-bound diff/lint/compile/test/contract/integration
 ## M3-DCD-LDD-1 donor-first, debug/log-driven development (all modules)
 For bugs, docs, enhancements, proposals, requirements, refactoring, tests and process changes: search and reconcile pinned existing implementations, donor forks, Maven artifacts, APIs, licenses and regression oracles first. Prefer reuse -> composition -> bridge -> adaptation -> fork -> new implementation only for typed gaps. Preserve contracts, licenses, provenance and stricter nested AGENTS rules. M3/MOP, FAQDD, SYNEXIA-LDD, deterministic CPU knowledge compilation, Luhn/Sumy navigation, optional bounded untrusted CpuLLM residuals; Maven-first and established-HTTP OpenAPI-first. Drill down Project->Module->Package->Class->Method->imports/callers/callees. Scaffold typed WHAT/HOW/WHY/IN/OUT/EFFECTS/COST/EXAMPLES stubs; log correlation IDs, span/parent, revision, contract hash, redacted input shape, branch, outcome, elapsed time and next independent gate. Reproduce bugs with minimal safe debugging statements and good/bad trace comparison to identify the earliest violated contract; logs are evidence, never proof. Run independent diff/lint/compile/test/runtime/security/license/privacy gates bottom-up; NOT_RUN and missing logs are never PASS. Independently qualify process improvements, record SHA-256 receipts and deposit permitted artifacts to GitHub and Drive. No archives; no secrets in logs. This additive policy does not certify execution.
 <!-- /M3-DCD-LDD-1:2026-12-26 -->
+
+## Root reference and convergence
+
+<!-- SYNEXIA-ROOT-REFERENCE-1 -->
+Apply this to fixes, features, proposals, documentation and fork maintenance.
+
+1. Record the question, observable contract, source revision, counterexample and an
+   independent acceptance check. Search existing implementations and their licences.
+2. Construct the plan serially. Drill from the project to the specific method, imports
+   and callers. Log input, branch and output at the first divergence in an isolated test.
+   An unfinished stub must report HOLD. Keep debug probes out of release code.
+3. Run independent checks in parallel. Summarize with deterministic CPU tools first.
+   Preserve source identities, derivations, weights, timing, disagreement and unknowns.
+   Treat suggestions from a model as candidates. Replays add no independent evidence.
+4. Join serially. Recheck the exact source and the opposing case. Verify from file to
+   package, module, project and repository. Keep unresolved or unrun checks visible.
+   Preserve behaviour, upstream history, licence notices and the local test contracts.
+   Record the reusable pattern, the evidence that could reverse it and a regression test.
