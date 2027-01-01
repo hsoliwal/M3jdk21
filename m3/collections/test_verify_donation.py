@@ -1340,6 +1340,35 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
         self.assertEqual((13, 6, 7, 0), (record["successor_rows"], record["refined_rows"],
                                          record["added_rows"], record["removed_rows"]))
+        # The record names each receipt row in order, where it is installed and the master commits
+        # that made its bytes, so a wrong digest, location or commit in the packet fails here.
+        self.assertEqual(changes, [(change["path"], change["before_sha256"], change["after_sha256"])
+                                   for change in record["source_changes"]])
+        for change in record["source_changes"]:
+            self.assertEqual(change["located"],
+                             audit.verifier.located(change["path"]).relative_to(audit.verifier.REPO).as_posix(),
+                             change["path"])
+        self.assertEqual({
+            main + "m3/collections/PrimitiveMpmcRingBuffer.java": ["9f9d2cb1b786970e5c3c7191010ea33a0119197a"],
+            main + "m3/collections/PrimitiveSpmcRingBuffer.java": ["a043f17f2ede1f07d0bcbbe7c8eb61c5650f9abb",
+                                                                   "4191f52a47d9f919e2bd5c35c0a1bfc7bdc2506a"],
+            main + "m3/collections/range/LongDifferenceArray.java": ["a06268b2b865d836b0961d8ff1bec7b443edfe2d"],
+            main + "m3/collections/range/LongSegmentTree.java": ["e306f6767db9f7db544229a032083c83965834f8",
+                                                                 "764ec614f6561ef87f9e89fca924cc2350b2cf37"],
+            main + "internal/m3/collections/LongLfuCache.java": ["6d9d4374661a3a6a76416a5762bae86ca3c1d028"],
+            test + "ProgressiveSignalEvidenceContract.java": ["0eb166e916cbc8747fdbca0f15ed641ef0669b57"],
+            test + "LongDifferenceArrayBoundaryTest.java": ["a06268b2b865d836b0961d8ff1bec7b443edfe2d"],
+            test + "LongLfuCacheRefusalTest.java": ["de258405eda55f932f3b161f9d208b7def32d2f5"],
+            test + "PrimitiveMpmcDrainTypeTest.java": ["9f9d2cb1b786970e5c3c7191010ea33a0119197a"],
+            test + "PrimitiveSpmcDrainTypeSelfTest.java": ["a043f17f2ede1f07d0bcbbe7c8eb61c5650f9abb",
+                                                           "4191f52a47d9f919e2bd5c35c0a1bfc7bdc2506a",
+                                                           "aee15e41942acd597aa540edf8422eb34da6b494"],
+            test + "PrimitiveSpmcDrainTypeTest.java": ["a043f17f2ede1f07d0bcbbe7c8eb61c5650f9abb",
+                                                       "aee15e41942acd597aa540edf8422eb34da6b494"],
+            test + "range/LongSegmentTreeFailureAtomicTest.java": ["2fb5c025572bd956ec8e6bffd6b281c335d0a98b"],
+            test + "range/LongSegmentTreeOrderTest.java": ["e306f6767db9f7db544229a032083c83965834f8",
+                                                           "445056622198b081c3777cbb29903c7d82189da2"],
+        }, {change["path"]: change["commits"] for change in record["source_changes"]})
         apply = audit.verifier.include_master_fix_custody_source_successor_20270101
         self.assertEqual(current, apply(prior))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
