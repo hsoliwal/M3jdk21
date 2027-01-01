@@ -40,12 +40,14 @@ LATER_SUCCESSORS = ("int_size_source_successor_20261229",
                     "int_size_view_completion_source_successor_20270101",
                     "exact_update_source_successor_20270101",
                     "refused_growth_source_successor_20261229",
-                    "min_cost_flow_source_successor_20261230")
+                    "min_cost_flow_source_successor_20261230",
+                    "master_fix_custody_source_successor_20270101")
 
 
 def new_successor_changes():
     """Exact new transition rows; prior receipt files remain immutable."""
-    return [tuple(line.split("\t")) for receipt in (*ADDITIVE_20261229_RECEIPTS, VERIFIER._MIN_COST_FLOW_20261230_RECEIPT)
+    return [tuple(line.split("\t")) for receipt in (*ADDITIVE_20261229_RECEIPTS, VERIFIER._MIN_COST_FLOW_20261230_RECEIPT,
+                                                    VERIFIER._MASTER_FIX_CUSTODY_20270101_RECEIPT)
             for line in receipt.read_text(encoding="utf-8").splitlines()]
 
 
@@ -73,7 +75,8 @@ def before_int_size_wrap(path):
     """The installed digest of path; for a row the int size wrap step refined, the digest that
     step started from (its own test checks the installed bytes against its receipt)."""
     actual = VERIFIER.digest(VERIFIER.located(path))
-    for seal in (VERIFIER._MIN_COST_FLOW_20261230_SEAL, VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
+    for seal in (VERIFIER._MASTER_FIX_CUSTODY_20270101_SEAL,
+                 VERIFIER._MIN_COST_FLOW_20261230_SEAL, VERIFIER._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
                  VERIFIER._EXACT_UPDATE_SOURCE_SEAL, VERIFIER._INT_SIZE_VIEW_COMPLETION_SEAL,
                  VERIFIER._INT_SIZE_RECEIVER_20261229_SEAL, VERIFIER._INT_SIZE_WRAP_20261220_SEAL):
         for line in seal[0].read_text(encoding="utf-8").splitlines():
@@ -840,8 +843,8 @@ class SourceAuditTest(unittest.TestCase):
 
     def test_current_chain_admits_the_complete_source_inventory(self):
         rows = self.audit.current_rows()
-        self.assertEqual(2263, len(rows))
-        self.assertEqual(2257, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
+        self.assertEqual(2270, len(rows))
+        self.assertEqual(2264, sum(path.endswith(".java") and "/src/" in path for path, _ in rows))
         for path, expected in rows:
             self.assertEqual(("FILE", expected), self.audit.guarded_source(path), path)
 
@@ -858,7 +861,7 @@ class SourceAuditTest(unittest.TestCase):
         custody = audit.verifier.include_current_source_custody_successor_20261206(previous)
         oracle = audit.verifier.include_bitmap_snapshot_oracle_successor_20261206(custody)
         current = audit.current_rows()
-        self.assertEqual(42, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
+        self.assertEqual(43, len(audit.TRANSITIONS) + len(audit.CURRENT_TRANSITIONS))
         observed = {}
         for path, _ in current:
             kind, actual = audit.guarded_source(path)
@@ -1171,7 +1174,8 @@ class SourceAuditTest(unittest.TestCase):
         """Keep the historical test readback distinct from the live receipt chain."""
         verifier = self.audit.verifier
         rows = dict(self.audit.current_rows())
-        for seal in (verifier._MIN_COST_FLOW_20261230_SEAL, verifier._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
+        for seal in (verifier._MASTER_FIX_CUSTODY_20270101_SEAL,
+                     verifier._MIN_COST_FLOW_20261230_SEAL, verifier._REFUSED_GROWTH_RECEIVER_20261229_SEAL,
                      verifier._EXACT_UPDATE_SOURCE_SEAL, verifier._INT_SIZE_VIEW_COMPLETION_SEAL,
                      verifier._INT_SIZE_RECEIVER_20261229_SEAL):
             for line in seal[0].read_text(encoding="utf-8").splitlines():
@@ -1249,15 +1253,24 @@ class SourceAuditTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
                     step(before, drifted)
         self.assertEqual(rows, audit.current_rows(through="refused_growth_source_successor_20261229"))
-        # A file two steps refined is on disk at the later step's digest only.
+        # A file two steps refined is on disk at the later step's digest only. A file that a later
+        # step refines again starts that step at exactly this digest (that step's test reads the disk).
         final = dict(rows)
+        packet = audit.verifier.read_donation_packet()
+        later = {}
+        for name in LATER_SUCCESSORS[LATER_SUCCESSORS.index("refused_growth_source_successor_20261229") + 1:]:
+            for change in packet[name]["source_changes"]:
+                later.setdefault(change["path"], change["before_sha256"])
         for path in sorted(touched):
-            self.assertEqual(("FILE", final[path]), audit.guarded_source(path), path)
+            if path in later:
+                self.assertEqual(final[path], later[path], path)
+            else:
+                self.assertEqual(("FILE", final[path]), audit.guarded_source(path), path)
 
     def test_min_cost_flow_successor_admits_only_its_exact_transition(self):
         audit = self.audit
         prior = audit.current_rows(through="refused_growth_source_successor_20261229")
-        current = audit.current_rows()
+        current = audit.current_rows(through="min_cost_flow_source_successor_20261230")
         self.assertEqual(2262, len(prior))
         self.assertEqual(2263, len(current))
         # The Flow receiver postimage reached master with refused growth (rebased 2027-01-01),
@@ -1277,6 +1290,57 @@ class SourceAuditTest(unittest.TestCase):
         self.assertEqual("9516e1e2a6b9fbfbf81ef4d1b89839c0f7ddc84390e45bf1cfb625d491d7164e",
                          hashlib.sha256("".join(p+"\t"+h+"\n" for p,h in current).encode()).hexdigest())
         apply = audit.verifier.include_min_cost_flow_source_successor_20261230
+        self.assertEqual(current, apply(prior))
+        with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
+            apply(current)
+        with tempfile.TemporaryDirectory() as directory:
+            altered = Path(directory) / "tampered.tsv"
+            altered.write_bytes(receipt.read_bytes() + b"\n")
+            with self.assertRaisesRegex(SystemExit, "successor receipt missing, aliased or drifted"):
+                apply(prior, altered)
+
+    def test_master_fix_custody_successor_admits_its_exact_transitions(self):
+        audit = self.audit
+        prior = audit.current_rows(through="min_cost_flow_source_successor_20261230")
+        current = audit.current_rows()
+        self.assertEqual(2263, len(prior))
+        self.assertEqual(2270, len(current))
+        self.assertEqual(2264, sum(path.endswith(".java") and "/src/" in path for path, _ in current))
+        # Fixes merged on master without a receipt step (#3717 and five earlier ones): the six
+        # refined owners and the seven tests they added, at their exact master bytes.
+        main = "m3/collections/src/main/java/jdk/"
+        test = "m3/collections/src/test/java/jdk/m3/collections/"
+        receipt = audit.verifier._MASTER_FIX_CUSTODY_20270101_RECEIPT
+        changes = [tuple(line.split("\t")) for line in receipt.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(13, len(changes))
+        self.assertEqual({main + "m3/collections/PrimitiveMpmcRingBuffer.java",
+                          main + "m3/collections/PrimitiveSpmcRingBuffer.java",
+                          main + "m3/collections/range/LongDifferenceArray.java",
+                          main + "m3/collections/range/LongSegmentTree.java",
+                          main + "internal/m3/collections/LongLfuCache.java",
+                          test + "ProgressiveSignalEvidenceContract.java"},
+                         {path for path, inherited, _ in changes if inherited != "ABSENT"})
+        self.assertEqual({test + "LongDifferenceArrayBoundaryTest.java", test + "LongLfuCacheRefusalTest.java",
+                          test + "PrimitiveMpmcDrainTypeTest.java", test + "PrimitiveSpmcDrainTypeSelfTest.java",
+                          test + "PrimitiveSpmcDrainTypeTest.java", test + "range/LongSegmentTreeFailureAtomicTest.java",
+                          test + "range/LongSegmentTreeOrderTest.java"},
+                         {path for path, inherited, _ in changes if inherited == "ABSENT"})
+        # #3717 refined the LongLfuCache postimage that refused growth admitted.
+        self.assertEqual("63e594feddcdc666dc0aaa469218939124612ca7adc83b1bdf765acabed37b72",
+                         dict(prior)[main + "internal/m3/collections/LongLfuCache.java"])
+        for path, inherited, after in changes:
+            self.assertEqual(dict(prior).get(path, "ABSENT"), inherited, path)
+            self.assertEqual(after, dict(current)[path], path)
+            self.assertEqual(("FILE", after), audit.guarded_source(path), path)
+        self.assertEqual("d45ceda2ccd4d2675c1b4281580be4c81c69ecc4e69ce74a463c08867f06b27c",
+                         hashlib.sha256("".join(p+"\t"+h+"\n" for p,h in current).encode()).hexdigest())
+        packet = audit.verifier.read_donation_packet()
+        record = packet["master_fix_custody_source_successor_20270101"]
+        self.assertEqual("master_fix_custody_source_successor_20270101", packet["source_set_successor_current"])
+        self.assertEqual("SOURCE_CUSTODY_MAINTENANCE_ONLY", record["scope"])
+        self.assertEqual((13, 6, 7, 0), (record["successor_rows"], record["refined_rows"],
+                                         record["added_rows"], record["removed_rows"]))
+        apply = audit.verifier.include_master_fix_custody_source_successor_20270101
         self.assertEqual(current, apply(prior))
         with self.assertRaisesRegex(SystemExit, "predecessor receipt chain drift"):
             apply(current)

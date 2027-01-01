@@ -750,6 +750,18 @@ on:
       - 'test/jdk/jdk/m3/collections/PersistentLongSumTreeSetTest.java'
       - 'test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv'
       - 'test/jdk/jdk/m3/collections/LongMinCostFlowConvergenceTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-master-fix-custody-20270101.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/PrimitiveSpmcRingBuffer.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongDifferenceArray.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/range/LongSegmentTree.java'
+      - 'test/jdk/jdk/m3/collections/ProgressiveSignalEvidenceContract.java'
+      - 'test/jdk/jdk/m3/collections/LongDifferenceArrayBoundaryTest.java'
+      - 'test/jdk/jdk/m3/collections/LongLfuCacheRefusalTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveMpmcDrainTypeTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSpmcDrainTypeSelfTest.java'
+      - 'test/jdk/jdk/m3/collections/PrimitiveSpmcDrainTypeTest.java'
+      - 'test/jdk/jdk/m3/collections/range/LongSegmentTreeFailureAtomicTest.java'
+      - 'test/jdk/jdk/m3/collections/range/LongSegmentTreeOrderTest.java'
   workflow_dispatch:
 
 permissions:
