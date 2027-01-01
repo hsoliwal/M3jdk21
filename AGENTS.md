@@ -47,6 +47,12 @@ not evidence that any code here has been processed or verified.
 
 SYNEXIA-LDD-1/M3-FAQDD: reuse first; log first divergence; red/green; stub gaps. Source-bound FAQs.
 Read AGENTS.md: M3-DCD-LDD-1/SYNEXIA-LDD-1; reuse first; log first divergence; red/green; stub gaps.
+## Owner invariant — Interface / abstract base / concrete implementation (2026-12-27)
+
+<!-- MOP-CONTRACT-BASE-CONCRETE-2026-12-27-1 -->
+For every new or changed software unit, identify and document the **contract/interface**, the justified reusable implementation/**abstract base**, and the **concrete implementation**, in that scaffolding order. Reuse existing owners; separate declarations are required only as necessary. Record every role's status and reason, including reuse, lawful composition, or explicit inapplicable/refused cases. Do not manufacture empty interfaces, abstract classes or wrappers. Use actual language equivalents; preserve existing superclass/finality, API/ABI, observable behavior, dispatch, reflection, serialization, native and resource contracts.
+
+Apply LDD and the existing Synexia atomization/patternization, recipe-first and independent ordered gates; give each MOP pass a single contract-sealed implementation slot and retain typed unresolved roles. Canonical policy: SYNEXIA-UNIVERSAL-API-ATOM-PATTERN-EVOLUTION-1, owner addendum 2026-12-27 ([canonical policy PR](https://github.com/hsoliwal/com.synexia/pull/21622)). The existing M3InterfaceAbstractBaseRecipe and class/API evolution owners remain in Synexia; no new receiver-side recipe or tooling. This policy pointer is not evidence that existing source has been inventoried, transformed or qualified. Merge only after the canonical policy is admitted and repository-specific gates are met.
 
 ## Priority 0 — M3Scale mechanical build-failure admission (2026-12-06; existing canon, not a new authority)
 
