@@ -32,10 +32,10 @@ public final class TreeWindowPlan {
 	private long [] keys = new long [0], handles = new long [0];
 	private int [] parentSlots = new int [0];
 	private int size;
-	private final LongLongHashMap slotByKey = new LongLongHashMap ();
-	private final LongLongHashMap slotByHandle = new LongLongHashMap ();
+    private LongLongHashMap slotByKey = new LongLongHashMap ();
+    private LongLongHashMap slotByHandle = new LongLongHashMap ();
 	/* Reusable primitive-only admission index; never clears the committed handle map on refusal. */
-	private final LongLongHashMap commitHandleAdmission = new LongLongHashMap ();
+    private LongLongHashMap commitHandleAdmission = new LongLongHashMap ();
 
 	private long [] planned = new long [0], retired = new long [0];
 	/** Bounded primitive key snapshot: commit must publish the exact planned coordinates. */
@@ -46,7 +46,7 @@ public final class TreeWindowPlan {
 	private int [] preorderAncestors = new int [0];
 	private boolean [] kept = new boolean [0];
 	/* Primitive scratch directory for duplicate-coordinates admission. */
-	private final LongLongHashMap planCoordinates = new LongLongHashMap ();
+    private LongLongHashMap planCoordinates = new LongLongHashMap ();
 	private int plannedCount, retiredCount;
 
 	public TreeWindowPlan () {
@@ -117,8 +117,11 @@ public final class TreeWindowPlan {
 		long [] nextPlannedKeys = plannedKeys.length < count
 				? new long [capacity (plannedKeys.length, count)] : plannedKeys;
 		if (planned.length < count) {
-			planned = new long [capacity (planned.length, count)];
-			previousSiblings = new int [planned.length];
+            // Allocate every array first, so that a failed allocation leaves the owner as it was.
+            long [] newPlanned = new long [capacity (planned.length, count)];
+            int [] newPreviousSiblings = new int [newPlanned.length];
+            planned = newPlanned;
+            previousSiblings = newPreviousSiblings;
 		}
 		if (kept.length < size) kept = new boolean [capacity (kept.length, size)];
 		Arrays.fill (kept, 0, size, false);
@@ -181,9 +184,13 @@ public final class TreeWindowPlan {
 		int count = next.size ();
 		if (bufferedParentIds.length < count) {
 			int nextCapacity = capacity (bufferedParentIds.length, count);
-			bufferedParentIds = new int [nextCapacity];
-			bufferedChildIndices = new int [nextCapacity];
-			bufferedPhysicalParents = new int [nextCapacity];
+            // Allocate every array first, so that a failed allocation leaves the owner as it was.
+            int [] newBufferedParentIds = new int [nextCapacity];
+            int [] newBufferedChildIndices = new int [nextCapacity];
+            int [] newBufferedPhysicalParents = new int [nextCapacity];
+            bufferedParentIds = newBufferedParentIds;
+            bufferedChildIndices = newBufferedChildIndices;
+            bufferedPhysicalParents = newBufferedPhysicalParents;
 		}
 		for (int entry = 0; entry < count; entry++) {
 			bufferedParentIds [entry] = next.parentId (entry);
@@ -283,19 +290,25 @@ public final class TreeWindowPlan {
 		}
 		if (keys.length < count) {
 			int next = capacity (keys.length, count);
-			keys = new long [next];
-			handles = new long [next];
-			parentSlots = new int [next];
+            // Allocate every array first, so that a failed allocation leaves the owner as it was.
+            long [] newKeys = new long [next];
+            long [] newHandles = new long [next];
+            int [] newParentSlots = new int [next];
+            keys = newKeys;
+            handles = newHandles;
+            parentSlots = newParentSlots;
 		}
-		slotByKey.clear ();
-		slotByHandle.clear ();
+        // The validation above built both indexes of the new window: publishing them cannot fail.
+        LongLongHashMap previous = slotByKey;
+        slotByKey = planCoordinates;
+        planCoordinates = previous;
+        previous = slotByHandle;
+        slotByHandle = commitHandleAdmission;
+        commitHandleAdmission = previous;
 		for (int entry = 0; entry < count; entry++) {
-			long handle = nativeHandles [entry];
 			keys [entry] = key (parentIds [entry], childIndices [entry]);
-			handles [entry] = handle;
+            handles [entry] = nativeHandles [entry];
 			parentSlots [entry] = physicalParents [entry];
-			slotByKey.put (keys [entry], entry);
-			slotByHandle.put (handle, entry);
 		}
 		size = count;
 		recyclePendingCoordinates ();

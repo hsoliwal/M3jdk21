@@ -16,6 +16,7 @@ public final class ListOrderedMapView<K, V> {
     static final long STATE_DELETED = 1L << 1;
     private Object[] keyLane = new Object[0];
     private Object[] valueLane = new Object[0];
+    private static final int[] NO_INDEX = new int[0];
     private int[] orderLane = new int[0];
     private int[] hashIndexLane = new int[0];
     private long[] stateMaskWords = new long[0];
@@ -72,11 +73,13 @@ public final class ListOrderedMapView<K, V> {
         if (required <= keyLane.length) return;
         long capacity = keyLane.length == 0 ? 8L : (long) keyLane.length + (keyLane.length >>> 1) + 1;
         int length = (int) Math.min(Integer.MAX_VALUE, Math.max(capacity, required));
-        keyLane = Arrays.copyOf(keyLane, length);
         valueLane = Arrays.copyOf(valueLane, length);
+        // Last: the length of this lane is the capacity the others are checked against.
+        keyLane = Arrays.copyOf(keyLane, length);
     }
 
-    private void changed() { hashIndexLane = new int[0]; }
+    /** Allocates nothing, because callers have already stored their change. */
+    private void changed() { hashIndexLane = NO_INDEX; }
 
     @SuppressWarnings("unchecked")
     public V put(K key, V value) {

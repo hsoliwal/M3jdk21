@@ -92,9 +92,10 @@ public final class PrimitiveTrie {
     private int newNode() {
         if (nodes == firstEdge.length) {
             int old = firstEdge.length;
+            terminal = Arrays.copyOf(terminal, old << 1);
+            // Last: the length of this lane is the capacity the others are checked against.
             firstEdge = Arrays.copyOf(firstEdge, old << 1);
             Arrays.fill(firstEdge, old, firstEdge.length, -1);
-            terminal = Arrays.copyOf(terminal, terminal.length << 1);
         }
         firstEdge[nodes] = -1;
         return nodes++;
@@ -103,9 +104,10 @@ public final class PrimitiveTrie {
     private int newEdge(char label, int target, int next) {
         if (edges == edgeLabel.length) {
             int capacity = edgeLabel.length << 1;
-            edgeLabel = Arrays.copyOf(edgeLabel, capacity);
             edgeTarget = Arrays.copyOf(edgeTarget, capacity);
             edgeNext = Arrays.copyOf(edgeNext, capacity);
+            // Last: the length of this lane is the capacity the others are checked against.
+            edgeLabel = Arrays.copyOf(edgeLabel, capacity);
         }
         int edge = edges++;
         edgeLabel[edge] = label;

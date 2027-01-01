@@ -68,13 +68,15 @@ public final class OrderStatisticForest {
 	/** Grows the lanes to hold ids below {@code capacity}. */
 	public void ensureCapacity (int capacity) {
 		if (capacity <= left.length) return;
-		int old = roots.length;
-		left = Arrays.copyOf (left, capacity);
+        // Not roots.length: roots can be longer after an earlier growth that failed.
+        int old = left.length + 1;
 		right = Arrays.copyOf (right, capacity);
 		heights = Arrays.copyOf (heights, capacity);
 		sums = Arrays.copyOf (sums, capacity);
 		roots = Arrays.copyOf (roots, Math.addExact (capacity, 1));
 		Arrays.fill (roots, old, roots.length, NONE);
+        // Last: the length of this lane is the capacity the others are checked against.
+        left = Arrays.copyOf (left, capacity);
 	}
 
 	/** Forgets every parent's tree; node lanes are reinitialized on insertion. */

@@ -164,11 +164,12 @@ public final class AdaptiveLongToLongMap {
             // capacity() refuses more than 2^29 keys, and rehash() could not double 2^30.
             if(size>=1<<29)throw new IllegalArgumentException("map too large");
             if(size==keys.length){
-                keys=Arrays.copyOf(keys,size*2);
                 values=Arrays.copyOf(values,size*2);
+                // Last: the length of this lane is the capacity the others are checked against.
+                keys=Arrays.copyOf(keys,size*2);
             }
+            if((size+1)*2>lookup.length){rehash();slot=find(key);}
             keys[size]=key;values[size]=value;lookupKeys[slot]=key;lookup[slot]=++size;
-            if(size*2>lookup.length)rehash();
             return this;
         }
 

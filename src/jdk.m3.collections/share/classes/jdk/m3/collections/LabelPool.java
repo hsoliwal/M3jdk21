@@ -491,9 +491,10 @@ public final class LabelPool {
 	private void growLanes (int capacity) {
 		spans = Arrays.copyOf (spans, capacity);
 		keys = Arrays.copyOf (keys, capacity);
-		refs = Arrays.copyOf (refs, capacity);
 		prev = Arrays.copyOf (prev, capacity);
 		next = Arrays.copyOf (next, capacity);
+        // Last: the length of this array is the capacity the others are checked against.
+        refs = Arrays.copyOf (refs, capacity);
 	}
 
 	/*

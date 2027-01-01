@@ -153,8 +153,10 @@ public final class TransformedCollectionView<E> {
         }
         if (slots > valueLane.length) {
             int capacity = Math.max(Math.max(MIN_SLOTS, slots), valueLane.length + (valueLane.length >> 1));
+            stateMaskWords = Arrays.copyOf(stateMaskWords,
+                    (capacity + (1 << WORD_SHIFT) - 1) >>> WORD_SHIFT);
+            // Last: the length of this lane is the capacity the others are checked against.
             valueLane = Arrays.copyOf(valueLane, capacity);
-            stateMaskWords = Arrays.copyOf(stateMaskWords, (valueLane.length + (1 << WORD_SHIFT) - 1) >>> WORD_SHIFT);
         }
     }
 

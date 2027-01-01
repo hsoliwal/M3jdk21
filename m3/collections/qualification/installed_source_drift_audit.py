@@ -65,6 +65,7 @@ CURRENT_TRANSITIONS = (
     ("int_size_source_successor_20261229", "include_int_size_source_successor_20261229"),
     ("int_size_view_completion_source_successor_20270101", "include_int_size_view_completion_source_successor_20270101"),
     ("exact_update_source_successor_20270101", "include_exact_update_source_successor_20270101"),
+    ("refused_growth_source_successor_20261229", "include_refused_growth_source_successor_20261229"),
 )
 
 
@@ -102,8 +103,8 @@ def exact_rows():
     return rows
 
 
-def current_rows(packet=None):
-    """Replay the approved successors over the independent historical ledger."""
+def current_rows(packet=None, through=None):
+    """Replay all approved successors; optional historical prefix does not skip terminal checks."""
     if packet is None:
         packet = verifier.read_donation_packet()
     if (not isinstance(packet, dict) or
@@ -116,6 +117,7 @@ def current_rows(packet=None):
     previous = "longlane_required_native_source_successor_20261113"
     composed = hashlib.sha256("".join(path + "\t" + digest + "\n"
                                       for path, digest in rows).encode("utf-8")).hexdigest()
+    selected = None
     for name, step in CURRENT_TRANSITIONS:
         record = packet[name]
         if not isinstance(record, dict):
@@ -129,6 +131,8 @@ def current_rows(packet=None):
             rows = getattr(verifier, step)(rows, record)
             composed = hashlib.sha256("".join(path + "\t" + digest + "\n"
                                               for path, digest in rows).encode("utf-8")).hexdigest()
+            if name == through:
+                selected = list(rows)
             previous = name
             continue
         receipt, receipt_sha, inherited_sha, transitions, result_rows, result_java = (
@@ -152,9 +156,15 @@ def current_rows(packet=None):
         if (composed != record["resulting_composed_manifest_sha256"] or
                 len(rows) != result_rows or java_rows != result_java):
             raise ValueError("current source result metadata drift: " + name)
+        if name == through:
+            selected = list(rows)
         previous = name
     if verifier.read_donation_packet() != packet:
         raise ValueError("current source packet changed during replay")
+    if through is not None:
+        if selected is None:
+            raise ValueError("unknown historical successor")
+        return selected
     return rows
 
 

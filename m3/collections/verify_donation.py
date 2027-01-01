@@ -978,6 +978,19 @@ def include_exact_update_source_successor_20270101(previous_rows, receipt=_EXACT
     return admit_source_transitions(previous_rows, 'Exact accepted collection update custody 20270101',
                                     receipt, *_EXACT_UPDATE_SOURCE_SEAL[1:])
 
+_REFUSED_GROWTH_RECEIVER_20261229_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv'
+_REFUSED_GROWTH_RECEIVER_20261229_SEAL = (
+    _REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
+    '5f47032ed1580b6b5d5c7bccd8b228f45cf6b6c164aa4bad7cf274c5e53c84dc',
+    'a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f',
+    23, 2262, 2256,
+)
+
+
+def include_refused_growth_source_successor_20261229(previous_rows, receipt=_REFUSED_GROWTH_RECEIVER_20261229_RECEIPT):
+    """Admit only the exact source-bound additive transition; original receipts remain immutable."""
+    return admit_source_transitions(previous_rows, 'refused_growth_source_successor_20261229', receipt, *_REFUSED_GROWTH_RECEIVER_20261229_SEAL[1:])
+
 
 # The transition-receipt successors by their m3-donation.json record: (receipt, receipt SHA-256,
 # predecessor SHA-256, transitions, resulting rows, exact Java source membership).
@@ -1007,6 +1020,7 @@ SOURCE_TRANSITION_SEALS = {
     'int_size_source_successor_20261229': _INT_SIZE_RECEIVER_20261229_SEAL,
     'int_size_view_completion_source_successor_20270101': _INT_SIZE_VIEW_COMPLETION_SEAL,
     'exact_update_source_successor_20270101': _EXACT_UPDATE_SOURCE_SEAL,
+    'refused_growth_source_successor_20261229': _REFUSED_GROWTH_RECEIVER_20261229_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
                                            _SUPERSET_TRANSITIONS, _SUPERSET_RESULT_ROWS, _SUPERSET_RESULT_JAVA),
     'master_source_successor_20261031': (_MASTER_RECEIPT, _MASTER_RECEIPT_SHA256, _MASTER_PREDECESSOR_SHA256,
@@ -1258,7 +1272,7 @@ def main():
     rows = include_filtered_map_projection_successor_20261212(rows)
     rows = include_fenwick_lowbit_source_successor_20261214(rows)
     rows = include_state_histogram_stride_source_successor_20261214(rows)
-    if packet.get('source_set_successor_current') != 'exact_update_source_successor_20270101':
+    if packet.get('source_set_successor_current') != 'refused_growth_source_successor_20261229':
         raise SystemExit('Module repair current selector drift')
     rows = include_bitmap_external_bits_source_successor_20261216(
         rows, packet.get(_BITMAP_EXTERNAL_BITS_KEY))
@@ -1277,6 +1291,7 @@ def main():
     rows = include_int_size_source_successor_20261229(rows)
     rows = include_int_size_view_completion_source_successor_20270101(rows)
     rows = include_exact_update_source_successor_20270101(rows)
+    rows = include_refused_growth_source_successor_20261229(rows)
     if len({row[0] for row in rows}) != len(rows):
         raise SystemExit('Duplicate installed source path')
     for path, expected in rows:
