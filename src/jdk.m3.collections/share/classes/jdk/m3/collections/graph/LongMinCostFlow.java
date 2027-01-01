@@ -63,6 +63,7 @@ public final class LongMinCostFlow {
         checkVertex(from);
         checkVertex(target);
         if (edgeCapacity < 0L) throw new IllegalArgumentException("negative capacity");
+        long backwardCost = Math.negateExact(edgeCost);
         ensure(edgeCount + 2);
 
         int forward = edgeCount++;
@@ -77,7 +78,7 @@ public final class LongMinCostFlow {
 
         to[backward] = from;
         capacity[backward] = 0L;
-        cost[backward] = Math.negateExact(edgeCost);
+        cost[backward] = backwardCost;
         reverse[backward] = forward;
         next[backward] = head[target];
         head[target] = backward;

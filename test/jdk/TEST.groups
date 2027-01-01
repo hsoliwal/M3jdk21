@@ -233,6 +233,8 @@ tier1_part3 = \
     jdk/m3/algorithm/CountBitsLengthTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
     jdk/m3/arrays/AddressedBitsTest.java \
+    jdk/m3/algorithm/RangeUpdateAtomicityTest.java \
+    jdk/m3/algorithm/RefusedAppendTest.java \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
@@ -281,6 +283,9 @@ tier1_part3 = \
     jdk/m3/collections/LibraryLoadDenied.java \
     jdk/m3/collections/LinkedHashBackshiftTest.java \
     jdk/m3/collections/LongArena28BulkTest.java \
+    jdk/m3/collections/LongExactReplacementTest.java \
+    jdk/m3/collections/LongFenwickRangeExactTest.java \
+    jdk/m3/collections/LongSqrtRangeExactTest.java \
     jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
     jdk/m3/collections/LongLfuCacheClearTest.java \
     jdk/m3/collections/LongLongIndexedSortedMaskWindow.java \
