@@ -1,0 +1,4 @@
+Copyright 2026 Hitesh Soliwal and contributors
+
+This module contains original Synexia MOP CPU tooling distributed under the Apache License, Version 2.0.
+No third-party implementation source is copied into this module. JUnit 5 is test-scoped only.

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+owner	priority	regex
+M3	2	jdk\.m3|/m3/|/M3[A-Z]|mindex|jdk/m3
+UPSTREAM	3	(?:)
+VENDORED	1	third_party|externals|/providers/|/vendor/|skia
