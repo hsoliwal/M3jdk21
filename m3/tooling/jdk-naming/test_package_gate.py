@@ -92,6 +92,16 @@ with tempfile.TemporaryDirectory() as directory:
             assert sorted(row.split("\t")[0] for row in bad) == [
                 "NEW_PACKAGE", "NEW_PREFIXED_TYPE", "NEW_ROOT"], bad
             checks += 1
+        # Walking from a nested directory must neither omit nor rebase paths.
+        for nested in (Path("m3"), Path(root)):
+            os.chdir(Path(directory) / nested)
+            try:
+                observed = g.read_paths(args)
+                if observed != paths:
+                    raise AssertionError(f"tree scope changed in {nested}: {observed!r}")
+                checks += 1
+            finally:
+                os.chdir(directory)
         # A manifest must preserve the same root, package, and prefix decisions as a Git tree.
         manifest = Path("paths.txt")
         extra = ["123 root/src/main/java/jdk/m3/search/A.java",

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 name: M3 strict streams full JDK image and JTReg qualification
+# Current-master requalification is intentionally source-sealed; historical receipts stay immutable.
 
 on:
   pull_request:

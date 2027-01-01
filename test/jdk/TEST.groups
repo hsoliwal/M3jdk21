@@ -232,6 +232,9 @@ tier1_part3 = \
     jdk/internal/mindex/descriptor/jdk/m3/descriptor/DescriptorTest.java \
     jdk/m3/algorithm/CountBitsLengthTest.java \
     jdk/m3/algorithm/DeepBacktrackingTest.java \
+    jdk/m3/arrays/AddressedBitsTest.java \
+    jdk/m3/algorithm/RangeUpdateAtomicityTest.java \
+    jdk/m3/algorithm/RefusedAppendTest.java \
     jdk/m3/arrays/CsrIndexGrowthLengthTest.java \
     jdk/m3/arrays/packed/AdaptivePackedDeepStackTest.java \
     jdk/m3/arrays/packed/IntCodebookDeepStackTest.java \
@@ -280,6 +283,9 @@ tier1_part3 = \
     jdk/m3/collections/LibraryLoadDenied.java \
     jdk/m3/collections/LinkedHashBackshiftTest.java \
     jdk/m3/collections/LongArena28BulkTest.java \
+    jdk/m3/collections/LongExactReplacementTest.java \
+    jdk/m3/collections/LongFenwickRangeExactTest.java \
+    jdk/m3/collections/LongSqrtRangeExactTest.java \
     jdk/m3/collections/LongLazyPriorityFrontierPackedStateTest.java \
     jdk/m3/collections/LongLfuCacheClearTest.java \
     jdk/m3/collections/LongLongIndexedSortedMaskWindow.java \
@@ -305,7 +311,9 @@ tier1_part3 = \
     jdk/m3/collections/PackedBooleanReverseSearchTest.java \
     jdk/m3/collections/PersistentLongSumTreeSetTest.java \
     jdk/m3/collections/PrimitiveDirectIntMapMaxKeyTest.java \
+    jdk/m3/collections/PrimitiveMpmcDrainTypeTest.java \
     jdk/m3/collections/PrimitivePrimitiveMapResizeTest.java \
+    jdk/m3/collections/PrimitiveSpmcDrainTypeTest.java \
     jdk/m3/collections/RefusedCallTest.java \
     jdk/m3/collections/RelationForEachTest.java \
     jdk/m3/collections/ResidencyReentryTest.java \
@@ -318,6 +326,8 @@ tier1_part3 = \
     jdk/m3/collections/mat/MapValuesExportTest.java \
     jdk/m3/collections/packed/EliasFanoTerminalValueTest.java \
     jdk/m3/collections/packed/PackedLongMaskPageDenseWordTest.java \
+    jdk/m3/collections/range/LongSegmentTreeFailureAtomicTest.java \
+    jdk/m3/collections/range/LongSegmentTreeOrderTest.java \
     jdk/m3/db/ChunkShaLaneLengthTest.java \
     jdk/m3/db/roundtrip/SemanticDepthTest.java \
     jdk/m3/db/roundtrip/StoredTextRoundTripTest.java \
@@ -921,6 +931,7 @@ jdk_jdi_sanity = \
     com/sun/jdi/ArrayRangeTest.java \
     com/sun/jdi/ConstantPoolInfo.java \
     com/sun/jdi/CountFilterTest.java \
+    com/sun/jdi/CursorCutSnapshotTest.java \
     com/sun/jdi/EarlyReturnNegativeTest.java \
     com/sun/jdi/EarlyReturnTest.java \
     com/sun/jdi/FieldWatchpoints.java \

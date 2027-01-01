@@ -724,11 +724,32 @@ on:
       - 'test/jdk/jdk/internal/m3/collections/CeilingCountTest.java'
       - 'test/jdk/jdk/m3/collections/installed-source-array-length-wrap.tsv'
       - 'test/jdk/jdk/m3/collections/installed-source-int-size-wrap.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-int-size-recovery-20261229.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-int-size-view-completion-20270101.tsv'
+      - 'test/jdk/jdk/m3/collections/installed-source-exact-update.tsv'
       - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MapDiff.java'
       - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/PassMetrics.java'
       - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/packed/PackedBooleanList.java'
       - 'test/jdk/jdk/internal/m3/collections/PassMetricsSumTest.java'
       - 'test/jdk/jdk/m3/collections/PackedBooleanCapacityTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/DefaultedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/graph/OrderStatisticForest.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/IndexedCollectionView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/ListOrderedMapView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/LongLfuCache.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/MultiKeyMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/packed/PackedLongLongHashMap.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TransformedCollectionView.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/TreeWindowPlan.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/LabelPool.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreePathTrie.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreeProjection.java'
+      - 'src/jdk.m3.collections/share/classes/jdk/m3/collections/TreeTopology.java'
+      - 'test/jdk/jdk/m3/collections/RefusedCallTest.java'
+      - 'test/jdk/jdk/m3/collections/PersistentLongSumTreeSetTest.java'
+      - 'test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv'
+      - 'test/jdk/jdk/m3/collections/LongMinCostFlowConvergenceTest.java'
   workflow_dispatch:
 
 permissions:
@@ -869,10 +890,11 @@ jobs:
           assert history["installedAcceptance"] == preview["installedAcceptance"] == "HOLD"
           assert preview["status"] == "UNAPPROVED_DRY_RUN"
           assert current["status"] == "PASS"
-          assert current["expected"] == current["observed"] == 2260
-          assert current["declared_java"] == 2254
-          assert len(current["source_receipt_chain"]) == 40
-          assert current["source_receipt_chain"][12:24] == [
+          receipt_chain = current["source_receipt_chain"]
+          historical_chain = receipt_chain[:37]
+          assert len(historical_chain) == 37
+          assert len(set(receipt_chain)) == len(receipt_chain)
+          assert historical_chain[-25:-13] == [
               "include_current_source_custody_successor",
               "include_current_source_custody_successor_20261205",
               "include_linear_list_set_bounds_successor",
@@ -889,7 +911,7 @@ jobs:
           previous = packet["state_histogram_stride_source_successor_20261214"]
           successor_name = "bitmap_external_bits_source_successor_20261216"
           successor = packet[successor_name]
-          assert current["source_receipt_chain"][24:37] == [
+          assert historical_chain[-13:] == [
               "include_" + successor_name,
               "include_factory_lookup_source_successor_20261216",
               "include_catalog_owner_packages_source_successor_20261216",
@@ -905,8 +927,6 @@ jobs:
               "include_int_size_wrap_source_successor_20261220",
           ]
           assert current["source_set_successor_current"] == packet["source_set_successor_current"]
-          assert packet["source_set_successor_current"] == (
-              "min_cost_flow_source_successor_20261230")
           assert packet["native_route_source_successor_20261207"]["resulting_composed_manifest_sha256"] == "f56038c2e52cbd7d2b7141cc6dbefa2019effa6e47d9444edd4db429709e868b"
           assert packet["filtered_map_projection_successor_20261212"]["resulting_composed_manifest_sha256"] == "77a9a4a9b9507f128710212af351cea62be3355ee437f699164e5a74f81b36a0"
           assert packet["fenwick_lowbit_source_successor_20261214"]["resulting_composed_manifest_sha256"] == "125d56d7d988b1072b25c4b3c43142434e2b3848ec413fd85f1c5a0d032f8b7e"
@@ -1025,44 +1045,48 @@ jobs:
           assert size_wrap["exact_java_source_membership"] == 2244
           assert size_wrap["resulting_composed_manifest_sha256"] == (
               "fa1453619c5ad5d4f7cc3173d7444a3be872657682a2afecc8f372804026dc7b")
-          # Preserve the old epoch and verify both exact additive source transitions.
-          new_steps = (
-              ("int_size_source_successor_20261229", 2257, 2251, 21, 7,
-               "9394d7f762efca73a06957a2716292391c695153cc95eed06a437433409bf740",
-               "6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60"),
-              ("refused_growth_source_successor_20261229", 2259, 2253, 21, 2,
-               "e379d3c59166f7d95a5d1ed4f68cf0dc00ea0d0f11a26071b60c599c8510600a",
-               "1b0e4f18b0ead2a24396da790c8df73e2a19f2a4e51a91836d88c0d8f6acd116"),
-              ("min_cost_flow_source_successor_20261230", 2260, 2254, 1, 1,
-               "df77fe40d5339c96d2b7bc4da5eabfdaff425f8d75181ae700daf1847e791c4a",
-               "1ae0d113a35ae7bc8c8129c39ab18704f2d2706c34de8e54bc327284a4f28db0"),
-          )
-          assert current["source_receipt_chain"][-3:] == ["include_" + step[0] for step in new_steps]
-          prior_name = "int_size_wrap_source_successor_20261220"
-          prior = size_wrap
-          for name, rows, java, refined, added, receipt_digest, result_digest in new_steps:
-              successor = packet[name]
-              assert successor["predecessor_successor"] == prior_name
-              assert successor["inherited_composed_manifest_sha256"] == prior["resulting_composed_manifest_sha256"]
-              assert successor["inherited_rows"] == prior["resulting_rows"]
-              assert successor["scope"] == "SOURCE_CUSTODY_MAINTENANCE_ONLY"
-              assert successor["qualification_status"] == "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED"
-              assert successor["refined_rows"] == refined and successor["added_rows"] == added
-              assert successor["successor_rows"] == refined + added and successor["removed_rows"] == 0
-              assert successor["resulting_rows"] == rows and successor["exact_java_source_membership"] == java
-              assert successor["successor_receipt_root"] == "repository"
-              assert hashlib.sha256(Path(successor["successor_receipt"]).read_bytes()).hexdigest() == receipt_digest
-              assert successor["successor_receipt_sha256"] == receipt_digest
-              assert successor["resulting_composed_manifest_sha256"] == result_digest
-              prior_name, prior = name, successor
-          assert current["composed_manifest_sha256"] == prior["resulting_composed_manifest_sha256"]
-          assert prior["resulting_rows"] == current["expected"]
-          assert prior["exact_java_source_membership"] == current["declared_java"]
+
+          # The stock audit verifies each receipt before reporting its applied chain.
+          # Link those later receipts to the frozen MAT bridge in reported order.
+          predecessor_name = "int_size_wrap_source_successor_20261220"
+          terminal = size_wrap
+          for operation in receipt_chain[len(historical_chain):]:
+              assert operation.startswith("include_")
+              name = operation.removeprefix("include_")
+              next_receipt = packet[name]
+              assert next_receipt["scope"] == "SOURCE_CUSTODY_MAINTENANCE_ONLY"
+              # Each record agrees with its own receipt file (the per-step checks of #3709, for every step).
+              assert next_receipt["qualification_status"] == "INSTALLED_AND_PROVIDER_ACCEPTANCE_NOT_ASSERTED"
+              assert next_receipt["successor_receipt_root"] == "repository"
+              receipt_bytes = Path(next_receipt["successor_receipt"]).read_bytes()
+              assert hashlib.sha256(receipt_bytes).hexdigest() == next_receipt["successor_receipt_sha256"]
+              receipt_rows = [tuple(line.split("\t")) for line in receipt_bytes.decode("utf-8").splitlines()]
+              assert sorted(receipt_rows) == sorted(
+                  (change["path"], change["before_sha256"], change["after_sha256"])
+                  for change in next_receipt["source_changes"])
+              receipt_added = sum(before == "ABSENT" for _, before, _ in receipt_rows)
+              receipt_removed = sum(after == "REMOVED" for _, _, after in receipt_rows)
+              assert (next_receipt["successor_rows"], next_receipt["added_rows"], next_receipt["removed_rows"],
+                      next_receipt["refined_rows"]) == (
+                  len(receipt_rows), receipt_added, receipt_removed,
+                  len(receipt_rows) - receipt_added - receipt_removed)
+              assert next_receipt["predecessor_successor"] == predecessor_name
+              assert next_receipt["inherited_rows"] == terminal["resulting_rows"]
+              assert next_receipt["inherited_composed_manifest_sha256"] == (
+                  terminal["resulting_composed_manifest_sha256"])
+              assert next_receipt["resulting_rows"] == (
+                  terminal["resulting_rows"] + next_receipt["added_rows"] - next_receipt["removed_rows"])
+              predecessor_name, terminal = name, next_receipt
+
+          assert predecessor_name == current["source_set_successor_current"]
+          assert terminal["resulting_rows"] == current["expected"] == current["observed"]
+          assert terminal["exact_java_source_membership"] == current["declared_java"]
+          assert terminal["resulting_composed_manifest_sha256"] == current["composed_manifest_sha256"]
           assert not any(current["counts"].values())
           assert not current["aliased_paths"]
           print("M3_PUBLIC_MAT_CURRENT_SOURCE_BRIDGE_PASS historicalSourceRows=2207 "
-                "predecessorRows=2250 currentSourceRows=2260 currentJavaSources=2254 "
-                "installedAcceptance=HOLD")
+                f"predecessorRows={terminal['inherited_rows']} currentSourceRows={current['expected']} "
+                f"currentJavaSources={current['declared_java']} installedAcceptance=HOLD")
           PY
           sha256sum --strict --check "$RUNNER_TEMP/m3-mat-public-current-inputs.sha256"
       - name: Preserve full original public history report, even on refusal

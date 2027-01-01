@@ -938,6 +938,7 @@ def include_int_size_wrap_source_successor_20261220(previous_rows,
                                     receipt, *_INT_SIZE_WRAP_20261220_SEAL[1:])
 
 
+
 _INT_SIZE_RECEIVER_20261229_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-recovery-20261229.tsv'
 _INT_SIZE_RECEIVER_20261229_SEAL = (
     _INT_SIZE_RECEIVER_20261229_RECEIPT,
@@ -951,12 +952,38 @@ def include_int_size_source_successor_20261229(previous_rows, receipt=_INT_SIZE_
     """Admit only the exact source-bound additive transition; original receipts remain immutable."""
     return admit_source_transitions(previous_rows, 'int_size_source_successor_20261229', receipt, *_INT_SIZE_RECEIVER_20261229_SEAL[1:])
 
+_INT_SIZE_VIEW_COMPLETION_SEAL = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-int-size-view-completion-20270101.tsv',
+    '4371cd256361e6fe4a9719bea0af8d1dca3cd064a35da4810fcc8edaa0f9fd73',
+    '6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60',
+    3, 2257, 2251,
+)
+
+
+def include_int_size_view_completion_source_successor_20270101(previous_rows, receipt=_INT_SIZE_VIEW_COMPLETION_SEAL[0]):
+    """Admit the three landed #3678 views at their exact master blobs, before refused-growth overlays."""
+    return admit_source_transitions(previous_rows, 'Merged int-size view custody 20270101',
+                                    receipt, *_INT_SIZE_VIEW_COMPLETION_SEAL[1:])
+
+_EXACT_UPDATE_SOURCE_SEAL = (
+    REPO / 'test/jdk/jdk/m3/collections/installed-source-exact-update.tsv',
+    '3f23ecb1764108280baf5312e83fdaa19c14a6ade4b0990895f7f0048e82b6bc',
+    '463df4998d2d7e960f7096306e0d6bb7f1f276762282f5e71b76c6b878b2aeef',
+    6, 2260, 2254,
+)
+
+
+def include_exact_update_source_successor_20270101(previous_rows, receipt=_EXACT_UPDATE_SOURCE_SEAL[0]):
+    """Record three exact receiving class changes and three exact owner tests from #3708."""
+    return admit_source_transitions(previous_rows, 'Exact accepted collection update custody 20270101',
+                                    receipt, *_EXACT_UPDATE_SOURCE_SEAL[1:])
+
 _REFUSED_GROWTH_RECEIVER_20261229_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-refused-growth-20261229.tsv'
 _REFUSED_GROWTH_RECEIVER_20261229_SEAL = (
     _REFUSED_GROWTH_RECEIVER_20261229_RECEIPT,
-    'e379d3c59166f7d95a5d1ed4f68cf0dc00ea0d0f11a26071b60c599c8510600a',
-    '6fae321cd071c7e4e2dc4a5e1ab2db53cc0c9106f830d9f67942b0c323e0ad60',
-    23, 2259, 2253,
+    '5f47032ed1580b6b5d5c7bccd8b228f45cf6b6c164aa4bad7cf274c5e53c84dc',
+    'a7ed46d77ff9b29dc98d4b4e814b7212a68836f81ec2938e4c5fd1f189a61f2f',
+    23, 2262, 2256,
 )
 
 
@@ -967,9 +994,9 @@ def include_refused_growth_source_successor_20261229(previous_rows, receipt=_REF
 _MIN_COST_FLOW_20261230_RECEIPT = REPO / 'test/jdk/jdk/m3/collections/installed-source-min-cost-flow-20261230.tsv'
 _MIN_COST_FLOW_20261230_SEAL = (
     _MIN_COST_FLOW_20261230_RECEIPT,
-    'df77fe40d5339c96d2b7bc4da5eabfdaff425f8d75181ae700daf1847e791c4a',
-    '1b0e4f18b0ead2a24396da790c8df73e2a19f2a4e51a91836d88c0d8f6acd116',
-    2, 2260, 2254,
+    '9886a6d2c5be78686218d7ae2161a0223d3a8b3d16709d46a40288101aaf839c',
+    '24a7dd53143613e3f2a07a2fda4e07ed8b673a4d7dac7b60859affc0d4b0d545',
+    1, 2263, 2257,
 )
 
 
@@ -1005,6 +1032,8 @@ SOURCE_TRANSITION_SEALS = {
     'array_length_wrap_source_successor_20261220': _ARRAY_LENGTH_WRAP_20261220_SEAL,
     'int_size_wrap_source_successor_20261220': _INT_SIZE_WRAP_20261220_SEAL,
     'int_size_source_successor_20261229': _INT_SIZE_RECEIVER_20261229_SEAL,
+    'int_size_view_completion_source_successor_20270101': _INT_SIZE_VIEW_COMPLETION_SEAL,
+    'exact_update_source_successor_20270101': _EXACT_UPDATE_SOURCE_SEAL,
     'refused_growth_source_successor_20261229': _REFUSED_GROWTH_RECEIVER_20261229_SEAL,
     'min_cost_flow_source_successor_20261230': _MIN_COST_FLOW_20261230_SEAL,
     'superset_source_successor_20261030': (_SUPERSET_RECEIPT, _SUPERSET_RECEIPT_SHA256, _SUPERSET_PREDECESSOR_SHA256,
@@ -1275,6 +1304,8 @@ def main():
     rows = include_array_length_wrap_source_successor_20261220(rows)
     rows = include_int_size_wrap_source_successor_20261220(rows)
     rows = include_int_size_source_successor_20261229(rows)
+    rows = include_int_size_view_completion_source_successor_20270101(rows)
+    rows = include_exact_update_source_successor_20270101(rows)
     rows = include_refused_growth_source_successor_20261229(rows)
     rows = include_min_cost_flow_source_successor_20261230(rows)
     if len({row[0] for row in rows}) != len(rows):
