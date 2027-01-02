@@ -12773,7 +12773,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveIntToIntMap.java",
             "symbol": "jdk.internal.m3.collections.mat.AdaptiveIntToIntMap",
@@ -12787,7 +12787,7 @@
           },
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/internal/m3/collections/mat/AdaptiveLongToLongMap.java",
             "symbol": "jdk.internal.m3.collections.mat.AdaptiveLongToLongMap",
@@ -14983,7 +14983,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/NodeCachingLinkedList.java",
             "symbol": "jdk.m3.collections.apache.NodeCachingLinkedList",
@@ -15281,7 +15281,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/TreeList.java",
             "symbol": "jdk.m3.collections.apache.TreeList",
@@ -15585,7 +15585,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.collections",
             "path": "src/jdk.m3.collections/share/classes/jdk/m3/collections/apache/ArrayStack.java",
             "symbol": "jdk.m3.collections.apache.ArrayStack",
@@ -16366,7 +16366,7 @@
           },
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.h",
             "symbol": "m3_ncm_status",
@@ -16378,7 +16378,7 @@
           },
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook.c",
             "symbol": "m3_ncm_codebook_nearest",
@@ -16390,7 +16390,7 @@
           },
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/native/libm3_ncm/m3_ncm_codebook_jni.c",
             "symbol": "Java_jdk_m3_precompute_NativePrecomputeOps_nearestNcmCodesNative",
@@ -16743,7 +16743,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SemanticIdentity.java",
             "symbol": "jdk.m3.llm.projection.M3SemanticIdentity",
@@ -17017,7 +17017,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3SystemOneBatch.java",
             "symbol": "jdk.m3.llm.projection.M3SystemOneBatch",
@@ -17280,7 +17280,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmOps.java",
             "symbol": "jdk.m3.llm.projection.M3NcmOps",
@@ -17479,7 +17479,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmHierarchy.java",
             "symbol": "jdk.m3.llm.projection.M3NcmHierarchy",
@@ -17682,7 +17682,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmNativeOps.java",
             "symbol": "jdk.m3.llm.projection.M3NcmNativeOps",
@@ -17895,7 +17895,7 @@
         "targets": [
           {
             "repo": "hsoliwal/M3jdk21",
-            "commit": null,
+            "commit": "78a13a7195c86e42bd5267791557f19dca4dfd80",
             "module": "jdk.m3.llm",
             "path": "src/jdk.m3.llm/share/classes/jdk/m3/llm/projection/M3NcmSidecar.java",
             "symbol": "jdk.m3.llm.projection.M3NcmSidecar",
