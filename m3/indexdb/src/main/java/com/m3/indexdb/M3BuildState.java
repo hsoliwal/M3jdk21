@@ -127,7 +127,10 @@ public final class M3BuildState {
                     && known[i] == 1 && previous.known[old] == 1
                     && !same(abi, i, previous.abi, old);
             if ((changed || abiDifference) && kinds[i] == SOURCE) flags[i] |= DIRECT;
-            if (changed && kinds[i] == INPUT) broadReason |= INPUT_CHANGED;
+            // A retained path can lose its input role without triggering the removal scan.
+            if (changed && (kinds[i] == INPUT || (old >= 0 && previous.kinds[old] == INPUT))) {
+                broadReason |= INPUT_CHANGED;
+            }
             if (kinds[i] != INPUT && (old < 0 || previous.kinds[old] != kinds[i]
                     || known[i] == 0 || previous.known[old] == 0
                     || !same(abi, i, previous.abi, old))) {
