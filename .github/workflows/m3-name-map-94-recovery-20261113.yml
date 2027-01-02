@@ -46,6 +46,8 @@ jobs:
           import hashlib
           import json
           from pathlib import Path
+          if not __debug__:
+              raise RuntimeError("naming assertions disabled")
           def strict_pairs(pairs):
               obj = {}
               for key, value in pairs:
@@ -109,6 +111,42 @@ jobs:
           assert set(ids).issubset(live_ids), "historical migration record missing from current authority"
           assert live_plan["authority_blob"] == blob(live_map_bytes), "current authority source drift"
           print(f"M3_CURRENT_NAME_MAP_SOURCE_PASS records={len(live_ids)} retained_historical={len(ids)}")
+
+          # Compare the current authority against the original capability set.
+          live_bytes, live = load("m3/docs/name-mapping.json")
+          _, queue = load("m3/tooling/name-contract/name-plan.json")
+          active = live["migration"]["records"]
+          active_ids = [item["id"] for item in active]
+          assert len(active_ids) == len(set(active_ids)), "duplicate live migration ID"
+          assert set(ids) <= set(active_ids), "missing recovered migration ID"
+          # Fourteen additional IDs were already present at 78a13a7195c8.
+          later_ids = {
+              "m3.collections.eclipse-indexed-tree-traversal",
+              "m3.collections.strategy-entry-generation",
+              "m3.llm.ncm-hierarchy",
+              "m3.llm.ncm-native-ops",
+              "m3.llm.ncm-ops",
+              "m3.llm.ncm-sidecar",
+              "m3.llm.semantic-identity",
+              "m3.llm.system-one-batch",
+              "m3.parallel.backend-registry",
+              "m3.regex.ascii-numeric-lexemes",
+              "m3.text.module-source-layout",
+              "synexia.collections.commons-treelist-iterative-index-walks",
+              "synexia.collections.eclipse-unifiedmap-entryset-membership",
+              "synexia.precompute.ncm-codebook",
+          }
+          assert later_ids <= set(active_ids), "missing subsequent migration ID"
+          assert queue["operations"] == plan["operations"], "queued operation drift"
+          assert queue["authority"] == "m3/docs/name-mapping.json"
+          assert queue["authority_blob"] == blob(live_bytes), "live authority drift"
+          assert len(queue["operations"]) == 4
+          assert all(op["state"] == "QUEUED" for op in queue["operations"])
+          live_owner = next(row for row in active if row["id"] == owner["id"])
+          assert live_owner["dependencies"][0]["resolution"] == "pending"
+          assert "Finite namespace-correct generator/API/implementation" in live_owner["dependencies"][0]["reason"]
+          assert live_owner["source_state"] == "partial"
+          print("M3_LIVE_NAME_MAP_PASS records=" + str(len(active_ids)) + " recovered=94 queued=4")
           PY
       - name: Existing M3JDK21 naming contract checker
         run: python3 m3/tooling/name-contract/check.py

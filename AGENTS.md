@@ -1552,3 +1552,20 @@ a source-pinned recipe only for an evidenced gap.
 
 For every cohesive software capability in new or existing code, identify the interface/contract (WHAT), abstract/shared behavior (common HOW), and concrete specialization (residual HOW); materialize meaningful interfaces, abstract classes and concrete classes whenever necessary and compatible. Apply across all source kinds, modules and projects. Record the role and disposition of each capability in M3/MOP/LDD/FLLDCIM packets. Preserve existing API/ABI, dispatch, single-superclass constraints, final/record/enum/native rules, reflection, serialization, and observable behavior. Use composition or language-idiomatic equivalents and justify non-applicability; do not manufacture empty abstractions. CPU-first inventory and existing canonical recipes first; one bounded file per pass, independent contract tests, fixed-point and required gates. Retain existing stricter local and upstream constraints. Canonical policy proposal: https://github.com/hsoliwal/com.synexia/pull/21624. Policy presence is not source or execution verification.
 <!-- /M3-IAC-1:2026-12-27 -->
+## Root reference and convergence
+
+<!-- SYNEXIA-ROOT-REFERENCE-1 -->
+Apply this to fixes, features, proposals, documentation and fork maintenance.
+
+1. Record the question, observable contract, source revision, counterexample and an
+   independent acceptance check. Search existing implementations and their licences.
+2. Construct the plan serially. Drill from the project to the specific method, imports
+   and callers. Log input, branch and output at the first divergence in an isolated test.
+   An unfinished stub must report HOLD. Keep debug probes out of release code.
+3. Run independent checks in parallel. Summarize with deterministic CPU tools first.
+   Preserve source identities, derivations, weights, timing, disagreement and unknowns.
+   Treat suggestions from a model as candidates. Replays add no independent evidence.
+4. Join serially. Recheck the exact source and the opposing case. Verify from file to
+   package, module, project and repository. Keep unresolved or unrun checks visible.
+   Preserve behaviour, upstream history, licence notices and the local test contracts.
+   Record the reusable pattern, the evidence that could reverse it and a regression test.

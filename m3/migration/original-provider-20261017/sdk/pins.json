@@ -108,7 +108,7 @@
     {
       "path": "m3/migration/provider/python312-linux-x86_64/bootstrap.py",
       "before": "ABSENT",
-      "after": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
+      "after": "7842c81afef863ff35e668bce42529f4268a51c4f6229482dd8eaa23aa042055",
       "resource": "after-016.txt"
     },
     {
@@ -514,9 +514,9 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-016.txt",
-      "gitBlob": "02b76613aa5abe460756367083849ebf36693496",
-      "sha256": "8728b39ef14853c37970335aeb3b45f44e9066136d87e3339cfd584d4bd785a0",
-      "bytes": 42501
+      "gitBlob": "ece482479a9e64f5158795425908565de99452a4",
+      "sha256": "7842c81afef863ff35e668bce42529f4268a51c4f6229482dd8eaa23aa042055",
+      "bytes": 45381
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/after-017.txt",
@@ -796,8 +796,8 @@
     },
     {
       "path": "src/main/resources/jdk/m3/rewrite/backport/jdk21-hash-pinned-text/m3-original-mapping-provider-20261017/manifest.tsv",
-      "gitBlob": "313a676dce16a6d593dab4d61da71d170bfbec55",
-      "sha256": "780fec9a8dc467fadcc6811d21ea0bdb63b54c00b2a66c9b679ed4b9502382c0",
+      "gitBlob": "f0e31faf4438306ecd17ba487334135808fbf5de",
+      "sha256": "bbd25914352f274256ef5b6f8195ca2c3e5631d5e8f66ba3ec13521898040c27",
       "bytes": 11989
     },
     {

@@ -191,8 +191,51 @@ def footprint(root):
     return total
 
 
-def check_budget(root, planned=0):
+def fixture_footprint(output, fixture_root):
+    """Count private, disposable original-test fixtures without following links."""
+    root = no_symlinks(fixture_root)
+    output = no_symlinks(output)
+    require(root.parent == output.parent and root != output and
+            root.name.startswith("m3-original-unit-fixtures-") and
+            root.is_dir() and root.stat().st_dev == output.stat().st_dev,
+            "invalid original unit fixture root")
+    require(stat.S_IMODE(root.stat().st_mode) == 0o700,
+            "original unit fixture root must be private")
+    total = 0
+
+    def traversal_error(error):
+        path = Path(error.filename) if error.filename else root
+        if (isinstance(error, FileNotFoundError) and root in path.parents
+                and not path.exists() and not path.is_symlink()):
+            return  # a disposable fixture was removed while enumerating it
+        raise error
+
+    for directory, dirs, files in os.walk(root, followlinks=False,
+                                          onerror=traversal_error):
+        for name in dirs + files:
+            path = Path(directory) / name
+            try:
+                info = path.lstat()
+                if stat.S_ISLNK(info.st_mode):
+                    parts = path.relative_to(root).parts
+                    require(len(parts) == 3 and parts[1:] == ("m3", "algorithm.java")
+                            and os.readlink(path) == str(path.with_name("receipt.json")),
+                            "unexpected symlink in original unit fixture")
+                else:
+                    require(stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode),
+                            "nonregular original unit fixture")
+            except FileNotFoundError:
+                continue  # transient cleanup; never follow a removed link
+            total += max(info.st_size, info.st_blocks * 512)
+    no_symlinks(root)
+    require(root.is_dir(), "original unit fixture root disappeared")
+    return total
+
+
+def check_budget(root, planned=0, *, fixture_root=None):
     used = footprint(root) if Path(root).is_dir() else 0
+    if fixture_root is not None:
+        used += fixture_footprint(root, fixture_root)
     require(used + planned <= OUTPUT_LIMIT - RECEIPT_RESERVE,
             "owned output budget exceeded")
     require(shutil.disk_usage(root).free >= MIN_FREE + planned + RECEIPT_RESERVE,
@@ -268,9 +311,9 @@ def log_identity(path):
     return {"bytes": total, "sha256": observed.hexdigest(), "oversized": False}
 
 
-def command_result(output, label, argv, env, results, timeout=180):
+def command_result(output, label, argv, env, results, timeout=180, *, fixture_root=None):
     require(NAME.fullmatch(label), "invalid command label")
-    check_budget(output)
+    check_budget(output, fixture_root=fixture_root)
     stdout = output / "logs" / (label + ".stdout")
     stderr = output / "logs" / (label + ".stderr")
     record = {"label": label, "argv": [str(a) for a in argv],
@@ -292,7 +335,7 @@ def command_result(output, label, argv, env, results, timeout=180):
                 if stdout.stat().st_size > MAX_LOG or stderr.stat().st_size > MAX_LOG:
                     record["termination"] = "LOG_BUDGET"
                     raise Refusal("command log budget: " + label)
-                check_budget(output)
+                check_budget(output, fixture_root=fixture_root)
                 time.sleep(0.1)
     except Exception as exc:
         failure = exc
@@ -313,7 +356,7 @@ def command_result(output, label, argv, env, results, timeout=180):
         record["elapsedSeconds"] = round(time.monotonic() - started, 6)
     if failure is not None:
         raise failure
-    check_budget(output)
+    check_budget(output, fixture_root=fixture_root)
     return record
 
 
@@ -660,7 +703,7 @@ UNIT_DRIVER = r"""
 import hashlib,importlib.util,json,sys,tempfile,unittest
 from pathlib import Path
 root,out,expected=Path(sys.argv[1]),Path(sys.argv[2]),json.loads(sys.argv[3])
-tempfile.tempdir=str(out/"tmp")
+tempfile.tempdir=str(Path(sys.argv[4]))
 path=root/"m3/migration/test/test_migration.py"
 spec=importlib.util.spec_from_file_location("m3_original_migration_tests",path)
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -799,10 +842,19 @@ def run(root, output, lock_path, python=None, previous=None, baseline_root=None)
                 info["ensurepip"]["selectedPipVersion"],
                 "actual pip differs from preinstalled stdlib-selected wheel")
         receipt["providerQualified"] = True
-        r = command_result(output, "original-unit-tests",
-            [vpython, "-I", "-B", "-c", UNIT_DRIVER, roots[0], output,
-             json.dumps(lock["original"]["tests"]["methods"])],
-            env, receipt["commands"], 120)
+        # The original negative-path tests create disposable symlink fixtures.
+        # Keep those fixtures outside production outputs, within the same
+        # supervised filesystem and combined output budget.
+        with tempfile.TemporaryDirectory(prefix="m3-original-unit-fixtures-",
+                                         dir=output.parent) as fixture_dir:
+            fixture_root = Path(fixture_dir)
+            # A set-group-ID parent can propagate its mode to mkdtemp.
+            fixture_root.chmod(0o700)
+            r = command_result(output, "original-unit-tests",
+                [vpython, "-I", "-B", "-c", UNIT_DRIVER, roots[0], output,
+                 json.dumps(lock["original"]["tests"]["methods"]), fixture_root],
+                env, receipt["commands"], 120, fixture_root=fixture_root)
+            require(not any(fixture_root.iterdir()), "original unit fixtures not cleaned")
         unit_ok = r["returncode"] == 0
         receipt["originalSyntheticTestsPassed"] = unit_ok
         if (output / "original-unit-results.json").is_file():
